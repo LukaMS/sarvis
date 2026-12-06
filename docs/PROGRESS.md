@@ -29,6 +29,21 @@ Reply "approve" (or with edits) and the next session writes it.
 
 ---
 
+## 2026-12-06 — Plan cleanup (owner request, not a plan task)
+
+**What changed**
+- **`docs/PLAN.md`** went from 2,260 to about 790 lines. It now holds only open work in run order (Phase 4, Phase 4B, the Phase 5–10 outlines), a **Parked** section (P1.14), the free-tier risk register, and a one-line **Done** list of the 105 finished tasks. A new "How this file works" section sets the format that `/next`, `/auto-next` and the Control Center dashboard rely on.
+- **`docs/PLAN_ARCHIVE.md`** (new) has the full text of every finished task, plus the exit criteria, rules and coverage tables of Phases 0–3, grouped by the phase of each ID (P2.24 under Phase 2, P6.1 to P6.3 under Phase 6). The text is unchanged apart from the removed checkboxes. A line-by-line check found nothing dropped except the deliberate edits below.
+- **Edits:** the "(added by the review)" and "(found in …)" notes moved from titles into an **Origin** field. P4.28 **Deps** now lists IDs only. The Phase 4 milestones and coverage table are merged into one table. The out-of-date "Open 🟡 steps" (P6.1 secrets) is replaced. The Phase 6 and Phase 8 outlines mark what is already done or moved to 4B. P4B.4 now comes before P4B.6, which doesn't change any dependency.
+- **P5.0 to P10.0 are now heading tasks with Deps** (P5.0 on P4.23 and P4B.5, each later one on the one before). As plain list items the dashboard counted them as ready, so Autopilot could have started refining Phase 5 before Phase 4 was finished.
+- **Workflow:** ticking a task now also moves its full text to the archive (`next.md`, `CLAUDE.md`). A 🟡 step adds a ⏸ line to the task, and `/next`, `/auto-next` and the dashboard skip tasks that have one. `/next` reads only the top of PROGRESS.
+
+**Verification**
+- Parsed the old and new PLAN.md with the dashboard's own parser (`claude-control-center/server/markdown.js`): 138 tasks in both, with the same IDs and statuses. The open tasks keep their deps and their waiting, decision and skipped flags. The only deps that changed are P5.0 to P10.0 (added). The archive parses to 0 tasks, so it can't be picked up by mistake.
+- Forced a dashboard resync: the next task is P4.12. P4.29 is paused (⏸). The ready set is P4.12, P4.33, P4.28, P4.22, P1.18 and P1.19.
+
+---
+
 ## 2026-11-11 — P4.29 Banner seed: list built (waiting on approval)
 
 **What changed** (D-098, Proposed)

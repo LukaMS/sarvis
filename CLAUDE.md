@@ -17,7 +17,8 @@ Usage is limited, so work happens in small, resumable sessions.
 
 | File | Purpose |
 |---|---|
-| `docs/PLAN.md` | Phased task list. The single source of truth for what comes next. |
+| `docs/PLAN.md` | Phased task list: open work in run order, plus a one-line **Done** list. The single source of truth for what comes next. Its "How this file works" section sets the format (the Control Center dashboard parses it). |
+| `docs/PLAN_ARCHIVE.md` | Full text of finished tasks and finished phases' rules. Read only when you need a finished task's detail. |
 | `docs/PROGRESS.md` | Session log, newest entry first. Read the top entry at the start of every session. |
 | `docs/DECISIONS.md` | Short records of architecture and data decisions and the reasons for them. |
 | `docs/legacy/` | Spec, theme and schema of the legacy app. |
@@ -28,7 +29,7 @@ Rules:
 
 - Do one task per session unless I say otherwise. `/next` starts a task and `/handoff` saves state if a session ends mid-task.
 - Don't do work that isn't in the plan. If you find something that's needed, add it to `PLAN.md` as a new task and tell me.
-- A task is done only when its verification passes. Then tick it in `PLAN.md`, add an entry to `PROGRESS.md`, and commit.
+- A task is done only when its verification passes. Then tick it in `PLAN.md`, move its full text to `PLAN_ARCHIVE.md`, add an entry to `PROGRESS.md`, and commit.
 - If a decision is mine to make (cost, legal, product direction), stop and ask instead of guessing.
 - Keep chat output short. Put detail in the docs files, not in the conversation.
 
