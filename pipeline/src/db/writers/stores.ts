@@ -82,8 +82,16 @@ export function storeWriter(db: ServiceClient): DomainWriter<'store'> {
           return [];
         }
         const { source_key: _s, banner_slug: _b, lat, lon, ...fields } = r;
+        // A source that doesn't name the banner leaves it alone: banner-seed (P4.29) links stores
+        // by name, and an Open Prices re-run must not clear that link.
         return [
-          { ...fields, banner_id: bannerId, lat: roundTo(lat, 6), lon: roundTo(lon, 6), ...prov },
+          {
+            ...fields,
+            ...(bannerId ? { banner_id: bannerId } : {}),
+            lat: roundTo(lat, 6),
+            lon: roundTo(lon, 6),
+            ...prov,
+          },
         ];
       });
       const out = await upsertKeyed(db, storeSpec, payloads);

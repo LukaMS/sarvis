@@ -1608,6 +1608,24 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
   - Advisors are clean, and the types are regenerated.
 - ✅ Done 2026-11-11 (D-097): as `anon`, Sobeys and Safeway → Empire Company, St-Hubert → Fairfax Financial, Hershey Canada → The Hershey Company. 0 rows name an individual. The walk also stops below a nonprofit, which the Hershey check needs (D-097). 35 top parents have 100+ mentions, all organisations. 6 `kind` rows corrected and locked. Types unchanged (same columns). Advisors: only leaked-password protection.
 
+### P4.29 🟡 Banner seed and store links
+- **Slice:** brand-resolver.
+- **Origin:** the 2026-11-10 review (`docs/REVIEW.md`, D-080).
+- **Goal:** every Ontario grocery banner exists with its operator, and stores point at one (review H-6). `banners` has 0 rows today, and the matcher, the receipt gold set and the price rollups all key on a banner.
+- **Deps:** P4.7.
+- **In:**
+  - A cited list of about 25 banners: Loblaws, No Frills, Real Canadian Superstore, Fortinos, Zehrs, Valu-mart, Your Independent Grocer, Shoppers Drug Mart, T&T, Metro, Food Basics, Sobeys, FreshCo, Foodland, Farm Boy, Longo's, Walmart, Costco, Giant Tiger, Whole Foods, and any other found in `stores`.
+  - Each row: slug, name, operator company, the spellings a receipt header uses, and a citation URL.
+  - **🟡 The owner approves the list** before it's written (a table in PROGRESS). Writes use the `manual` source.
+  - Link the 100 existing stores by name through a job. Stores left unlinked are listed.
+- **Out:** store locations beyond what Open Prices gave. Retailer sites (D-013).
+- **Files:** `docs/catalog/BANNERS.md`, `pipeline/src/jobs/banner-seed.ts`, tests.
+- **Verification:**
+  - Every banner has an approved operator company. Stores linked and not linked are counted.
+  - A second run changes nothing.
+- Owner approved the list on 2026-12-06 (Control Center): the operator rule (D-098), keep the non-grocery banners, Costco Business Centre as its own banner, the new `banners.aliases` column.
+- ✅ Done 2026-12-06 (D-098): `pipeline job banner-seed` wrote 40 banners and 1 new operator (Dollar Tree, approved as the owner decided) under the `manual` source, and linked 73 of 100 stores to 29 banners. 27 stay unlinked (listed in BANNERS.md). Every banner has an approved operator. A second run read and changed nothing. The store writer no longer clears a banner a source doesn't name.
+
 ---
 
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)

@@ -133,6 +133,7 @@ export type Database = {
       }
       banners: {
         Row: {
+          aliases: string[]
           country: string | null
           created_at: string
           fetched_at: string
@@ -150,6 +151,7 @@ export type Database = {
           website: string | null
         }
         Insert: {
+          aliases?: string[]
           country?: string | null
           created_at?: string
           fetched_at: string
@@ -167,6 +169,7 @@ export type Database = {
           website?: string | null
         }
         Update: {
+          aliases?: string[]
           country?: string | null
           created_at?: string
           fetched_at?: string

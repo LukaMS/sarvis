@@ -3,6 +3,11 @@
 import type { ServiceClient } from '../db/client.ts';
 import { ConfigurationError } from '../errors.ts';
 import {
+  BANNER_SEED_JOB_NAME,
+  createBannerSeedJob,
+  supabaseBannerSeedDeps,
+} from './banner-seed.ts';
+import {
   CATEGORIZE_TAGS_JOB_NAME,
   createCategorizeTagsJob,
   supabaseCategorizeTagsDeps,
@@ -15,6 +20,7 @@ export type { Job, JobContext, JobWork } from './job.ts';
 // Generic in each job's own item and change types; the runner only sees `Job`.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const JOBS: Record<string, (db: ServiceClient) => Job<any, any>> = {
+  [BANNER_SEED_JOB_NAME]: (db) => createBannerSeedJob(supabaseBannerSeedDeps(db)),
   [CATEGORIZE_TAGS_JOB_NAME]: (db) => createCategorizeTagsJob(supabaseCategorizeTagsDeps(db)),
   [FIXTURE_JOB_NAME]: (db) => createFixtureJob(supabaseFixtureTable(db)),
 };

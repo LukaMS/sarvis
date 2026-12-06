@@ -413,11 +413,14 @@ Root dev dependencies only. The workspaces have no runtime dependencies yet.
 - **Politeness:** 500 ms by default between steps, jittered up to 1.5×, on top of the HTTP client's 1 req/s. A source or the caller can change it, and the wait is cancellable.
 - **Sample:** the driver stops fetching once `fetched ≥ N` and trims the last page to N.
 
-## D-098 A banner's operator is the controlling group; spellings live on the banner — Proposed (P4.29)
+## D-098 A banner's operator is the controlling group; spellings live on the banner — Accepted (P4.29)
 - **Operator** = the company that controls the banner's stores, at group level (Loblaw Companies, Metro, Sobeys, Empire, Pattison Food Group, …), whether it owns the banner outright, holds a majority (Longo's, Marché Adonis) or franchises it (Valu-mart, IGA). Not the Wikidata company row named after the banner (`no-frills`, `farm-boy`): those duplicate the banner and some have no edge to their group, so the top parent would be wrong.
 - **Spellings** go in a new `banners.aliases text[]` column, like `brands.aliases`. An added column, so no data is dropped. The migration ships with the approved write.
 - **Store links:** folded name (case, accents, punctuation) starts with a spelling at a word break; longest spelling wins; a linked or locked store is left alone.
-- The list is in `docs/catalog/BANNERS.md` (40 banners, every citation opened). It's written only after the owner approves it.
+- The list is in `docs/catalog/BANNERS.md` (40 banners, every citation opened) and, as data, in `pipeline/src/jobs/banner-list.ts`. **The owner approved it on 2026-12-06**: the operator rule, keeping the non-grocery banners (Shoppers, Pharmaprix, Jean Coutu, London Drugs, Dollarama, Dollar Tree), Costco Business Centre as its own banner, and the `aliases` column.
+- **Writes (`pipeline job banner-seed`):** banners use the `manual` source, method `manual`, method version `banner-seed@<version>`, the citation as `source_url` and the date the citations were read (2026-11-11) as `fetched_at`, so a re-run is a no-op. `website` stays null: the approved list has no URLs, and none was invented. The new operator (Dollar Tree) goes through the company writer, then is approved with `decision_method = admin` (the owner's decision) and an `audit_log` row.
+- **Store links** change only `banner_id`, and only where it is null. The store keeps its source's +prov, and each link gets an `audit_log` row naming the run. `stores` has no `locked_fields`, so a linked store is the only one left alone.
+- **The store writer no longer writes `banner_id: null`** when a record names no banner (Open Prices never names one). Before, an Open Prices re-run would have undone every link.
 **Why:** review H-6. The matcher, the receipt gold set and the price rollups key on a banner, and a user should see the group that runs the store.
 
 ## D-097 The top parent is a corporate parent: the walk stops below people and nonprofits — Proposed (P4.27)

@@ -34,3 +34,4 @@ Thumbs.db
 .playwright-mcp/
 
 .claude/logs/
+supabase/.temp/

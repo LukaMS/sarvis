@@ -2,30 +2,27 @@
 
 Newest entry first.
 
-## Waiting on Luka
+## 2026-12-06 — P4.29 Banner seed and store links (done)
 
-**P4.29 banner list: approve, edit, or reject.** The full table with citations is in `docs/catalog/BANNERS.md`. I opened and read every citation. Nothing has been written to the database yet.
+**What changed** (D-098, now Accepted)
+- The owner approved the banner list on 2026-12-06 (operator rule, keep the non-grocery banners, Costco Business Centre on its own, the `aliases` column).
+- **Migration `20261206120000_banner_aliases`:** `banners.aliases text[]`, an added column (no nulls, at most 50). Types updated (3 lines).
+- **`pipeline job banner-seed`** (`pipeline/src/jobs/banner-seed.ts`, list in `banner-list.ts`): writes the new operator (Dollar Tree, then approved: `decision_method = admin`, an `audit_log` row), upserts the 40 banners under the `manual` source, then links each store with no banner whose folded name starts with a spelling at a word break (longest wins). It reads only what needs work, so a re-run reads nothing. Each store link writes an `audit_log` row naming the run.
+- **Store writer fix** (`pipeline/src/db/writers/stores.ts`): a record that names no banner leaves `banner_id` alone. Before this, an Open Prices re-run would have reset every link to null.
+- `BANNERS.md`, D-098 and the CLAUDE.md job list are updated.
 
-| Operator | Banners |
-|---|---|
-| Loblaw Companies | Loblaws, No Frills, Real Canadian Superstore, Fortinos, Zehrs, Valu-mart, Your Independent Grocer, Real Canadian Wholesale Club, Provigo, Maxi, Dominion (NL), T&T Supermarket, Shoppers Drug Mart, Pharmaprix |
-| Metro | Metro, Food Basics, Super C, Marché Adonis (55.5%), Jean Coutu |
-| Sobeys | Sobeys, FreshCo, Foodland, IGA (franchised), Thrifty Foods |
-| Empire Company | Farm Boy (majority), Longo's (51%) |
-| Walmart Canada | Walmart (with Walmart Supercentre) |
-| Costco | Costco, Costco Business Centre |
-| Pattison Food Group | Save-On-Foods, Choices Market |
-| Itself | Giant Tiger, Whole Foods Market (top parent Amazon), London Drugs, Calgary Co-op, Bulk Barn, Healthy Planet, Highland Farms, Dollarama, Dollar Tree (**new company row**) |
+**Verification**
+- Dry run on dev: 1 operator, 40 banners, 73 stores to link, 27 not linked. This matches the 2026-11-11 preview exactly.
+- Run 1: 41 inserted (40 banners plus Dollar Tree), 73 updated (store links). **Run 2: 0 read, 0 changed.**
+- SQL: 40 banners, all 40 with an approved operator, all with `manual` source and method. 73 stores linked and 27 not, the same names as BANNERS.md. 74 `audit_log` rows (73 links plus 1 approval). Examples: `Costco Business Center` → costco-business-centre, `Thrifty Foods James Bay` → thrifty-foods, `Walmart Supercentre` → walmart, `大統華 T&T Supermarket` → t-and-t. Top parents: farm-boy and iga → empire-company, whole-foods-market → amazon, no-frills → george-weston-limited.
+- `anon` reads `banners.aliases` (`longos` → `["Longo's","Longos"]`).
+- After an `open-prices --sample 20` run, still 73 linked (19 unchanged, 0 updated).
+- `npm test`: 1,235 passed. 14 new tests: the list, folding, matching, alias clashes, and the job against memory (twice, small batches, dry run, a drifted banner, an unapproved operator). `typecheck`, `lint` and `check:writers` pass.
 
-Questions:
-1. **Operator rule (D-098):** the controlling group, not the Wikidata row named after the banner. So Farm Boy → Empire, not `farm-boy`, which today has no parent edge. **Recommend: yes.**
-2. **Beyond grocery:** keep Shoppers Drug Mart, Pharmaprix, Jean Coutu, London Drugs, Dollarama and Dollar Tree? They sell food and Open Prices users log prices there (14 stores). **Recommend: keep.**
-3. **Costco Business Centre** as its own banner, because it has different prices from a Costco warehouse. **Recommend: yes.**
-4. **New column `banners.aliases`** for the receipt spellings. It's an added column, so no data is dropped. **Recommend: yes.**
-
-With this list, 73 of the 100 stores link. The 27 left are one-store independents, non-grocery shops, and bus stops.
-
-Reply "approve" (or with edits) and the next session writes it.
+**Worth knowing**
+- **The `supabase-dev` MCP wouldn't connect this session** (it needs re-authorising: `/mcp` in an interactive session). I applied the migration with the logged-in Supabase CLI instead, linked to the dev project (`supabase link --project-ref smqovgawfjmxernqlxjd`, then `supabase db query --linked -f <file>`), and added the matching `supabase_migrations.schema_migrations` row by hand. Same dev project, nothing on legacy. `supabase/.temp/` is now gitignored.
+- `banners.website` stays null. The approved list has no URLs, so I didn't add any.
+- `run-tasks.ps1` had uncommitted owner edits. I left them out of this commit.
 
 ---
 

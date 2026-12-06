@@ -54,7 +54,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 | M6 Brand → company | evidence from several sources per edge, resolver candidates, the brand gold set, calibration | P4.10 (done); P4.14, P4.15, P4.16 |
 | M7 Product matcher | candidate RPC plus scoring, the product gold set, calibration of the legacy tiers | P4.18, P4.19, P4.20, P4.21 |
 | M8 Price sanity | `price_sanity_bounds` from StatCan and observed prices, wired into validation | P4.22 |
-| M9 Coverage and data fixes (review) | the coverage probe, the audit of approved Wikidata matches, the lone-foreign-candidate rule, corporate top parents, Wikidata families, generic items, the banner seed | P4.24, P4.27 (done); P4.25, P4.26, P4.33, P4.28, P4.29 |
+| M9 Coverage and data fixes (review) | the coverage probe, the audit of approved Wikidata matches, the lone-foreign-candidate rule, corporate top parents, Wikidata families, generic items, the banner seed | P4.24, P4.27, P4.29 (done); P4.25, P4.26, P4.33, P4.28 |
 | M10 Operations pulled forward (review) | pipeline hardening, the scheduled OFF refresh and keep-alive, dev-database checks in CI, raw retention | P2.24, P6.1, P6.2, P6.3 (all done) |
 | Exit criteria | | P4.23 |
 
@@ -79,25 +79,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 - **Verification (all tasks):** `npm run typecheck`, `lint` and `test` pass. Data tasks run on a sample first, then report row counts, 5 example records and validation failures in PROGRESS. Bulk-write tasks add the budget check: `pg_total_relation_size` for the tables written, `pg_database_size` and `raw` bucket bytes, compared with BUDGET §3 and §5, in PROGRESS and in a BUDGET "Actuals" line. Anything over its estimate by more than 20% becomes a PLAN task.
 
 **Waiting on the owner in this phase:**
-- **P4.29** (paused): approve the banner list in `docs/catalog/BANNERS.md` (PROGRESS, "Waiting on Luka").
 - **P4.12 and P4.25:** each ends with a short list for the owner to approve (grocers' own brands; corrections to matched brands). P4.13, and the brand and matcher work after it, wait on both.
-
-### [ ] P4.29 🟡 Banner seed and store links
-- **Slice:** brand-resolver.
-- **Origin:** the 2026-11-10 review (`docs/REVIEW.md`, D-080).
-- **Goal:** every Ontario grocery banner exists with its operator, and stores point at one (review H-6). `banners` has 0 rows today, and the matcher, the receipt gold set and the price rollups all key on a banner.
-- **Deps:** P4.7.
-- **In:**
-  - A cited list of about 25 banners: Loblaws, No Frills, Real Canadian Superstore, Fortinos, Zehrs, Valu-mart, Your Independent Grocer, Shoppers Drug Mart, T&T, Metro, Food Basics, Sobeys, FreshCo, Foodland, Farm Boy, Longo's, Walmart, Costco, Giant Tiger, Whole Foods, and any other found in `stores`.
-  - Each row: slug, name, operator company, the spellings a receipt header uses, and a citation URL.
-  - **🟡 The owner approves the list** before it's written (a table in PROGRESS). Writes use the `manual` source.
-  - Link the 100 existing stores by name through a job. Stores left unlinked are listed.
-- **Out:** store locations beyond what Open Prices gave. Retailer sites (D-013).
-- **Files:** `docs/catalog/BANNERS.md`, `pipeline/src/jobs/banner-seed.ts`, tests.
-- **Verification:**
-  - Every banner has an approved operator company. Stores linked and not linked are counted.
-  - A second run changes nothing.
-- ⏸ 2026-11-11: list built (`docs/catalog/BANNERS.md`, 40 banners, D-098). Waiting on the owner's approval (PROGRESS, "Waiting on Luka"). Left to do after approval: the `banners.aliases` migration and types, the `banner-seed` job and its tests, the write, the store links, the second run.
 
 ### [ ] P4.12 🟡 Private-label and high-impact brand seed
 - **Slice:** brand-resolver.
@@ -777,6 +759,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P4.11 Brand keys
 - [x] P4.24 Coverage probe: is what the owner buys in the catalog?
 - [x] P4.27 Ownership chains stop at an organisation
+- [x] P4.29 Banner seed and store links
 - [x] P4.30 OFF deltas apply the bad-code duplicate rule
 - [x] P4.31 OFF delta twin lookup ignores accents
 - [x] P4.32 Supplements beat cooking-helper tags

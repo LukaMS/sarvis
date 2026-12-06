@@ -1,15 +1,15 @@
 # Banners (P4.29)
 
-The retail banners Sarvis knows, each with the company that operates it. Store rows, store listings, receipt headers and price rollups all key on a banner (DATA_MODEL §3.4). `banners` has 0 rows until the owner approves this list. After approval, `pipeline job banner-seed` writes it through the `manual` source.
+The retail banners Sarvis knows, each with the company that operates it. Store rows, store listings, receipt headers and price rollups all key on a banner (DATA_MODEL §3.4). `pipeline job banner-seed` writes this list through the `manual` source. The same list, as data, is `pipeline/src/jobs/banner-list.ts`: change both together.
 
-**Status:** draft, 2026-11-11. Waiting on the owner (PROGRESS, "Waiting on Luka").
+**Status:** approved by the owner on 2026-12-06 and written on dev the same day (40 banners, 73 stores linked).
 
-## Rules (D-098, Proposed)
+## Rules (D-098, Accepted)
 
 - **Operator** = the company that controls the stores under the banner, at group level: Loblaw Companies, Metro, Sobeys, and so on. That holds whether the group owns the banner outright, holds a majority (Longo's 51%, Marché Adonis 55.5%), or franchises it (Valu-mart, Your Independent Grocer, IGA).
 - The Wikidata company rows named after a banner (`no-frills`, `food-basics`, `farm-boy`, …) are **not** used as operators. They duplicate the banner, and some have no edge to their group: `farm-boy` and `longos` are their own top parents today. With the group as operator, the top parent is right without new ownership edges.
 - **Spellings** are what the matcher and the receipt parser compare against: the banner name, its short forms, and its other-language name. The job compares them case-, accent- and punctuation-insensitively, so `NO FRILLS` and `No Frills` are one spelling. They're stored in a new `banners.aliases text[]` column (mirrors `brands.aliases`; the migration ships with the write).
-- **Store links:** a store gets a banner when its name, folded the same way, **starts with** a spelling followed by a word break (`Thrifty Foods James Bay` → Thrifty Foods). The longest spelling wins (`Costco Business Center` beats `Costco`). A store already linked, or with `banner_id` locked, is left alone.
+- **Store links:** a store gets a banner when its name, folded the same way, **starts with** a spelling followed by a word break (`Thrifty Foods James Bay` → Thrifty Foods). The longest spelling wins (`Costco Business Center` beats `Costco`). A store already linked is left alone (`stores` has no `locked_fields`).
 - `country` is `CA` for every row. `website` is the banner's Canadian home page.
 
 ## The list (40 banners)
@@ -76,16 +76,16 @@ The retail banners Sarvis knows, each with the company that operates it. Store r
 | `dollarama` | Dollarama | `dollarama` | Dollarama | ✔ https://en.wikipedia.org/wiki/Dollarama (sells grocery) |
 | `dollar-tree` | Dollar Tree | **new** `dollar-tree` (Dollar Tree, Inc., US) | Dollar Tree, Dollar Tree Canada | ✔ https://en.wikipedia.org/wiki/Dollar_Tree (Canadian stores since 2010) |
 
-Every operator except `dollar-tree` is already an approved `companies` row. `dollar-tree` would be a new company row through the `manual` source.
+Every operator except `dollar-tree` was already an approved `companies` row. The job created `dollar-tree` (Dollar Tree, Inc., US) through the `manual` source and approved it, as the owner decided.
 
 ### Left out on purpose
 
 - **Safeway, Atlantic Superstore, Extra Foods, Independent City Market, Rexall, Nations Fresh Foods, Pusateri's, Rabba, Galleria, Coppa's, Fiesta Farms:** no store row yet and not on the plan's list. Easy to add when a receipt or a store needs one. (Independent City Market isn't named on the Loblaw page as such, only "CityMarket".)
 - **IKEA, Winners, Simons, Sephora, Hudson's Bay** and the book, game, photo and outdoor shops: not grocery.
 
-## Store links (preview, 2026-11-11)
+## Store links (written 2026-12-06)
 
-A SQL dry run of the rule above on the 100 `stores` rows (the job itself is written after approval):
+The job's run on dev linked exactly what the 2026-11-11 SQL preview predicted:
 
 - **73 stores link to 29 banners:** Costco 13, Dollarama 8, Walmart 8 (5 Walmart + 3 Walmart Supercentre), Real Canadian Superstore 6, Metro 4, No Frills 4, Costco Business Centre 2, Farm Boy 2, IGA 2, London Drugs 2, Marché Adonis 2, Save-On-Foods 2, Super C 2, and 1 each for Bulk Barn, Calgary Co-op, Choices Market, Dollar Tree, Dominion, Food Basics, Fortinos, FreshCo, Healthy Planet, Jean Coutu, Pharmaprix, Provigo, Shoppers Drug Mart, T&T (`大統華 T&T Supermarket`), Thrifty Foods (`Thrifty Foods James Bay`) and Zehrs.
 - **27 stay unlinked:**
