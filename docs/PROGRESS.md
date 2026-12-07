@@ -2,6 +2,17 @@
 
 Newest entry first.
 
+## 2026-12-07 — P4.25a-1 Brand-fix job and tests (done)
+
+**What changed**
+- `pipeline/src/jobs/brand-fix.ts` (job, registered in `jobs/index.ts`) and `brand-fix-list.ts` (types, empty `FIXES`, `FIX_COMPANIES/BRANDS/PARENTS`, `IGNORED_KEYS`). Write kinds: `closeOwner` (edge to `rejected`, audited), `addOwner`, `dropAlias` (+ lock), `setCountry` (+ lock), `mergeBrand`; new companies, brands and parent edges go through an embedded brand-seed job. D-100.
+- `brand-fix.test.ts`: 10 tests on memory deps (all kinds, second run reads 0, batch size 1, dry run, refusals).
+- The list ships **empty**, not with the 3 sample rows the plan mentioned: slugs for Lay's, Heinz and Dairyland would be guesses, and P4.25a-2 looks them up on dev anyway.
+
+**Verification:** `npm test` pipeline job tests 77 pass, typecheck, lint, format:check clean; `npm run pipeline -- job brand-fix --dry-run` on dev runs and finds 0 items.
+
+**Next:** P4.25a-2 (rows 1 to 130: look up slugs with SQL, fill the list, `--dry-run`).
+
 ## 2026-12-07 — P4.25a IN PROGRESS: split into three (no code yet)
 
 **State:** read brand-seed, admin-writes and the correction tables; checked dev company slugs. About 70 rows need slug lookups plus five new write kinds, so P4.25a is split in `docs/PLAN.md` into P4.25a-1 (job and tests), P4.25a-2 (rows 1 to 130) and P4.25a-3 (rows 131 to 255). Design notes and the dev slugs already seen are in the plan. Several `pending` duplicate companies exist (`pepsico`, `kraft-heinz`, `mars`, `general-mills`); the approved ones carry `-2` or `-us`. Next session: start P4.25a-1.

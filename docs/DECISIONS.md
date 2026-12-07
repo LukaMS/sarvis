@@ -927,3 +927,9 @@ The independent review (`docs/REVIEW.md`) ended with eight questions. The owner 
 - **Driver:** a batch with rejected records writes a `records_not_written` event (count plus 5 examples) and makes the run `completed_with_errors`, so it can't deactivate.
 - **Known limit:** the price writer reads a store's whole history for the batch's source to find the reading in effect. That's fine for samples; if Open Prices scale-up (Phase 3) makes it slow, add a "latest per series" view or RPC.
 - **Dev-DB checks** are Vitest files named `*.devdb.ts` with their own config (`pipeline/vitest.devdb.config.ts`), outside `npm test`. They run under Vitest because the writers load `@sarvis/core` at runtime, which plain Node can't do until P2.20.
+
+## D-100 The brand-fix job: how approved brand corrections are written — Accepted (P4.25a-1)
+- **One job, embedded seed.** `brand-fix` (`pipeline/src/jobs/brand-fix.ts`, list in `brand-fix-list.ts`) runs brand-seed's logic for new companies, brands and parent edges, then adds `closeOwner`, `addOwner`, `dropAlias`, `setCountry` and `mergeBrand`. Items sort by id (`6:` close before `7:` add) so the one-current-owner index never trips.
+- **Never delete.** A wrong approved edge is set to `rejected` (admin decision, `audit_log` row with the audit row number and citation). A dropped alias is removed and `aliases` locked; a wrong country is replaced and `country` locked. A merge sets `status = merged` and `merged_into_id`.
+- **Refuses to write** when the database disagrees with the list (brand or company not approved, another current owner the list doesn't close). A re-run reads nothing.
+- **`IGNORED_KEYS`** (brand key to brand slugs) lives in the list file; P4.13 must read it like the seeded keys of D-099, for wrong matches made through a brand's name rather than an alias.
