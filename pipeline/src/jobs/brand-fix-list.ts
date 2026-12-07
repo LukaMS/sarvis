@@ -1,7 +1,6 @@
 // The approved brand corrections (P4.25, D-100): rows of docs/catalog/BRAND_AUDIT.md the owner
 // approved on 2026-12-07. Source of truth for what `pipeline job brand-fix` writes; bump
-// BRAND_FIX_JOB_VERSION when it changes. Rows 1 to 130 are here (P4.25a-2); rows 131 to 255 arrive
-// in P4.25a-3. Every `citation` is an https URL read during the audit.
+// BRAND_FIX_JOB_VERSION when it changes. Rows 1 to 255 are here (P4.25a-2 and P4.25a-3). Every `citation` is an https URL read during the audit.
 //
 // New companies, new brands and parent edges reuse brand-seed's seed shapes (they are written
 // by the embedded brand-seed logic and approved the same way).
@@ -150,6 +149,95 @@ export const FIX_COMPANIES: readonly CompanySeed[] = [
     wikipedia_title: null,
     citation: `${WP}Tropicana_Products`,
   },
+  {
+    slug: 'picard-peanuts',
+    name: "Picard's Peanuts",
+    legal_name: 'Picard Peanuts Ltd',
+    kind: 'company',
+    ownership_type: 'private',
+    country: 'CA',
+    headquarters: 'Ontario',
+    wikipedia_title: null,
+    citation: 'https://en.everybodywiki.com/Picard%27s_Peanuts',
+  },
+  {
+    slug: 'yildiz-holding',
+    name: 'Yıldız Holding',
+    legal_name: null,
+    kind: 'company',
+    ownership_type: 'private',
+    country: 'TR',
+    headquarters: 'Istanbul',
+    wikipedia_title: 'Yıldız Holding',
+    citation: `${WP}Godiva_Chocolatier`,
+  },
+  {
+    slug: 'alfred-ritter',
+    name: 'Alfred Ritter',
+    legal_name: 'Alfred Ritter GmbH & Co. KG',
+    kind: 'company',
+    ownership_type: 'private',
+    country: 'DE',
+    headquarters: 'Waldenbuch, Baden-Württemberg',
+    wikipedia_title: 'Ritter Sport',
+    citation: `${WP}Ritter_Sport`,
+  },
+  {
+    slug: 'milkfed-punjab',
+    name: 'Punjab State Cooperative Milk Producers Federation (Milkfed)',
+    legal_name: null,
+    kind: 'cooperative',
+    ownership_type: 'coop',
+    country: 'IN',
+    headquarters: 'Chandigarh, Punjab',
+    wikipedia_title: null,
+    citation: `${WP}Verka`,
+  },
+  {
+    slug: 'heartland-food-products-group',
+    name: 'Heartland Food Products Group',
+    legal_name: null,
+    kind: 'company',
+    ownership_type: 'private',
+    country: 'US',
+    headquarters: 'Carmel, Indiana',
+    wikipedia_title: 'Heartland Food Products Group',
+    citation:
+      'https://www.fooddive.com/news/heartland-to-acquire-splenda-from-jj-subsidiary/404617',
+  },
+  {
+    slug: 'trek-one-capital',
+    name: 'Trek One Capital',
+    legal_name: null,
+    kind: 'company',
+    ownership_type: 'private',
+    country: 'US',
+    headquarters: 'Houston, Texas',
+    wikipedia_title: null,
+    citation: `${WP}Alter_Eco`,
+  },
+  {
+    slug: 'jd-irving',
+    name: 'J.D. Irving, Limited',
+    legal_name: 'J.D. Irving, Limited',
+    kind: 'company',
+    ownership_type: 'private',
+    country: 'CA',
+    headquarters: 'Saint John, New Brunswick',
+    wikipedia_title: 'J. D. Irving',
+    citation: `${WP}Cavendish_Farms`,
+  },
+  {
+    slug: 'the-wonderful-company',
+    name: 'The Wonderful Company',
+    legal_name: null,
+    kind: 'company',
+    ownership_type: 'private',
+    country: 'US',
+    headquarters: 'Los Angeles, California',
+    wikipedia_title: 'The Wonderful Company',
+    citation: 'https://www.wonderful.com/who-we-are/',
+  },
 ];
 
 const brand = (slug: string, name: string, owner: string, citation: string): BrandSeed => ({
@@ -176,6 +264,7 @@ export const FIX_BRANDS: readonly BrandSeed[] = [
   brand('kind-snacks', 'KIND', 'mars-incorporated', `${WP}Kind_(company)`),
   brand('oikos-danone', 'Oikos', 'danone-es', `${WP}Danone`),
   brand('cracker-barrel-cheese', 'Cracker Barrel', 'lactalis', 'https://www.lactalis.ca/en/brands'),
+  brand('adonis', 'Adonis', 'metro', `${WP}March%C3%A9_Adonis`),
 ];
 
 const parent = (child: string, parentSlug: string, citation: string): ParentEdgeSeed => ({
@@ -197,6 +286,17 @@ export const FIX_PARENTS: readonly ParentEdgeSeed[] = [
   parent('olymel', 'sollio-cooperative-group', `${WP}Olymel`),
   parent('welchs', 'national-grape-cooperative', `${WP}Welch%27s`),
   parent('bimbo-canada', 'grupo-bimbo', `${WP}Dempster%27s`),
+  parent('gardein', 'conagra-brands-inc', `${WP}Gardein`),
+  parent('maynards', 'mondelez-international', `${WP}Maynards`),
+  parent('godiva-chocolatier', 'yildiz-holding', `${WP}Godiva_Chocolatier`),
+  parent('clif-bar', 'mondelez-international', `${WP}Clif_Bar_%26_Company`),
+  parent(
+    'sabra',
+    'pepsico-2',
+    'https://www.pepsico.com/newsroom/press-releases/2024/PepsiCo-to-acquire-full-ownership-of-Sabra-and-Obela',
+  ),
+  parent('verka', 'milkfed-punjab', `${WP}Verka`),
+  parent('cavendish-farms', 'jd-irving', `${WP}Cavendish_Farms`),
 ];
 
 const close = (brandSlug: string, owner: string, row: string, citation: string): BrandFix => ({
@@ -308,6 +408,93 @@ export const FIXES: readonly BrandFix[] = [
   add('breyers', 'the-magnum-ice-cream-company', '#123 Breyers', `${WP}Breyers`),
   close('pvl', 'pvl', '#127 PVL', 'https://ca.pvl.com/'),
   add('pvl', 'pure-vita-labs', '#127 PVL', 'https://ca.pvl.com/'),
+  // Rows 131 to 255 (P4.25a-3). No write: 147 POM (brand is defunct), 152 Lipton, 158 Hostess,
+  // 221 Bertolli, 234 Special K, 242 Kellogs, 254 Taco Bell (split, P4.13), 203 LOOP Mission,
+  // 215 Built (until the Hershey deal closes), 223 Haiku (no source names a maker).
+  add('classico', 'kraft-heinz-2', '#139 Classico', `${WP}Classico`),
+  {
+    kind: 'setCountry',
+    company: 'allmax-international-corp',
+    country: 'CA',
+    citation: 'https://ca.allmaxnutrition.com/pages/about-us',
+    row: '#140 Allmax',
+  },
+  close('the-fresh-market', 'the-fresh-market', '#141 Fresh Market', `${WP}The_Fresh_Market`),
+  add('healthy-choice', 'conagra-brands-inc', '#149 Healthy Choice', `${WP}Healthy_Choice`),
+  add('bonne-maman', 'andros', '#154 Bonne Maman', `${WP}Bonne_Maman`),
+  add('powerade', 'the-coca-cola-company', '#172 Powerade', `${WP}Powerade`),
+  {
+    kind: 'mergeBrand',
+    brand: 'thriftys',
+    into: 'thrifty-foods',
+    citation: `${WP}Thrifty_Foods`,
+    row: '#173 Thriftys',
+  },
+  close('picards', 'picards', "#181 Picard's", 'https://en.everybodywiki.com/Picard%27s_Peanuts'),
+  add(
+    'picards',
+    'picard-peanuts',
+    "#181 Picard's",
+    'https://en.everybodywiki.com/Picard%27s_Peanuts',
+  ),
+  close('adonis-ship-2004', 'adonis-ship-2004', '#183 Adonis', `${WP}March%C3%A9_Adonis`),
+  add(
+    'monster-energy',
+    'monster-beverage',
+    '#186 Monster Energy / #189 Monster',
+    `${WP}Monster_Beverage`,
+  ),
+  close('nosh', 'nosh', '#187 Nosh & Co', 'https://well.ca/brand/nosh-co.html'),
+  add('rockstar', 'pepsico-2', '#191 Rockstar', `${WP}Rockstar_Energy`),
+  close('que-pasa', 'que-pasa', '#196 Que Pasa', 'https://naturespath.com/en-ca/que-pasa'),
+  add('que-pasa', 'natures-path', '#196 Que Pasa', 'https://naturespath.com/en-ca/que-pasa'),
+  add('ritter-sport', 'alfred-ritter', '#197 Ritter Sport', `${WP}Ritter_Sport`),
+  add('skittles-2', 'mars-incorporated', '#207 Skittles', `${WP}Skittles_(confectionery)`),
+  add('ferrero-rocher', 'ferrero-spa', '#210 Ferrero Rocher', `${WP}Ferrero_Rocher`),
+  close('kettle-foods', 'kettle-foods', '#211 Kettle Brand', `${WP}Kettle_Foods`),
+  add('kettle-foods', 'campbells', '#211 Kettle Brand', `${WP}Kettle_Foods`),
+  close('slim-fast', 'slim-fast', '#217 Slimfast', `${WP}SlimFast`),
+  add('slim-fast', 'heartland-food-products-group', '#217 Slimfast', `${WP}SlimFast`),
+  add('takis', 'barcel', '#220 Takis', `${WP}Takis`),
+  close('save-on', 'save-on', '#227 Save On', `${WP}Save-On-Foods`),
+  close(
+    'wonderful-systems',
+    'wonderful-systems',
+    '#235 Wonderful',
+    'https://www.wonderful.com/who-we-are/',
+  ),
+  add(
+    'wonderful-systems',
+    'the-wonderful-company',
+    '#235 Wonderful',
+    'https://www.wonderful.com/who-we-are/',
+  ),
+  close('alter-eco', 'alter-eco', '#237 Alter Eco', `${WP}Alter_Eco`),
+  add('alter-eco', 'trek-one-capital', '#237 Alter Eco', `${WP}Alter_Eco`),
+  add('dr-pepper', 'keurig-dr-pepper', '#239 Dr Pepper', `${WP}Dr_Pepper`),
+  close('iga', 'iga', '#241 IGA extra', `${WP}IGA_(supermarkets)`),
+  add('mio', 'kraft-heinz-2', '#243 MiO', `${WP}MiO`),
+  add(
+    'nakd',
+    'lotus-bakeries',
+    '#244 Nakd',
+    'https://www.thegrocer.co.uk/mergers-and-acquisitions/lotus-bakeries-extends-ownership-of-natural-balance-foods-to-98/605282.article',
+  ),
+  close(
+    'splenda',
+    'tate-and-lyle',
+    '#245 Splenda',
+    'https://www.fooddive.com/news/heartland-to-acquire-splenda-from-jj-subsidiary/404617',
+  ),
+  add(
+    'splenda',
+    'heartland-food-products-group',
+    '#245 Splenda',
+    'https://www.fooddive.com/news/heartland-to-acquire-splenda-from-jj-subsidiary/404617',
+  ),
+  close('twigz-labs', 'twigz-labs', '#247 Twigz', 'https://madeinca.ca/?p=64337'),
+  add('nerds', 'ferrara-candy-company', '#253 Nerds', `${WP}Nerds_(candy)`),
+  add('the-laughing-cow', 'bel', '#255 The Laughing Cow', `${WP}The_Laughing_Cow`),
 ];
 
 /**
@@ -321,4 +508,10 @@ export const IGNORED_KEYS: Readonly<Record<string, readonly string[]>> = {
   lifesmart: ['lifesmart-taiwan'],
   naturalia: ['naturalia'],
   crackerbarrel: ['cracker-barrel'],
+  freshmarket: ['the-fresh-market'],
+  adonis: ['adonis-ship-2004'],
+  nosh: ['nosh'],
+  saveon: ['save-on'],
+  igaextra: ['iga'],
+  twigz: ['twigz-labs'],
 };

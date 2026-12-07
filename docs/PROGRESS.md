@@ -2,6 +2,23 @@
 
 Newest entry first.
 
+## 2026-12-07 — P4.25a-3 Brand-fix list: rows 131 to 255 (done)
+
+**What changed**
+- `brand-fix-list.ts` now holds all 255 audit rows: 8 more new companies (Picard's Peanuts, Yıldız Holding, Alfred Ritter, Milkfed, Heartland Food Products Group, Trek One Capital, J.D. Irving, The Wonderful Company), 1 new brand (`adonis` under Metro), 7 parent edges (Gardein, Maynards, Godiva, Clif Bar, Sabra, Verka, Cavendish), ~40 close/add owner rows, 1 country fix (Allmax CA), 1 merge (`thriftys` into `thrifty-foods`), and 6 more `IGNORED_KEYS` (`freshmarket`, `adonis`, `nosh`, `saveon`, `igaextra`, `twigz`).
+
+**Verification:** `npm run pipeline -- job brand-fix --dry-run` on dev: 114 items, 0 invalid. `npm test` (1260 pass), typecheck, lint, format:check clean.
+
+**Worth knowing**
+- No write for 147 POM (its brand is `defunct`; the job only edits active brands), the split rows, 203, 215, 223.
+- Nakd's owner is `lotus-bakeries` directly (a company created in the same run can't take a parent edge), not Natural Balance Foods.
+- Where an old parent edge was wrong (Kettle, Slim Fast, Splenda) the brand's own owner edge is closed and the right one added; company parent edges can't be closed by this job (the `thriftys` → `ym-inc` edge stays but the brand is merged).
+- Monster Energy's pending edge to `monster-beverage` is approved by the job.
+
+**Next:** P4.25b (run `brand-fix` on dev and verify as `anon`).
+
+---
+
 ## 2026-12-07 — P4.25a-2 Brand-fix list: rows 1 to 130 (done)
 
 **What changed**
