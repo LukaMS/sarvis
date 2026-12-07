@@ -2,6 +2,59 @@
 
 Newest entry first.
 
+## Waiting on Luka
+
+**P4.12 private-label brand list: approve, edit, or reject.** The full table, with citations and product counts, is in `docs/catalog/PRIVATE_LABELS.md`. Every citation was opened and read. Nothing has been written to the database.
+
+| Owner | Brands (**new** row, otherwise existing brand kept) |
+|---|---|
+| Loblaw Companies | President's Choice (+ Le Choix du Président, PC), No Name, **PC Organics**, **PC Blue Menu**, **Farmer's Market**, **Butcher's Choice**, T&T, Loblaws, Real Canadian Superstore, Zehrs, Fortinos |
+| Metro | **Selection**, **Irresistibles**, **Life Smart** (Metro's, not Shoppers'), Metro |
+| Sobeys | **Compliments**, **Panache** (formerly Sensations), Sobeys, Safeway, Thrifty Foods, Foodland |
+| Empire (majority-owned grocers) | Farm Boy, Longo's, plus 2 **new parent edges**: `farm-boy` → Empire (majority, 2018), `longos` → Empire (51%, 2021) |
+| Pattison Food Group | **Western Family**, **Only Goodness**, Save-On-Foods |
+| Walmart / Walmart Canada | Great Value; **Your Fresh Market**, **Our Finest** (Walmart Canada) |
+| Others | Kirkland Signature (+ Kirkland), Costco, **Giant Value** (Giant Tiger), Whole Foods Market, **Founders & Farmers** (Calgary Co-op) |
+| **New company** Federated Co-operatives Limited | **Co-op Gold**, **Co-op** |
+| **New company** Summerhill Market | **Summerhill Market** |
+| National brands with no brand row | **Dare**, **Maple Leaf**, **Schneiders**, **Natrel** (Agropur), **Lactantia** (Lactalis), **McCain** |
+
+43 brands, about 24% of OFF brand mentions.
+
+Questions:
+1. **Approve the list?** The weakest row is Butcher's Choice: a recall notice names Loblaw as the seller, not as the brand's owner. **Recommend: approve all; drop Butcher's Choice if you'd rather have only direct sources.**
+2. **Store-name brands keep their store company as owner** (Farm Boy → `farm-boy`), and the two new parent edges carry them to Empire. **Recommend: yes.**
+3. **Seeded keys win (D-099).** Six seeded spellings are also a true name or alias of an unrelated brand (PC = The Canadian Press, Co-op = UK Co-op, Thriftys = a clothing chain, …). Instead of deleting those aliases, P4.13 links the key to the seeded brand. **Recommend: yes.**
+4. **Locks:** on the 19 existing Wikidata brands the seed changes, `is_private_label` and `aliases` get locked, so Wikidata re-runs stop updating their aliases. **Recommend: yes.**
+
+Reply "approve" (or with edits) and the next session writes it.
+
+---
+
+## 2026-12-06 — P4.12 Private-label seed: list built (waiting on approval)
+
+**What changed** (D-099, Proposed)
+- **`docs/catalog/PRIVATE_LABELS.md`:** 43 brands with their owner, spellings, product counts and citations: 24 new brand rows and 19 existing brands that get `is_private_label` and spellings. Also 2 new parent edges (Farm Boy and Longo's → Empire) and 2 new companies (Federated Co-operatives, Summerhill Market). It also has the rules, the keys shared with unrelated brands, and what was left out.
+- **D-099** (Proposed): who owns a grocer's label, seeded keys win in P4.13, locks on Wikidata brands, provenance. P4.13 now states the seeded-key rule.
+- The PLAN task has a ⏸ line listing what's left after approval. There are no code or database changes.
+
+**Verification so far**
+- **Citations:** four research passes opened every cited page on 2026-12-06. Each one supports the owner. The one weaker row (Butcher's Choice, a recall notice) is marked in the table.
+- **Cross-check from barcodes** (read-only SQL): nearly every coded product of each Metro label starts `0005974`/`0005907`. Compliments, Panache and Sensations share `0062368`. Western Family and Only Goodness share `0006263`. Your Fresh Market and Our Finest share Great Value's `0062773`/`0062891`. Every coded Co-op and Co-op Gold product shares FCL's `0005731`. All of these agree with the citations.
+- **Not run yet:** the job, the second run and the `anon` checks. They come after approval.
+
+**Worth knowing**
+- **Life Smart is Metro's label, not Shoppers Drug Mart's.** Today it matches `lifesmart-taiwan`, an approved Taiwanese smart-home brand. **Your Fresh Market and Our Finest are Walmart Canada's**, and **Panache is the new name of Sensations by Compliments**.
+- `western-family-foods` (approved) is the US Western Family (Oregon), not Pattison's Canadian label. The `selection` brand (pending) is a Japanese company.
+- Found while counting: Ziggy's and Rooster share Loblaw's `0006148` barcode prefix. Ziggy's is already on P4.25's audit list. Rooster stays unresolved: no source I opened names its owner.
+- Brand mentions are 85,577 today, up from 81,779 when the plan was written.
+- The `supabase-dev` MCP still needs re-authorising (`/mcp`). I ran the read-only queries with the Supabase CLI linked to the dev project.
+- `run-tasks.ps1` (your edits) is still uncommitted. I left it out.
+
+**Next:** waiting on approval. P4.25 also depends on P4.12, so the next task that can start is P4.33 (Wikidata families as individuals).
+
+---
+
 ## 2026-12-06 — P4.29 Banner seed and store links (done)
 
 **What changed** (D-098, now Accepted)
