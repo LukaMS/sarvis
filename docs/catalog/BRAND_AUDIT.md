@@ -25,65 +25,65 @@ Generated from the dev database on 2026-12-07 by `pipeline/src/jobs/brand-audit-
 | 9 | Irrésistibles | 696 | Irresistibles | irresistibles | Metro | CA | metro |  |  |  |
 | 10 | Sobeys | 670 | Sobeys | sobeys | Sobeys | CA | empire-company |  |  |  |
 | 11 | Safeway | 539 | Safeway | safeway | Safeway | CA | empire-company |  |  |  |
-| 12 | Longos | 538 | Longo's | longos | Longo's | CA | empire-company |  |  |  |
-| 13 | Kirkland Signature | 451 | Kirkland Signature | kirkland-signature | Costco | US | costco |  |  |  |
-| 14 | Nestlé | 435 | Nestlé | nestle | Nestlé | CH | nestle-ch |  |  |  |
-| 15 | Metro | 423 | Metro | metro | Metro | CA | metro |  |  |  |
-| 16 | Sans nom | 289 | No Name | no-name | Loblaw Companies | CA | george-weston-limited |  |  |  |
-| 17 | Kraft | 288 | Kraft Foods Group | kraft-foods-group | Kraft Foods Group | US | kraft-heinz-2 |  |  |  |
-| 18 | Le Choix du Président | 287 | President's Choice | presidents-choice | Loblaw Companies | CA | george-weston-limited |  |  |  |
+| 12 | Longos | 538 | Longo's | longos | Longo's | CA | empire-company |  | ok: Longo's is controlled by Empire (Sobeys parent) with the Longo family. | https://en.wikipedia.org/wiki/Longo%27s |
+| 13 | Kirkland Signature | 451 | Kirkland Signature | kirkland-signature | Costco | US | costco |  | ok: Costco's label. | https://en.wikipedia.org/wiki/Kirkland_Signature |
+| 14 | Nestlé | 435 | Nestlé | nestle | Nestlé | CH | nestle-ch |  | ok: Nestlé SA (CH); Nestlé Canada is its subsidiary. | https://en.wikipedia.org/wiki/Nestl%C3%A9 |
+| 15 | Metro | 423 | Metro | metro | Metro | CA | metro |  | ok: Metro Inc. | https://en.wikipedia.org/wiki/Metro_Inc. |
+| 16 | Sans nom | 289 | No Name | no-name | Loblaw Companies | CA | george-weston-limited |  | ok: French spelling of No Name (Loblaw). | https://en.wikipedia.org/wiki/No_Name_(brand) |
+| 17 | Kraft | 288 | Kraft Foods Group | kraft-foods-group | Kraft Foods Group | US | kraft-heinz-2 |  | ok: top parent Kraft Heinz is right. The owner row is the pre-2015 Kraft Foods Group; P4.13 can use the top parent. | https://en.wikipedia.org/wiki/Kraft_Heinz |
+| 18 | Le Choix du Président | 287 | President's Choice | presidents-choice | Loblaw Companies | CA | george-weston-limited |  | ok: French name of President's Choice (Loblaw). | https://en.wikipedia.org/wiki/President%27s_Choice |
 | 19 | Kellogg's | 276 | Kellanova / Kellogg's | kellanova / kelloggs | Kellanova | - | mars-incorporated | H-1 | split: Cereal in Canada is WK Kellogg Co (Ferrero since 2025-09-26); snacks are Kellanova. Rule: the string gets no owner; P4.13 sets the owner by product category (cereal to WK Kellogg Co, snacks to Kellanova). Until then no owner. | https://www.ferrero.com/us/en/news-stories/news/ferrero-completes-acquisition-of-wk-kellogg-co |
-| 20 | T&T | 264 | T&T Supermarket | t-and-t-supermarket | T&T Supermarket | CA | george-weston-limited |  |  |  |
-| 21 | Irresistible | 255 | Irresistibles | irresistibles | Metro | CA | metro |  |  |  |
-| 22 | Dare | 249 | Dare | dare | Dare Foods | - | dare-foods |  |  |  |
-| 23 | Lay's | 243 | Lay’s / Lay’s | lays-3 / lays-2 | Lay’s | US | lays |  |  |  |
-| 24 | Save On Foods | 242 | Save-On-Foods | save-on-foods | Save-On-Foods | - | jim-pattison-group |  |  |  |
-| 25 | Co-op Gold | 241 | Co-op Gold | co-op-gold | Federated Co-operatives | CA | federated-co-operatives |  |  |  |
+| 20 | T&T | 264 | T&T Supermarket | t-and-t-supermarket | T&T Supermarket | CA | george-weston-limited |  | ok: T&T Supermarket is owned by Loblaw (bought 2018). | https://en.wikipedia.org/wiki/T%26T_Supermarket |
+| 21 | Irresistible | 255 | Irresistibles | irresistibles | Metro | CA | metro |  | ok: English spelling of Irresistibles (Metro). | https://en.wikipedia.org/wiki/Metro_Inc. |
+| 22 | Dare | 249 | Dare | dare | Dare Foods | - | dare-foods |  | no owner: Dare Foods is an independent family company (Kitchener, ON); no parent. | https://en.wikipedia.org/wiki/Dare_Foods |
+| 23 | Lay's | 243 | Lay’s / Lay’s | lays-3 / lays-2 | Lay’s | US | lays |  | wrong owner: the chain stops at Lay's. Lay's is a Frito-Lay brand, owned by PepsiCo. Correction: merge `lays-2` and `lays-3` and link the brand to PepsiCo (`pepsico-2`). | https://en.wikipedia.org/wiki/Lay%27s |
+| 24 | Save On Foods | 242 | Save-On-Foods | save-on-foods | Save-On-Foods | - | jim-pattison-group |  | ok: Save-On-Foods is Pattison Food Group (Jim Pattison Group). | https://en.wikipedia.org/wiki/Save-On-Foods |
+| 25 | Co-op Gold | 241 | Co-op Gold | co-op-gold | Federated Co-operatives | CA | federated-co-operatives |  | ok: Co-op Gold is Federated Co-operatives' label. | https://en.wikipedia.org/wiki/Federated_Co-operatives |
 | 26 | Leclerc | 239 | E.Leclerc | e-leclerc | E.Leclerc | - | e-leclerc | H-1 | wrong owner: Biscuits Leclerc is a Quebec family company (Groupe Biscuits Leclerc Inc.), not the French chain E.Leclerc. Correction: new company `groupe-biscuits-leclerc`, brand `leclerc` owned by it; drop the E.Leclerc match. | https://chaireentreprisefamiliale.hec.ca/en/?p=1708 |
-| 27 | Lindt | 230 | Lindt & Sprüngli | lindt-and-sprungli | Lindt & Sprüngli | CH | lindt-and-sprungli |  |  |  |
-| 28 | Your Fresh Market | 226 | Your Fresh Market | your-fresh-market | Walmart Canada | CA | walmart |  |  |  |
-| 29 | PC | 219 | President's Choice | presidents-choice | Loblaw Companies | CA | george-weston-limited |  |  |  |
-| 30 | Heinz | 201 | H. J. Heinz Company | h-j-heinz-company | H. J. Heinz Company | US | h-j-heinz-company |  |  |  |
-| 31 | Quaker | 197 | Quaker Oats Company | quaker-oats-company | Quaker Oats Company | US | pepsico-2 |  |  |  |
+| 27 | Lindt | 230 | Lindt & Sprüngli | lindt-and-sprungli | Lindt & Sprüngli | CH | lindt-and-sprungli |  | ok: Lindt & Sprüngli (CH). | https://en.wikipedia.org/wiki/Lindt_%26_Spr%C3%BCngli |
+| 28 | Your Fresh Market | 226 | Your Fresh Market | your-fresh-market | Walmart Canada | CA | walmart |  | ok: Walmart Canada private label. | https://en.wikipedia.org/wiki/Walmart_Canada |
+| 29 | PC | 219 | President's Choice | presidents-choice | Loblaw Companies | CA | george-weston-limited |  | ok: short form of President's Choice (Loblaw). | https://en.wikipedia.org/wiki/President%27s_Choice |
+| 30 | Heinz | 201 | H. J. Heinz Company | h-j-heinz-company | H. J. Heinz Company | US | h-j-heinz-company |  | wrong owner: the chain stops at H. J. Heinz Company (pre-2015). Heinz has been part of Kraft Heinz since the 2015 merger. Correction: add a parent edge to `kraft-heinz-2`. | https://en.wikipedia.org/wiki/Kraft_Heinz |
+| 31 | Quaker | 197 | Quaker Oats Company | quaker-oats-company | Quaker Oats Company | US | pepsico-2 |  | ok: Quaker Oats Company, owned by PepsiCo. | https://en.wikipedia.org/wiki/Quaker_Oats_Company |
 | 32 | IGA | 194 | IGA / IGA | iga-2 / iga | IGA | AU / US | metcash-limited / iga | H-1 | wrong owner: In Canada IGA is a Sobeys trademark (Oshawa Group purchase; BC stores are independents). Correction: drop `iga-2` (Metcash, AU) and link the string to a Canadian IGA brand owned by Sobeys; the US `iga` brand (IGA, Inc.) does not apply. | https://en.wikipedia.org/wiki/IGA_(Canada) |
-| 33 | Club house | 192 | Clubhouse | clubhouse | Clubhouse | GB | clubhouse |  |  |  |
-| 34 | Christie | 188 | Mondelez International | mondelez-international | Mondelez International | US | mondelez-international |  |  |  |
-| 35 | Whole Foods | 184 | Whole Foods Market | whole-foods-market | Whole Foods Market | US | amazon |  |  |  |
-| 36 | Co-op | 174 | Co-op | co-op | Federated Co-operatives | CA | federated-co-operatives |  |  |  |
-| 37 | Campbell's | 165 | Campbell's | campbells | Campbell's | US | campbells |  |  |  |
-| 38 | Cadbury | 164 | Mondelez International / Cadbury | mondelez-international / cadbury | Mondelez International | US | mondelez-international |  |  |  |
-| 39 | Loblaws | 163 | Loblaws | loblaws | Loblaws | - | george-weston-limited |  |  |  |
-| 40 | Knorr | 156 | Knorr | knorr | Knorr | DE | unilever-2 |  |  |  |
-| 41 | Hershey's | 155 | The Hershey Company | the-hershey-company | The Hershey Company | US | the-hershey-company |  |  |  |
-| 42 | Maple Leaf | 155 | Maple Leaf | maple-leaf | Maple Leaf Foods | CA | maple-leaf-foods |  |  |  |
-| 43 | General Mills | 149 | General Mills | general-mills | General Mills | US | general-mills-us |  |  |  |
-| 44 | Life Smart | 148 | LifeSmart Taiwan / Life Smart | lifesmart-taiwan / life-smart | LifeSmart Taiwan / Metro | TW / CA | lifesmart-taiwan / metro |  |  |  |
-| 45 | Starbucks | 148 | Starbucks | starbucks | Starbucks | US | starbucks |  |  |  |
-| 46 | Saputo | 145 | Saputo | saputo | Saputo | CA | saputo |  |  |  |
-| 47 | Schneiders | 137 | Schneiders | schneiders | Maple Leaf Foods | CA | maple-leaf-foods |  |  |  |
-| 48 | Panache | 136 | Panache | panache | Sobeys | CA | empire-company |  |  |  |
-| 49 | Bob's Red Mill | 135 | Bob's Red Mill | bobs-red-mill | Bob's Red Mill | US | bobs-red-mill |  |  |  |
-| 50 | Tim Hortons | 132 | Tim Hortons | tim-hortons | Tim Hortons | CA | restaurant-brands-international |  |  |  |
-| 51 | Farmer's Market | 128 | Farmer's Market | farmers-market | Loblaw Companies | CA | george-weston-limited |  |  |  |
-| 52 | Costco | 126 | Costco | costco | Costco | US | costco |  |  |  |
-| 53 | Foodland | 126 | Foodland | foodland | Foodland | CA | empire-company |  |  |  |
-| 54 | Whole Foods Market | 126 | Whole Foods Market | whole-foods-market | Whole Foods Market | US | amazon |  |  |  |
-| 55 | St-Hubert | 125 | St Hubert / St-Hubert | st-hubert-2 / st-hubert | St Hubert / St-Hubert | - / CA | st-hubert-2 / fairfax-financial |  |  |  |
-| 56 | Del Monte | 124 | Del Monte Foods | del-monte-foods | Del Monte Foods | US | del-monte-foods |  |  |  |
-| 57 | M&M | 123 | M&M's | m-and-ms-2 | Mars, Incorporated | US | mars-incorporated |  |  |  |
-| 58 | Old Dutch | 123 | Old Dutch | old-dutch | Old Dutch | - | old-dutch |  |  |  |
-| 59 | Naturalia | 119 | Naturalia | naturalia | Naturalia | FR | plesio |  |  |  |
-| 60 | Lactantia | 117 | Lactantia | lactantia | Lactalis | FR | lactalis |  |  |  |
-| 61 | Doritos | 114 | Doritos | doritos-2 | Frito-Lay | US | pepsico-2 |  |  |  |
-| 62 | Dempster's | 112 | Dempsters | dempsters | Dempsters | - | dempsters |  |  |  |
-| 63 | PC Organics | 112 | PC Organics | pc-organics | Loblaw Companies | CA | george-weston-limited |  |  |  |
-| 64 | Nature Valley | 110 | Nature Valley | nature-valley-2 | Nature Valley | US | general-mills-us |  |  |  |
-| 65 | Cracker Barrel | 108 | Cracker Barrel | cracker-barrel | Cracker Barrel | US | cracker-barrel |  |  |  |
-| 66 | PC Biologique | 108 | PC Organics | pc-organics | Loblaw Companies | CA | george-weston-limited |  |  |  |
-| 67 | Superstore | 108 | Real Canadian Superstore | real-canadian-superstore | Real Canadian Superstore | CA | george-weston-limited |  |  |  |
-| 68 | Natrel | 106 | Natrel | natrel | Agropur | CA | agropur |  |  |  |
-| 69 | Coca-Cola | 104 | The Coca-Cola Company / Coca-Cola | the-coca-cola-company / coca-cola-2 | The Coca-Cola Company | US | the-coca-cola-company |  |  |  |
-| 70 | McCain | 103 | McCain | mccain | McCain Foods | CA | mccain-foods |  |  |  |
+| 33 | Club house | 192 | Clubhouse | clubhouse | Clubhouse | GB | clubhouse |  | wrong owner: Club House is a Canadian spice brand owned by McCormick (via McCormick Canada), not the GB `Clubhouse` company. Correction: drop the match; link the string to a Club House brand owned by McCormick. | https://en.wikipedia.org/wiki/McCormick_%26_Company |
+| 34 | Christie | 188 | Mondelez International | mondelez-international | Mondelez International | US | mondelez-international |  | ok: Christie biscuits are made by Mondelez Canada. | https://en.wikipedia.org/wiki/Mondelez_International |
+| 35 | Whole Foods | 184 | Whole Foods Market | whole-foods-market | Whole Foods Market | US | amazon |  | ok: Whole Foods Market, owned by Amazon. | https://en.wikipedia.org/wiki/Whole_Foods_Market |
+| 36 | Co-op | 174 | Co-op | co-op | Federated Co-operatives | CA | federated-co-operatives |  | ok: the Co-op label of Federated Co-operatives (western Canada). | https://en.wikipedia.org/wiki/Federated_Co-operatives |
+| 37 | Campbell's | 165 | Campbell's | campbells | Campbell's | US | campbells |  | ok: Campbell's. | https://en.wikipedia.org/wiki/Campbell_Soup_Company |
+| 38 | Cadbury | 164 | Mondelez International / Cadbury | mondelez-international / cadbury | Mondelez International | US | mondelez-international |  | ok: Cadbury is owned by Mondelez. | https://en.wikipedia.org/wiki/Cadbury |
+| 39 | Loblaws | 163 | Loblaws | loblaws | Loblaws | - | george-weston-limited |  | ok: Loblaws is a Loblaw Companies banner. | https://en.wikipedia.org/wiki/Loblaws |
+| 40 | Knorr | 156 | Knorr | knorr | Knorr | DE | unilever-2 |  | ok: Knorr, owned by Unilever. | https://en.wikipedia.org/wiki/Unilever |
+| 41 | Hershey's | 155 | The Hershey Company | the-hershey-company | The Hershey Company | US | the-hershey-company |  | ok: The Hershey Company. | https://en.wikipedia.org/wiki/The_Hershey_Company |
+| 42 | Maple Leaf | 155 | Maple Leaf | maple-leaf | Maple Leaf Foods | CA | maple-leaf-foods |  | ok: Maple Leaf Foods. | https://en.wikipedia.org/wiki/Maple_Leaf_Foods |
+| 43 | General Mills | 149 | General Mills | general-mills | General Mills | US | general-mills-us |  | ok: General Mills. | https://en.wikipedia.org/wiki/General_Mills |
+| 44 | Life Smart | 148 | LifeSmart Taiwan / Life Smart | lifesmart-taiwan / life-smart | LifeSmart Taiwan / Metro | TW / CA | lifesmart-taiwan / metro |  | wrong owner: Life Smart is Metro's private label (Ontario); `lifesmart-taiwan` is a different firm. Correction: drop the Taiwan match; keep the Metro brand. | https://corpo.metro.ca/en/corporate-social-responsibility/products-services.html |
+| 45 | Starbucks | 148 | Starbucks | starbucks | Starbucks | US | starbucks |  | ok: Starbucks (grocery coffee is made under licence by Nestlé). | https://en.wikipedia.org/wiki/Starbucks |
+| 46 | Saputo | 145 | Saputo | saputo | Saputo | CA | saputo |  | ok: Saputo. | https://en.wikipedia.org/wiki/Saputo |
+| 47 | Schneiders | 137 | Schneiders | schneiders | Maple Leaf Foods | CA | maple-leaf-foods |  | ok: Schneiders is a Maple Leaf Foods brand. | https://en.wikipedia.org/wiki/Maple_Leaf_Foods |
+| 48 | Panache | 136 | Panache | panache | Sobeys | CA | empire-company |  | ok: Sobeys private label. | https://en.wikipedia.org/wiki/Sobeys |
+| 49 | Bob's Red Mill | 135 | Bob's Red Mill | bobs-red-mill | Bob's Red Mill | US | bobs-red-mill |  | ok: Bob's Red Mill, employee-owned (US). | https://en.wikipedia.org/wiki/Bob%27s_Red_Mill |
+| 50 | Tim Hortons | 132 | Tim Hortons | tim-hortons | Tim Hortons | CA | restaurant-brands-international |  | ok: Tim Hortons, owned by Restaurant Brands International. | https://en.wikipedia.org/wiki/Tim_Hortons |
+| 51 | Farmer's Market | 128 | Farmer's Market | farmers-market | Loblaw Companies | CA | george-weston-limited |  | ok: Loblaw label. | https://en.wikipedia.org/wiki/Loblaw_Companies |
+| 52 | Costco | 126 | Costco | costco | Costco | US | costco |  | ok: Costco. | https://en.wikipedia.org/wiki/Costco |
+| 53 | Foodland | 126 | Foodland | foodland | Foodland | CA | empire-company |  | ok: Foodland is a Sobeys banner. | https://en.wikipedia.org/wiki/Sobeys |
+| 54 | Whole Foods Market | 126 | Whole Foods Market | whole-foods-market | Whole Foods Market | US | amazon |  | ok: Whole Foods Market, owned by Amazon. | https://en.wikipedia.org/wiki/Whole_Foods_Market |
+| 55 | St-Hubert | 125 | St Hubert / St-Hubert | st-hubert-2 / st-hubert | St Hubert / St-Hubert | - / CA | st-hubert-2 / fairfax-financial |  | wrong owner: two St-Hubert brands, one with no owner and one under Fairfax. St-Hubert (BBQ, Quebec) was bought by Cara/Recipe Unlimited in 2016 and the retail products are made by a St-Hubert subsidiary. Correction: merge the two brands and set the owner from the St-Hubert page. | https://en.wikipedia.org/wiki/St-Hubert_(restaurant) |
+| 56 | Del Monte | 124 | Del Monte Foods | del-monte-foods | Del Monte Foods | US | del-monte-foods |  | ok: Del Monte Foods (US) in the data; Canadian cans are a different licensee, so P4.13 should check the product's country. | https://en.wikipedia.org/wiki/Del_Monte_Foods |
+| 57 | M&M | 123 | M&M's | m-and-ms-2 | Mars, Incorporated | US | mars-incorporated |  | ok: M&M's is a Mars brand. | https://en.wikipedia.org/wiki/M%26M%27s |
+| 58 | Old Dutch | 123 | Old Dutch | old-dutch | Old Dutch | - | old-dutch |  | no owner: Old Dutch is a private family company; no parent. | https://en.wikipedia.org/wiki/Old_Dutch_Foods |
+| 59 | Naturalia | 119 | Naturalia | naturalia | Naturalia | FR | plesio |  | wrong owner: the match is the French chain Naturalia (Monoprix/Casino). The products are Quebec items (tourtière, gruau), so a Canadian brand is meant. Correction: drop the match; no owner until a source names one. | https://en.wikipedia.org/wiki/Monoprix |
+| 60 | Lactantia | 117 | Lactantia | lactantia | Lactalis | FR | lactalis |  | ok: Lactantia is a Parmalat Canada brand, owned by Lactalis. | https://en.wikipedia.org/wiki/Lactalis |
+| 61 | Doritos | 114 | Doritos | doritos-2 | Frito-Lay | US | pepsico-2 |  | ok: Doritos is a Frito-Lay brand, owned by PepsiCo. | https://en.wikipedia.org/wiki/Doritos |
+| 62 | Dempster's | 112 | Dempsters | dempsters | Dempsters | - | dempsters |  | no owner: Dempster's is a Canada Bread (Bimbo Canada) brand, owned by Grupo Bimbo. Correction: set the owner to Bimbo Canada (same company as the POM correction). | https://en.wikipedia.org/wiki/Dempster%27s |
+| 63 | PC Organics | 112 | PC Organics | pc-organics | Loblaw Companies | CA | george-weston-limited |  | ok: Loblaw label. | https://en.wikipedia.org/wiki/Loblaw_Companies |
+| 64 | Nature Valley | 110 | Nature Valley | nature-valley-2 | Nature Valley | US | general-mills-us |  | ok: Nature Valley, owned by General Mills. | https://en.wikipedia.org/wiki/Nature_Valley |
+| 65 | Cracker Barrel | 108 | Cracker Barrel | cracker-barrel | Cracker Barrel | US | cracker-barrel |  | wrong owner: the match is the US restaurant chain. Cracker Barrel cheese in Canada is made by Lactalis (it bought Kraft's Canadian natural cheese business in 2021). Correction: drop the restaurant match; link to a cheese brand owned by Lactalis. | https://www.lactalis.ca/en/brands |
+| 66 | PC Biologique | 108 | PC Organics | pc-organics | Loblaw Companies | CA | george-weston-limited |  | ok: French name of PC Organics (Loblaw). | https://en.wikipedia.org/wiki/Loblaw_Companies |
+| 67 | Superstore | 108 | Real Canadian Superstore | real-canadian-superstore | Real Canadian Superstore | CA | george-weston-limited |  | ok: Real Canadian Superstore, a Loblaw banner. | https://en.wikipedia.org/wiki/Real_Canadian_Superstore |
+| 68 | Natrel | 106 | Natrel | natrel | Agropur | CA | agropur |  | ok: Natrel is an Agropur brand. | https://en.wikipedia.org/wiki/Natrel |
+| 69 | Coca-Cola | 104 | The Coca-Cola Company / Coca-Cola | the-coca-cola-company / coca-cola-2 | The Coca-Cola Company | US | the-coca-cola-company |  | ok: The Coca-Cola Company. | https://en.wikipedia.org/wiki/Coca-Cola |
+| 70 | McCain | 103 | McCain | mccain | McCain Foods | CA | mccain-foods |  | ok: McCain Foods. | https://en.wikipedia.org/wiki/McCain_Foods |
 | 71 | Thrifty Foods | 101 | Thrifty Foods | thrifty-foods | Thrifty Foods | CA | empire-company |  |  |  |
 | 72 | Häagen-Dazs | 100 | Häagen-Dazs | haagen-dazs-2 | Häagen-Dazs | US | haagen-dazs |  |  |  |
 | 73 | Planters | 100 | Planters | planters | Planters | US | hormel |  |  |  |

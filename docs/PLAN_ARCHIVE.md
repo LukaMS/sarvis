@@ -1711,3 +1711,13 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** `pipeline/src/raw/`, `pipeline/src/cli.ts`, the workflow, tests, `CLAUDE.md`.
 - **Verification:** a dry run lists what would go. After a real run, Wikidata keeps its last 3 runs, and the OFF extract is still readable with `readRaw`.
 - ✅ Done 2026-11-11 (D-092): the dry run listed 631 files in 34 run groups (31,286 KB); the real run deleted them. Wikidata has 3 live runs (3,291 files), OFF has 3 full extracts plus 3 deltas, and Storage matches the rows both ways. `check:taxonomy` read all 10 files of OFF run `7179a9c8` back (93,411 rows) and `check:off-delta` passes. A second dry run finds 0. Weekly job in `Pipeline OFF`.
+
+### [x] P4.36 Brand audit: rows 12 to 70
+- **Slice:** brand-resolver.
+- **Origin:** split out of P4.25.
+- **Goal:** the next ~60 strings by product count have a verdict and a source.
+- **Deps:** P4.35.
+- **In:** the same checks as P4.35, over the next ~60 unaudited rows. Delegate lookups to cheap sub-agents if that helps, and save after every ~10 rows.
+- **Out:** other rows. No database writes.
+- **Files:** `docs/catalog/BRAND_AUDIT.md`.
+- **Verification:** every row in the range has a verdict and a source URL.

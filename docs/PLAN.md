@@ -81,16 +81,6 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 **Waiting on the owner in this phase:**
 - **P4.25:** starts with a short list for the owner to approve (built by P4.34 to P4.38) (corrections to matched brands). P4.13, and the brand and matcher work after it, wait on it. (P4.12's list was approved and written on 2026-12-07.)
 
-### [ ] P4.36 Brand audit: rows 12 to 70
-- **Slice:** brand-resolver.
-- **Origin:** split out of P4.25.
-- **Goal:** the next ~60 strings by product count have a verdict and a source.
-- **Deps:** P4.35.
-- **In:** the same checks as P4.35, over the next ~60 unaudited rows. Delegate lookups to cheap sub-agents if that helps, and save after every ~10 rows.
-- **Out:** other rows. No database writes.
-- **Files:** `docs/catalog/BRAND_AUDIT.md`.
-- **Verification:** every row in the range has a verdict and a source URL.
-
 ### [ ] P4.37 Brand audit: rows 71 to 130
 - **Slice:** brand-resolver.
 - **Origin:** split out of P4.25.
@@ -778,6 +768,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P4.32 Supplements beat cooking-helper tags
 - [x] P4.34 Brand audit: list the 190 strings
 - [x] P4.35 Brand audit: the 11 flagged brands
+- [x] P4.36 Brand audit: rows 12 to 70
 
 ### Phase 6 — Scheduling and operations
 

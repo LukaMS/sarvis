@@ -8,6 +8,22 @@ Nothing waiting.
 
 ---
 
+## 2026-12-07 — P4.36 Brand audit: rows 12 to 70 (done)
+
+**What changed**
+- `docs/catalog/BRAND_AUDIT.md`: rows 12 to 70 (59 rows; 3 were already done in P4.35) now have a verdict and a source URL. No database writes.
+- **39 of the 56 new rows are `ok`.** 14 are `wrong owner`: Lay's (chain stops at Lay's; owner should be PepsiCo), Heinz (chain stops at the pre-2015 company; add Kraft Heinz), Club house (McCormick, not the GB firm), Life Smart (drop the Taiwan match), St-Hubert (two brands, one owner), Naturalia (French chain matched to Quebec products), Cracker Barrel (cheese is Lactalis, not the restaurant). 2 are `no owner` with a correction (Dempster's to Bimbo Canada) or genuinely independent (Dare, Old Dutch).
+
+**Verification:** 59 of 59 rows in the range have a verdict and a URL. Every URL was fetched (200) and checked for a key phrase on the page.
+
+**Worth knowing**
+- Sources are mostly Wikipedia. Lay's, St-Hubert, Del Monte and Naturalia rest on short intros, so treat those four as "check before approving" in P4.25.
+- Del Monte is `ok` but the Canadian licensee may differ; P4.13 should look at the product's country.
+
+**Next:** P4.37 (rows 71 to 130).
+
+---
+
 ## 2026-12-07 — P4.35 Brand audit: the 11 flagged brands (done)
 
 **What changed**
