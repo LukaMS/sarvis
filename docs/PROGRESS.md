@@ -12,7 +12,7 @@ Nothing waiting.
 
 **What changed**
 - `docs/catalog/BRAND_AUDIT.md`: rows 12 to 70 (59 rows; 3 were already done in P4.35) now have a verdict and a source URL. No database writes.
-- **39 of the 56 new rows are `ok`.** 14 are `wrong owner`: Lay's (chain stops at Lay's; owner should be PepsiCo), Heinz (chain stops at the pre-2015 company; add Kraft Heinz), Club house (McCormick, not the GB firm), Life Smart (drop the Taiwan match), St-Hubert (two brands, one owner), Naturalia (French chain matched to Quebec products), Cracker Barrel (cheese is Lactalis, not the restaurant). 2 are `no owner` with a correction (Dempster's to Bimbo Canada) or genuinely independent (Dare, Old Dutch).
+- **46 of the 56 new rows are `ok`, 7 are `wrong owner`, 3 are `no owner`.** Wrong owner: Lay's (chain stops at Lay's; owner should be PepsiCo), Heinz (add Kraft Heinz above the pre-2015 company), Club house (McCormick, not the GB firm), Life Smart (drop the Taiwan match), St-Hubert (two brands, one owner), Naturalia (French chain matched to Quebec products), Cracker Barrel (cheese is Lactalis, not the restaurant). No owner: Dempster's (correction: Bimbo Canada), Dare and Old Dutch (independent).
 
 **Verification:** 59 of 59 rows in the range have a verdict and a URL. Every URL was fetched (200) and checked for a key phrase on the page.
 
