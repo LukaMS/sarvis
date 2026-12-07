@@ -28,6 +28,7 @@ import {
   decideMatches,
   factsOf,
   hitSteps,
+  holdForeign,
   isShortBrand,
   labelVariants,
   nameOf,
@@ -107,6 +108,49 @@ describe('Brand strings', () => {
       "President's Choice",
     ]);
     expect(labelVariants('IGA')).toEqual(['IGA']);
+  });
+});
+
+describe('Lone foreign candidate (P4.26)', () => {
+  const lone = (brand: string, countries: string[], tier: 'single' | 'CA' = 'single') => ({
+    brand,
+    status: 'matched' as const,
+    candidates: 1,
+    qid: 'Q1',
+    role: 'company' as const,
+    tier,
+    countries,
+  });
+
+  it('holds Leclerc (FR), Dairyland (AU) and Ziggys (DE) at 20+ products', () => {
+    for (const [b, cc] of [
+      ['Leclerc', 'FR'],
+      ['Dairyland', 'AU'],
+      ["Ziggy's", 'DE'],
+    ] as const) {
+      expect(holdForeign(lone(b, [cc]), 20).hold).toContain(b);
+    }
+    expect(holdForeign(lone('Nestlé', ['CH']), 5000).hold).toContain('5000 products');
+  });
+
+  it('leaves the rest as before', () => {
+    expect(holdForeign(lone('Leclerc', ['FR']), 19).hold).toBeUndefined();
+    expect(holdForeign(lone('Loblaws', ['CA']), 900).hold).toBeUndefined();
+    expect(holdForeign(lone('Kraft', ['US']), 900).hold).toBeUndefined();
+    expect(holdForeign(lone('Kraft', ['US', 'CH']), 900).hold).toBeUndefined();
+    expect(holdForeign(lone('Foo', []), 900).hold).toBeUndefined();
+    expect(holdForeign(lone('Foo', ['FR'], 'CA'), 900).hold).toBeUndefined();
+    expect(
+      holdForeign({ brand: 'x', status: 'ambiguous', candidates: 2 }, 900).hold,
+    ).toBeUndefined();
+  });
+
+  it('reaches the entity step as a hold', () => {
+    const d = holdForeign(lone('Leclerc', ['FR']), 100);
+    expect(hitSteps([d], new Set())[0]).toMatchObject({ items: [{ qid: 'Q1', hold: d.hold }] });
+    expect(hitSteps([lone('Metro', ['CA'])], new Set())[0]).toMatchObject({
+      items: [{ qid: 'Q1' }],
+    });
   });
 });
 
@@ -338,7 +382,7 @@ describe('Entities', () => {
       source_url: 'https://www.wikidata.org/wiki/Q1145669',
       source_key: 'wikidata',
       method: 'api',
-      method_version: 'wikidata@1.4.0',
+      method_version: 'wikidata@1.5.0',
       fetched_at: FETCHED_AT,
     });
     expect(r.brandEdges).toEqual([
@@ -378,6 +422,37 @@ describe('Entities', () => {
     // An envelope from before 1.4.0 has no pick: its current owner edges are held.
     const old = recordsOf({ ...HOP1_ENV, children: [{ qid: 'Q845185', as: 'brand' }] }, FETCHED_AT);
     expect(old.brandEdges[0]).toMatchObject({ auto_hold: true });
+  });
+
+  it('holds the edges of a held child and queues one note (P4.26)', () => {
+    const note = 'Check it.';
+    const held = recordsOf(
+      {
+        ...HOP1_ENV,
+        children: HOP1_ENV.children.map((ch) => ({ ...ch, hold: note })),
+      },
+      FETCHED_AT,
+    );
+    expect(held.brandEdges[0]).toMatchObject({ auto_hold: true, review_reason: note });
+    expect(validateBatch('brand_ownership', held.brandEdges).stats.invalid).toBe(0);
+    // A business-class match carries the note on its self edge, and its owner edge stays quiet.
+    const self = recordsOf(
+      {
+        ...HOP0_ENV,
+        items: HOP0_ENV.items.map((i) => (i.self ? { ...i, hold: note } : i)),
+      },
+      FETCHED_AT,
+    );
+    expect(self.brandEdges[0]).toMatchObject({ auto_hold: true, review_reason: note });
+    const quiet = recordsOf(
+      {
+        ...HOP1_ENV,
+        children: HOP1_ENV.children.map((ch) => ({ ...ch, hold: note, quiet: true })),
+      },
+      FETCHED_AT,
+    );
+    expect(quiet.brandEdges[0]).toMatchObject({ auto_hold: true });
+    expect(quiet.brandEdges[0]).not.toHaveProperty('review_reason');
   });
 
   it('walks owners one hop at a time, each item once', () => {

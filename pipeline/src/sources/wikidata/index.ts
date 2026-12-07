@@ -40,6 +40,7 @@ import {
   classFlagsOf,
   decideMatches,
   hitSteps,
+  holdForeign,
   labelVariants,
   nextHop,
   noFlags,
@@ -88,6 +89,8 @@ interface MatchCounts {
   sameItem: number;
   byTier: Record<MatchTier, number>;
   byRole: { brand: number; company: number };
+  /** Matched strings whose edges are held as a lone foreign candidate (P4.26). */
+  held: number;
   /** Product rows behind the matched strings. */
   products: number;
 }
@@ -100,6 +103,7 @@ const emptyMatchCounts = (): MatchCounts => ({
   sameItem: 0,
   byTier: { single: 0, CA: 0, 'brand-class': 0, US: 0 },
   byRole: { brand: 0, company: 0 },
+  held: 0,
   products: 0,
 });
 
@@ -187,12 +191,12 @@ export function createWikidataSource(
         const classes: ClassTable = Object.fromEntries(
           used.map((q) => [q, classCache[q] ?? noFlags()]),
         );
+        const productsOf = new Map(batch.map((b) => [b.brand, b.products]));
         const decisions = decideMatches(
           batch.map((b) => b.brand),
           result,
           classes,
-        );
-        const productsOf = new Map(batch.map((b) => [b.brand, b.products]));
+        ).map((d) => holdForeign(d, productsOf.get(d.brand) ?? 0));
 
         const hits: MatchDecision[] = [];
         const considered: MatchDecision[] = [];
@@ -206,6 +210,7 @@ export function createWikidataSource(
             continue;
           }
           counts.matched++;
+          if (d.hold) counts.held++;
           counts.products += productsOf.get(d.brand) ?? 0;
           if (d.tier) counts.byTier[d.tier]++;
           if (matched.has(d.qid)) {
@@ -249,6 +254,7 @@ export function createWikidataSource(
               candidates: d.candidates,
               qid: d.qid ?? null,
               tier: d.tier ?? null,
+              held: d.hold !== undefined,
             })),
           },
         };

@@ -1778,3 +1778,18 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** `docs/catalog/BRAND_AUDIT.md`, `docs/PROGRESS.md`.
 - **Verification:** all 255 rows have a verdict and a source URL.
 - ✅ Done 2026-12-07: rows 191 to 255 (65 rows; 2 were already done) have a verdict and a source URL. All 255 rows total 174 `ok`, 48 `wrong owner`, 25 `no owner`, 8 `split`. The full correction table is in PROGRESS, ready for P4.25's approval step.
+
+### P4.26 Wikidata: hold a lone foreign candidate
+- **Slice:** source-wikidata.
+- **Origin:** the 2026-11-10 review (`docs/REVIEW.md`, D-080).
+- **Goal:** the class of error behind H-1 isn't approved again.
+- **Deps:** P4.25.
+- **In:**
+  - In the `single` tier, a candidate whose country is set and is neither CA nor US is written with `auto_hold` (pending, hidden) when its string is on 20+ products, and gets one `review_queue` row. Below 20 products the current rule stays.
+  - Bump the `wikidata` `method_version`, and record the rule under D-066.
+- **Out:** re-matching the whole catalog. The P4.25 corrections stand.
+- **Files:** `pipeline/src/sources/wikidata/`, tests, `docs/DECISIONS.md`.
+- **Verification:**
+  - Unit tests with the real cases: Leclerc, Dairyland and Ziggy's are held; Nestlé (CH) is held and queued; a lone CA or US candidate is approved as before.
+  - A `--dry-run --sample` reports how many picks the rule holds.
+

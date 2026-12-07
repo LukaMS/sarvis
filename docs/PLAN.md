@@ -54,7 +54,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 | M6 Brand → company | evidence from several sources per edge, resolver candidates, the brand gold set, calibration | P4.10 (done); P4.14, P4.15, P4.16 |
 | M7 Product matcher | candidate RPC plus scoring, the product gold set, calibration of the legacy tiers | P4.18, P4.19, P4.20, P4.21 |
 | M8 Price sanity | `price_sanity_bounds` from StatCan and observed prices, wired into validation | P4.22 |
-| M9 Coverage and data fixes (review) | the coverage probe, the audit of approved Wikidata matches, the lone-foreign-candidate rule, corporate top parents, Wikidata families, generic items, the banner seed | P4.24, P4.27, P4.29 (done); P4.34 to P4.39, P4.25, P4.26, P4.33, P4.28 |
+| M9 Coverage and data fixes (review) | the coverage probe, the audit of approved Wikidata matches, the lone-foreign-candidate rule, corporate top parents, Wikidata families, generic items, the banner seed | P4.24, P4.27, P4.29 (done); P4.34 to P4.39, P4.25, P4.26 (done); P4.33, P4.28 |
 | M10 Operations pulled forward (review) | pipeline hardening, the scheduled OFF refresh and keep-alive, dev-database checks in CI, raw retention | P2.24, P6.1, P6.2, P6.3 (all done) |
 | Exit criteria | | P4.23 |
 
@@ -80,20 +80,6 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 
 **Waiting on the owner in this phase:**
 - **P4.25:** starts with a short list for the owner to approve (built by P4.34 to P4.39) (corrections to matched brands). P4.13, and the brand and matcher work after it, wait on it. (P4.12's list was approved and written on 2026-12-07.)
-
-### [ ] P4.26 Wikidata: hold a lone foreign candidate
-- **Slice:** source-wikidata.
-- **Origin:** the 2026-11-10 review (`docs/REVIEW.md`, D-080).
-- **Goal:** the class of error behind H-1 isn't approved again.
-- **Deps:** P4.25.
-- **In:**
-  - In the `single` tier, a candidate whose country is set and is neither CA nor US is written with `auto_hold` (pending, hidden) when its string is on 20+ products, and gets one `review_queue` row. Below 20 products the current rule stays.
-  - Bump the `wikidata` `method_version`, and record the rule under D-066.
-- **Out:** re-matching the whole catalog. The P4.25 corrections stand.
-- **Files:** `pipeline/src/sources/wikidata/`, tests, `docs/DECISIONS.md`.
-- **Verification:**
-  - Unit tests with the real cases: Leclerc, Dairyland and Ziggy's are held; Nestlé (CH) is held and queued; a lone CA or US candidate is approved as before.
-  - A `--dry-run --sample` reports how many picks the rule holds.
 
 ### [ ] P4.33 Wikidata: a family is an individual
 - **Slice:** source-wikidata.
@@ -739,6 +725,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P4.38 Brand audit: rows 131 to 190 (and rows 1 to 11)
 - [x] P4.39 Brand audit: rows 191 to 255
 - [x] P4.25 Apply the approved brand corrections
+- [x] P4.26 Wikidata: hold a lone foreign candidate
 
 ### Phase 6 — Scheduling and operations
 

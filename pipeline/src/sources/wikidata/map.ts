@@ -11,7 +11,7 @@ import { NAME_LANGS, type SparqlRow, dateOf, qidOf, rankOf, sparqlRows } from '.
 
 export const WD_KEY = 'wikidata';
 export const WD_JOB = 'wikidata-ownership';
-export const WD_VERSION = '1.4.0';
+export const WD_VERSION = '1.5.0';
 export const WD_METHOD_VERSION = `${WD_KEY}@${WD_VERSION}`;
 /** Labels per match query and items per entities query (PLAN P3.12: ≤ 50). */
 export const MAX_LABELS = 50;
@@ -85,6 +85,33 @@ export interface MatchDecision {
   /** `company`: a business-class item, which becomes a company and its own brand. */
   role?: 'brand' | 'company';
   tier?: MatchTier;
+  /** The pick's countries (ISO codes), for the foreign-candidate hold. */
+  countries?: string[];
+  /** Why the pick's ownership edges stay pending (D-066, P4.26), set by `holdForeign`. */
+  hold?: string;
+}
+
+/** A lone foreign candidate on this many products or more is held for review (D-080, P4.26). */
+export const HOLD_MIN_PRODUCTS = 20;
+
+/**
+ * The `single` tier takes the only candidate whatever its country, which was right for the long
+ * tail but not for the big strings: IGA → Metcash (AU), Leclerc → E.Leclerc (FR). On a string
+ * with HOLD_MIN_PRODUCTS products or more, a lone candidate whose country is set and neither CA
+ * nor US keeps its records but its ownership edges stay pending, with one review note. Returns
+ * the decision with `hold` set, or unchanged.
+ */
+export function holdForeign(d: MatchDecision, products: number): MatchDecision {
+  const countries = d.countries ?? [];
+  const foreign = countries.length > 0 && !countries.includes('CA') && !countries.includes('US');
+  if (d.status !== 'matched' || d.tier !== 'single' || !foreign) return d;
+  if (products < HOLD_MIN_PRODUCTS) return d;
+  return {
+    ...d,
+    hold:
+      `Wikidata's only candidate for "${d.brand}" (${d.qid}, ${countries.join('/')}) is outside ` +
+      `Canada and the US, and the string is on ${products} products. Check it is the same company.`,
+  };
 }
 
 /**
@@ -248,6 +275,7 @@ export function decideMatches(
       qid: pick.qid,
       role: pick.business ? 'company' : 'brand',
       tier,
+      countries: pick.countries,
     };
   });
 }
@@ -268,6 +296,8 @@ export interface ItemSpec {
   self: boolean;
   /** Walk its owners (its statements become the next hop). */
   expand: boolean;
+  /** Its ownership edges stay pending, queued once with this note (P4.26, `holdForeign`). */
+  hold?: string;
 }
 
 /** A child whose statements pointing at this step's items become edges. */
@@ -281,6 +311,10 @@ export interface ChildSpec {
    * then every current owner edge is held.
    */
   pick?: string | null;
+  /** Hold every owner edge of this child, with this review note (P4.26). */
+  hold?: string;
+  /** The child's self edge already carries the note. */
+  quiet?: boolean;
 }
 
 export type WdStep =
@@ -593,6 +627,7 @@ export function recordsOf(
   const childOf = new Map(env.children.map((c) => [c.qid, c]));
   const brandEdgeKeys = new Set<string>();
   const companyEdgeKeys = new Set<string>();
+  const noted = new Set<string>();
 
   for (const item of env.items) {
     const f = facts.get(item.qid);
@@ -630,6 +665,7 @@ export function recordsOf(
         brand_qid: item.qid,
         company_qid: item.qid,
         relation: 'owner',
+        ...(item.hold ? { auto_hold: true as const, review_reason: item.hold } : {}),
         source_url: entityUrl(item.qid),
         ...prov,
       });
@@ -646,10 +682,14 @@ export function recordsOf(
       const as = child.as;
       const dates = { valid_from: s.start, valid_to: s.end };
       // D-054: a current owner that isn't the child's pick stays pending; history is approved.
-      const hold =
-        currentOwner(s, as) && child.pick !== ownerKey(item.qid, s, as)
-          ? { auto_hold: true as const }
+      const held = child.hold !== undefined || child.pick !== ownerKey(item.qid, s, as);
+      const hold = currentOwner(s, as) && held ? { auto_hold: true as const } : {};
+      // One note per held child: the edge that would have been its pick, else the first.
+      const note =
+        child.hold !== undefined && !child.quiet && !noted.has(child.qid) && currentOwner(s, as)
+          ? { review_reason: child.hold }
           : {};
+      if ('review_reason' in note) noted.add(child.qid);
       const url = `${entityUrl(s.other)}#${s.prop}`;
       if (as === 'brand') {
         const key = `${s.other}>${item.qid}@${s.start ?? ''}`;
@@ -661,6 +701,7 @@ export function recordsOf(
           relation: 'owner',
           ...dates,
           ...hold,
+          ...note,
           source_url: url,
           ...prov,
         });
@@ -677,6 +718,7 @@ export function recordsOf(
           share_pct: s.sharePct,
           ...dates,
           ...hold,
+          ...note,
           source_url: url,
           ...prov,
         });
@@ -743,7 +785,14 @@ export function hitSteps(
     const company = h.role === 'company';
     const expand = !expanded.has(h.qid);
     if (expand) expanded.add(h.qid);
-    items.push({ qid: h.qid, brand: true, company, self: company, expand });
+    items.push({
+      qid: h.qid,
+      brand: true,
+      company,
+      self: company,
+      expand,
+      ...(h.hold !== undefined ? { hold: h.hold } : {}),
+    });
   }
   const steps: WdStep[] = [];
   for (let i = 0; i < items.length; i += maxItems) {

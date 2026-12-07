@@ -2,6 +2,18 @@
 
 Newest entry first.
 
+## 2026-12-07 — P4.26 Wikidata: hold a lone foreign candidate (done)
+
+**What changed:** `wikidata@1.5.0`. `holdForeign` (`map.ts`): a `single`-tier pick whose country is set and neither CA nor US, on a string with 20+ products, gets `hold` on its match decision. The hold travels in the entity step (`ItemSpec.hold`, `ChildSpec.hold`): its self edge and current-owner edges are written `auto_hold` (pending, hidden), with one `review_reason`, so one `review_queue` row. Brand and company rows are still written. The match event now counts `held`. D-066 amended.
+
+**Verification:** `npm test` (1264 pass), typecheck, lint, format:check clean. New unit tests: Leclerc (FR), Dairyland (AU), Ziggys (DE) and Nestlé (CH) are held; 19 products, CA, US, no country and non-`single` tiers are not; held edges carry `auto_hold` and one note. `run wikidata --sample 100 --dry-run` on dev: 107 matches, 14 held (e.g. Myprotein, Barilla).
+
+**Worth knowing:** nothing was re-matched, and the P4.25 corrections stand. A real run only affects rows still `pending` or new; approved edges aren't demoted. The held edge is what's hidden, not the brand row.
+
+**Next:** P4.33 (Wikidata: a family is an individual).
+
+---
+
 ## 2026-12-07 — P4.25b Brand corrections run on dev (done)
 
 **What changed:** `npm run pipeline -- job brand-fix` on dev: 114 items, 78 inserted, 36 updated, 0 invalid. This closes P4.25; P4.13 and the brand work after it are unblocked.
