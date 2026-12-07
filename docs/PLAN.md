@@ -54,7 +54,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 | M6 Brand → company | evidence from several sources per edge, resolver candidates, the brand gold set, calibration | P4.10 (done); P4.14, P4.15, P4.16 |
 | M7 Product matcher | candidate RPC plus scoring, the product gold set, calibration of the legacy tiers | P4.18, P4.19, P4.20, P4.21 |
 | M8 Price sanity | `price_sanity_bounds` from StatCan and observed prices, wired into validation | P4.22 |
-| M9 Coverage and data fixes (review) | the coverage probe, the audit of approved Wikidata matches, the lone-foreign-candidate rule, corporate top parents, Wikidata families, generic items, the banner seed | P4.24, P4.27, P4.29 (done); P4.25, P4.26, P4.33, P4.28 |
+| M9 Coverage and data fixes (review) | the coverage probe, the audit of approved Wikidata matches, the lone-foreign-candidate rule, corporate top parents, Wikidata families, generic items, the banner seed | P4.24, P4.27, P4.29 (done); P4.34 to P4.38, P4.25, P4.26, P4.33, P4.28 |
 | M10 Operations pulled forward (review) | pipeline hardening, the scheduled OFF refresh and keep-alive, dev-database checks in CI, raw retention | P2.24, P6.1, P6.2, P6.3 (all done) |
 | Exit criteria | | P4.23 |
 
@@ -79,22 +79,75 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 - **Verification (all tasks):** `npm run typecheck`, `lint` and `test` pass. Data tasks run on a sample first, then report row counts, 5 example records and validation failures in PROGRESS. Bulk-write tasks add the budget check: `pg_total_relation_size` for the tables written, `pg_database_size` and `raw` bucket bytes, compared with BUDGET §3 and §5, in PROGRESS and in a BUDGET "Actuals" line. Anything over its estimate by more than 20% becomes a PLAN task.
 
 **Waiting on the owner in this phase:**
-- **P4.25:** ends with a short list for the owner to approve (corrections to matched brands). P4.13, and the brand and matcher work after it, wait on it. (P4.12's list was approved and written on 2026-12-07.)
+- **P4.25:** starts with a short list for the owner to approve (built by P4.34 to P4.38) (corrections to matched brands). P4.13, and the brand and matcher work after it, wait on it. (P4.12's list was approved and written on 2026-12-07.)
 
-### [ ] P4.25 🟡 Audit the approved matches on high-volume brands
+### [ ] P4.34 Brand audit: list the 190 strings
 - **Slice:** brand-resolver.
-- **Origin:** the 2026-11-10 review (`docs/REVIEW.md`, D-080).
-- **Goal:** the brand strings on the most products point at the right brand and owner before P4.13 links products to them (review H-1; amends D-054 for these brands only, D-080).
+- **Origin:** split out of P4.25, which was too big for one session (it ran out of usage twice).
+- **Goal:** `docs/catalog/BRAND_AUDIT.md` exists with one row per matched high-volume brand string, ready to be filled in.
 - **Deps:** P4.11, P4.12.
 - **In:**
-  - List every OFF brand key on 20+ products that already matches an approved brand (190 strings and 19,231 product mentions on 2026-11-10), with its brand, owner, owner country and top parent.
-  - Check each against a source (the company's site, Wikipedia, a filing). Start from the 11 flagged in `docs/REVIEW.md` H-1: Leclerc, IGA, Dairyland, Ziggy's, PVL, POM, Allmax, Ace Bakery, Que Pasa, Wonderful, Kellogg's.
-  - A string that covers two owners in Canada (Kellogg's) is split by a stated rule or left with no owner. Record the choice.
-  - **🟡 The owner approves the correction list** (a table in PROGRESS, wrong rows only). Corrections are written with the `manual` source. A wrong approved edge is rejected or closed, never deleted, and the misleading alias is removed and locked so the string stops matching.
+  - Commit `pipeline/src/jobs/brand-audit-list.ts` (read-only, dev project). Run it for OFF brand keys on 20+ products that match an approved brand.
+  - Write the rows to `BRAND_AUDIT.md`, most products first: string, product count, brand, brand slug, owner, owner country, top parent, empty `verdict` and `source URL` columns.
+  - Mark the 11 flagged brands (Leclerc, IGA, Dairyland, Ziggy's, PVL, POM, Allmax, Ace Bakery, Que Pasa, Wonderful, Kellogg's).
+- **Out:** any web research or verdicts.
+- **Files:** `docs/catalog/BRAND_AUDIT.md`, `pipeline/src/jobs/brand-audit-list.ts`.
+- **Verification:** the row count and the sum of product mentions are in PROGRESS (190 and about 19,231 on 2026-11-10). `typecheck` and `lint` pass.
+
+### [ ] P4.35 Brand audit: the 11 flagged brands
+- **Slice:** brand-resolver.
+- **Origin:** split out of P4.25.
+- **Goal:** the 11 brands already flagged in `docs/REVIEW.md` H-1 have a verdict and a source.
+- **Deps:** P4.34.
+- **In:**
+  - For each, check the company's site, Wikipedia or a filing. Fill `verdict` (`ok`, `wrong owner`, `no owner`, `split`) and the source URL in `BRAND_AUDIT.md`, and write the proposed correction.
+  - A string that covers two owners in Canada (Kellogg's) gets a stated split rule or no owner. Record the choice.
+  - Save the file after each brand, so a stopped session loses nothing.
+- **Out:** the other 179 rows. No database writes.
+- **Files:** `docs/catalog/BRAND_AUDIT.md`.
+- **Verification:** all 11 rows have a verdict and a source URL that opens.
+
+### [ ] P4.36 Brand audit: rows 12 to 70
+- **Slice:** brand-resolver.
+- **Origin:** split out of P4.25.
+- **Goal:** the next ~60 strings by product count have a verdict and a source.
+- **Deps:** P4.35.
+- **In:** the same checks as P4.35, over the next ~60 unaudited rows. Delegate lookups to cheap sub-agents if that helps, and save after every ~10 rows.
+- **Out:** other rows. No database writes.
+- **Files:** `docs/catalog/BRAND_AUDIT.md`.
+- **Verification:** every row in the range has a verdict and a source URL.
+
+### [ ] P4.37 Brand audit: rows 71 to 130
+- **Slice:** brand-resolver.
+- **Origin:** split out of P4.25.
+- **Goal:** the next ~60 strings have a verdict and a source.
+- **Deps:** P4.36.
+- **In:** as P4.36.
+- **Out:** other rows. No database writes.
+- **Files:** `docs/catalog/BRAND_AUDIT.md`.
+- **Verification:** every row in the range has a verdict and a source URL.
+
+### [ ] P4.38 Brand audit: rows 131 to 190
+- **Slice:** brand-resolver.
+- **Origin:** split out of P4.25.
+- **Goal:** the last ~60 strings have a verdict and a source, and the correction list is ready to approve.
+- **Deps:** P4.37.
+- **In:** as P4.36. Then add the correction table (wrong rows only) to PROGRESS.
+- **Out:** database writes.
+- **Files:** `docs/catalog/BRAND_AUDIT.md`, `docs/PROGRESS.md`.
+- **Verification:** all 190 rows have a verdict and a source URL.
+
+### [ ] P4.25 🟡 Apply the approved brand corrections
+- **Slice:** brand-resolver.
+- **Origin:** the 2026-11-10 review (`docs/REVIEW.md`, D-080). The audit itself is now P4.34 to P4.38.
+- **Goal:** the brand strings on the most products point at the right brand and owner before P4.13 links products to them (review H-1; amends D-054 for these brands only, D-080).
+- **Deps:** P4.34, P4.35, P4.36, P4.37, P4.38.
+- **In:**
+  - **🟡 The owner approves the correction list** (the table in PROGRESS, wrong rows only).
+  - Write the corrections with the `manual` source. A wrong approved edge is rejected or closed, never deleted, and the misleading alias is removed and locked so the string stops matching.
 - **Out:** brands on fewer than 20 products.
-- **Files:** `docs/catalog/BRAND_AUDIT.md`, `pipeline/src/jobs/brand-seed.ts` (reused), tests.
+- **Files:** `pipeline/src/jobs/brand-seed.ts` (reused), `brand-list.ts`, tests.
 - **Verification:**
-  - Every one of the 190 rows has a verdict and a source URL.
   - As `anon`, each corrected string resolves to the right owner through `brand_current_owner`, or to none.
   - A second run changes nothing. A Wikidata sample re-run doesn't undo a correction.
 
