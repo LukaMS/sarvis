@@ -1660,6 +1660,29 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Verification:** the row count and the sum of product mentions are in PROGRESS (190 and about 19,231 on 2026-11-10). `typecheck` and `lint` pass.
 - ✅ Done 2026-12-07: `docs/catalog/BRAND_AUDIT.md` has 255 rows and 32,822 product mentions. The plan was written for 190 and 19,231 on 2026-11-10. The difference comes from P4.12, which added the 43 brands (30 of the rows match one of them, `manual` source). The other rows match through new spellings or were missed in the 2026-11-10 count; I did not recount the old set. All 11 flagged brands are marked H-1 and each is in the table.
 
+### P4.25 🟡 Apply the approved brand corrections
+- **Slice:** brand-resolver.
+- **Origin:** the 2026-11-10 review (`docs/REVIEW.md`, D-080). The audit itself is P4.34 to P4.39.
+- **Goal:** the brand strings on the most products point at the right brand and owner before P4.13 links products to them (review H-1; amends D-054 for these brands only, D-080).
+- **Deps:** P4.34, P4.35, P4.36, P4.37, P4.38, P4.39.
+- ✅ 2026-12-07: the owner approved the whole list as written in the Control Center ("Approve"). Built row 215 stays as is until the Hershey deal closes (nothing to write). Split rows (19, 221, 234, 242, 254) get no write; P4.13 sets them by category.
+- **Split (2026-12-07, too big for one session):** the corrections need new write kinds (close a wrong edge, re-point an owner, drop and lock an alias, merge brands) that `brand-seed` doesn't have.
+  - **P4.25a:** a `brand-fix` job (new write kinds, unit tests on memory deps) plus `brand-fix-list.ts` holding the approved rows 1 to 255 as data (wrong, no-owner and split-excluded rows; correction tables are in the PROGRESS entries for P4.36 to P4.39, rows 1 to 190 in P4.36 to P4.38). No dev writes yet beyond a `--dry-run`.
+  - **P4.25a split again (2026-12-07, still too big: ~70 rows each need brand and company slugs looked up on dev):**
+    - ✅ **P4.25a-1 (done 2026-12-07; the list ships empty, P4.25a-2 and -3 fill it):** the `brand-fix` job and its unit tests (memory deps), with write kinds: `addOwner` (new current owner edge, approved as admin), `closeOwner` (wrong edge set to `rejected`, never deleted, audit row), `addParent` (reuse brand-seed's company edge writer), `dropAlias` (remove a spelling and lock `aliases`), `setCountry` (company country, locked), `mergeBrand` (`status = merged`, `merged_into_id`), `newCompany`/`newBrand` (reuse brand-seed). Plus an `IGNORED_KEYS` export (key → brand slugs P4.13 must not link it to, for wrong matches made through the brand *name*, e.g. `clubhouse`→GB Clubhouse) which P4.13 must read like the seeded keys of D-099. Register in `jobs/index.ts`. List file starts with 3 sample rows (Lay's, Heinz, Dairyland).
+    - ✅ **P4.25a-2 (done 2026-12-07):** list rows 1 to 130 of BRAND_AUDIT (slugs looked up on dev, `brand-fix-list.ts` filled, `--dry-run` finds 60 items). Rows left without a write: 22 Dare and 58 Old Dutch (independent, nothing wrong), 130 Philadelphia (split, P4.13). P4.25a-3 must not repeat the `bimbo-canada` → `grupo-bimbo` parent edge (added here for Dempster's) or the `oikos-danone`/`kind-snacks`/`iga-canada`/`club-house`/`cracker-barrel-cheese`/`leclerc` brands.
+    - ✅ **P4.25a-3 (done 2026-12-07):** list rows 131 to 255; `--dry-run` finds 114 items in all. No write: 147 POM (brand `defunct`, job only edits active brands), 152, 158, 221, 234, 242, 254 (split), 203 LOOP Mission, 215 Built, 223 Haiku. Row 244 Nakd links straight to `lotus-bakeries` (a new child company can't take a parent edge in the same run).
+  - Dev slugs already seen: owners `pepsico-2`, `frito-lay`, `keurig-dr-pepper`, `kraft-heinz-2`, `mars-incorporated`, `ferrero-spa`, `ferrara-candy-company`, `mondelez-international`, `conagra-brands-inc`, `saputo`, `lassonde-industries`, `mccormick-and-company`, `lactalis`, `bimbo-canada`, `grupo-bimbo`, `monster-beverage`, `the-coca-cola-company`, `andros`, `barcel`, `bel`, `godiva-chocolatier`, `wk-kellogg-co`, `welchs`, `the-magnum-ice-cream-company`, `lotus-bakeries`, `natures-path`, `jim-pattison-group`, `metro`, `sobeys`. Duplicates with `pending` status (`pepsico`, `kraft-heinz`, `mars`, `general-mills`, `coca-cola`, `danone`) must not be used; the `-2` / `-us` / approved ones are right. Missing (new companies): Groupe Biscuits Leclerc, Sollio, J.D. Irving, Seneca Foods, Heartland Food Products Group, Trek One Capital, Yıldız Holding, FGF Brands, Pure Vita Labs, Picard Peanuts, WM Partners, Milkfed, Alfred Ritter, Natural Balance Foods, National Grape Cooperative, Nutriart, Tropicana Brands Group (check each first).
+  - **P4.25b:** run it on dev, then the verification below.
+- **In:**
+  - Write the corrections with the `manual` source. A wrong approved edge is rejected or closed, never deleted, and the misleading alias is removed and locked so the string stops matching.
+- **Out:** brands on fewer than 20 products.
+- **Files:** `pipeline/src/jobs/brand-fix.ts` (new, built on `admin-writes.ts` and `brand-seed.ts`), `brand-fix-list.ts`, tests.
+- **Verification:**
+  - As `anon`, each corrected string resolves to the right owner through `brand_current_owner`, or to none.
+  - A second run changes nothing. A Wikidata sample re-run doesn't undo a correction.
+- ✅ Done 2026-12-07: `job brand-fix` run on dev (114 items: 78 inserted, 36 updated; 2nd run 0). As `anon`, sampled corrected brands resolve to the right owner or none (e.g. `kind-snacks` → mars-incorporated, `kelloggs` none). A Wikidata sample (100) re-run left the dry run at 0 items.
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P4.35 Brand audit: the 11 flagged brands

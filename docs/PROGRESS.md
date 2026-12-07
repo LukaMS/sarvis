@@ -2,6 +2,18 @@
 
 Newest entry first.
 
+## 2026-12-07 — P4.25b Brand corrections run on dev (done)
+
+**What changed:** `npm run pipeline -- job brand-fix` on dev: 114 items, 78 inserted, 36 updated, 0 invalid. This closes P4.25; P4.13 and the brand work after it are unblocked.
+
+**Verification:** a second run fetched 0 and changed nothing. As `anon`, `brand_current_owner` gives the right owner for the new brands (`kind-snacks` → mars-incorporated, `oikos-danone` → danone-es, `leclerc` → biscuits-leclerc, `iga-canada` → sobeys, `adonis` → metro, `dairyland` → saputo) and none for `kelloggs`. A Wikidata `--sample 100` re-run completed (8 inserted, 8 updated, 29 skipped locked) and a brand-fix `--dry-run` afterwards still found 0 items, so no correction was undone.
+
+**Worth knowing:** the merged `thriftys` brand still shows its old owner edge in the view; P4.13 must skip merged brands.
+
+**Next:** P4.26 (Wikidata: hold a lone foreign candidate).
+
+---
+
 ## 2026-12-07 — P4.25a-3 Brand-fix list: rows 131 to 255 (done)
 
 **What changed**
