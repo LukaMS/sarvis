@@ -81,19 +81,6 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 **Waiting on the owner in this phase:**
 - **P4.25:** starts with a short list for the owner to approve (built by P4.34 to P4.38) (corrections to matched brands). P4.13, and the brand and matcher work after it, wait on it. (P4.12's list was approved and written on 2026-12-07.)
 
-### [ ] P4.35 Brand audit: the 11 flagged brands
-- **Slice:** brand-resolver.
-- **Origin:** split out of P4.25.
-- **Goal:** the 11 brands already flagged in `docs/REVIEW.md` H-1 have a verdict and a source.
-- **Deps:** P4.34.
-- **In:**
-  - For each, check the company's site, Wikipedia or a filing. Fill `verdict` (`ok`, `wrong owner`, `no owner`, `split`) and the source URL in `BRAND_AUDIT.md`, and write the proposed correction.
-  - A string that covers two owners in Canada (Kellogg's) gets a stated split rule or no owner. Record the choice.
-  - Save the file after each brand, so a stopped session loses nothing.
-- **Out:** the other 179 rows. No database writes.
-- **Files:** `docs/catalog/BRAND_AUDIT.md`.
-- **Verification:** all 11 rows have a verdict and a source URL that opens.
-
 ### [ ] P4.36 Brand audit: rows 12 to 70
 - **Slice:** brand-resolver.
 - **Origin:** split out of P4.25.
@@ -790,6 +777,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P4.31 OFF delta twin lookup ignores accents
 - [x] P4.32 Supplements beat cooking-helper tags
 - [x] P4.34 Brand audit: list the 190 strings
+- [x] P4.35 Brand audit: the 11 flagged brands
 
 ### Phase 6 — Scheduling and operations
 

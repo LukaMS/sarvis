@@ -32,20 +32,20 @@ Generated from the dev database on 2026-12-07 by `pipeline/src/jobs/brand-audit-
 | 16 | Sans nom | 289 | No Name | no-name | Loblaw Companies | CA | george-weston-limited |  |  |  |
 | 17 | Kraft | 288 | Kraft Foods Group | kraft-foods-group | Kraft Foods Group | US | kraft-heinz-2 |  |  |  |
 | 18 | Le Choix du Président | 287 | President's Choice | presidents-choice | Loblaw Companies | CA | george-weston-limited |  |  |  |
-| 19 | Kellogg's | 276 | Kellanova / Kellogg's | kellanova / kelloggs | Kellanova | - | mars-incorporated | H-1 |  |  |
+| 19 | Kellogg's | 276 | Kellanova / Kellogg's | kellanova / kelloggs | Kellanova | - | mars-incorporated | H-1 | split: Cereal in Canada is WK Kellogg Co (Ferrero since 2025-09-26); snacks are Kellanova. Rule: the string gets no owner; P4.13 sets the owner by product category (cereal to WK Kellogg Co, snacks to Kellanova). Until then no owner. | https://www.ferrero.com/us/en/news-stories/news/ferrero-completes-acquisition-of-wk-kellogg-co |
 | 20 | T&T | 264 | T&T Supermarket | t-and-t-supermarket | T&T Supermarket | CA | george-weston-limited |  |  |  |
 | 21 | Irresistible | 255 | Irresistibles | irresistibles | Metro | CA | metro |  |  |  |
 | 22 | Dare | 249 | Dare | dare | Dare Foods | - | dare-foods |  |  |  |
 | 23 | Lay's | 243 | Lay’s / Lay’s | lays-3 / lays-2 | Lay’s | US | lays |  |  |  |
 | 24 | Save On Foods | 242 | Save-On-Foods | save-on-foods | Save-On-Foods | - | jim-pattison-group |  |  |  |
 | 25 | Co-op Gold | 241 | Co-op Gold | co-op-gold | Federated Co-operatives | CA | federated-co-operatives |  |  |  |
-| 26 | Leclerc | 239 | E.Leclerc | e-leclerc | E.Leclerc | - | e-leclerc | H-1 |  |  |
+| 26 | Leclerc | 239 | E.Leclerc | e-leclerc | E.Leclerc | - | e-leclerc | H-1 | wrong owner: Biscuits Leclerc is a Quebec family company (Groupe Biscuits Leclerc Inc.), not the French chain E.Leclerc. Correction: new company `groupe-biscuits-leclerc`, brand `leclerc` owned by it; drop the E.Leclerc match. | https://chaireentreprisefamiliale.hec.ca/en/?p=1708 |
 | 27 | Lindt | 230 | Lindt & Sprüngli | lindt-and-sprungli | Lindt & Sprüngli | CH | lindt-and-sprungli |  |  |  |
 | 28 | Your Fresh Market | 226 | Your Fresh Market | your-fresh-market | Walmart Canada | CA | walmart |  |  |  |
 | 29 | PC | 219 | President's Choice | presidents-choice | Loblaw Companies | CA | george-weston-limited |  |  |  |
 | 30 | Heinz | 201 | H. J. Heinz Company | h-j-heinz-company | H. J. Heinz Company | US | h-j-heinz-company |  |  |  |
 | 31 | Quaker | 197 | Quaker Oats Company | quaker-oats-company | Quaker Oats Company | US | pepsico-2 |  |  |  |
-| 32 | IGA | 194 | IGA / IGA | iga-2 / iga | IGA | AU / US | metcash-limited / iga | H-1 |  |  |
+| 32 | IGA | 194 | IGA / IGA | iga-2 / iga | IGA | AU / US | metcash-limited / iga | H-1 | wrong owner: In Canada IGA is a Sobeys trademark (Oshawa Group purchase; BC stores are independents). Correction: drop `iga-2` (Metcash, AU) and link the string to a Canadian IGA brand owned by Sobeys; the US `iga` brand (IGA, Inc.) does not apply. | https://en.wikipedia.org/wiki/IGA_(Canada) |
 | 33 | Club house | 192 | Clubhouse | clubhouse | Clubhouse | GB | clubhouse |  |  |  |
 | 34 | Christie | 188 | Mondelez International | mondelez-international | Mondelez International | US | mondelez-international |  |  |  |
 | 35 | Whole Foods | 184 | Whole Foods Market | whole-foods-market | Whole Foods Market | US | amazon |  |  |  |
@@ -92,7 +92,7 @@ Generated from the dev database on 2026-12-07 by `pipeline/src/jobs/brand-audit-
 | 76 | Pillsbury | 99 | Pillsbury Company | pillsbury-company | Pillsbury Company | US | general-mills-us |  |  |  |
 | 77 | Gatorade | 98 | Gatorade | gatorade-2 | Gatorade | US | pepsico-2 |  |  |  |
 | 78 | Sunrype | 98 | Sun-Rype | sun-rype | Sun-Rype | CA | sun-rype |  |  |  |
-| 79 | Dairyland | 97 | Dairyland | dairyland | Dairyland | NZ | dairyland | H-1 |  |  |
+| 79 | Dairyland | 97 | Dairyland | dairyland | Dairyland | NZ | dairyland | H-1 | wrong owner: Dairyland (Canada) is a Saputo brand since the 2001 Dairyworld purchase. Correction: brand `dairyland` owned by Saputo; the NZ match is wrong. | https://en.wikipedia.org/wiki/Dairyland_Canada |
 | 80 | Betty Crocker | 96 | Betty Crocker | betty-crocker | General Mills | US | general-mills-us |  |  |  |
 | 81 | Laura Secord | 91 | Laura Secord Chocolates | laura-secord-chocolates | Laura Secord Chocolates | CA | laura-secord-chocolates |  |  |  |
 | 82 | Summerhill Market | 91 | Summerhill Market | summerhill-market | Summerhill Market | CA | summerhill-market |  |  |  |
@@ -132,15 +132,15 @@ Generated from the dev database on 2026-12-07 by `pipeline/src/jobs/brand-audit-
 | 116 | Real Canadian Superstore | 63 | Real Canadian Superstore | real-canadian-superstore | Real Canadian Superstore | CA | george-weston-limited |  |  |  |
 | 117 | Minute Maid | 62 | Minute Maid | minute-maid-2 | Minute Maid | - | the-coca-cola-company |  |  |  |
 | 118 | Welch's | 62 | Welch's | welchs | Welch's | US | welchs |  |  |  |
-| 119 | Ace Bakery | 61 | Ace Bakery | ace-bakery | Ace Bakery | JP | ace-bakery | H-1 |  |  |
+| 119 | Ace Bakery | 61 | Ace Bakery | ace-bakery | Ace Bakery | JP | ace-bakery | H-1 | wrong owner: ACE Bakery is Toronto-based; Weston bought it in 2011 and sold the bakery business to FGF Brands in 2022 (mark held by FGF Brands). Correction: owner FGF Brands; the Japan-country match is wrong. | https://newswire.ca/news-releases/george-weston-limited-announces-the-purchase-of-ace-bakery-546099962.html |
 | 120 | Food Basics | 61 | Food Basics | food-basics | Food Basics | CA | metro |  |  |  |
 | 121 | Taylor Farms | 61 | Taylor Farms | taylor-farms | Taylor Farms | US | taylor-farms |  |  |  |
-| 122 | Ziggy's | 61 | Alhambra Bar | alhambra-bar | Alhambra Bar | AU | alhambra-bar | H-1 |  |  |
+| 122 | Ziggy's | 61 | Alhambra Bar | alhambra-bar | Alhambra Bar | AU | alhambra-bar | H-1 | wrong owner: Alhambra Bar (AU) is wrong: Ziggy's is a Canadian deli-meat line sold at Loblaw banners (Real Canadian Superstore, Loblaws). I found no page naming its owner. Correction: remove the link; no owner until a source is found. | https://www.realcanadiansuperstore.ca/en/cooked-ham-slices/p/21589295_EA |
 | 123 | Breyers | 60 | Breyers | breyers | Unilever | - | unilever-2 |  |  |  |
 | 124 | Super C | 59 | Super C | super-c | Super C | CA | metro |  |  |  |
 | 125 | Gerber | 58 | Gerber Products Company | gerber-products-company | Gerber Products Company | US | nestle-ch |  |  |  |
 | 126 | Pepsi | 57 | PepsiCo / Pepsi | pepsico / pepsi-2 | PepsiCo | - | pepsico-2 |  |  |  |
-| 127 | PVL | 56 | PVL | pvl | PVL | CZ | pvl | H-1 |  |  |
+| 127 | PVL | 56 | PVL | pvl | PVL | CZ | pvl | H-1 | wrong owner: PVL is Pure Vita Labs, a Canadian (BC) sports-nutrition maker, not a Czech company. Correction: owner Pure Vita Labs (country CA); some sources say Fit Foods Inc, so use the maker's own name unless a filing says otherwise. | https://ca.pvl.com/ |
 | 128 | Blue Menu | 55 | PC Blue Menu | pc-blue-menu | Loblaw Companies | CA | george-weston-limited |  |  |  |
 | 129 | Nongshim | 55 | Nong Shim Ltd. | nong-shim-ltd | Nong Shim Ltd. | KR | nongshim-holdings |  |  |  |
 | 130 | Philadelphia | 55 | Philadelphia Cream Cheese | philadelphia-cream-cheese | Kraft Heinz | - | kraft-heinz-2 |  |  |  |
@@ -153,14 +153,14 @@ Generated from the dev database on 2026-12-07 by `pipeline/src/jobs/brand-audit-
 | 137 | Circle K | 51 | Circle K | circle-k | Circle K | - | alimentation-couche-tard |  |  |  |
 | 138 | Barilla | 50 | Barilla Group | barilla-group | Barilla Group | IT | barilla-group |  |  |  |
 | 139 | Classico | 47 | Classico | classico | - | - | - |  |  |  |
-| 140 | Allmax | 46 | Allmax International Corp. | allmax-international-corp | Allmax International Corp. | TW | allmax-international-corp | H-1 |  |  |
+| 140 | Allmax | 46 | Allmax International Corp. | allmax-international-corp | Allmax International Corp. | TW | allmax-international-corp | H-1 | wrong owner: Allmax Nutrition Inc. is Canadian-owned (est. 1998, North York, Ontario), not Taiwanese. Correction: company country CA. | https://ca.allmaxnutrition.com/pages/about-us |
 | 141 | Fresh Market | 45 | The Fresh Market | the-fresh-market | The Fresh Market | US | the-fresh-market |  |  |  |
 | 142 | PC Blue Menu | 45 | PC Blue Menu | pc-blue-menu | Loblaw Companies | CA | george-weston-limited |  |  |  |
 | 143 | Smirnoff | 45 | Smirnoff | smirnoff | Smirnoff | RU | diageo |  |  |  |
 | 144 | Haribo | 44 | Haribo | haribo | Haribo | DE | haribo |  |  |  |
 | 145 | Summerhill | 44 | Summerhill Market | summerhill-market | Summerhill Market | CA | summerhill-market |  |  |  |
 | 146 | Pepperidge Farm | 43 | Pepperidge Farm | pepperidge-farm | Pepperidge Farm | - | campbells |  |  |  |
-| 147 | POM | 43 | POM | pom | POM | CZ | pom | H-1 |  |  |
+| 147 | POM | 43 | POM | pom | POM | CZ | pom | H-1 | wrong owner: POM (Quebec bread) came with Multi-Marques, bought by Canada Bread in 2001; Canada Bread has belonged to Grupo Bimbo (Mexico) since 2014. Correction: owner Canada Bread (Bimbo Canada), parent Grupo Bimbo; the Czech match is wrong. | https://en.wikipedia.org/wiki/Canada_Bread |
 | 148 | Gardein | 42 | Gardein | gardein | Gardein | - | gardein |  |  |  |
 | 149 | Healthy Choice | 42 | Healthy Choice | healthy-choice | - | - | - |  |  |  |
 | 150 | Zevia | 42 | Zevia | zevia | Zevia | US | zevia |  |  |  |
@@ -209,7 +209,7 @@ Generated from the dev database on 2026-12-07 by `pipeline/src/jobs/brand-audit-
 | 193 | Fanta | 28 | Fanta | fanta-2 | The Coca-Cola Company | US | the-coca-cola-company |  |  |  |
 | 194 | Gay Lea | 28 | Gay Lea | gay-lea | Gay Lea | CA | gay-lea |  |  |  |
 | 195 | Ghirardelli | 28 | Ghirardelli Chocolate Company | ghirardelli-chocolate-company | Ghirardelli Chocolate Company | US | lindt-and-sprungli |  |  |  |
-| 196 | Que Pasa | 28 | Que Pasa | que-pasa | Que Pasa | GB | que-pasa | H-1 |  |  |
+| 196 | Que Pasa | 28 | Que Pasa | que-pasa | Que Pasa | GB | que-pasa | H-1 | wrong owner: Que Pasa is part of Nature's Path Foods (Delta, BC), not a British company. Correction: owner Nature's Path Foods. | https://naturespath.com/en-ca/que-pasa |
 | 197 | Ritter Sport | 28 | Ritter Sport | ritter-sport | - | - | - |  |  |  |
 | 198 | Sabra | 28 | Sabra | sabra | Sabra | - | sabra |  |  |  |
 | 199 | Sanpellegrino | 28 | San Pellegrino | san-pellegrino | Sanpellegrino S.p.A. | IT | nestle-ch |  |  |  |
@@ -248,7 +248,7 @@ Generated from the dev database on 2026-12-07 by `pipeline/src/jobs/brand-audit-
 | 232 | Lee Kum Kee | 23 | Lee Kum Kee | lee-kum-kee | Lee Kum Kee | HK | lee-kum-kee |  |  |  |
 | 233 | Skinny Pop | 23 | SkinnyPop | skinnypop | The Hershey Company | US | the-hershey-company |  |  |  |
 | 234 | Special K | 23 | Special K | special-k | Kellanova | - | mars-incorporated |  |  |  |
-| 235 | Wonderful | 23 | Wonderful systems | wonderful-systems | Wonderful systems | IL | wonderful-systems | H-1 |  |  |
+| 235 | Wonderful | 23 | Wonderful systems | wonderful-systems | Wonderful systems | IL | wonderful-systems | H-1 | wrong owner: Wonderful is the Wonderful Company (Stewart and Lynda Resnick, US), not an Israeli `Wonderful systems`. Correction: owner The Wonderful Company. | https://www.wonderful.com/who-we-are/ |
 | 236 | Agropur | 22 | Agropur | agropur | Agropur | CA | agropur |  |  |  |
 | 237 | Alter Eco | 22 | Alter Eco | alter-eco | Alter Eco | FR | alter-eco |  |  |  |
 | 238 | Chocolats Favoris | 22 | Chocolats Favoris | chocolats-favoris | Chocolats Favoris | CA | chocolats-favoris |  |  |  |

@@ -1662,6 +1662,19 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
+### P4.35 Brand audit: the 11 flagged brands
+- **Slice:** brand-resolver.
+- **Origin:** split out of P4.25.
+- **Goal:** the 11 brands already flagged in `docs/REVIEW.md` H-1 have a verdict and a source.
+- **Deps:** P4.34.
+- **In:**
+  - For each, check the company's site, Wikipedia or a filing. Fill `verdict` (`ok`, `wrong owner`, `no owner`, `split`) and the source URL in `BRAND_AUDIT.md`, and write the proposed correction.
+  - A string that covers two owners in Canada (Kellogg's) gets a stated split rule or no owner. Record the choice.
+  - Save the file after each brand, so a stopped session loses nothing.
+- **Out:** the other 179 rows. No database writes.
+- **Files:** `docs/catalog/BRAND_AUDIT.md`.
+- **Verification:** all 11 rows have a verdict and a source URL that opens.
+
 ### P6.1 🟡 Scheduled keep-alive and OFF refresh (pulled forward by the review; runs here)
 - **Slice:** ops.
 - **Goal:** the dev project never pauses, and OFF stays fresh without anyone remembering (review H-8).

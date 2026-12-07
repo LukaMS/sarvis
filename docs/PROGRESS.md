@@ -8,6 +8,21 @@ Nothing waiting.
 
 ---
 
+## 2026-12-07 — P4.35 Brand audit: the 11 flagged brands (done)
+
+**What changed**
+- `docs/catalog/BRAND_AUDIT.md`: all 11 H-1 rows now have a verdict, a proposed correction and a source URL. No database writes.
+- **10 `wrong owner`:** Leclerc (Quebec family firm Groupe Biscuits Leclerc, not E.Leclerc), IGA (a Sobeys trademark in Canada, not Metcash), Dairyland (Saputo), Ace Bakery (FGF Brands since 2022), PVL (Pure Vita Labs, Canada), Allmax (Canadian, North York), POM (Canada Bread, parent Grupo Bimbo), Que Pasa (Nature's Path), Wonderful (The Wonderful Company, US), Ziggy's (the Alhambra Bar match is wrong; no source names the real owner, so the proposal is no owner).
+- **1 `split`:** Kellogg's. Cereal in Canada is WK Kellogg Co (Ferrero), snacks are Kellanova. Proposed rule: the string gets no owner, and P4.13 sets it by product category.
+
+**Verification:** 11 of 11 rows filled. Source URLs checked with curl: 8 return 200; 2 (newswire.ca, realcanadiansuperstore.ca) return 403 to bots but are search-result pages that open in a browser. Leclerc cites the HEC Montréal family-business page (the company's governance PDF 404s).
+
+**Worth knowing:** Ziggy's is the only row without a confirmed owner. REVIEW H-1's claim that it is a Loblaw label is not backed by any page I found. PVL's sources disagree on Fit Foods Inc; the correction uses the maker's own name.
+
+**Next:** P4.36 (rows 12 to 70).
+
+---
+
 ## 2026-12-07 — P4.34 Brand audit: list the 190 strings (done)
 
 **What changed**
