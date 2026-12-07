@@ -50,7 +50,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 | M2 Sizes | the size/unit parser and unit price, applied to OFF | P4.5, P4.6 (done) |
 | M3 Derived jobs | a runner for work that reads our own tables instead of fetching | P4.7 (done) |
 | M4 Taxonomy | the Sarvis taxonomy, OFF tag mappings, then categories from names for products with no tags | P4.8, P4.9, P4.32 (done); P4.17 |
-| M5 Brands | brand keys, the private-label seed, brand rows from OFF strings, product → brand links | P4.11, P4.12, P4.13 (done); P4.40 |
+| M5 Brands | brand keys, the private-label seed, brand rows from OFF strings, product → brand links | P4.11, P4.12, P4.13, P4.40 (done) |
 | M6 Brand → company | evidence from several sources per edge, resolver candidates, the brand gold set, calibration | P4.10 (done); P4.14, P4.15, P4.16 |
 | M7 Product matcher | candidate RPC plus scoring, the product gold set, calibration of the legacy tiers | P4.18, P4.19, P4.20, P4.21 |
 | M8 Price sanity | `price_sanity_bounds` from StatCan and observed prices, wired into validation | P4.22 |
@@ -80,19 +80,6 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 
 **Waiting on the owner in this phase:**
 - **P4.41:** a list of long-tail Wikidata corrections for the owner to approve, after P4.15 has measured how many there are.
-
-### [ ] P4.40 Wikidata re-runs reuse the OFF brands
-- **Slice:** source-wikidata.
-- **Origin:** found in P4.13.
-- **Goal:** a Wikidata match on an OFF brand string fills in the brand that P4.13 created for that key, instead of creating a second brand.
-- **Deps:** P4.13.
-- **In:**
-  - Today `assignEntitySlugs` gives a new QID the first free slug. After P4.13, `freybe`, `organika` and ~16,000 other slugs belong to OFF-derived brands (no QID), so a Wikidata match on "Freybe" would write `freybe-2`. link-brands would then see two approved brands with one name key.
-  - When a Wikidata brand record's brand key equals the name key of an OFF-derived brand with no QID, write to that row: set `wikidata_qid` and the fields, but keep the OFF +prov block (D-095 `keep_prov`). Don't touch a brand another source created.
-  - Add a unit test, and a dry-run check that a Wikidata `--sample 100` would create no brand whose key an OFF brand already has.
-- **Out:** merging the duplicates that already exist (none today).
-- **Files:** `pipeline/src/db/writers/ownership.ts` or `pipeline/src/sources/wikidata/`, tests.
-- **Verification:** unit tests. `run wikidata --sample 100 --dry-run` on dev, plus a real `--sample 100`, followed by `job link-brands`, which changes 0 products and finds 0 ambiguous keys beyond the 7 known today.
 
 ### [ ] P4.14 Brand → company candidates
 - **Slice:** brand-resolver.
@@ -724,6 +711,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P4.26 Wikidata: hold a lone foreign candidate
 - [x] P4.33 Wikidata: a family is an individual
 - [x] P4.13 Brand rows and product links
+- [x] P4.40 Wikidata re-runs reuse the OFF brands
 
 ### Phase 6 — Scheduling and operations
 

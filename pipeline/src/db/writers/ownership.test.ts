@@ -8,6 +8,7 @@ import {
   evidenceOf,
   matchCompany,
   planEnrichment,
+  reuseOffBrands,
   reviewed,
   withoutTakenCiks,
 } from './ownership.ts';
@@ -209,5 +210,53 @@ describe('edge freeze (P3.13)', () => {
     expect(reviewed({ review_status: 'approved', decision_method: 'auto' })).toBe(false);
     expect(reviewed({ review_status: 'approved', decision_method: 'admin' })).toBe(true);
     expect(reviewed({ review_status: 'rejected', decision_method: 'admin' })).toBe(true);
+  });
+});
+
+describe('reuseOffBrands (P4.40)', () => {
+  type Row = Record<string, unknown>;
+  const tables: Record<string, Row[]> = {
+    sources: [{ id: 'off-id', key: 'off' }],
+    brands: [
+      { slug: 'freybe', name: 'Freybe', wikidata_qid: null, source_id: 'off-id' },
+      { slug: 'kettle', name: 'Kettle', wikidata_qid: null, source_id: 'other-id' },
+      { slug: 'organika', name: 'Organika', wikidata_qid: 'Q5', source_id: 'off-id' },
+      { slug: 'dove', name: 'Dove', wikidata_qid: null, source_id: 'off-id' },
+      { slug: 'dove-2', name: 'DOVE', wikidata_qid: null, source_id: 'off-id' },
+    ],
+  };
+  const db = {
+    from: (t: string) => ({
+      select: () => ({
+        in: (col: string, vals: readonly unknown[]) => {
+          const data = (tables[t] ?? []).filter((r) => vals.includes(r[col]));
+          const q = { order: () => q, range: () => Promise.resolve({ data, error: null }) };
+          return q;
+        },
+      }),
+    }),
+  } as unknown as ServiceClient;
+  const rec = (slug: string, name: string, qid: string) => ({
+    slug,
+    name,
+    wikidata_qid: qid,
+    aliases: [] as string[],
+  });
+
+  it('takes the slug of the OFF brand with the same key', async () => {
+    const [out] = await reuseOffBrands(db, [rec('freybe', 'Freybe', 'Q1')]);
+    expect(out!.slug).toBe('freybe');
+  });
+  it('matches by key, not case', async () => {
+    const [out] = await reuseOffBrands(db, [rec('freybe', 'FREYBE', 'Q1')]);
+    expect(out!.slug).toBe('freybe');
+  });
+  it('leaves a brand another source created, a known QID and an ambiguous key alone', async () => {
+    const out = await reuseOffBrands(db, [
+      rec('kettle', 'Kettle', 'Q2'),
+      rec('organika', 'Organika', 'Q5'),
+      rec('dove', 'Dove', 'Q3'),
+    ]);
+    expect(out.map((r) => r.slug)).toEqual(['kettle', 'organika', 'dove']);
   });
 });

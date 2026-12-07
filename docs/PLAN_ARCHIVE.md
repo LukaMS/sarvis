@@ -1823,3 +1823,16 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Out:** re-typing the rows P4.27 already locked.
 - **Files:** `pipeline/src/sources/wikidata/map.ts`, tests, `docs/DECISIONS.md` (D-066, D-097).
 - **Verification:** unit tests with Sobey family and Cargill family. A `--dry-run --sample` reports the kinds it would change.
+
+### P4.40 Wikidata re-runs reuse the OFF brands
+- **Slice:** source-wikidata.
+- **Origin:** found in P4.13.
+- **Goal:** a Wikidata match on an OFF brand string fills in the brand that P4.13 created for that key, instead of creating a second brand.
+- **Deps:** P4.13.
+- **In:**
+  - Today `assignEntitySlugs` gives a new QID the first free slug. After P4.13, `freybe`, `organika` and ~16,000 other slugs belong to OFF-derived brands (no QID), so a Wikidata match on "Freybe" would write `freybe-2`. link-brands would then see two approved brands with one name key.
+  - When a Wikidata brand record's brand key equals the name key of an OFF-derived brand with no QID, write to that row: set `wikidata_qid` and the fields, but keep the OFF +prov block (D-095 `keep_prov`). Don't touch a brand another source created.
+  - Add a unit test, and a dry-run check that a Wikidata `--sample 100` would create no brand whose key an OFF brand already has.
+- **Out:** merging the duplicates that already exist (none today).
+- **Files:** `pipeline/src/db/writers/ownership.ts` or `pipeline/src/sources/wikidata/`, tests.
+- **Verification:** unit tests. `run wikidata --sample 100 --dry-run` on dev, plus a real `--sample 100`, followed by `job link-brands`, which changes 0 products and finds 0 ambiguous keys beyond the 7 known today.

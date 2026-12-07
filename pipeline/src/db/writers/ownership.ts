@@ -13,7 +13,7 @@
 // another source still updates unlocked fields but never the +prov columns. An edge record from
 // another source leaves the edge alone and becomes an edge_sources evidence row (P4.10).
 import type { CompanyEnrichmentRecord, TablesInsert } from '@sarvis/core';
-import { uniqueSlug } from '@sarvis/core';
+import { brandKeyRaw, slugify, uniqueSlug } from '@sarvis/core';
 
 import type { ServiceClient } from '../client.ts';
 import { byteaHash, roundTo, sameValue } from '../change.ts';
@@ -135,6 +135,65 @@ export async function assignEntitySlugs<
   });
 }
 
+/**
+ * A Wikidata brand whose key an OFF-derived brand (no QID, source `off`, P4.13) already has fills
+ * in that row instead of making a second one (P4.40): the record takes the stored slug, so the
+ * keyed write matches it by slug, sets the QID and the fields, and leaves the OFF +prov block
+ * alone (`keep_prov`). A brand another source created is never taken, and two OFF brands with
+ * the key leave the record as it is (link-brands reports that as an ambiguous key).
+ */
+export async function reuseOffBrands<
+  R extends {
+    slug: string;
+    name?: string;
+    aliases?: string[] | null;
+    wikidata_qid?: string | null;
+  },
+>(db: ServiceClient, records: R[]): Promise<R[]> {
+  const withQid = records.filter((r) => r.wikidata_qid && r.name);
+  if (withQid.length === 0) return records;
+  const [off] = await selectIn(db, 'sources', 'id', 'key', ['off']);
+  if (!off) return records;
+  const keysOf = (r: R) =>
+    new Set([r.name!, ...(r.aliases ?? [])].map(brandKeyRaw).filter(Boolean));
+  const slugsOf = (r: R) => {
+    const base = [r.slug, ...[r.name!, ...(r.aliases ?? [])].map(slugify)].filter(Boolean);
+    return base.flatMap((b) => [b, `${b}-2`, `${b}-3`]);
+  };
+  const stored = await selectIn(
+    db,
+    'brands',
+    'slug, name, wikidata_qid, source_id',
+    'slug',
+    withQid.flatMap(slugsOf),
+  );
+  const offRows = stored.filter((b) => !b.wikidata_qid && b.source_id === off.id);
+  // A QID already stored keeps its row; that match wins over any OFF brand.
+  const known = new Set(
+    (
+      await selectIn(
+        db,
+        'brands',
+        'wikidata_qid',
+        'wikidata_qid',
+        withQid.map((r) => r.wikidata_qid),
+      )
+    ).map((b) => b.wikidata_qid as string),
+  );
+  const taken = new Set<string>();
+  return records.map((r) => {
+    if (!r.wikidata_qid || !r.name || known.has(r.wikidata_qid)) return r;
+    const keys = keysOf(r);
+    const hits = offRows.filter(
+      (b) => keys.has(brandKeyRaw(b.name as string)) && !taken.has(b.slug as string),
+    );
+    if (hits.length !== 1) return r;
+    const slug = hits[0]!.slug as string;
+    taken.add(slug);
+    return slug === r.slug ? r : { ...r, slug };
+  });
+}
+
 const COMPANY_COLUMNS =
   'id, slug, name, legal_name, aliases, kind, country, headquarters, founded_year, ownership_type, ' +
   'stock_ticker, website, description, logo_url, ceo, revenue_range, wikidata_qid, wikipedia_title, ' +
@@ -214,7 +273,7 @@ export function brandWriter(db: ServiceClient): DomainWriter<'brand'> {
         db,
         kind: 'brand',
         spec,
-        records: await assignEntitySlugs(db, 'brands', records),
+        records: await assignEntitySlugs(db, 'brands', await reuseOffBrands(db, records)),
         refs,
         ctx,
         build: ({ source_key: _s, review_reason: _r, ...fields }, prov) => ({ ...fields, ...prov }),

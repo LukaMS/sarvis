@@ -930,6 +930,11 @@ The independent review (`docs/REVIEW.md`) ended with eight questions. The owner 
 - **Known limit:** the price writer reads a store's whole history for the batch's source to find the reading in effect. That's fine for samples; if Open Prices scale-up (Phase 3) makes it slow, add a "latest per series" view or RPC.
 - **Dev-DB checks** are Vitest files named `*.devdb.ts` with their own config (`pipeline/vitest.devdb.config.ts`), outside `npm test`. They run under Vitest because the writers load `@sarvis/core` at runtime, which plain Node can't do until P2.20.
 
+## D-102 A Wikidata brand fills the OFF brand with its key — Accepted (P4.40)
+- **Rule:** `brandWriter` runs `reuseOffBrands` first. A Wikidata brand with a new QID takes the slug of the single OFF-derived brand (no QID, source `off`) with the same `brandKeyRaw` on its name or aliases. The write then sets the QID and fields and keeps the OFF +prov block (D-095 `keep_prov`).
+- **Why:** otherwise `freybe` (OFF) and `freybe-2` (Wikidata) would both be approved brands with one key.
+- **Limit:** lookup is by slug, so a spelling with a different slug isn't found. Two OFF brands with the key, or a brand from another source, are never taken.
+
 ## D-101 Brand rows and product links: the resolver order, OFF brands, and H-2 splits — Accepted (P4.13)
 - **Job:** `link-brands` (`pipeline/src/jobs/link-brands.ts`). It pages through the OFF products that have a `brand_text`, picks the part that names the product (`pickBrandPart`, D-096), and resolves that part's key in this order: **seed** (P4.12 and P4.25 lists, D-099), **name**, **merged** (a merged brand's keys lead to its target), **alias**, then **new**. `IGNORED_KEYS` (D-100) removes the slugs it lists before the name and alias steps. When two brands tie, the one with an owner wins, then the active one, then the lower slug. The run event reports the ties (7 keys today, e.g. `mars` / `mars-incorporated`).
 - **What it links to:** brands that are approved and active or defunct, plus OFF brands the job wrote itself. It never links to legacy brands (D-077) or to the 20 pending Wikidata brands (the P4.25 audit's false matches). Those keys get a brand of their own.

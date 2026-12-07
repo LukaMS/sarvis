@@ -2,6 +2,21 @@
 
 Newest entry first.
 
+## 2026-12-07 — P4.40 Wikidata re-runs reuse the OFF brands (done)
+
+**What changed:** `reuseOffBrands` in `pipeline/src/db/writers/ownership.ts`, called by `brandWriter` before `assignEntitySlugs`. A Wikidata brand with a QID that isn't stored yet takes the slug of the one OFF-derived brand (no QID, source `off`) with the same brand key, so the keyed write fills that row (QID and fields) and keeps the OFF +prov block (`keep_prov`). A brand another source created, a QID already stored, and two OFF brands with one key are left as they were.
+
+**Verification (dev):** `npm test` 1286 pass, 2 skipped; typecheck, lint, format clean. 3 new unit tests. `run wikidata --sample 100 --dry-run` and a real run: 0 inserted, 486 unchanged, 28 locked, so no second brand was created. `job link-brands` afterwards: 0 products to link on the second run, and the same 7 ambiguous keys as before.
+
+**Worth knowing**
+- Lookup is by slug (the record's slug, the slug of its name and aliases, plus `-2`/`-3`), then filtered by brand key. A spelling whose slug differs from the OFF brand's (e.g. "The Freybe Co.") isn't found. The next full Wikidata run is the real test: the sample matched only brands that already had QIDs.
+- The first `link-brands` run after the sample inserted 10 brands and updated 65: new OFF delta products, not Wikidata.
+- 16 pairs of a pending Wikidata brand and an OFF `-2` brand (`christie` / `christie-2`) exist from P4.13. They are by design (pending brands aren't linked to) and not touched here.
+
+**Next:** P4.14 (brand to company candidates), unless an earlier open task comes first in PLAN.md.
+
+---
+
 ## 2026-12-07 — P4.13 Brand rows and product links (done)
 
 **What changed**
