@@ -14,17 +14,17 @@ Generated from the dev database on 2026-12-07 by `pipeline/src/jobs/brand-audit-
 
 | # | String | Products | Brand | Brand slug | Owner | Owner country | Top parent | Flag | Verdict | Source URL |
 |---|---|---:|---|---|---|---|---|---|---|---|
-| 1 | President's Choice | 2130 | President's Choice | presidents-choice | Loblaw Companies | CA | george-weston-limited |  |  |  |
-| 2 | Compliments | 2117 | Compliments | compliments | Sobeys | CA | empire-company |  |  |  |
-| 3 | Great Value | 1700 | Great Value | great-value | Walmart | US | walmart |  |  |  |
-| 4 | Farm Boy | 1381 | Farm Boy | farm-boy | Farm Boy | CA | empire-company |  |  |  |
-| 5 | Western Family | 1256 | Western Family | western-family | Pattison Food Group | CA | jim-pattison-group |  |  |  |
-| 6 | Selection | 1109 | Selection | selection-metro | Metro | CA | metro |  |  |  |
-| 7 | No Name | 903 | No Name | no-name | Loblaw Companies | CA | george-weston-limited |  |  |  |
-| 8 | Kirkland | 773 | Kirkland Signature | kirkland-signature | Costco | US | costco |  |  |  |
-| 9 | Irrésistibles | 696 | Irresistibles | irresistibles | Metro | CA | metro |  |  |  |
-| 10 | Sobeys | 670 | Sobeys | sobeys | Sobeys | CA | empire-company |  |  |  |
-| 11 | Safeway | 539 | Safeway | safeway | Safeway | CA | empire-company |  |  |  |
+| 1 | President's Choice | 2130 | President's Choice | presidents-choice | Loblaw Companies | CA | george-weston-limited |  | ok: Loblaw's private label. | https://en.wikipedia.org/wiki/President%27s_Choice |
+| 2 | Compliments | 2117 | Compliments | compliments | Sobeys | CA | empire-company |  | ok: Sobeys' private label. | https://en.wikipedia.org/wiki/Sobeys |
+| 3 | Great Value | 1700 | Great Value | great-value | Walmart | US | walmart |  | ok: Walmart's private label. | https://en.wikipedia.org/wiki/Great_Value |
+| 4 | Farm Boy | 1381 | Farm Boy | farm-boy | Farm Boy | CA | empire-company |  | ok: Farm Boy is owned by Empire Company (Sobeys' parent). | https://en.wikipedia.org/wiki/Farm_Boy |
+| 5 | Western Family | 1256 | Western Family | western-family | Pattison Food Group | CA | jim-pattison-group |  | ok: the Canadian Western Family label is Save-On-Foods (Pattison Food Group). The US Western Family (Topco) is a different brand. | https://en.wikipedia.org/wiki/Western_Family |
+| 6 | Selection | 1109 | Selection | selection-metro | Metro | CA | metro |  | ok: Metro's private label. | https://en.wikipedia.org/wiki/Metro_Inc. |
+| 7 | No Name | 903 | No Name | no-name | Loblaw Companies | CA | george-weston-limited |  | ok: Loblaw's private label. | https://en.wikipedia.org/wiki/No_Name_(brand) |
+| 8 | Kirkland | 773 | Kirkland Signature | kirkland-signature | Costco | US | costco |  | ok: Costco's private label. | https://en.wikipedia.org/wiki/Kirkland_Signature |
+| 9 | Irrésistibles | 696 | Irresistibles | irresistibles | Metro | CA | metro |  | ok: Metro's private label (Irresistibles). | https://en.wikipedia.org/wiki/Metro_Inc. |
+| 10 | Sobeys | 670 | Sobeys | sobeys | Sobeys | CA | empire-company |  | ok: Sobeys, owned by Empire Company. | https://en.wikipedia.org/wiki/Sobeys |
+| 11 | Safeway | 539 | Safeway | safeway | Safeway | CA | empire-company |  | ok: Safeway Canada was acquired by Sobeys (Empire). | https://en.wikipedia.org/wiki/Safeway_Canada |
 | 12 | Longos | 538 | Longo's | longos | Longo's | CA | empire-company |  | ok: Longo's is controlled by Empire (Sobeys parent) with the Longo family. | https://en.wikipedia.org/wiki/Longo%27s |
 | 13 | Kirkland Signature | 451 | Kirkland Signature | kirkland-signature | Costco | US | costco |  | ok: Costco's label. | https://en.wikipedia.org/wiki/Kirkland_Signature |
 | 14 | Nestlé | 435 | Nestlé | nestle | Nestlé | CH | nestle-ch |  | ok: Nestlé SA (CH); Nestlé Canada is its subsidiary. | https://en.wikipedia.org/wiki/Nestl%C3%A9 |
@@ -144,66 +144,66 @@ Generated from the dev database on 2026-12-07 by `pipeline/src/jobs/brand-audit-
 | 128 | Blue Menu | 55 | PC Blue Menu | pc-blue-menu | Loblaw Companies | CA | george-weston-limited |  | ok: Loblaw's PC Blue Menu. | https://en.wikipedia.org/wiki/President%27s_Choice |
 | 129 | Nongshim | 55 | Nong Shim Ltd. | nong-shim-ltd | Nong Shim Ltd. | KR | nongshim-holdings |  | ok: Nongshim. | https://en.wikipedia.org/wiki/Nongshim |
 | 130 | Philadelphia | 55 | Philadelphia Cream Cheese | philadelphia-cream-cheese | Kraft Heinz | - | kraft-heinz-2 |  | split: Kraft Heinz owns Philadelphia in the US; Mondelez owns it elsewhere. Canada is unconfirmed, so P4.13 should check the product's country. | https://en.wikipedia.org/wiki/Philadelphia_Cream_Cheese |
-| 131 | Tetley | 55 | Tetley | tetley | Tetley | GB | tata-consumer-products |  |  |  |
-| 132 | Becel | 54 | Becel | becel | Flora Food Group | - | kohlberg-kravis-roberts |  |  |  |
-| 133 | Ben & Jerry's | 54 | Ben & Jerry's | ben-and-jerrys-2 | Ben & Jerry's | US | the-magnum-ice-cream-company |  |  |  |
-| 134 | M&M's | 53 | M&M's | m-and-ms-2 | Mars, Incorporated | US | mars-incorporated |  |  |  |
-| 135 | Mars | 53 | Mars / Mars, Incorporated | mars / mars-incorporated | Mars, Incorporated | US | mars-incorporated |  |  |  |
-| 136 | Ben's Original | 51 | Ben's Original | bens-original | Mars, Incorporated | US | mars-incorporated |  |  |  |
-| 137 | Circle K | 51 | Circle K | circle-k | Circle K | - | alimentation-couche-tard |  |  |  |
-| 138 | Barilla | 50 | Barilla Group | barilla-group | Barilla Group | IT | barilla-group |  |  |  |
-| 139 | Classico | 47 | Classico | classico | - | - | - |  |  |  |
+| 131 | Tetley | 55 | Tetley | tetley | Tetley | GB | tata-consumer-products |  | ok: Tata Consumer Products (Tetley is a Tata subsidiary). | https://en.wikipedia.org/wiki/Tetley |
+| 132 | Becel | 54 | Becel | becel | Flora Food Group | - | kohlberg-kravis-roberts |  | ok: Flora Food Group (formerly Upfield, KKR) makes Becel. | https://en.wikipedia.org/wiki/Becel |
+| 133 | Ben & Jerry's | 54 | Ben & Jerry's | ben-and-jerrys-2 | Ben & Jerry's | US | the-magnum-ice-cream-company |  | ok: Ben & Jerry's is in the Magnum Ice Cream Company (split from Unilever in 2025). | https://en.wikipedia.org/wiki/Ben_%26_Jerry%27s |
+| 134 | M&M's | 53 | M&M's | m-and-ms-2 | Mars, Incorporated | US | mars-incorporated |  | ok: Mars. | https://en.wikipedia.org/wiki/M%26M%27s |
+| 135 | Mars | 53 | Mars / Mars, Incorporated | mars / mars-incorporated | Mars, Incorporated | US | mars-incorporated |  | ok: Mars. | https://en.wikipedia.org/wiki/Mars,_Incorporated |
+| 136 | Ben's Original | 51 | Ben's Original | bens-original | Mars, Incorporated | US | mars-incorporated |  | ok: Mars (Uncle Ben's renamed Ben's Original). | https://en.wikipedia.org/wiki/Uncle_Ben%27s |
+| 137 | Circle K | 51 | Circle K | circle-k | Circle K | - | alimentation-couche-tard |  | ok: Alimentation Couche-Tard. | https://en.wikipedia.org/wiki/Circle_K |
+| 138 | Barilla | 50 | Barilla Group | barilla-group | Barilla Group | IT | barilla-group |  | ok: Barilla Group, family-owned. | https://en.wikipedia.org/wiki/Barilla_Group |
+| 139 | Classico | 47 | Classico | classico | - | - | - |  | no owner: Classico is a Heinz pasta-sauce brand; Kraft Heinz is the owner. Correction: link to Kraft Heinz (`kraft-heinz-2`). | https://en.wikipedia.org/wiki/Classico |
 | 140 | Allmax | 46 | Allmax International Corp. | allmax-international-corp | Allmax International Corp. | TW | allmax-international-corp | H-1 | wrong owner: Allmax Nutrition Inc. is Canadian-owned (est. 1998, North York, Ontario), not Taiwanese. Correction: company country CA. | https://ca.allmaxnutrition.com/pages/about-us |
-| 141 | Fresh Market | 45 | The Fresh Market | the-fresh-market | The Fresh Market | US | the-fresh-market |  |  |  |
-| 142 | PC Blue Menu | 45 | PC Blue Menu | pc-blue-menu | Loblaw Companies | CA | george-weston-limited |  |  |  |
-| 143 | Smirnoff | 45 | Smirnoff | smirnoff | Smirnoff | RU | diageo |  |  |  |
-| 144 | Haribo | 44 | Haribo | haribo | Haribo | DE | haribo |  |  |  |
-| 145 | Summerhill | 44 | Summerhill Market | summerhill-market | Summerhill Market | CA | summerhill-market |  |  |  |
-| 146 | Pepperidge Farm | 43 | Pepperidge Farm | pepperidge-farm | Pepperidge Farm | - | campbells |  |  |  |
+| 141 | Fresh Market | 45 | The Fresh Market | the-fresh-market | The Fresh Market | US | the-fresh-market |  | wrong owner: The Fresh Market is a US supermarket chain with no Canadian stores, but these products (cake, shrimp skewers) are Canadian. No source names the real owner. Correction: no owner. | https://en.wikipedia.org/wiki/The_Fresh_Market |
+| 142 | PC Blue Menu | 45 | PC Blue Menu | pc-blue-menu | Loblaw Companies | CA | george-weston-limited |  | ok: Loblaw's PC Blue Menu. | https://en.wikipedia.org/wiki/President%27s_Choice |
+| 143 | Smirnoff | 45 | Smirnoff | smirnoff | Smirnoff | RU | diageo |  | ok: top parent Diageo is right. The owner node is labelled RU (the brand's origin); harmless, P4.13 uses the top parent. | https://en.wikipedia.org/wiki/Smirnoff |
+| 144 | Haribo | 44 | Haribo | haribo | Haribo | DE | haribo |  | ok: Haribo, family-owned. | https://en.wikipedia.org/wiki/Haribo |
+| 145 | Summerhill | 44 | Summerhill Market | summerhill-market | Summerhill Market | CA | summerhill-market |  | ok: Summerhill Market (Toronto grocer, independent). | https://www.summerhillmarket.com/ |
+| 146 | Pepperidge Farm | 43 | Pepperidge Farm | pepperidge-farm | Pepperidge Farm | - | campbells |  | ok: Campbell's owns Pepperidge Farm. | https://en.wikipedia.org/wiki/Pepperidge_Farm |
 | 147 | POM | 43 | POM | pom | POM | CZ | pom | H-1 | wrong owner: POM (Quebec bread) came with Multi-Marques, bought by Canada Bread in 2001; Canada Bread has belonged to Grupo Bimbo (Mexico) since 2014. Correction: owner Canada Bread (Bimbo Canada), parent Grupo Bimbo; the Czech match is wrong. | https://en.wikipedia.org/wiki/Canada_Bread |
-| 148 | Gardein | 42 | Gardein | gardein | Gardein | - | gardein |  |  |  |
-| 149 | Healthy Choice | 42 | Healthy Choice | healthy-choice | - | - | - |  |  |  |
-| 150 | Zevia | 42 | Zevia | zevia | Zevia | US | zevia |  |  |  |
-| 151 | Jell-O | 41 | Jell-O | jell-o | Kraft Heinz | - | kraft-heinz-2 |  |  |  |
-| 152 | Lipton | 41 | Lipton | lipton-2 | Lipton | GB | lipton |  |  |  |
-| 153 | Fairlife | 40 | Fairlife | fairlife | Fairlife | - | the-coca-cola-company |  |  |  |
-| 154 | Bonne Maman | 39 | Bonne Maman | bonne-maman | - | - | - |  |  |  |
-| 155 | Kikkoman | 39 | Kikkoman | kikkoman | Kikkoman | JP | kikkoman |  |  |  |
-| 156 | Barebells | 38 | Barebells | barebells | Vitamin Well Group | - | vitamin-well-group |  |  |  |
-| 157 | Ferrero | 38 | Ferrero SpA | ferrero-spa | Ferrero SpA | - | ferrero-spa |  |  |  |
-| 158 | Hostess | 38 | Hostess | hostess | Hostess | US | the-j-m-smucker-company |  |  |  |
-| 159 | KitKat | 38 | Kit Kat | kit-kat | Nestlé | CH | nestle-ch |  |  |  |
-| 160 | Quaker Oats | 38 | Quaker Oats Company / Quaker Oats | quaker-oats-company / quaker-oats | Quaker Oats Company | US | pepsico-2 |  |  |  |
-| 161 | De Cecco | 37 | De Cecco | de-cecco | De Cecco | IT | de-cecco |  |  |  |
-| 162 | Vachon | 37 | Vachon Inc. | vachon-inc | Vachon Inc. | CA | grupo-bimbo |  |  |  |
-| 163 | Maynards | 36 | Maynards | maynards | Maynards | - | maynards |  |  |  |
-| 164 | Mondelez | 36 | Mondelez International | mondelez-international | Mondelez International | US | mondelez-international |  |  |  |
-| 165 | Yves Veggie Cuisine | 36 | Yves Veggie Cuisine | yves-veggie-cuisine | Hain Celestial Group | US | hain-celestial-group |  |  |  |
-| 166 | 7-Eleven | 35 | 7-Eleven / 7-Eleven, Inc. | 7-eleven / 7-eleven-inc | 7-Eleven / 7-Eleven, Inc. | - / US | 7-eleven / seven-and-i-holdings-co |  |  |  |
-| 167 | Lindt & Sprüngli | 35 | Lindt & Sprüngli | lindt-and-sprungli | Lindt & Sprüngli | CH | lindt-and-sprungli |  |  |  |
-| 168 | Trident | 35 | Trident | trident | Mondelez International | US | mondelez-international |  |  |  |
-| 169 | Zehrs | 35 | Zehrs Markets | zehrs-markets | Zehrs Markets | CA | george-weston-limited |  |  |  |
-| 170 | Amy's | 34 | Amy's Kitchen | amys-kitchen | Amy's Kitchen | US | amys-kitchen |  |  |  |
-| 171 | Cheerios | 34 | Cheerios | cheerios-2 | General Mills | US | general-mills-us |  |  |  |
-| 172 | Powerade | 34 | Powerade | powerade | - | - | - |  |  |  |
-| 173 | Thriftys | 34 | Thrifty’s / Thrifty Foods | thriftys / thrifty-foods | Thrifty’s / Thrifty Foods | CA | ym-inc / empire-company |  |  |  |
-| 174 | Haldiram's | 33 | Haldiram's | haldirams | Haldiram's | IN | haldirams |  |  |  |
-| 175 | Lundberg Family Farms | 33 | Lundberg Family Farms | lundberg-family-farms | Lundberg Family Farms | US | lundberg-family-farms |  |  |  |
-| 176 | No Frills | 33 | No Frills | no-frills | No Frills | CA | george-weston-limited |  |  |  |
-| 177 | David's Tea | 32 | DavidsTea | davidstea | DavidsTea | CA | davidstea |  |  |  |
-| 178 | Frito Lay | 32 | Frito-Lay | frito-lay | Frito-Lay | US | pepsico-2 |  |  |  |
-| 179 | Jelly Belly | 32 | Jelly Belly | jelly-belly | Jelly Belly | US | jelly-belly |  |  |  |
-| 180 | Nestea | 32 | Nestea | nestea | Nestlé | CH | nestle-ch |  |  |  |
-| 181 | Picard's | 32 | Picards | picards | Picards | CZ | picards |  |  |  |
-| 182 | Sensations | 32 | Panache | panache | Sobeys | CA | empire-company |  |  |  |
-| 183 | Adonis | 31 | Adonis (ship, 2004) | adonis-ship-2004 | Adonis (ship, 2004) | - | adonis-ship-2004 |  |  |  |
-| 184 | Godiva | 31 | Godiva Chocolatier | godiva-chocolatier | Godiva Chocolatier | - | godiva-chocolatier |  |  |  |
-| 185 | Mikes | 31 | Mikes | mikes | Mikes | CA | mty-food-group |  |  |  |
-| 186 | Monster Energy | 31 | Monster Energy | monster-energy | - | - | - |  |  |  |
-| 187 | Nosh & Co | 31 | Nosh | nosh | Nosh | - | nosh |  |  |  |
-| 188 | La Molisana | 30 | La Molisana | la-molisana | La Molisana | IT | la-molisana |  |  |  |
-| 189 | Monster | 30 | Monster Energy | monster-energy | - | - | - |  |  |  |
-| 190 | Clif Bar | 29 | Clif Bar | clif-bar | Clif Bar | US | clif-bar |  |  |  |
+| 148 | Gardein | 42 | Gardein | gardein | Gardein | - | gardein |  | wrong owner: Gardein is owned by Conagra Brands; the chain stops at Gardein. Correction: link to Conagra. | https://en.wikipedia.org/wiki/Gardein |
+| 149 | Healthy Choice | 42 | Healthy Choice | healthy-choice | - | - | - |  | no owner: Healthy Choice is a Conagra brand (also in Canada). Correction: link to Conagra. | https://en.wikipedia.org/wiki/Healthy_Choice |
+| 150 | Zevia | 42 | Zevia | zevia | Zevia | US | zevia |  | ok: Zevia PBC, independent. | https://en.wikipedia.org/wiki/Zevia |
+| 151 | Jell-O | 41 | Jell-O | jell-o | Kraft Heinz | - | kraft-heinz-2 |  | ok: Kraft Heinz. | https://en.wikipedia.org/wiki/Jell-O |
+| 152 | Lipton | 41 | Lipton | lipton-2 | Lipton | GB | lipton |  | split: Lipton tea is Lipton Teas and Infusions (ekaterra, CVC); ready-to-drink is PepsiCo; soups are Unilever. The chain stops at Lipton. Rule: no owner until P4.13 sets it by category. | https://en.wikipedia.org/wiki/Lipton |
+| 153 | Fairlife | 40 | Fairlife | fairlife | Fairlife | - | the-coca-cola-company |  | ok: Coca-Cola owns fairlife. | https://en.wikipedia.org/wiki/Fairlife |
+| 154 | Bonne Maman | 39 | Bonne Maman | bonne-maman | - | - | - |  | no owner: Bonne Maman is owned by Andros (France). Correction: add Andros as owner. | https://en.wikipedia.org/wiki/Bonne_Maman |
+| 155 | Kikkoman | 39 | Kikkoman | kikkoman | Kikkoman | JP | kikkoman |  | ok: Kikkoman Corporation. | https://en.wikipedia.org/wiki/Kikkoman |
+| 156 | Barebells | 38 | Barebells | barebells | Vitamin Well Group | - | vitamin-well-group |  | ok: Vitamin Well Group. | https://www.barebells.com/about-us |
+| 157 | Ferrero | 38 | Ferrero SpA | ferrero-spa | Ferrero SpA | - | ferrero-spa |  | ok: Ferrero. | https://en.wikipedia.org/wiki/Ferrero_SpA |
+| 158 | Hostess | 38 | Hostess | hostess | Hostess | US | the-j-m-smucker-company |  | split: snack cakes (mini donuts) are Hostess Brands, now Smucker; Hostess chips in Canada (Hickory Sticks) are PepsiCo / Frito-Lay Canada. Rule: no owner until P4.13 sets it by category. | https://en.wikipedia.org/wiki/Hostess_Potato_Chips |
+| 159 | KitKat | 38 | Kit Kat | kit-kat | Nestlé | CH | nestle-ch |  | ok: Nestlé outside the US (Hershey only in the US). | https://en.wikipedia.org/wiki/Kit_Kat |
+| 160 | Quaker Oats | 38 | Quaker Oats Company / Quaker Oats | quaker-oats-company / quaker-oats | Quaker Oats Company | US | pepsico-2 |  | ok: PepsiCo. | https://en.wikipedia.org/wiki/Quaker_Oats_Company |
+| 161 | De Cecco | 37 | De Cecco | de-cecco | De Cecco | IT | de-cecco |  | ok: De Cecco, family-owned. | https://en.wikipedia.org/wiki/De_Cecco |
+| 162 | Vachon | 37 | Vachon Inc. | vachon-inc | Vachon Inc. | CA | grupo-bimbo |  | ok: Vachon Bakery, owned by Grupo Bimbo through Canada Bread. | https://en.wikipedia.org/wiki/Vachon_Bakery |
+| 163 | Maynards | 36 | Maynards | maynards | Maynards | - | maynards |  | wrong owner: Maynards in Canada is Mondelez's (Cadbury line); the chain stops at Maynards. Correction: link to Mondelez International. | https://en.wikipedia.org/wiki/Maynards |
+| 164 | Mondelez | 36 | Mondelez International | mondelez-international | Mondelez International | US | mondelez-international |  | ok: Mondelez International. | https://en.wikipedia.org/wiki/Mondelez_International |
+| 165 | Yves Veggie Cuisine | 36 | Yves Veggie Cuisine | yves-veggie-cuisine | Hain Celestial Group | US | hain-celestial-group |  | ok: Hain Celestial. | https://en.wikipedia.org/wiki/Yves_Veggie_Cuisine |
+| 166 | 7-Eleven | 35 | 7-Eleven / 7-Eleven, Inc. | 7-eleven / 7-eleven-inc | 7-Eleven / 7-Eleven, Inc. | - / US | 7-eleven / seven-and-i-holdings-co |  | ok: top parent Seven & i is right, but the string has two brands (`7-eleven`, `7-eleven-inc`). Correction: merge them. | https://en.wikipedia.org/wiki/7-Eleven |
+| 167 | Lindt & Sprüngli | 35 | Lindt & Sprüngli | lindt-and-sprungli | Lindt & Sprüngli | CH | lindt-and-sprungli |  | ok: Lindt & Sprüngli. | https://en.wikipedia.org/wiki/Lindt_%26_Spr%C3%BCngli |
+| 168 | Trident | 35 | Trident | trident | Mondelez International | US | mondelez-international |  | ok: Mondelez. | https://en.wikipedia.org/wiki/Trident_(gum) |
+| 169 | Zehrs | 35 | Zehrs Markets | zehrs-markets | Zehrs Markets | CA | george-weston-limited |  | ok: Loblaw. | https://en.wikipedia.org/wiki/Zehrs_Markets |
+| 170 | Amy's | 34 | Amy's Kitchen | amys-kitchen | Amy's Kitchen | US | amys-kitchen |  | ok: Amy's Kitchen, family-owned. | https://en.wikipedia.org/wiki/Amy%27s_Kitchen |
+| 171 | Cheerios | 34 | Cheerios | cheerios-2 | General Mills | US | general-mills-us |  | ok: General Mills makes Cheerios in the US and Canada. | https://en.wikipedia.org/wiki/Cheerios |
+| 172 | Powerade | 34 | Powerade | powerade | - | - | - |  | no owner: Powerade is made by The Coca-Cola Company. Correction: link to Coca-Cola. | https://en.wikipedia.org/wiki/Powerade |
+| 173 | Thriftys | 34 | Thrifty’s / Thrifty Foods | thriftys / thrifty-foods | Thrifty’s / Thrifty Foods | CA | ym-inc / empire-company |  | wrong owner: `thrifty-foods` is right (Sobeys, Empire); the `thriftys` brand points at `ym-inc`, which is wrong. Correction: drop the `ym-inc` edge and merge `thriftys` into `thrifty-foods`. | https://en.wikipedia.org/wiki/Thrifty_Foods |
+| 174 | Haldiram's | 33 | Haldiram's | haldirams | Haldiram's | IN | haldirams |  | ok: Haldiram's, family-owned. | https://en.wikipedia.org/wiki/Haldiram%27s |
+| 175 | Lundberg Family Farms | 33 | Lundberg Family Farms | lundberg-family-farms | Lundberg Family Farms | US | lundberg-family-farms |  | ok: Lundberg Family Farms. | https://en.wikipedia.org/wiki/Lundberg_Family_Farms |
+| 176 | No Frills | 33 | No Frills | no-frills | No Frills | CA | george-weston-limited |  | ok: Loblaw. | https://en.wikipedia.org/wiki/No_Frills |
+| 177 | David's Tea | 32 | DavidsTea | davidstea | DavidsTea | CA | davidstea |  | ok: DavidsTea. | https://en.wikipedia.org/wiki/DAVIDsTEA |
+| 178 | Frito Lay | 32 | Frito-Lay | frito-lay | Frito-Lay | US | pepsico-2 |  | ok: PepsiCo. | https://en.wikipedia.org/wiki/Frito-Lay |
+| 179 | Jelly Belly | 32 | Jelly Belly | jelly-belly | Jelly Belly | US | jelly-belly |  | ok: Jelly Belly Candy Company, family-owned. | https://en.wikipedia.org/wiki/Jelly_Belly |
+| 180 | Nestea | 32 | Nestea | nestea | Nestlé | CH | nestle-ch |  | ok: Nestlé owns the brand; in Canada Keurig Dr Pepper distributes it. | https://en.wikipedia.org/wiki/Nestea |
+| 181 | Picard's | 32 | Picards | picards | Picards | CZ | picards |  | wrong owner: the products are Picard's Peanuts (Ontario chip nuts), not Picard Surgelés and not a Czech firm. Correction: owner Picard Peanuts Ltd, country CA (the family firm split in 2012, so the name is ambiguous). | https://en.everybodywiki.com/Picard%27s_Peanuts |
+| 182 | Sensations | 32 | Panache | panache | Sobeys | CA | empire-company |  | ok: Sensations was Sobeys' premium Compliments tier, now Panache; the Sobeys owner is right. | https://corporate.sobeys.com/our-brands |
+| 183 | Adonis | 31 | Adonis (ship, 2004) | adonis-ship-2004 | Adonis (ship, 2004) | - | adonis-ship-2004 |  | wrong owner: the match is a 2004 ship. Adonis is the Quebec and Ontario grocer Marché Adonis, owned by Metro Inc. Correction: drop the ship brand; Adonis owned by Metro. | https://en.wikipedia.org/wiki/March%C3%A9_Adonis |
+| 184 | Godiva | 31 | Godiva Chocolatier | godiva-chocolatier | Godiva Chocolatier | - | godiva-chocolatier |  | no owner: Godiva Chocolatier is owned by Yıldız Holding (Turkey) outside Asia. Correction: add Yıldız Holding. | https://en.wikipedia.org/wiki/Godiva_Chocolatier |
+| 185 | Mikes | 31 | Mikes | mikes | Mikes | CA | mty-food-group |  | ok: Mikes is a Quebec restaurant chain of MTY Food Group. | https://en.wikipedia.org/wiki/Mikes_(restaurant) |
+| 186 | Monster Energy | 31 | Monster Energy | monster-energy | - | - | - |  | no owner: Monster Energy is Monster Beverage Corporation (Coca-Cola holds about 19%). Correction: link to Monster Beverage. | https://en.wikipedia.org/wiki/Monster_Beverage |
+| 187 | Nosh & Co | 31 | Nosh | nosh | Nosh | - | nosh |  | wrong owner: `Nosh & Co` is a Canadian candy and snack label sold on Well.ca; the matched `nosh` brand is unrelated and no page names the maker. Correction: no owner. | https://well.ca/brand/nosh-co.html |
+| 188 | La Molisana | 30 | La Molisana | la-molisana | La Molisana | IT | la-molisana |  | ok: La Molisana, family-owned. | https://en.wikipedia.org/wiki/La_Molisana |
+| 189 | Monster | 30 | Monster Energy | monster-energy | - | - | - |  | no owner: same brand as row 186. Correction: link to Monster Beverage. | https://en.wikipedia.org/wiki/Monster_Beverage |
+| 190 | Clif Bar | 29 | Clif Bar | clif-bar | Clif Bar | US | clif-bar |  | wrong owner: Mondelez bought Clif Bar in 2022; the chain stops at Clif Bar. Correction: link to Mondelez International. | https://en.wikipedia.org/wiki/Clif_Bar_%26_Company |
 | 191 | Rockstar | 29 | Rockstar | rockstar | - | - | - |  |  |  |
 | 192 | Arla | 28 | Arla / Arla Foods | arla / arla-foods | Arla Foods | - | arla-foods |  |  |  |
 | 193 | Fanta | 28 | Fanta | fanta-2 | The Coca-Cola Company | US | the-coca-cola-company |  |  |  |

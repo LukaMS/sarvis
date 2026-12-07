@@ -54,7 +54,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 | M6 Brand → company | evidence from several sources per edge, resolver candidates, the brand gold set, calibration | P4.10 (done); P4.14, P4.15, P4.16 |
 | M7 Product matcher | candidate RPC plus scoring, the product gold set, calibration of the legacy tiers | P4.18, P4.19, P4.20, P4.21 |
 | M8 Price sanity | `price_sanity_bounds` from StatCan and observed prices, wired into validation | P4.22 |
-| M9 Coverage and data fixes (review) | the coverage probe, the audit of approved Wikidata matches, the lone-foreign-candidate rule, corporate top parents, Wikidata families, generic items, the banner seed | P4.24, P4.27, P4.29 (done); P4.34 to P4.38, P4.25, P4.26, P4.33, P4.28 |
+| M9 Coverage and data fixes (review) | the coverage probe, the audit of approved Wikidata matches, the lone-foreign-candidate rule, corporate top parents, Wikidata families, generic items, the banner seed | P4.24, P4.27, P4.29 (done); P4.34 to P4.39, P4.25, P4.26, P4.33, P4.28 |
 | M10 Operations pulled forward (review) | pipeline hardening, the scheduled OFF refresh and keep-alive, dev-database checks in CI, raw retention | P2.24, P6.1, P6.2, P6.3 (all done) |
 | Exit criteria | | P4.23 |
 
@@ -79,23 +79,23 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 - **Verification (all tasks):** `npm run typecheck`, `lint` and `test` pass. Data tasks run on a sample first, then report row counts, 5 example records and validation failures in PROGRESS. Bulk-write tasks add the budget check: `pg_total_relation_size` for the tables written, `pg_database_size` and `raw` bucket bytes, compared with BUDGET §3 and §5, in PROGRESS and in a BUDGET "Actuals" line. Anything over its estimate by more than 20% becomes a PLAN task.
 
 **Waiting on the owner in this phase:**
-- **P4.25:** starts with a short list for the owner to approve (built by P4.34 to P4.38) (corrections to matched brands). P4.13, and the brand and matcher work after it, wait on it. (P4.12's list was approved and written on 2026-12-07.)
+- **P4.25:** starts with a short list for the owner to approve (built by P4.34 to P4.39) (corrections to matched brands). P4.13, and the brand and matcher work after it, wait on it. (P4.12's list was approved and written on 2026-12-07.)
 
-### [ ] P4.38 Brand audit: rows 131 to 190
+### [ ] P4.39 Brand audit: rows 191 to 255
 - **Slice:** brand-resolver.
-- **Origin:** split out of P4.25.
-- **Goal:** the last ~60 strings have a verdict and a source, and the correction list is ready to approve.
-- **Deps:** P4.37.
-- **In:** as P4.36. Then add the correction table (wrong rows only) to PROGRESS.
+- **Origin:** split out of P4.38. The P4.34 list has 255 rows, not 190.
+- **Goal:** the last 65 strings (20 to 28 products each) have a verdict and a source, and the full correction table is ready to approve.
+- **Deps:** P4.38.
+- **In:** as P4.36. Then append the wrong rows to the correction table in PROGRESS (P4.38 wrote rows 1 to 190).
 - **Out:** database writes.
 - **Files:** `docs/catalog/BRAND_AUDIT.md`, `docs/PROGRESS.md`.
-- **Verification:** all 190 rows have a verdict and a source URL.
+- **Verification:** all 255 rows have a verdict and a source URL.
 
 ### [ ] P4.25 🟡 Apply the approved brand corrections
 - **Slice:** brand-resolver.
 - **Origin:** the 2026-11-10 review (`docs/REVIEW.md`, D-080). The audit itself is now P4.34 to P4.38.
 - **Goal:** the brand strings on the most products point at the right brand and owner before P4.13 links products to them (review H-1; amends D-054 for these brands only, D-080).
-- **Deps:** P4.34, P4.35, P4.36, P4.37, P4.38.
+- **Deps:** P4.34, P4.35, P4.36, P4.37, P4.38, P4.39.
 - **In:**
   - **🟡 The owner approves the correction list** (the table in PROGRESS, wrong rows only).
   - Write the corrections with the `manual` source. A wrong approved edge is rejected or closed, never deleted, and the misleading alias is removed and locked so the string stops matching.
@@ -760,6 +760,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P4.35 Brand audit: the 11 flagged brands
 - [x] P4.36 Brand audit: rows 12 to 70
 - [x] P4.37 Brand audit: rows 71 to 130
+- [x] P4.38 Brand audit: rows 131 to 190 (and rows 1 to 11)
 
 ### Phase 6 — Scheduling and operations
 

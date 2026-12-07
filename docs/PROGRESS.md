@@ -8,6 +8,80 @@ Nothing waiting.
 
 ---
 
+## 2026-12-07 — P4.38 Brand audit: rows 131 to 190 (done)
+
+**What changed**
+- `docs/catalog/BRAND_AUDIT.md`: rows 131 to 190 (58 new rows) have a verdict and a source URL. Rows 1 to 11 (the grocer own-labels), which no earlier task had filled, are now filled too. No database writes.
+- **Rows 1 to 190 total: 138 `ok`, 35 `wrong owner`, 13 `no owner`, 4 `split`.**
+- The matched-string list has **255 rows, not 190**, so rows 191 to 255 became **P4.39**. P4.25 now depends on it.
+
+**Verification:** 190 of 190 rows have a verdict and a URL. Every URL returns 200 with curl except `corporate.sobeys.com/our-brands` (row 182), which returns 403 to bots but is a search result that opens in a browser.
+
+**Worth knowing**
+- New non-ok rows to check before approving: Hostess (split between snack cakes and PepsiCo chips), Maynards (Mondelez in Canada, rests on short Wikipedia text), Picard's (Picard's Peanuts, the owner name is ambiguous after a 2012 family split), Fresh Market and Nosh & Co (no owner found; correction is no owner), Lipton (split).
+- Adonis is matched to a 2004 ship; the real owner is Metro (Marché Adonis).
+
+**Correction table (rows 1 to 190, wrong rows only; P4.39 adds rows 191 to 255)**
+
+| # | String | Products | Verdict and correction |
+|---|---|---:|---|
+| 19 | Kellogg's | 276 | split: Cereal in Canada is WK Kellogg Co (Ferrero since 2025-09-26); snacks are Kellanova. Rule: the string gets no owner; P4.13 sets the owner by product category (cereal to WK Kellogg Co, snacks to Kellanova). Until then no owner. |
+| 22 | Dare | 249 | no owner: Dare Foods is an independent family company (Kitchener, ON); no parent. |
+| 23 | Lay's | 243 | wrong owner: the chain stops at Lay's. Lay's is a Frito-Lay brand, owned by PepsiCo. Correction: merge `lays-2` and `lays-3` and link the brand to PepsiCo (`pepsico-2`). |
+| 26 | Leclerc | 239 | wrong owner: Biscuits Leclerc is a Quebec family company (Groupe Biscuits Leclerc Inc.), not the French chain E.Leclerc. Correction: new company `groupe-biscuits-leclerc`, brand `leclerc` owned by it; drop the E.Leclerc match. |
+| 30 | Heinz | 201 | wrong owner: the chain stops at H. J. Heinz Company (pre-2015). Heinz has been part of Kraft Heinz since the 2015 merger. Correction: add a parent edge to `kraft-heinz-2`. |
+| 32 | IGA | 194 | wrong owner: In Canada IGA is a Sobeys trademark (Oshawa Group purchase; BC stores are independents). Correction: drop `iga-2` (Metcash, AU) and link the string to a Canadian IGA brand owned by Sobeys; the US `iga` brand (IGA, Inc.) does not apply. |
+| 33 | Club house | 192 | wrong owner: Club House is a Canadian spice brand owned by McCormick (via McCormick Canada), not the GB `Clubhouse` company. Correction: drop the match; link the string to a Club House brand owned by McCormick. |
+| 44 | Life Smart | 148 | wrong owner: Life Smart is Metro's private label (Ontario); `lifesmart-taiwan` is a different firm. Correction: drop the Taiwan match; keep the Metro brand. |
+| 55 | St-Hubert | 125 | wrong owner: two St-Hubert brands, one with no owner and one under Fairfax. St-Hubert (BBQ, Quebec) was bought by Cara/Recipe Unlimited in 2016 and the retail products are made by a St-Hubert subsidiary. Correction: merge the two brands and set the owner from the St-Hubert page. |
+| 58 | Old Dutch | 123 | no owner: Old Dutch is a private family company; no parent. |
+| 59 | Naturalia | 119 | wrong owner: the match is the French chain Naturalia (Monoprix/Casino). The products are Quebec items (tourtière, gruau), so a Canadian brand is meant. Correction: drop the match; no owner until a source names one. |
+| 62 | Dempster's | 112 | no owner: Dempster's is a Canada Bread (Bimbo Canada) brand, owned by Grupo Bimbo. Correction: set the owner to Bimbo Canada (same company as the POM correction). |
+| 65 | Cracker Barrel | 108 | wrong owner: the match is the US restaurant chain. Cracker Barrel cheese in Canada is made by Lactalis (it bought Kraft's Canadian natural cheese business in 2021). Correction: drop the restaurant match; link to a cheese brand owned by Lactalis. |
+| 72 | Häagen-Dazs | 100 | wrong owner: the chain stops at Häagen-Dazs. General Mills owns the brand; in the US and Canada it is licensed to Froneri (Nestlé / PAI Partners), which makes it. Correction: add a parent edge to General Mills, and let P4.13 note the Froneri licence. |
+| 78 | Sunrype | 98 | wrong owner: Sun-Rype was sold to Lassonde Industries (Quebec) in 2019. Correction: owner Lassonde Industries. |
+| 79 | Dairyland | 97 | wrong owner: Dairyland (Canada) is a Saputo brand since the 2001 Dairyworld purchase. Correction: brand `dairyland` owned by Saputo; the NZ match is wrong. |
+| 81 | Laura Secord | 91 | wrong owner: Laura Secord is owned by Jean Leclerc of Quebec City through Nutriart (a former Biscuits Leclerc division). Correction: owner Nutriart / Leclerc family. |
+| 88 | Kind | 83 | wrong owner: the string KIND is the snack-bar company Kind LLC (Mars since 2020), not `dobry`. Correction: drop the Dobry match; link the string to a KIND brand owned by Mars. |
+| 89 | Ruffles | 83 | no owner: Ruffles is a Frito-Lay (PepsiCo) brand. Correction: owner Frito-Lay. |
+| 99 | Vega | 72 | wrong owner: Vega is a Canadian brand sold by Danone in 2021 and now owned by WM Partners (US). Correction: owner WM Partners. |
+| 101 | Oikos | 71 | wrong owner: Oikos is a Danone (Dannon) yogurt brand, not `oykos`. Correction: drop the Oykos match; link the string to an Oikos brand owned by Danone. |
+| 104 | Mott's | 69 | wrong owner: the chain stops at Mott's. Mott's is a Keurig Dr Pepper unit. Correction: add a parent edge to Keurig Dr Pepper. |
+| 105 | Green Giant | 66 | no owner: Green Giant was sold by General Mills to B&G Foods in 2015 and later to Seneca Foods in 2025. Correction: owner Seneca Foods; Canadian rights may differ, so P4.13 should check. |
+| 107 | Kashi | 66 | wrong owner: the chain stops at Kashi. Kashi has belonged to WK Kellogg Co since 2023. Correction: add a parent edge to WK Kellogg Co (now Ferrero). |
+| 108 | Miss Vickie's | 66 | no owner: Miss Vickie's is made by Frito-Lay (PepsiCo). Correction: owner Frito-Lay. |
+| 110 | Olymel | 66 | wrong owner: the chain stops at Olymel. Its majority shareholder is Sollio Cooperative Group. Correction: add a parent edge to Sollio. |
+| 111 | Tropicana | 66 | wrong owner: PepsiCo sold 61% of Tropicana to PAI Partners in 2021 and kept 39%. Correction: owner Tropicana Brands Group (PAI Partners; PepsiCo minority). |
+| 118 | Welch's | 62 | wrong owner: the chain stops at Welch's. It has been owned by the National Grape Cooperative Association since 1956. Correction: add a parent edge to National Grape Cooperative. |
+| 119 | Ace Bakery | 61 | wrong owner: ACE Bakery is Toronto-based; Weston bought it in 2011 and sold the bakery business to FGF Brands in 2022 (mark held by FGF Brands). Correction: owner FGF Brands; the Japan-country match is wrong. |
+| 122 | Ziggy's | 61 | wrong owner: Alhambra Bar (AU) is wrong: Ziggy's is a Canadian deli-meat line sold at Loblaw banners (Real Canadian Superstore, Loblaws). I found no page naming its owner. Correction: remove the link; no owner until a source is found. |
+| 123 | Breyers | 60 | wrong owner: Unilever folded Breyers into the Magnum Ice Cream Company in 2025. Correction: owner The Magnum Ice Cream Company. |
+| 127 | PVL | 56 | wrong owner: PVL is Pure Vita Labs, a Canadian (BC) sports-nutrition maker, not a Czech company. Correction: owner Pure Vita Labs (country CA); some sources say Fit Foods Inc, so use the maker's own name unless a filing says otherwise. |
+| 130 | Philadelphia | 55 | split: Kraft Heinz owns Philadelphia in the US; Mondelez owns it elsewhere. Canada is unconfirmed, so P4.13 should check the product's country. |
+| 139 | Classico | 47 | no owner: Classico is a Heinz pasta-sauce brand; Kraft Heinz is the owner. Correction: link to Kraft Heinz (`kraft-heinz-2`). |
+| 140 | Allmax | 46 | wrong owner: Allmax Nutrition Inc. is Canadian-owned (est. 1998, North York, Ontario), not Taiwanese. Correction: company country CA. |
+| 141 | Fresh Market | 45 | wrong owner: The Fresh Market is a US supermarket chain with no Canadian stores, but these products (cake, shrimp skewers) are Canadian. No source names the real owner. Correction: no owner. |
+| 147 | POM | 43 | wrong owner: POM (Quebec bread) came with Multi-Marques, bought by Canada Bread in 2001; Canada Bread has belonged to Grupo Bimbo (Mexico) since 2014. Correction: owner Canada Bread (Bimbo Canada), parent Grupo Bimbo; the Czech match is wrong. |
+| 148 | Gardein | 42 | wrong owner: Gardein is owned by Conagra Brands; the chain stops at Gardein. Correction: link to Conagra. |
+| 149 | Healthy Choice | 42 | no owner: Healthy Choice is a Conagra brand (also in Canada). Correction: link to Conagra. |
+| 152 | Lipton | 41 | split: Lipton tea is Lipton Teas and Infusions (ekaterra, CVC); ready-to-drink is PepsiCo; soups are Unilever. The chain stops at Lipton. Rule: no owner until P4.13 sets it by category. |
+| 154 | Bonne Maman | 39 | no owner: Bonne Maman is owned by Andros (France). Correction: add Andros as owner. |
+| 158 | Hostess | 38 | split: snack cakes (mini donuts) are Hostess Brands, now Smucker; Hostess chips in Canada (Hickory Sticks) are PepsiCo / Frito-Lay Canada. Rule: no owner until P4.13 sets it by category. |
+| 163 | Maynards | 36 | wrong owner: Maynards in Canada is Mondelez's (Cadbury line); the chain stops at Maynards. Correction: link to Mondelez International. |
+| 172 | Powerade | 34 | no owner: Powerade is made by The Coca-Cola Company. Correction: link to Coca-Cola. |
+| 173 | Thriftys | 34 | wrong owner: `thrifty-foods` is right (Sobeys, Empire); the `thriftys` brand points at `ym-inc`, which is wrong. Correction: drop the `ym-inc` edge and merge `thriftys` into `thrifty-foods`. |
+| 181 | Picard's | 32 | wrong owner: the products are Picard's Peanuts (Ontario chip nuts), not Picard Surgelés and not a Czech firm. Correction: owner Picard Peanuts Ltd, country CA (the family firm split in 2012, so the name is ambiguous). |
+| 183 | Adonis | 31 | wrong owner: the match is a 2004 ship. Adonis is the Quebec and Ontario grocer Marché Adonis, owned by Metro Inc. Correction: drop the ship brand; Adonis owned by Metro. |
+| 184 | Godiva | 31 | no owner: Godiva Chocolatier is owned by Yıldız Holding (Turkey) outside Asia. Correction: add Yıldız Holding. |
+| 186 | Monster Energy | 31 | no owner: Monster Energy is Monster Beverage Corporation (Coca-Cola holds about 19%). Correction: link to Monster Beverage. |
+| 187 | Nosh & Co | 31 | wrong owner: `Nosh & Co` is a Canadian candy and snack label sold on Well.ca; the matched `nosh` brand is unrelated and no page names the maker. Correction: no owner. |
+| 189 | Monster | 30 | no owner: same brand as row 186. Correction: link to Monster Beverage. |
+| 190 | Clif Bar | 29 | wrong owner: Mondelez bought Clif Bar in 2022; the chain stops at Clif Bar. Correction: link to Mondelez International. |
+
+**Next:** P4.39 (rows 191 to 255).
+
+---
+
 ## 2026-12-07 — P4.37 Brand audit: rows 71 to 130 (done)
 
 **What changed**
