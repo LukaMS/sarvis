@@ -81,16 +81,6 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 **Waiting on the owner in this phase:**
 - **P4.25:** starts with a short list for the owner to approve (built by P4.34 to P4.39) (corrections to matched brands). P4.13, and the brand and matcher work after it, wait on it. (P4.12's list was approved and written on 2026-12-07.)
 
-### [ ] P4.39 Brand audit: rows 191 to 255
-- **Slice:** brand-resolver.
-- **Origin:** split out of P4.38. The P4.34 list has 255 rows, not 190.
-- **Goal:** the last 65 strings (20 to 28 products each) have a verdict and a source, and the full correction table is ready to approve.
-- **Deps:** P4.38.
-- **In:** as P4.36. Then append the wrong rows to the correction table in PROGRESS (P4.38 wrote rows 1 to 190).
-- **Out:** database writes.
-- **Files:** `docs/catalog/BRAND_AUDIT.md`, `docs/PROGRESS.md`.
-- **Verification:** all 255 rows have a verdict and a source URL.
-
 ### [ ] P4.25 🟡 Apply the approved brand corrections
 - **Slice:** brand-resolver.
 - **Origin:** the 2026-11-10 review (`docs/REVIEW.md`, D-080). The audit itself is now P4.34 to P4.38.
@@ -761,6 +751,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P4.36 Brand audit: rows 12 to 70
 - [x] P4.37 Brand audit: rows 71 to 130
 - [x] P4.38 Brand audit: rows 131 to 190 (and rows 1 to 11)
+- [x] P4.39 Brand audit: rows 191 to 255
 
 ### Phase 6 — Scheduling and operations
 

@@ -8,6 +8,56 @@ Nothing waiting.
 
 ---
 
+## 2026-12-07 — P4.39 Brand audit: rows 191 to 255 (done)
+
+**What changed**
+- `docs/catalog/BRAND_AUDIT.md`: rows 191 to 255 (63 new rows; 196 and 235 were done in P4.35) have a verdict and a source URL. No database writes.
+- **All 255 rows: 174 `ok`, 48 `wrong owner`, 25 `no owner`, 8 `split`.** Rows 191 to 255: 36 ok, 13 wrong, 12 no owner, 4 split.
+- The full correction table is ready for P4.25's approval step: rows 1 to 190 are in the P4.38 entry below, rows 191 to 255 are here.
+
+**Verification:** 255 of 255 rows have a verdict and a URL. Every new URL returns 200 with curl except five bot-blocked pages that open in a browser (PepsiCo newsroom, Unilever, Fooddive x2, Nature's Path).
+
+**Worth knowing**
+- Time-sensitive: Built (row 215) is being bought by Hershey (announced 2026-12-03, closing Q1 2027); Sabra (198) PepsiCo full ownership rests on a Nov 2024 announcement; SlimFast (217) owner Heartland rests on Wikipedia plus one search. Check these three before approving.
+- Rows 224, 231, 241, 242 repeat earlier brands (Life Smart, Great Value, IGA, Kellogg's): fix them together with rows 44, 3, 32, 19.
+- Several verdicts rest on my reading of Wikipedia and trade press; Haiku (223) and Twigz (247) have no source naming a maker.
+
+**Correction table (rows 191 to 255, wrong rows only)**
+
+| # | String | Products | Verdict and correction |
+|---|---|---:|---|
+| 191 | Rockstar | 29 | no owner: Rockstar Energy is a PepsiCo drink (bought 2020). Correction: link to PepsiCo. |
+| 196 | Que Pasa | 28 | wrong owner: Que Pasa is part of Nature's Path Foods (Delta, BC), not a British company. Correction: owner Nature's Path Foods. |
+| 197 | Ritter Sport | 28 | no owner: Ritter Sport is made by Alfred Ritter GmbH & Co. KG (Germany, family-owned). Correction: new company, country DE, no parent. |
+| 198 | Sabra | 28 | wrong owner: the chain stops at Sabra. PepsiCo took full ownership in 2024 after buying Strauss Group's 50% (announced Nov 2024; the search did not confirm closing). Correction: add a parent edge to PepsiCo. |
+| 200 | Verka | 28 | wrong owner: Verka is the brand of the Punjab State Cooperative Milk Producers' Federation (Milkfed), India; the chain stops at Verka. Correction: owner Milkfed (country IN). |
+| 203 | LOOP Mission | 27 | no owner: LOOP Mission is a Quebec upcycled-food company (Boisbriand) run by its co-founders; no parent. Correction: none needed beyond a company row, country CA. |
+| 207 | Skittles | 27 | no owner: Skittles is a Mars brand (Wrigley). Correction: link to Mars, Incorporated. |
+| 210 | Ferrero Rocher | 26 | no owner: Ferrero Rocher is Ferrero's. Correction: link to Ferrero SpA. |
+| 211 | Kettle Brand | 26 | wrong owner: the chain stops at Diamond Foods. Kettle Brand passed to Snyder's-Lance (2016) and then Campbell's (2018). Correction: owner The Campbell's Company (check the current legal name). |
+| 215 | Built | 25 | wrong owner: Built Bar is Built Brands, American Fork, Utah, private; Hershey announced a $2.8B purchase on 2026-12-03, closing in Q1 2027. Correction: leave as is until the deal closes, then add Hershey as parent. |
+| 217 | Slimfast | 25 | wrong owner: SlimFast went Unilever, Kainos (2014), Glanbia (2018). Wikipedia now lists Heartland Food Products Group as owner (2025 sale; one search result, unconfirmed). Correction: owner Heartland Food Products Group. |
+| 220 | Takis | 25 | no owner: Takis is made by Barcel, a Grupo Bimbo subsidiary. Correction: link to Barcel, parent Grupo Bimbo. |
+| 221 | Bertolli | 24 | split: Bertolli sauces in North America are Mizkan (2014 deal); olive oil is Deoleo (Spain). Rule: owner by product category in P4.13; the current Mizkan link is right for sauces only. |
+| 222 | Cavendish Farms | 24 | wrong owner: the chain stops at Cavendish Farms. It is a J.D. Irving, Limited company. Correction: add a parent edge to J.D. Irving. |
+| 223 | Haiku | 24 | no owner: Haiku is an Asian-foods line sold at Well.ca; no source names its maker. Correction: no owner until a source is found. |
+| 227 | Save On | 24 | wrong owner: `save-on` (Japan) is a different firm. In Canada this is Save-On-Foods, owned by the Jim Pattison Group. Correction: drop the `save-on` match and keep `save-on-foods`. |
+| 234 | Special K | 23 | split: Special K cereal in Canada is WK Kellogg Co; Special K bars and crackers are Kellanova. Rule: owner by product category in P4.13 (same rule as row 19). Until then no owner. |
+| 235 | Wonderful | 23 | wrong owner: Wonderful is the Wonderful Company (Stewart and Lynda Resnick, US), not an Israeli `Wonderful systems`. Correction: owner The Wonderful Company. |
+| 237 | Alter Eco | 22 | wrong owner: Alter Eco Foods (organic chocolate) is owned by Trek One Capital since 2023, US-based (Houston); the FR country is wrong. Correction: owner Trek One Capital. |
+| 239 | Dr Pepper | 22 | no owner: Dr Pepper is made by Keurig Dr Pepper. Correction: link to Keurig Dr Pepper. |
+| 241 | IGA extra | 22 | wrong owner: same as row 32. The match is the US `iga` (IGA, Inc.); in Canada IGA is Sobeys'. Correction: link to the Canadian IGA brand owned by Sobeys. |
+| 242 | Kellogs | 22 | split: misspelling of Kellogg's (row 19). Cereal is WK Kellogg Co in Canada, snacks Kellanova. Rule: owner by product category in P4.13. |
+| 243 | MiO | 22 | no owner: MiO is a Kraft Heinz brand. Correction: link to Kraft Heinz (`kraft-heinz-2`). |
+| 244 | Nakd | 22 | no owner: nākd is made by Natural Balance Foods, majority-owned by Lotus Bakeries (97.9%). Correction: owner Natural Balance Foods, parent Lotus Bakeries. |
+| 245 | Splenda | 22 | wrong owner: Splenda is owned by Heartland Food Products Group (bought from J&J in 2015); Tate & Lyle only supplies the sucralose. Correction: owner Heartland Food Products Group. |
+| 247 | Twigz | 22 | wrong owner: Twigz is a Canadian family-run craft pretzel brand made in Alberta; `twigz-labs` (US) is not shown to be the same firm and no source names the owner. Correction: drop the match; no owner. |
+| 253 | Nerds | 20 | no owner: Nerds are a Ferrara (Ferrero) brand since 2018. Correction: link to Ferrara Candy Company, parent Ferrero. |
+| 254 | Taco Bell | 20 | split: Taco Bell is Yum! Brands' restaurant brand; the grocery kits and sauces are made by Kraft Heinz under licence (Canadian pages exist). Rule: P4.13 should read the product as Kraft Heinz-made, Taco Bell-licensed; the Yum link is the licensor. |
+| 255 | The Laughing Cow | 20 | no owner: The Laughing Cow (La vache qui rit) is a Bel Group brand (France). Correction: owner Bel Group. |
+
+---
+
 ## 2026-12-07 — P4.38 Brand audit: rows 131 to 190 (done)
 
 **What changed**
@@ -21,7 +71,7 @@ Nothing waiting.
 - New non-ok rows to check before approving: Hostess (split between snack cakes and PepsiCo chips), Maynards (Mondelez in Canada, rests on short Wikipedia text), Picard's (Picard's Peanuts, the owner name is ambiguous after a 2012 family split), Fresh Market and Nosh & Co (no owner found; correction is no owner), Lipton (split).
 - Adonis is matched to a 2004 ship; the real owner is Metro (Marché Adonis).
 
-**Correction table (rows 1 to 190, wrong rows only; P4.39 adds rows 191 to 255)**
+**Correction table (rows 1 to 190, wrong rows only; P4.39 rows 191 to 255 are in the entry above)**
 
 | # | String | Products | Verdict and correction |
 |---|---|---:|---|

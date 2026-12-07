@@ -1743,3 +1743,15 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** `docs/catalog/BRAND_AUDIT.md`, `docs/PROGRESS.md`.
 - **Verification:** all 190 rows have a verdict and a source URL.
 - ✅ Done 2026-12-07: rows 131 to 190 (58 rows; 2 were already done) have a verdict and a source URL, and so do rows 1 to 11, which no earlier task had filled. Rows 1 to 190 now total 138 `ok`, 35 `wrong owner`, 13 `no owner`, 4 `split`. The matched-string list had 255 rows, not 190, so rows 191 to 255 are P4.39.
+
+
+### [x] P4.39 Brand audit: rows 191 to 255
+- **Slice:** brand-resolver.
+- **Origin:** split out of P4.38. The P4.34 list has 255 rows, not 190.
+- **Goal:** the last 65 strings (20 to 28 products each) have a verdict and a source, and the full correction table is ready to approve.
+- **Deps:** P4.38.
+- **In:** as P4.36. Then append the wrong rows to the correction table in PROGRESS (P4.38 wrote rows 1 to 190).
+- **Out:** database writes.
+- **Files:** `docs/catalog/BRAND_AUDIT.md`, `docs/PROGRESS.md`.
+- **Verification:** all 255 rows have a verdict and a source URL.
+- ✅ Done 2026-12-07: rows 191 to 255 (65 rows; 2 were already done) have a verdict and a source URL. All 255 rows total 174 `ok`, 48 `wrong owner`, 25 `no owner`, 8 `split`. The full correction table is in PROGRESS, ready for P4.25's approval step.

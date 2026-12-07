@@ -204,68 +204,68 @@ Generated from the dev database on 2026-12-07 by `pipeline/src/jobs/brand-audit-
 | 188 | La Molisana | 30 | La Molisana | la-molisana | La Molisana | IT | la-molisana |  | ok: La Molisana, family-owned. | https://en.wikipedia.org/wiki/La_Molisana |
 | 189 | Monster | 30 | Monster Energy | monster-energy | - | - | - |  | no owner: same brand as row 186. Correction: link to Monster Beverage. | https://en.wikipedia.org/wiki/Monster_Beverage |
 | 190 | Clif Bar | 29 | Clif Bar | clif-bar | Clif Bar | US | clif-bar |  | wrong owner: Mondelez bought Clif Bar in 2022; the chain stops at Clif Bar. Correction: link to Mondelez International. | https://en.wikipedia.org/wiki/Clif_Bar_%26_Company |
-| 191 | Rockstar | 29 | Rockstar | rockstar | - | - | - |  |  |  |
-| 192 | Arla | 28 | Arla / Arla Foods | arla / arla-foods | Arla Foods | - | arla-foods |  |  |  |
-| 193 | Fanta | 28 | Fanta | fanta-2 | The Coca-Cola Company | US | the-coca-cola-company |  |  |  |
-| 194 | Gay Lea | 28 | Gay Lea | gay-lea | Gay Lea | CA | gay-lea |  |  |  |
-| 195 | Ghirardelli | 28 | Ghirardelli Chocolate Company | ghirardelli-chocolate-company | Ghirardelli Chocolate Company | US | lindt-and-sprungli |  |  |  |
+| 191 | Rockstar | 29 | Rockstar | rockstar | - | - | - |  | no owner: Rockstar Energy is a PepsiCo drink (bought 2020). Correction: link to PepsiCo. | https://en.wikipedia.org/wiki/Rockstar_Energy |
+| 192 | Arla | 28 | Arla / Arla Foods | arla / arla-foods | Arla Foods | - | arla-foods |  | ok: Arla Foods is a farmer-owned cooperative; no parent. | https://en.wikipedia.org/wiki/Arla_Foods |
+| 193 | Fanta | 28 | Fanta | fanta-2 | The Coca-Cola Company | US | the-coca-cola-company |  | ok: Coca-Cola's brand. | https://en.wikipedia.org/wiki/Fanta |
+| 194 | Gay Lea | 28 | Gay Lea | gay-lea | Gay Lea | CA | gay-lea |  | ok: Gay Lea Foods is an Ontario farmer cooperative; no parent. | https://en.wikipedia.org/wiki/Gay_Lea |
+| 195 | Ghirardelli | 28 | Ghirardelli Chocolate Company | ghirardelli-chocolate-company | Ghirardelli Chocolate Company | US | lindt-and-sprungli |  | ok: Lindt & Sprüngli has owned Ghirardelli since 1998. | https://en.wikipedia.org/wiki/Ghirardelli_Chocolate_Company |
 | 196 | Que Pasa | 28 | Que Pasa | que-pasa | Que Pasa | GB | que-pasa | H-1 | wrong owner: Que Pasa is part of Nature's Path Foods (Delta, BC), not a British company. Correction: owner Nature's Path Foods. | https://naturespath.com/en-ca/que-pasa |
-| 197 | Ritter Sport | 28 | Ritter Sport | ritter-sport | - | - | - |  |  |  |
-| 198 | Sabra | 28 | Sabra | sabra | Sabra | - | sabra |  |  |  |
-| 199 | Sanpellegrino | 28 | San Pellegrino | san-pellegrino | Sanpellegrino S.p.A. | IT | nestle-ch |  |  |  |
-| 200 | Verka | 28 | Verka | verka | Verka | - | verka |  |  |  |
-| 201 | Hunt's | 27 | Hunt's | hunts | Hunt's | US | conagra-brands-inc |  |  |  |
-| 202 | International Delight | 27 | International Delight | international-delight | Danone | ES | danone-es |  |  |  |
-| 203 | LOOP Mission | 27 | LOOP Mission | loop-mission | - | - | - |  |  |  |
-| 204 | Nescafé | 27 | Nescafé | nescafe-2 | Nestlé | CH | nestle-ch |  |  |  |
-| 205 | Schär | 27 | Schär | schar | Dr. Schär | IT | dr-schar |  |  |  |
-| 206 | Sealtest | 27 | Agropur | agropur | Agropur | CA | agropur |  |  |  |
-| 207 | Skittles | 27 | Skittles | skittles-2 | - | - | - |  |  |  |
-| 208 | Tic Tac | 27 | Tic Tac | tic-tac | Ferrero SpA | - | ferrero-spa |  |  |  |
-| 209 | Burnbrae Farms | 26 | Burnbrae Farms | burnbrae-farms | Burnbrae Farms | CA | burnbrae-farms |  |  |  |
-| 210 | Ferrero Rocher | 26 | Ferrero Rocher | ferrero-rocher | - | - | - |  |  |  |
-| 211 | Kettle Brand | 26 | Kettle Foods | kettle-foods | Kettle Foods | US | diamond-foods |  |  |  |
-| 212 | Maille | 26 | Maille | maille | Unilever | - | unilever-2 |  |  |  |
-| 213 | Simply Organic | 26 | Simply Organic | simply-organic | Frontier Natural Products Co-op | US | frontier-natural-products-co-op |  |  |  |
-| 214 | Twizzlers | 26 | Twizzlers | twizzlers | Twizzlers | - | the-hershey-company |  |  |  |
-| 215 | Built | 25 | Built | built | Built | US | built |  |  |  |
-| 216 | Choices Market | 25 | Choices Market | choices-market | Choices Market | CA | choices-market |  |  |  |
-| 217 | Slimfast | 25 | Slim Fast | slim-fast | Slim Fast | US | glanbia |  |  |  |
-| 218 | Smartfood | 25 | Smartfood | smartfood | PepsiCo | - | pepsico-2 |  |  |  |
-| 219 | T&T Bakery | 25 | T&T Supermarket | t-and-t-supermarket | T&T Supermarket | CA | george-weston-limited |  |  |  |
-| 220 | Takis | 25 | Takis | takis | - | - | - |  |  |  |
-| 221 | Bertolli | 24 | Bertolli | bertolli | Mizkan | JP | mizkan-holdings |  |  |  |
-| 222 | Cavendish Farms | 24 | Cavendish Farms | cavendish-farms | Cavendish Farms | - | cavendish-farms |  |  |  |
-| 223 | Haiku | 24 | Haiku | haiku | - | - | - |  |  |  |
-| 224 | Life Smart / Mieux-Être | 24 | Life Smart | life-smart | Metro | CA | metro |  |  |  |
-| 225 | Nutella | 24 | Nutella | nutella | Ferrero SpA | - | ferrero-spa |  |  |  |
-| 226 | PopCorners | 24 | PopCorners | popcorners | Frito-Lay | US | pepsico-2 |  |  |  |
-| 227 | Save On | 24 | Save On / Save-On-Foods | save-on / save-on-foods | Save On / Save-On-Foods | JP / - | save-on / jim-pattison-group |  |  |  |
-| 228 | Uncle Ben's | 24 | Ben's Original | bens-original | Mars, Incorporated | US | mars-incorporated |  |  |  |
-| 229 | Fortinos | 23 | Fortinos | fortinos | Fortinos | CA | george-weston-limited |  |  |  |
-| 230 | Fresh Express | 23 | Fresh Express Incorporated | fresh-express-incorporated | Fresh Express Incorporated | - | chiquita-brands-international |  |  |  |
-| 231 | Great Value • Walmart | 23 | Great Value | great-value | Walmart | US | walmart |  |  |  |
-| 232 | Lee Kum Kee | 23 | Lee Kum Kee | lee-kum-kee | Lee Kum Kee | HK | lee-kum-kee |  |  |  |
-| 233 | Skinny Pop | 23 | SkinnyPop | skinnypop | The Hershey Company | US | the-hershey-company |  |  |  |
-| 234 | Special K | 23 | Special K | special-k | Kellanova | - | mars-incorporated |  |  |  |
+| 197 | Ritter Sport | 28 | Ritter Sport | ritter-sport | - | - | - |  | no owner: Ritter Sport is made by Alfred Ritter GmbH & Co. KG (Germany, family-owned). Correction: new company, country DE, no parent. | https://en.wikipedia.org/wiki/Ritter_Sport |
+| 198 | Sabra | 28 | Sabra | sabra | Sabra | - | sabra |  | wrong owner: the chain stops at Sabra. PepsiCo took full ownership in 2024 after buying Strauss Group's 50% (announced Nov 2024; the search did not confirm closing). Correction: add a parent edge to PepsiCo. | https://www.pepsico.com/newsroom/press-releases/2024/PepsiCo-to-acquire-full-ownership-of-Sabra-and-Obela |
+| 199 | Sanpellegrino | 28 | San Pellegrino | san-pellegrino | Sanpellegrino S.p.A. | IT | nestle-ch |  | ok: Sanpellegrino S.p.A. is a Nestlé Waters company. | https://en.wikipedia.org/wiki/San_Pellegrino |
+| 200 | Verka | 28 | Verka | verka | Verka | - | verka |  | wrong owner: Verka is the brand of the Punjab State Cooperative Milk Producers' Federation (Milkfed), India; the chain stops at Verka. Correction: owner Milkfed (country IN). | https://en.wikipedia.org/wiki/Verka |
+| 201 | Hunt's | 27 | Hunt's | hunts | Hunt's | US | conagra-brands-inc |  | ok: Hunt's is a Conagra brand. | https://en.wikipedia.org/wiki/Hunt%27s |
+| 202 | International Delight | 27 | International Delight | international-delight | Danone | ES | danone-es |  | ok: Danone owns International Delight (via WhiteWave, 2017). Company record `danone-es` says Spain; Danone S.A. is French. A company data fix, not a brand fix. | https://en.wikipedia.org/wiki/International_Delight |
+| 203 | LOOP Mission | 27 | LOOP Mission | loop-mission | - | - | - |  | no owner: LOOP Mission is a Quebec upcycled-food company (Boisbriand) run by its co-founders; no parent. Correction: none needed beyond a company row, country CA. | https://canadiangrocer.com/montreals-loop-mission-end-food-waste-canada |
+| 204 | Nescafé | 27 | Nescafé | nescafe-2 | Nestlé | CH | nestle-ch |  | ok: Nestlé's brand. | https://en.wikipedia.org/wiki/Nescaf%C3%A9 |
+| 205 | Schär | 27 | Schär | schar | Dr. Schär | IT | dr-schar |  | ok: Dr. Schär is a family company (Italy). | https://www.schaer.com/en-ca |
+| 206 | Sealtest | 27 | Agropur | agropur | Agropur | CA | agropur |  | ok: Sealtest is a licensed dairy name; in Canada the Agropur match fits (Agropur holds the Canadian licence). Rests on short Wikipedia text. | https://en.wikipedia.org/wiki/Sealtest |
+| 207 | Skittles | 27 | Skittles | skittles-2 | - | - | - |  | no owner: Skittles is a Mars brand (Wrigley). Correction: link to Mars, Incorporated. | https://en.wikipedia.org/wiki/Skittles_(confectionery) |
+| 208 | Tic Tac | 27 | Tic Tac | tic-tac | Ferrero SpA | - | ferrero-spa |  | ok: Ferrero's brand. | https://en.wikipedia.org/wiki/Tic_Tac |
+| 209 | Burnbrae Farms | 26 | Burnbrae Farms | burnbrae-farms | Burnbrae Farms | CA | burnbrae-farms |  | ok: Burnbrae Farms is a Canadian family company. | https://en.wikipedia.org/wiki/Burnbrae_Farms |
+| 210 | Ferrero Rocher | 26 | Ferrero Rocher | ferrero-rocher | - | - | - |  | no owner: Ferrero Rocher is Ferrero's. Correction: link to Ferrero SpA. | https://en.wikipedia.org/wiki/Ferrero_Rocher |
+| 211 | Kettle Brand | 26 | Kettle Foods | kettle-foods | Kettle Foods | US | diamond-foods |  | wrong owner: the chain stops at Diamond Foods. Kettle Brand passed to Snyder's-Lance (2016) and then Campbell's (2018). Correction: owner The Campbell's Company (check the current legal name). | https://en.wikipedia.org/wiki/Kettle_Foods |
+| 212 | Maille | 26 | Maille | maille | Unilever | - | unilever-2 |  | ok: Maille is a Unilever brand (Amora Maille). Unilever's brand page names it for France, UK, Ireland, Greece; the Canadian owner is unconfirmed. | https://www.unilever.co.uk/brands/foods/maille/ |
+| 213 | Simply Organic | 26 | Simply Organic | simply-organic | Frontier Natural Products Co-op | US | frontier-natural-products-co-op |  | ok: Simply Organic is a Frontier Co-op brand. | https://en.wikipedia.org/wiki/Frontier_Co-op |
+| 214 | Twizzlers | 26 | Twizzlers | twizzlers | Twizzlers | - | the-hershey-company |  | ok: Twizzlers are made by Y&S Candies, a Hershey division. | https://en.wikipedia.org/wiki/Twizzlers |
+| 215 | Built | 25 | Built | built | Built | US | built |  | wrong owner: Built Bar is Built Brands, American Fork, Utah, private; Hershey announced a $2.8B purchase on 2026-12-03, closing in Q1 2027. Correction: leave as is until the deal closes, then add Hershey as parent. | https://www.fooddive.com/news/hershey-buy-protein-bar-maker-built-for-28b-snacking/876247/ |
+| 216 | Choices Market | 25 | Choices Market | choices-market | Choices Market | CA | choices-market |  | ok: Choices Markets is an independent BC grocer. | https://en.wikipedia.org/wiki/Choices_Markets |
+| 217 | Slimfast | 25 | Slim Fast | slim-fast | Slim Fast | US | glanbia |  | wrong owner: SlimFast went Unilever, Kainos (2014), Glanbia (2018). Wikipedia now lists Heartland Food Products Group as owner (2025 sale; one search result, unconfirmed). Correction: owner Heartland Food Products Group. | https://en.wikipedia.org/wiki/SlimFast |
+| 218 | Smartfood | 25 | Smartfood | smartfood | PepsiCo | - | pepsico-2 |  | ok: Frito-Lay (PepsiCo) bought Smartfood in 1989. | https://en.wikipedia.org/wiki/Smartfood |
+| 219 | T&T Bakery | 25 | T&T Supermarket | t-and-t-supermarket | T&T Supermarket | CA | george-weston-limited |  | ok: T&T Supermarket is owned by Loblaw (since 2009). | https://en.wikipedia.org/wiki/T%26T_Supermarket |
+| 220 | Takis | 25 | Takis | takis | - | - | - |  | no owner: Takis is made by Barcel, a Grupo Bimbo subsidiary. Correction: link to Barcel, parent Grupo Bimbo. | https://en.wikipedia.org/wiki/Takis |
+| 221 | Bertolli | 24 | Bertolli | bertolli | Mizkan | JP | mizkan-holdings |  | split: Bertolli sauces in North America are Mizkan (2014 deal); olive oil is Deoleo (Spain). Rule: owner by product category in P4.13; the current Mizkan link is right for sauces only. | https://en.wikipedia.org/wiki/Bertolli |
+| 222 | Cavendish Farms | 24 | Cavendish Farms | cavendish-farms | Cavendish Farms | - | cavendish-farms |  | wrong owner: the chain stops at Cavendish Farms. It is a J.D. Irving, Limited company. Correction: add a parent edge to J.D. Irving. | https://en.wikipedia.org/wiki/Cavendish_Farms |
+| 223 | Haiku | 24 | Haiku | haiku | - | - | - |  | no owner: Haiku is an Asian-foods line sold at Well.ca; no source names its maker. Correction: no owner until a source is found. | https://well.ca/brand/haiku.html |
+| 224 | Life Smart / Mieux-Être | 24 | Life Smart | life-smart | Metro | CA | metro |  | ok: Life Smart (Mieux-Être) is Metro's private label. Same brand as row 44; merge the string variants. | https://en.wikipedia.org/wiki/Metro_Inc. |
+| 225 | Nutella | 24 | Nutella | nutella | Ferrero SpA | - | ferrero-spa |  | ok: Ferrero's brand. | https://en.wikipedia.org/wiki/Nutella |
+| 226 | PopCorners | 24 | PopCorners | popcorners | Frito-Lay | US | pepsico-2 |  | ok: PepsiCo bought BFY Brands (PopCorners) in 2019 and folded it into Frito-Lay. | https://www.foodnavigator.com/Article/2019/12/02/PepsiCo-acquires-BFY-Brands-the-maker-of-PopCorners-snacks-for-undisclosed-sum/ |
+| 227 | Save On | 24 | Save On / Save-On-Foods | save-on / save-on-foods | Save On / Save-On-Foods | JP / - | save-on / jim-pattison-group |  | wrong owner: `save-on` (Japan) is a different firm. In Canada this is Save-On-Foods, owned by the Jim Pattison Group. Correction: drop the `save-on` match and keep `save-on-foods`. | https://en.wikipedia.org/wiki/Save-On-Foods |
+| 228 | Uncle Ben's | 24 | Ben's Original | bens-original | Mars, Incorporated | US | mars-incorporated |  | ok: Uncle Ben's was renamed Ben's Original in 2020; Mars owns it. | https://en.wikipedia.org/wiki/Uncle_Ben%27s |
+| 229 | Fortinos | 23 | Fortinos | fortinos | Fortinos | CA | george-weston-limited |  | ok: Fortinos is a Loblaw banner. | https://en.wikipedia.org/wiki/Fortinos |
+| 230 | Fresh Express | 23 | Fresh Express Incorporated | fresh-express-incorporated | Fresh Express Incorporated | - | chiquita-brands-international |  | ok: Fresh Express is a Chiquita subsidiary. | https://en.wikipedia.org/wiki/Fresh_Express |
+| 231 | Great Value • Walmart | 23 | Great Value | great-value | Walmart | US | walmart |  | ok: same brand as row 3 (Great Value, Walmart); merge the string variants. | https://en.wikipedia.org/wiki/Great_Value |
+| 232 | Lee Kum Kee | 23 | Lee Kum Kee | lee-kum-kee | Lee Kum Kee | HK | lee-kum-kee |  | ok: Lee Kum Kee is a family company (Hong Kong). | https://en.wikipedia.org/wiki/Lee_Kum_Kee |
+| 233 | Skinny Pop | 23 | SkinnyPop | skinnypop | The Hershey Company | US | the-hershey-company |  | ok: Hershey bought SkinnyPop (Amplify Snack Brands) in 2018. | https://en.wikipedia.org/wiki/SkinnyPop |
+| 234 | Special K | 23 | Special K | special-k | Kellanova | - | mars-incorporated |  | split: Special K cereal in Canada is WK Kellogg Co; Special K bars and crackers are Kellanova. Rule: owner by product category in P4.13 (same rule as row 19). Until then no owner. | https://en.wikipedia.org/wiki/Special_K |
 | 235 | Wonderful | 23 | Wonderful systems | wonderful-systems | Wonderful systems | IL | wonderful-systems | H-1 | wrong owner: Wonderful is the Wonderful Company (Stewart and Lynda Resnick, US), not an Israeli `Wonderful systems`. Correction: owner The Wonderful Company. | https://www.wonderful.com/who-we-are/ |
-| 236 | Agropur | 22 | Agropur | agropur | Agropur | CA | agropur |  |  |  |
-| 237 | Alter Eco | 22 | Alter Eco | alter-eco | Alter Eco | FR | alter-eco |  |  |  |
-| 238 | Chocolats Favoris | 22 | Chocolats Favoris | chocolats-favoris | Chocolats Favoris | CA | chocolats-favoris |  |  |  |
-| 239 | Dr Pepper | 22 | Dr Pepper | dr-pepper | - | - | - |  |  |  |
-| 240 | Folgers | 22 | Folgers | folgers | Folgers | US | the-j-m-smucker-company |  |  |  |
-| 241 | IGA extra | 22 | IGA | iga | IGA | US | iga |  |  |  |
-| 242 | Kellogs | 22 | Kellanova | kellanova | Kellanova | - | mars-incorporated |  |  |  |
-| 243 | MiO | 22 | MiO | mio | - | - | - |  |  |  |
-| 244 | Nakd | 22 | nākd | nakd | - | - | - |  |  |  |
-| 245 | Splenda | 22 | Splenda | splenda | Tate & Lyle | GB | tate-and-lyle |  |  |  |
-| 246 | Sun Chips | 22 | Sun Chips | sun-chips | PepsiCo | - | pepsico-2 |  |  |  |
-| 247 | Twigz | 22 | Twigz Labs | twigz-labs | Twigz Labs | US | twigz-labs |  |  |  |
-| 248 | Carnation | 21 | Carnation | carnation | Carnation | US | nestle-ch |  |  |  |
-| 249 | Fever-tree | 21 | Fever-Tree | fever-tree | Fever-Tree | GB | fever-tree |  |  |  |
-| 250 | Purdys | 21 | Purdys Chocolatier | purdys-chocolatier | Purdys Chocolatier | - | purdys-chocolatier |  |  |  |
-| 251 | Aldi | 20 | Aldi | aldi | Aldi | - | aldi |  |  |  |
-| 252 | Calbee | 20 | Calbee | calbee | Calbee | JP | calbee |  |  |  |
-| 253 | Nerds | 20 | Nerds | nerds | - | - | - |  |  |  |
-| 254 | Taco Bell | 20 | Taco Bell | taco-bell | Taco Bell | US | yum-brands |  |  |  |
-| 255 | The Laughing Cow | 20 | The Laughing Cow | the-laughing-cow | - | - | - |  |  |  |
+| 236 | Agropur | 22 | Agropur | agropur | Agropur | CA | agropur |  | ok: Agropur is a Quebec cooperative; no parent. | https://en.wikipedia.org/wiki/Agropur |
+| 237 | Alter Eco | 22 | Alter Eco | alter-eco | Alter Eco | FR | alter-eco |  | wrong owner: Alter Eco Foods (organic chocolate) is owned by Trek One Capital since 2023, US-based (Houston); the FR country is wrong. Correction: owner Trek One Capital. | https://en.wikipedia.org/wiki/Alter_Eco |
+| 238 | Chocolats Favoris | 22 | Chocolats Favoris | chocolats-favoris | Chocolats Favoris | CA | chocolats-favoris |  | ok: Chocolats Favoris is a Quebec company. | https://www.chocolatsfavoris.com |
+| 239 | Dr Pepper | 22 | Dr Pepper | dr-pepper | - | - | - |  | no owner: Dr Pepper is made by Keurig Dr Pepper. Correction: link to Keurig Dr Pepper. | https://en.wikipedia.org/wiki/Dr_Pepper |
+| 240 | Folgers | 22 | Folgers | folgers | Folgers | US | the-j-m-smucker-company |  | ok: Folgers is a Smucker brand. | https://en.wikipedia.org/wiki/Folgers |
+| 241 | IGA extra | 22 | IGA | iga | IGA | US | iga |  | wrong owner: same as row 32. The match is the US `iga` (IGA, Inc.); in Canada IGA is Sobeys'. Correction: link to the Canadian IGA brand owned by Sobeys. | https://en.wikipedia.org/wiki/IGA_(supermarkets) |
+| 242 | Kellogs | 22 | Kellanova | kellanova | Kellanova | - | mars-incorporated |  | split: misspelling of Kellogg's (row 19). Cereal is WK Kellogg Co in Canada, snacks Kellanova. Rule: owner by product category in P4.13. | https://en.wikipedia.org/wiki/Kellanova |
+| 243 | MiO | 22 | MiO | mio | - | - | - |  | no owner: MiO is a Kraft Heinz brand. Correction: link to Kraft Heinz (`kraft-heinz-2`). | https://en.wikipedia.org/wiki/MiO |
+| 244 | Nakd | 22 | nākd | nakd | - | - | - |  | no owner: nākd is made by Natural Balance Foods, majority-owned by Lotus Bakeries (97.9%). Correction: owner Natural Balance Foods, parent Lotus Bakeries. | https://www.thegrocer.co.uk/mergers-and-acquisitions/lotus-bakeries-extends-ownership-of-natural-balance-foods-to-98/605282.article |
+| 245 | Splenda | 22 | Splenda | splenda | Tate & Lyle | GB | tate-and-lyle |  | wrong owner: Splenda is owned by Heartland Food Products Group (bought from J&J in 2015); Tate & Lyle only supplies the sucralose. Correction: owner Heartland Food Products Group. | https://www.fooddive.com/news/heartland-to-acquire-splenda-from-jj-subsidiary/404617 |
+| 246 | Sun Chips | 22 | Sun Chips | sun-chips | PepsiCo | - | pepsico-2 |  | ok: Frito-Lay (PepsiCo) brand. | https://en.wikipedia.org/wiki/Sun_Chips |
+| 247 | Twigz | 22 | Twigz Labs | twigz-labs | Twigz Labs | US | twigz-labs |  | wrong owner: Twigz is a Canadian family-run craft pretzel brand made in Alberta; `twigz-labs` (US) is not shown to be the same firm and no source names the owner. Correction: drop the match; no owner. | https://madeinca.ca/?p=64337 |
+| 248 | Carnation | 21 | Carnation | carnation | Carnation | US | nestle-ch |  | ok: Carnation is a Nestlé brand (US evaporated milk may differ; Canada is Nestlé). | https://en.wikipedia.org/wiki/Carnation_(brand) |
+| 249 | Fever-tree | 21 | Fever-Tree | fever-tree | Fever-Tree | GB | fever-tree |  | ok: Fever-Tree is an independent listed company. | https://en.wikipedia.org/wiki/Fever-Tree |
+| 250 | Purdys | 21 | Purdys Chocolatier | purdys-chocolatier | Purdys Chocolatier | - | purdys-chocolatier |  | ok: Purdys is family-controlled (Flavelle family, 1963). Owner row stands as the company itself. | https://www.snackandbakery.com/articles/113579-purdys-chocolatier-announces-ownership-transition |
+| 251 | Aldi | 20 | Aldi | aldi | Aldi | - | aldi |  | ok: Aldi is its own owner (Aldi Nord / Süd, Albrecht family). Aldi has no Canadian stores, so the string may be imported goods. | https://en.wikipedia.org/wiki/Aldi |
+| 252 | Calbee | 20 | Calbee | calbee | Calbee | JP | calbee |  | ok: Calbee is a Japanese listed company. | https://en.wikipedia.org/wiki/Calbee |
+| 253 | Nerds | 20 | Nerds | nerds | - | - | - |  | no owner: Nerds are a Ferrara (Ferrero) brand since 2018. Correction: link to Ferrara Candy Company, parent Ferrero. | https://en.wikipedia.org/wiki/Nerds_(candy) |
+| 254 | Taco Bell | 20 | Taco Bell | taco-bell | Taco Bell | US | yum-brands |  | split: Taco Bell is Yum! Brands' restaurant brand; the grocery kits and sauces are made by Kraft Heinz under licence (Canadian pages exist). Rule: P4.13 should read the product as Kraft Heinz-made, Taco Bell-licensed; the Yum link is the licensor. | https://www.kraftheinz.com/en-CA/taco-bell/products/00068100906172-soft-taco-cravings-kit |
+| 255 | The Laughing Cow | 20 | The Laughing Cow | the-laughing-cow | - | - | - |  | no owner: The Laughing Cow (La vache qui rit) is a Bel Group brand (France). Correction: owner Bel Group. | https://en.wikipedia.org/wiki/The_Laughing_Cow |
