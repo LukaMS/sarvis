@@ -2,6 +2,10 @@
 
 Newest entry first.
 
+## 2026-12-07 — P4.25a IN PROGRESS: split into three (no code yet)
+
+**State:** read brand-seed, admin-writes and the correction tables; checked dev company slugs. About 70 rows need slug lookups plus five new write kinds, so P4.25a is split in `docs/PLAN.md` into P4.25a-1 (job and tests), P4.25a-2 (rows 1 to 130) and P4.25a-3 (rows 131 to 255). Design notes and the dev slugs already seen are in the plan. Several `pending` duplicate companies exist (`pepsico`, `kraft-heinz`, `mars`, `general-mills`); the approved ones carry `-2` or `-us`. Next session: start P4.25a-1.
+
 ## 2026-12-07 — P4.25 IN PROGRESS: owner approved the brand correction list; task split
 
 **State:** the owner approved the whole list as written ("Approve", Control Center, 2026-12-07). No code written yet. P4.25 is split in `docs/PLAN.md` into P4.25a (a `brand-fix` job with new write kinds, plus the approved rows as data) and P4.25b (run on dev, verify). Next session: start P4.25a. The correction tables are in the P4.36 to P4.39 entries below. Built (215): no write until the Hershey deal closes. Split rows (19, 221, 234, 242, 254): no write, P4.13 decides by category.
