@@ -4,7 +4,7 @@ Newest entry first.
 
 ## Waiting on Luka
 
-Nothing waiting.
+**P4.25: approve the brand correction list.** The audit is finished (255 rows: 174 ok, 48 wrong owner, 25 no owner, 8 split). The correction tables are in the P4.36 to P4.39 entries below (wrong rows only). Options: (a) approve all as written; (b) approve all except the time-sensitive ones (Built row 215, Sabra 198, SlimFast 217); (c) strike rows you disagree with. Recommendation: (b), and list rows to strike. Split rows (19, 234, 242, 221, 254) are left to the P4.13 owner-by-category rule and need no write now.
 
 ---
 

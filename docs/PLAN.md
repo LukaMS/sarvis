@@ -81,11 +81,12 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 **Waiting on the owner in this phase:**
 - **P4.25:** starts with a short list for the owner to approve (built by P4.34 to P4.39) (corrections to matched brands). P4.13, and the brand and matcher work after it, wait on it. (P4.12's list was approved and written on 2026-12-07.)
 
-### [ ] P4.25 🟡 Apply the approved brand corrections
+### [~] P4.25 🟡 Apply the approved brand corrections
 - **Slice:** brand-resolver.
 - **Origin:** the 2026-11-10 review (`docs/REVIEW.md`, D-080). The audit itself is now P4.34 to P4.38.
 - **Goal:** the brand strings on the most products point at the right brand and owner before P4.13 links products to them (review H-1; amends D-054 for these brands only, D-080).
 - **Deps:** P4.34, P4.35, P4.36, P4.37, P4.38, P4.39.
+- ⏸ Waiting on the owner to approve the correction list (PROGRESS, "Waiting on Luka"). Then write it with `brand-seed`.
 - **In:**
   - **🟡 The owner approves the correction list** (the table in PROGRESS, wrong rows only).
   - Write the corrections with the `manual` source. A wrong approved edge is rejected or closed, never deleted, and the misleading alias is removed and locked so the string stops matching.
