@@ -83,15 +83,17 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 
 ### [~] P4.25 🟡 Apply the approved brand corrections
 - **Slice:** brand-resolver.
-- **Origin:** the 2026-11-10 review (`docs/REVIEW.md`, D-080). The audit itself is now P4.34 to P4.38.
+- **Origin:** the 2026-11-10 review (`docs/REVIEW.md`, D-080). The audit itself is P4.34 to P4.39.
 - **Goal:** the brand strings on the most products point at the right brand and owner before P4.13 links products to them (review H-1; amends D-054 for these brands only, D-080).
 - **Deps:** P4.34, P4.35, P4.36, P4.37, P4.38, P4.39.
-- ⏸ Waiting on the owner to approve the correction list (PROGRESS, "Waiting on Luka"). Then write it with `brand-seed`.
+- ✅ 2026-12-07: the owner approved the whole list as written in the Control Center ("Approve"). Built row 215 stays as is until the Hershey deal closes (nothing to write). Split rows (19, 221, 234, 242, 254) get no write; P4.13 sets them by category.
+- **Split (2026-12-07, too big for one session):** the corrections need new write kinds (close a wrong edge, re-point an owner, drop and lock an alias, merge brands) that `brand-seed` doesn't have.
+  - **P4.25a:** a `brand-fix` job (new write kinds, unit tests on memory deps) plus `brand-fix-list.ts` holding the approved rows 1 to 255 as data (wrong, no-owner and split-excluded rows; correction tables are in the PROGRESS entries for P4.36 to P4.39, rows 1 to 190 in P4.36 to P4.38). No dev writes yet beyond a `--dry-run`.
+  - **P4.25b:** run it on dev, then the verification below.
 - **In:**
-  - **🟡 The owner approves the correction list** (the table in PROGRESS, wrong rows only).
   - Write the corrections with the `manual` source. A wrong approved edge is rejected or closed, never deleted, and the misleading alias is removed and locked so the string stops matching.
 - **Out:** brands on fewer than 20 products.
-- **Files:** `pipeline/src/jobs/brand-seed.ts` (reused), `brand-list.ts`, tests.
+- **Files:** `pipeline/src/jobs/brand-fix.ts` (new, built on `admin-writes.ts` and `brand-seed.ts`), `brand-fix-list.ts`, tests.
 - **Verification:**
   - As `anon`, each corrected string resolves to the right owner through `brand_current_owner`, or to none.
   - A second run changes nothing. A Wikidata sample re-run doesn't undo a correction.

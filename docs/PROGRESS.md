@@ -2,11 +2,9 @@
 
 Newest entry first.
 
-## Waiting on Luka
+## 2026-12-07 — P4.25 IN PROGRESS: owner approved the brand correction list; task split
 
-**P4.25: approve the brand correction list.** The audit is finished (255 rows: 174 ok, 48 wrong owner, 25 no owner, 8 split). The correction tables are in the P4.36 to P4.39 entries below (wrong rows only). Options: (a) approve all as written; (b) approve all except the time-sensitive ones (Built row 215, Sabra 198, SlimFast 217); (c) strike rows you disagree with. Recommendation: (b), and list rows to strike. Split rows (19, 234, 242, 221, 254) are left to the P4.13 owner-by-category rule and need no write now.
-
----
+**State:** the owner approved the whole list as written ("Approve", Control Center, 2026-12-07). No code written yet. P4.25 is split in `docs/PLAN.md` into P4.25a (a `brand-fix` job with new write kinds, plus the approved rows as data) and P4.25b (run on dev, verify). Next session: start P4.25a. The correction tables are in the P4.36 to P4.39 entries below. Built (215): no write until the Hershey deal closes. Split rows (19, 221, 234, 242, 254): no write, P4.13 decides by category.
 
 ## 2026-12-07 — P4.39 Brand audit: rows 191 to 255 (done)
 
