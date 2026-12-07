@@ -38,6 +38,7 @@ import {
   createBrandSeedJob,
   supabaseBrandSeedDeps,
 } from './brand-seed.ts';
+import type { BrandSeed, CompanySeed, ParentEdgeSeed } from './brand-list.ts';
 import type { Job, JobContext } from './job.ts';
 
 export const BRAND_FIX_JOB_NAME = 'brand-fix';
@@ -137,13 +138,19 @@ function fixId(f: BrandFix): string {
 
 export function createBrandFixJob(
   deps: BrandFixDeps,
-  opts: { fixes?: readonly BrandFix[]; batchSize?: number } = {},
+  opts: {
+    fixes?: readonly BrandFix[];
+    companies?: readonly CompanySeed[];
+    brands?: readonly BrandSeed[];
+    parents?: readonly ParentEdgeSeed[];
+    batchSize?: number;
+  } = {},
 ): Job<BrandFixItem, BrandFixItem> {
   const fixes = opts.fixes ?? FIXES;
   const seedJob = createBrandSeedJob(deps, {
-    brands: FIX_BRANDS,
-    companies: FIX_COMPANIES,
-    parents: FIX_PARENTS,
+    brands: opts.brands ?? FIX_BRANDS,
+    companies: opts.companies ?? FIX_COMPANIES,
+    parents: opts.parents ?? FIX_PARENTS,
     batchSize: opts.batchSize,
   });
   let items: BrandFixItem[] = [];
@@ -179,7 +186,7 @@ export function createBrandFixJob(
       const companies = new Map(
         (await deps.loadFixCompanies(companySlugs)).map((c) => [c.slug, c]),
       );
-      const created = new Set(FIX_COMPANIES.map((c) => c.slug));
+      const created = new Set((opts.companies ?? FIX_COMPANIES).map((c) => c.slug));
       const brandOf = (slug: string, row: string) => {
         const b = brands.get(slug);
         if (!b || b.review_status !== 'approved' || b.status !== 'active') {

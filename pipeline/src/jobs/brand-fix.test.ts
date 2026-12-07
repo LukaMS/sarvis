@@ -160,10 +160,14 @@ const run = (
   opts: JobOptions = full,
   batchSize = 500,
 ) =>
-  runJob(createBrandFixJob(deps, { fixes, batchSize }), opts, {
-    store: createMemoryRunStore({ sources: [JOB_SOURCE] }),
-    log: silent,
-  });
+  runJob(
+    createBrandFixJob(deps, { fixes, batchSize, companies: [], brands: [], parents: [] }),
+    opts,
+    {
+      store: createMemoryRunStore({ sources: [JOB_SOURCE] }),
+      log: silent,
+    },
+  );
 
 describe('brand-fix list', () => {
   it('is registered and consistent', () => {

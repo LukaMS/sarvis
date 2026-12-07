@@ -28,7 +28,7 @@ export interface CompanySeed {
   name: string;
   legal_name: string | null;
   kind: 'company' | 'cooperative';
-  ownership_type: 'private' | 'coop';
+  ownership_type: 'private' | 'coop' | 'public';
   country: string;
   headquarters: string;
   wikipedia_title: string | null;
@@ -41,7 +41,7 @@ export interface ParentEdgeSeed {
   parent: string;
   relation: 'majority_stake';
   share_pct: number | null;
-  valid_from: string;
+  valid_from: string | null;
   citation: string;
 }
 

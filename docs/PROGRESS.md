@@ -2,6 +2,25 @@
 
 Newest entry first.
 
+## 2026-12-07 — P4.25a-2 Brand-fix list: rows 1 to 130 (done)
+
+**What changed**
+- `pipeline/src/jobs/brand-fix-list.ts` now holds rows 1 to 130: 8 new companies (Sollio, Seneca Foods, WM Partners, National Grape Cooperative, Nutriart, FGF Brands, Pure Vita Labs, Tropicana Brands Group), 6 new brands (`leclerc`, `iga-canada`, `club-house`, `kind-snacks`, `oikos-danone`, `cracker-barrel-cheese`), 8 parent edges, 13 closed owner edges with 12 new owners, 5 dropped aliases (Kellogg's on Kellanova, Leclerc on E.Leclerc, Kind on Dobry, Oikos on Oykos, Ziggy's on Alhambra Bar), 2 merges (Lay's, St-Hubert), and `IGNORED_KEYS` for `clubhouse`, `iga`, `lifesmart`, `naturalia`, `crackerbarrel`.
+- `brand-fix.ts`: `companies`, `brands` and `parents` are now options (default: the list), so the unit tests pass empty ones. `brand-list.ts`: `valid_from` may be null and `ownership_type` may be `public`.
+- Company slugs reused instead of new ones: `biscuits-leclerc` (Leclerc, already approved), `danone-es` (the approved Danone). The existing pending `oikos` brand is left alone; the new one is `oikos-danone`.
+
+**Verification:** `npm test` (1260 pass), typecheck, lint, format:check clean. `npm run pipeline -- job brand-fix --dry-run` on dev: 28 seed items, 13 closes, 12 adds, 5 aliases, 2 merges, 0 invalid.
+
+**Worth knowing**
+- No write rows: Dare, Old Dutch (independent), Philadelphia (split), Kellogg's gets no owner by dropping the Kellogg's alias from Kellanova (the `kelloggs` brand has only pending edges).
+- St-Hubert: merged into `st-hubert`, whose chain runs Recipe Unlimited → Fairfax, which I judged right (Fairfax controls Recipe).
+- WM Partners and Pure Vita Labs have a vague headquarters string (no source gives a city).
+- P4.25a-3 must not repeat the `bimbo-canada` → `grupo-bimbo` edge (added for Dempster's).
+
+**Next:** P4.25a-3 (rows 131 to 255).
+
+---
+
 ## 2026-12-07 — P4.25a-1 Brand-fix job and tests (done)
 
 **What changed**
