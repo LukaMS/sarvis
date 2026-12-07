@@ -4391,6 +4391,10 @@ export type Database = {
           products: number
         }[]
       }
+      set_product_brands: {
+        Args: { brand_ids: string[]; ids: string[] }
+        Returns: string[]
+      }
       set_product_categories: {
         Args: { category_ids: string[]; ids: string[]; rules: number[] }
         Returns: string[]

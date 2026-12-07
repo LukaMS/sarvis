@@ -2,6 +2,44 @@
 
 Newest entry first.
 
+## 2026-12-07 — P4.13 Brand rows and product links (done)
+
+**What changed**
+- New `link-brands` job (`pipeline/src/jobs/link-brands.ts`, D-101). It resolves each product's brand key in this order: seed, name, merge, alias (with the H-2 split for company-named brands), then a new brand.
+- New migration `20261207212323_set_product_brands`: a batched `brand_id` setter that skips locked rows.
+- `off` added to `AUTO_APPROVE.brands`.
+- New tasks P4.40 (Wikidata re-runs must reuse OFF brands) and P4.41 🟡 (audit of long-tail Wikidata matches).
+
+**Verification (dev)**
+- `npm test` 1283 pass, 2 skipped. Typecheck, lint and format:check clean. Security advisors: only the known leaked-password warning.
+- Dry run: 83,547 products. 20,076 seeded, 13,303 by name, 2,556 by alias, 1,069 to 119 split brands, 46,543 to 16,048 new brands. 7 tied keys.
+- `--sample 300`: 163 inserted (160 brands, 3 edges), 300 linked.
+- Full run: 16,123 inserted, 83,247 linked, 4.4 min.
+- Second run: fetched 0, changed 0.
+- **Counts:**
+  - 16,167 OFF brands, all approved by the D-054 rule.
+  - 119 split owner edges, all approved.
+  - 0 new spellings and 0 review-queue rows.
+  - 83,547 OFF products linked. 36,090 of them have a brand with an owner.
+  - 137 left unlinked, all on stoplisted strings: `null` 92, `Unknown` 21, `None` 7 and others.
+- **As `anon`:**
+  - Cadbury product → `cadbury` (existing Wikidata brand), Christie product → `christie-2` (split). Both are owned by mondelez-international.
+  - `PC` → President's Choice → Loblaw → George Weston.
+  - Compliments → Sobeys → Empire.
+  - Kettle Brand → kettle-foods.
+  - Organika → no owner (new brand).
+  - All 49 legacy brands are hidden.
+- **Budget:** brands 13.6 MB (estimate 12.8 MB, +6%), whole database 138 MB, `raw` bucket 21.8 MB, products 0 dead tuples. The BUDGET Actuals line is added.
+
+**Worth knowing**
+- Some approved long-tail Wikidata matches are not food brands: Tyson → Tyson Hotel, Kettle → Kettle Consulting, Samyang → Samyang Optics, Big Daddy → an OYO hotel. Products now show them, on dev only. P4.41 audits them after P4.15 measures precision, and asks you to approve the fixes.
+- A slug held by a pending Wikidata brand pushes the new brand to `-2` (`christie-2`, `heinz-2`).
+- Pending Wikidata brands and legacy brands are never linked to, so their keys got their own OFF brands.
+
+**Next:** P4.40 (Wikidata re-runs reuse the OFF brands).
+
+---
+
 ## 2026-12-07 — P4.33 Wikidata: a family is an individual (done)
 
 **What changed:** `wikidata@1.6.0`. `KIND_BY_CLASS` (`map.ts`) now maps family (Q8436) and royal family (Q2006518) to `individual`, and foundation (Q157031) to `nonprofit`. `kindOf` is exported. D-097 amended.

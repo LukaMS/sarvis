@@ -534,6 +534,19 @@ The P3.19 widths, split by column. Rows are the same 75 runs as P3.19.
 
 **Not stored:** full OFF and Wikidata dumps (processed on the Actions runner; URL and sha256 only), product images (hotlinked from OFF with attribution) and brand logos (Wikimedia Commons links).
 
+### Actuals: brand rows and product links (P4.13, 2026-12-07, dev project)
+
+`job link-brands`, full run on dev.
+
+| Measure | Estimate (§3) | Actual |
+|---|---:|---:|
+| `brands` rows | 20,000 | 18,026 (16,167 OFF, 1,859 others) |
+| `brands` total size | 12.8 MB | **13.6 MB** (+6%, within 20%) |
+| `brand_ownership` | 12.1 MB | 1.2 MB (119 new split edges) |
+| `products` | (unchanged rows) | 78 MB; 0 dead tuples after autovacuum |
+| Whole database | 392 MB | **138 MB** |
+| `raw` bucket | 1 GB | 21.8 MB (the job stores no raw files) |
+
 ## 6. Thresholds and alarms (Phase 6 budget monitor)
 
 | Metric | Measure | Warn | Critical / action |

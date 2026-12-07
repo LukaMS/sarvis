@@ -50,11 +50,11 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 | M2 Sizes | the size/unit parser and unit price, applied to OFF | P4.5, P4.6 (done) |
 | M3 Derived jobs | a runner for work that reads our own tables instead of fetching | P4.7 (done) |
 | M4 Taxonomy | the Sarvis taxonomy, OFF tag mappings, then categories from names for products with no tags | P4.8, P4.9, P4.32 (done); P4.17 |
-| M5 Brands | brand keys, the private-label seed, brand rows from OFF strings, product → brand links | P4.11, P4.12 (done); P4.13 |
+| M5 Brands | brand keys, the private-label seed, brand rows from OFF strings, product → brand links | P4.11, P4.12, P4.13 (done); P4.40 |
 | M6 Brand → company | evidence from several sources per edge, resolver candidates, the brand gold set, calibration | P4.10 (done); P4.14, P4.15, P4.16 |
 | M7 Product matcher | candidate RPC plus scoring, the product gold set, calibration of the legacy tiers | P4.18, P4.19, P4.20, P4.21 |
 | M8 Price sanity | `price_sanity_bounds` from StatCan and observed prices, wired into validation | P4.22 |
-| M9 Coverage and data fixes (review) | the coverage probe, the audit of approved Wikidata matches, the lone-foreign-candidate rule, corporate top parents, Wikidata families, generic items, the banner seed | P4.24, P4.27, P4.29 (done); P4.34 to P4.39, P4.25, P4.26, P4.33 (done); P4.28 |
+| M9 Coverage and data fixes (review) | the coverage probe, the audit of approved Wikidata matches, the lone-foreign-candidate rule, corporate top parents, Wikidata families, generic items, the banner seed | P4.24, P4.27, P4.29 (done); P4.34 to P4.39, P4.25, P4.26, P4.33 (done); P4.41, P4.28 |
 | M10 Operations pulled forward (review) | pipeline hardening, the scheduled OFF refresh and keep-alive, dev-database checks in CI, raw retention | P2.24, P6.1, P6.2, P6.3 (all done) |
 | Exit criteria | | P4.23 |
 
@@ -79,27 +79,20 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 - **Verification (all tasks):** `npm run typecheck`, `lint` and `test` pass. Data tasks run on a sample first, then report row counts, 5 example records and validation failures in PROGRESS. Bulk-write tasks add the budget check: `pg_total_relation_size` for the tables written, `pg_database_size` and `raw` bucket bytes, compared with BUDGET §3 and §5, in PROGRESS and in a BUDGET "Actuals" line. Anything over its estimate by more than 20% becomes a PLAN task.
 
 **Waiting on the owner in this phase:**
-- **P4.25:** starts with a short list for the owner to approve (built by P4.34 to P4.39) (corrections to matched brands). P4.13, and the brand and matcher work after it, wait on it. (P4.12's list was approved and written on 2026-12-07.)
+- **P4.41:** a list of long-tail Wikidata corrections for the owner to approve, after P4.15 has measured how many there are.
 
-### [ ] P4.13 Brand rows and product links
-- **Slice:** brand-resolver.
-- **Goal:** OFF strings become brands, and products get `brand_id`.
-- **Deps:** P4.2, P4.7, P4.12, P4.25.
+### [ ] P4.40 Wikidata re-runs reuse the OFF brands
+- **Slice:** source-wikidata.
+- **Origin:** found in P4.13.
+- **Goal:** a Wikidata match on an OFF brand string fills in the brand that P4.13 created for that key, instead of creating a second brand.
+- **Deps:** P4.13.
 - **In:**
-  - A `link-brands` job: match keys against brand names and aliases, add new spellings as aliases, create a brand for each remaining key, and set `products.brand_id`.
-  - **Exception to "add new spellings as aliases" (review H-2):** 1,247 of the 1,759 approved brands share a Wikidata item with a company and carry the company's name ("Mondelez International", "Kraft Foods Group"). A key that reaches such a brand only through an alias becomes its own brand, named from the commonest OFF spelling, with a derived `owner` edge to that company (`brand-resolver` method version, approved because the Wikidata match already is). So Cadbury and Christie are two brands owned by Mondelez, not two aliases of a brand called "Mondelez International".
-  - New brands are auto-approved (D-054): add `off` to `AUTO_APPROVE.brands`. `source_id` is OFF, `method = derived`, and `brand_text` stays on the product.
-  - No per-product `match_candidates` rows. They would blow the budget, and an exact key match has no score to review.
-  - Slugs from the key, with collisions handled.
-  - **Seeded keys win (D-099, from P4.12):** a key in the P4.12 seed list (`pipeline/src/jobs/brand-list.ts`) links to the seeded brand even when another brand has the same name or alias key (`pc` → President's Choice, not The Canadian Press).
-- **Out:** owners for the new brands (P4.14–P4.16).
-- **Files:** `pipeline/src/jobs/link-brands.ts`, `pipeline/src/db/writers/review.ts`, tests, `docs/catalog/BUDGET.md`.
-- **Verification:**
-  - Sample, then full, then a second run with 0 changes.
-  - Counts: brands created, aliases added, products linked, and products with `brand_text` left unlinked (expected: only stoplisted strings).
-  - As `anon`, a sample product returns its brand, and a legacy brand stays hidden.
-  - As `anon`, a Cadbury product and a Christie product show their own brand names and the same owner.
-  - Budget check (20,000 brands estimated).
+  - Today `assignEntitySlugs` gives a new QID the first free slug. After P4.13, `freybe`, `organika` and ~16,000 other slugs belong to OFF-derived brands (no QID), so a Wikidata match on "Freybe" would write `freybe-2`. link-brands would then see two approved brands with one name key.
+  - When a Wikidata brand record's brand key equals the name key of an OFF-derived brand with no QID, write to that row: set `wikidata_qid` and the fields, but keep the OFF +prov block (D-095 `keep_prov`). Don't touch a brand another source created.
+  - Add a unit test, and a dry-run check that a Wikidata `--sample 100` would create no brand whose key an OFF brand already has.
+- **Out:** merging the duplicates that already exist (none today).
+- **Files:** `pipeline/src/db/writers/ownership.ts` or `pipeline/src/sources/wikidata/`, tests.
+- **Verification:** unit tests. `run wikidata --sample 100 --dry-run` on dev, plus a real `--sample 100`, followed by `job link-brands`, which changes 0 products and finds 0 ambiguous keys beyond the 7 known today.
 
 ### [ ] P4.14 Brand → company candidates
 - **Slice:** brand-resolver.
@@ -149,6 +142,19 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
   - Coverage: the share of products whose brand has an owner, before and after.
   - Queue rows added (expected: at most ~525). As `anon`, a sample chain reads through `product_ownership_chain`, and a pending link doesn't.
   - A second run changes nothing.
+
+### [ ] P4.41 🟡 Audit the long-tail Wikidata matches that products now show
+- **Slice:** brand-resolver.
+- **Origin:** found in P4.13.
+- **Goal:** the wrong Wikidata matches that products now link to are fixed before users see them. P4.25 audited the strings with 20+ products as they stood then; most of these are smaller.
+- **Deps:** P4.15.
+- **In:**
+  - P4.13 linked products through approved Wikidata names and aliases. In the long tail, some of those matches are not food brands at all. Seen in the P4.13 dry run: Tyson → Tyson Hotel, Kettle → Kettle Consulting, Samyang → Samyang Optics, Stash → Stash Financial, Celsius → Celsius Network, Wonderful → Wonderful Systems, Walkers → Walker Scott, Nutri → Nutri-Score, Big Daddy and Cloud 9 → OYO hotels, KFI → a futsal league, ANS → Applied Nano Surfaces. Of the 50 biggest alias links, about 15 were wrong.
+  - Use P4.15's precision on the already-approved chains to size the problem. List the approved Wikidata brands that products link to, whose item isn't a food, drink, grocery or consumer-goods brand or company. Propose a fix per row in the P4.25 format: close the edge, or add the key to `IGNORED_KEYS` so that link-brands gives the key its own brand.
+  - **🟡 The owner approves the list**, then `brand-fix` writes it and `link-brands` re-links.
+- **Out:** the review UI (Phase 5).
+- **Files:** `docs/catalog/BRAND_AUDIT.md` or a new list, `pipeline/src/jobs/brand-fix-list.ts`.
+- **Verification:** as `anon`, each corrected string resolves to the right owner or to none. A second `link-brands` run changes nothing.
 
 ### [ ] P4.28 Generic items for products with no barcode
 - **Slice:** taxonomy.
@@ -717,6 +723,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P4.25 Apply the approved brand corrections
 - [x] P4.26 Wikidata: hold a lone foreign candidate
 - [x] P4.33 Wikidata: a family is an individual
+- [x] P4.13 Brand rows and product links
 
 ### Phase 6 — Scheduling and operations
 

@@ -97,7 +97,8 @@ export async function queueForReview(db: ServiceClient, items: ReviewItem[]): Pr
 export const AUTO_APPROVE: Partial<Record<TableName, readonly string[]>> = {
   products: ['off'],
   companies: ['wikidata'],
-  brands: ['wikidata'],
+  // OFF brands are the link-brands job's (P4.13): one per OFF brand key, named as OFF spells it.
+  brands: ['wikidata', 'off'],
   brand_ownership: ['wikidata'],
   company_ownership: ['wikidata'],
 };

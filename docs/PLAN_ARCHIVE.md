@@ -1683,6 +1683,27 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
   - A second run changes nothing. A Wikidata sample re-run doesn't undo a correction.
 - ✅ Done 2026-12-07: `job brand-fix` run on dev (114 items: 78 inserted, 36 updated; 2nd run 0). As `anon`, sampled corrected brands resolve to the right owner or none (e.g. `kind-snacks` → mars-incorporated, `kelloggs` none). A Wikidata sample (100) re-run left the dry run at 0 items.
 
+### P4.13 Brand rows and product links
+- **Slice:** brand-resolver.
+- **Goal:** OFF strings become brands, and products get `brand_id`.
+- **Deps:** P4.2, P4.7, P4.12, P4.25.
+- **In:**
+  - A `link-brands` job: match keys against brand names and aliases, add new spellings as aliases, create a brand for each remaining key, and set `products.brand_id`.
+  - **Exception to "add new spellings as aliases" (review H-2):** 1,247 of the 1,759 approved brands share a Wikidata item with a company and carry the company's name ("Mondelez International", "Kraft Foods Group"). A key that reaches such a brand only through an alias becomes its own brand, named from the commonest OFF spelling, with a derived `owner` edge to that company (`brand-resolver` method version, approved because the Wikidata match already is). So Cadbury and Christie are two brands owned by Mondelez, not two aliases of a brand called "Mondelez International".
+  - New brands are auto-approved (D-054): add `off` to `AUTO_APPROVE.brands`. `source_id` is OFF, `method = derived`, and `brand_text` stays on the product.
+  - No per-product `match_candidates` rows. They would blow the budget, and an exact key match has no score to review.
+  - Slugs from the key, with collisions handled.
+  - **Seeded keys win (D-099, from P4.12):** a key in the P4.12 seed list (`pipeline/src/jobs/brand-list.ts`) links to the seeded brand even when another brand has the same name or alias key (`pc` → President's Choice, not The Canadian Press).
+- **Out:** owners for the new brands (P4.14–P4.16).
+- **Files:** `pipeline/src/jobs/link-brands.ts`, `pipeline/src/db/writers/review.ts`, tests, `docs/catalog/BUDGET.md`.
+- **Verification:**
+  - Sample, then full, then a second run with 0 changes.
+  - Counts: brands created, aliases added, products linked, and products with `brand_text` left unlinked (expected: only stoplisted strings).
+  - As `anon`, a sample product returns its brand, and a legacy brand stays hidden.
+  - As `anon`, a Cadbury product and a Christie product show their own brand names and the same owner.
+  - Budget check (20,000 brands estimated).
+- ✅ Done 2026-12-07: `job link-brands` on dev (sample 300, then full: 16,167 OFF brands and 119 split owner edges inserted, 83,547 products linked; a 2nd run read 0). 137 products are left unlinked, all on stoplisted strings. As `anon`: Cadbury and Christie each show their own brand under Mondelez, PC shows President's Choice, and the 49 legacy brands stay hidden. Brands 13.6 MB (estimate 12.8 MB). D-101.
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P4.35 Brand audit: the 11 flagged brands
