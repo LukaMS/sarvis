@@ -2,9 +2,9 @@
 
 The grocers' own labels among the most common Open Food Facts brand strings, and a few national brands with no brand row yet, each with its owner and a citation. `pipeline job brand-seed` writes this list through the `manual` source once the owner approves it (D-050, D-099). The same list, as data, will be `pipeline/src/jobs/brand-list.ts`: change both together.
 
-**Status:** waiting on the owner's approval (PROGRESS, "Waiting on Luka"). Nothing has been written to the database.
+**Status:** approved by the owner on 2026-12-07 and written to dev the same day by `pipeline job brand-seed` (run `60945655`): 2 companies, 2 parent edges, 24 new brands with their edges, 19 existing brands patched and locked. A second run changes nothing.
 
-## Rules (D-099, Proposed)
+## Rules (D-099, Accepted)
 
 - **Scope:** every grocer's or retailer's own label among the top 500 OFF brand clusters (`off_brand_strings()` grouped by `brandKey`, dev, 2026-12-06: 18,165 clusters, 85,577 brand mentions) whose owner a source confirms; plus the national brands in the top 100 that have no brand row and whose owner company already exists. Other national brands are left to the resolver (P4.14–P4.16). Wrong *approved* matches on national brands (Leclerc, IGA, Dairyland, Kellogg's…) are P4.25's audit, not this list.
 - **Owner of a grocer's label** = the company that sells it under its name. A group-wide label goes to the group (Compliments → Sobeys, Selection → Metro). A store-name brand keeps its store company (`farm-boy`, `loblaws`), which climbs to the group through `company_ownership`.

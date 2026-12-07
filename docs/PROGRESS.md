@@ -4,32 +4,31 @@ Newest entry first.
 
 ## Waiting on Luka
 
-**P4.12 private-label brand list: approve, edit, or reject.** The full table, with citations and product counts, is in `docs/catalog/PRIVATE_LABELS.md`. Every citation was opened and read. Nothing has been written to the database.
-
-| Owner | Brands (**new** row, otherwise existing brand kept) |
-|---|---|
-| Loblaw Companies | President's Choice (+ Le Choix du Président, PC), No Name, **PC Organics**, **PC Blue Menu**, **Farmer's Market**, **Butcher's Choice**, T&T, Loblaws, Real Canadian Superstore, Zehrs, Fortinos |
-| Metro | **Selection**, **Irresistibles**, **Life Smart** (Metro's, not Shoppers'), Metro |
-| Sobeys | **Compliments**, **Panache** (formerly Sensations), Sobeys, Safeway, Thrifty Foods, Foodland |
-| Empire (majority-owned grocers) | Farm Boy, Longo's, plus 2 **new parent edges**: `farm-boy` → Empire (majority, 2018), `longos` → Empire (51%, 2021) |
-| Pattison Food Group | **Western Family**, **Only Goodness**, Save-On-Foods |
-| Walmart / Walmart Canada | Great Value; **Your Fresh Market**, **Our Finest** (Walmart Canada) |
-| Others | Kirkland Signature (+ Kirkland), Costco, **Giant Value** (Giant Tiger), Whole Foods Market, **Founders & Farmers** (Calgary Co-op) |
-| **New company** Federated Co-operatives Limited | **Co-op Gold**, **Co-op** |
-| **New company** Summerhill Market | **Summerhill Market** |
-| National brands with no brand row | **Dare**, **Maple Leaf**, **Schneiders**, **Natrel** (Agropur), **Lactantia** (Lactalis), **McCain** |
-
-43 brands, about 24% of OFF brand mentions.
-
-Questions:
-1. **Approve the list?** The weakest row is Butcher's Choice: a recall notice names Loblaw as the seller, not as the brand's owner. **Recommend: approve all; drop Butcher's Choice if you'd rather have only direct sources.**
-2. **Store-name brands keep their store company as owner** (Farm Boy → `farm-boy`), and the two new parent edges carry them to Empire. **Recommend: yes.**
-3. **Seeded keys win (D-099).** Six seeded spellings are also a true name or alias of an unrelated brand (PC = The Canadian Press, Co-op = UK Co-op, Thriftys = a clothing chain, …). Instead of deleting those aliases, P4.13 links the key to the seeded brand. **Recommend: yes.**
-4. **Locks:** on the 19 existing Wikidata brands the seed changes, `is_private_label` and `aliases` get locked, so Wikidata re-runs stop updating their aliases. **Recommend: yes.**
-
-Reply "approve" (or with edits) and the next session writes it.
+Nothing waiting.
 
 ---
+
+## 2026-12-07 — P4.12 Private-label and high-impact brand seed (done)
+
+**What changed** (D-099, now Accepted)
+- You approved the list on 2026-12-07: all 43 brands (Butcher's Choice kept, with its weaker citation marked), store-name brands keep their store company, seeded keys win in P4.13, and the locks.
+- **`pipeline job brand-seed`** (`pipeline/src/jobs/brand-seed.ts`, list in `brand-list.ts`). It writes the new companies, parent edges, brands and owner edges through the domain writers under the `manual` source, then approves them with `decision_method = admin` and an `audit_log` row. On existing brands it sets `is_private_label`, appends the spellings, and puts both fields in `locked_fields`. It refuses to write if the database disagrees with the list (an owner not approved, a different current owner, a slug held by another source, a rejected row). It reads only what still needs work, so a re-run reads nothing.
+- **`pipeline/src/jobs/admin-writes.ts`:** the `manual` source lookup, approval and `audit_log` helpers, now shared with banner-seed. Banner-seed behaves the same: a re-run on dev still reads 0.
+- `PRIVATE_LABELS.md`, D-099 and the CLAUDE.md job list are updated.
+
+**Verification**
+- Dry run on dev: 71 items (2 companies, 2 parent edges, 24 brands, 24 brand edges, 19 existing brands), as the list predicts.
+- Run 1 (`60945655`): 52 inserted, 19 updated. **Run 2: 0 read, 0 changed.**
+- **As `anon` through `brand_current_owner`: each of the 43 seeded brands has exactly one current owner**, the listed one. Top parents: Farm Boy and Longo's now reach `empire-company` (new `majority_stake` edges, Longo's at 51%), Compliments and Panache reach Empire through Sobeys, the Loblaw labels reach George Weston, Western Family reaches Jim Pattison Group, Your Fresh Market reaches Walmart, and Co-op and Co-op Gold reach `federated-co-operatives` (new, a cooperative).
+- SQL: 24 brands and 24 edges under `manual` / `brand-seed@1.0.0`, approved by `admin`. `audit_log` has 52 review rows plus 19 brand updates. Nothing was added to `review_queue`. Examples: `presidents-choice` aliases now `Choix du President | Choix du Président | Le Choix du Président | PC`, locked `[is_private_label, aliases]`; `no-name` locked `[is_private_label]` only, because it gets no new spelling.
+- `npm test`: 1,250 passed (15 new: the list, `existingPatch`, and the job against memory: twice, batches of one, dry run, drift, three refusals). `typecheck`, `lint` and `format:check` pass.
+
+**Worth knowing**
+- Products aren't linked yet. P4.13 does that, and its "seeded keys win" rule reads `brand-list.ts`.
+- I didn't run a Wikidata re-run to watch the locks hold. Locked fields are skipped by the shared keyed upsert that every writer uses.
+- `run-tasks.ps1` (your edits) is still uncommitted, and I left it out of the commit again.
+
+**Next:** P4.25 (audit the approved matches on high-volume brands). Its dependencies are now done.
 
 ## 2026-12-06 — P4.12 Private-label seed: list built (waiting on approval)
 

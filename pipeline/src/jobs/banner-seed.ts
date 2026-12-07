@@ -28,12 +28,16 @@ import {
   type OperatorSeed,
 } from './banner-list.ts';
 import type { Job, JobContext } from './job.ts';
+import {
+  MANUAL_SOURCE_KEY,
+  approveAsAdmin,
+  manualSourceLoader,
+  writeAudit,
+} from './admin-writes.ts';
 
 export const BANNER_SEED_JOB_NAME = 'banner-seed';
 export const BANNER_SEED_JOB_VERSION = '1.0.0';
 export const BANNER_SEED_METHOD_VERSION = `banner-seed@${BANNER_SEED_JOB_VERSION}`;
-/** The source every banner and new operator is written under. */
-export const MANUAL_SOURCE_KEY = 'manual';
 /** Stores per scan page (PostgREST returns at most 1,000 rows). */
 const SCAN_PAGE = 1000;
 
@@ -395,22 +399,8 @@ export const bannerSpec: KeyedSpec<BannerPayload> = {
 const fail = (error: { message: string }) => new DatabaseError(error.message, error);
 
 export function supabaseBannerSeedDeps(db: ServiceClient): BannerSeedDeps {
-  let manualId: string | null = null;
-  const manualSourceId = async () => {
-    if (manualId) return manualId;
-    const { data, error } = await db
-      .from('sources')
-      .select('id')
-      .eq('key', MANUAL_SOURCE_KEY)
-      .maybeSingle();
-    if (error) throw fail(error);
-    if (!data) throw new ConfigurationError(`Source ${MANUAL_SOURCE_KEY} has no row in sources.`);
-    manualId = data.id;
-    return data.id;
-  };
-
   return {
-    manualSourceId,
+    manualSourceId: manualSourceLoader(db),
 
     async loadCompanies(slugs) {
       const rows = await selectIn(db, 'companies', 'id, slug, review_status', 'slug', slugs);
@@ -467,36 +457,11 @@ export function supabaseBannerSeedDeps(db: ServiceClient): BannerSeedDeps {
       return out.inserted;
     },
 
-    async approveOperators(ids, ctx) {
-      if (ids.length === 0) return [];
-      const { data, error } = await from(db, 'companies')
-        .update({
-          review_status: 'approved',
-          decision_method: 'admin',
-          reviewed_at: new Date().toISOString(),
-        })
-        .in('id', [...ids])
-        .eq('review_status', 'pending')
-        .select('id');
-      if (error) throw fail(error);
-      const done = (data ?? []) as { id: string }[];
-      await audit(
-        db,
-        done.map((r) => ({
-          table_name: 'companies',
-          row_id: r.id,
-          action: 'review',
-          changes: {
-            review_status: ['pending', 'approved'],
-            decision_method: 'admin',
-            method_version: BANNER_SEED_METHOD_VERSION,
-            ingestion_run_id: ctx.runId,
-          },
-          note: 'P4.29: the owner approved the banner list, with this operator, on 2026-12-06 (D-098).',
-        })),
-      );
-      return done.map((r) => r.id);
-    },
+    approveOperators: (ids, ctx) =>
+      approveAsAdmin(db, 'companies', ids, {
+        changes: { method_version: BANNER_SEED_METHOD_VERSION, ingestion_run_id: ctx.runId },
+        note: 'P4.29: the owner approved the banner list, with this operator, on 2026-12-06 (D-098).',
+      }),
 
     async upsertBanners(payloads) {
       const out = await upsertKeyed(db, bannerSpec, [...payloads]);
@@ -520,7 +485,7 @@ export function supabaseBannerSeedDeps(db: ServiceClient): BannerSeedDeps {
         if (error) throw fail(error);
         done.push(...((data ?? []) as { id: string; banner_id: string }[]));
       }
-      await audit(
+      await writeAudit(
         db,
         done.map((r) => ({
           table_name: 'stores',
@@ -538,10 +503,4 @@ export function supabaseBannerSeedDeps(db: ServiceClient): BannerSeedDeps {
       return done.length;
     },
   };
-}
-
-async function audit(db: ServiceClient, rows: AnyRow[]): Promise<void> {
-  if (rows.length === 0) return;
-  const { error } = await from(db, 'audit_log').insert(rows.map((r) => ({ actor_id: null, ...r })));
-  if (error) throw fail(error);
 }

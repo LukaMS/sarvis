@@ -50,7 +50,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 | M2 Sizes | the size/unit parser and unit price, applied to OFF | P4.5, P4.6 (done) |
 | M3 Derived jobs | a runner for work that reads our own tables instead of fetching | P4.7 (done) |
 | M4 Taxonomy | the Sarvis taxonomy, OFF tag mappings, then categories from names for products with no tags | P4.8, P4.9, P4.32 (done); P4.17 |
-| M5 Brands | brand keys, the private-label seed, brand rows from OFF strings, product → brand links | P4.11 (done); P4.12, P4.13 |
+| M5 Brands | brand keys, the private-label seed, brand rows from OFF strings, product → brand links | P4.11, P4.12 (done); P4.13 |
 | M6 Brand → company | evidence from several sources per edge, resolver candidates, the brand gold set, calibration | P4.10 (done); P4.14, P4.15, P4.16 |
 | M7 Product matcher | candidate RPC plus scoring, the product gold set, calibration of the legacy tiers | P4.18, P4.19, P4.20, P4.21 |
 | M8 Price sanity | `price_sanity_bounds` from StatCan and observed prices, wired into validation | P4.22 |
@@ -79,24 +79,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 - **Verification (all tasks):** `npm run typecheck`, `lint` and `test` pass. Data tasks run on a sample first, then report row counts, 5 example records and validation failures in PROGRESS. Bulk-write tasks add the budget check: `pg_total_relation_size` for the tables written, `pg_database_size` and `raw` bucket bytes, compared with BUDGET §3 and §5, in PROGRESS and in a BUDGET "Actuals" line. Anything over its estimate by more than 20% becomes a PLAN task.
 
 **Waiting on the owner in this phase:**
-- **P4.12 and P4.25:** each ends with a short list for the owner to approve (grocers' own brands; corrections to matched brands). P4.13, and the brand and matcher work after it, wait on both.
-
-### [ ] P4.12 🟡 Private-label and high-impact brand seed
-⏸ 2026-12-06: waiting on the owner's approval of the list in `docs/catalog/PRIVATE_LABELS.md` (43 brands, 2 parent edges, 2 new companies; D-099 Proposed; questions under "Waiting on Luka" in PROGRESS). Left after approval: `pipeline/src/jobs/brand-list.ts` and the `brand-seed` job (new companies, parent edges, new brands with their edges, `is_private_label` and spellings with locks on existing brands), tests, the write on dev, the `anon` check through `brand_current_owner`, and a second run with 0 changes.
-- **Slice:** brand-resolver.
-- **Goal:** the brands on the most products have the right owner before anything automatic runs.
-- **Deps:** P4.11.
-- **In:**
-  - A cited seed of the top brand strings that Wikidata missed or split, starting with Canadian grocers' own brands: Compliments, President's Choice with PC and Le Choix du Président, No Name with Sans nom, Western Family, Irresistibles, Selection, Kirkland with Kirkland Signature, Your Fresh Market, Co-op Gold, Great Value. The top 88 strings hold 24,373 of 81,779 mentions.
-  - Each row: brand, aliases in both languages, owner, relation, `is_private_label`, and a citation URL. Set `is_private_label` on existing brands (0 today).
-  - **Existing edges that look wrong** go in the list too, such as Selection → a company called "Selection" (likely Metro's own label) and Safeway. A correction to an approved Wikidata edge closes the old edge rather than deleting it.
-  - **🟡 The owner approves the list** before it's written (D-050: AI-sourced rows are never auto-approved). It's a table of about 30–50 rows in PROGRESS. After approval, writes use the `manual` source and `method = manual`.
-- **Out:** long-tail brands.
-- **Files:** `docs/catalog/PRIVATE_LABELS.md`, `pipeline/src/jobs/brand-list.ts`, `pipeline/src/jobs/brand-seed.ts`, tests.
-- **Verification:**
-  - Every row has a citation that was opened and read.
-  - After the write, each seeded brand has one current approved owner, shown as `anon` through `brand_current_owner`.
-  - A second run changes nothing.
+- **P4.25:** ends with a short list for the owner to approve (corrections to matched brands). P4.13, and the brand and matcher work after it, wait on it. (P4.12's list was approved and written on 2026-12-07.)
 
 ### [ ] P4.25 🟡 Audit the approved matches on high-volume brands
 - **Slice:** brand-resolver.
@@ -759,6 +742,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P4.9 Categories from OFF tags
 - [x] P4.10 Edges keep evidence from several sources
 - [x] P4.11 Brand keys
+- [x] P4.12 Private-label and high-impact brand seed
 - [x] P4.24 Coverage probe: is what the owner buys in the catalog?
 - [x] P4.27 Ownership chains stop at an organisation
 - [x] P4.29 Banner seed and store links

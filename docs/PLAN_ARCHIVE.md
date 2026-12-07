@@ -1626,6 +1626,24 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - Owner approved the list on 2026-12-06 (Control Center): the operator rule (D-098), keep the non-grocery banners, Costco Business Centre as its own banner, the new `banners.aliases` column.
 - ✅ Done 2026-12-06 (D-098): `pipeline job banner-seed` wrote 40 banners and 1 new operator (Dollar Tree, approved as the owner decided) under the `manual` source, and linked 73 of 100 stores to 29 banners. 27 stay unlinked (listed in BANNERS.md). Every banner has an approved operator. A second run read and changed nothing. The store writer no longer clears a banner a source doesn't name.
 
+### P4.12 🟡 Private-label and high-impact brand seed
+- **Slice:** brand-resolver.
+- **Goal:** the brands on the most products have the right owner before anything automatic runs.
+- **Deps:** P4.11.
+- **In:**
+  - A cited seed of the top brand strings that Wikidata missed or split, starting with Canadian grocers' own brands: Compliments, President's Choice with PC and Le Choix du Président, No Name with Sans nom, Western Family, Irresistibles, Selection, Kirkland with Kirkland Signature, Your Fresh Market, Co-op Gold, Great Value. The top 88 strings hold 24,373 of 81,779 mentions.
+  - Each row: brand, aliases in both languages, owner, relation, `is_private_label`, and a citation URL. Set `is_private_label` on existing brands (0 today).
+  - **Existing edges that look wrong** go in the list too, such as Selection → a company called "Selection" (likely Metro's own label) and Safeway. A correction to an approved Wikidata edge closes the old edge rather than deleting it.
+  - **🟡 The owner approves the list** before it's written (D-050: AI-sourced rows are never auto-approved). It's a table of about 30–50 rows in PROGRESS. After approval, writes use the `manual` source and `method = manual`.
+- **Out:** long-tail brands.
+- **Files:** `docs/catalog/PRIVATE_LABELS.md`, `pipeline/src/jobs/brand-list.ts`, `pipeline/src/jobs/brand-seed.ts`, tests.
+- **Verification:**
+  - Every row has a citation that was opened and read.
+  - After the write, each seeded brand has one current approved owner, shown as `anon` through `brand_current_owner`.
+  - A second run changes nothing.
+- Owner approved the list on 2026-12-07 (Control Center): all 43 brands, Butcher's Choice included (its citation marked weaker); store-name brands keep their store company as owner; seeded keys win in P4.13; locks on the Wikidata brands the seed changes (D-099).
+- ✅ Done 2026-12-07 (D-099): `pipeline job brand-seed` wrote 2 companies (Federated Co-operatives, Summerhill Market), 2 parent edges (Farm Boy and Longo's → Empire), 24 new brands with their owner edges, and `is_private_label`, spellings and locks on 19 existing Wikidata brands, all under the `manual` source and approved as the owner decided. As `anon`, each of the 43 seeded brands has exactly one current owner in `brand_current_owner`. A second run read and changed nothing.
+
 ---
 
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
