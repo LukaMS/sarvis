@@ -8,6 +8,25 @@ Nothing waiting.
 
 ---
 
+## 2026-12-07 — P4.37 Brand audit: rows 71 to 130 (done)
+
+**What changed**
+- `docs/catalog/BRAND_AUDIT.md`: rows 71 to 130 (60 rows; 4 were already done in P4.35) now have a verdict and a source URL. No database writes.
+- **Of the 56 new rows: 40 `ok`, 12 `wrong owner`, 3 `no owner`, 1 `split`.**
+  - Wrong owner: Häagen-Dazs (General Mills, licensed to Froneri in North America), Sun-Rype (Lassonde), Laura Secord (Nutriart / Leclerc family), Kind (Mars, not `dobry`), Vega (WM Partners), Oikos (Danone, not `oykos`), Mott's (Keurig Dr Pepper), Kashi (WK Kellogg Co), Olymel (Sollio), Tropicana (PAI Partners with a PepsiCo minority), Welch's (National Grape Cooperative), Breyers (Magnum Ice Cream Company). Canada Dry is `ok`, but its Dr Pepper Snapple parent edge needs a Keurig Dr Pepper edge on top.
+  - No owner: Ruffles and Miss Vickie's (Frito-Lay), Green Giant (Seneca Foods, Canadian rights unconfirmed).
+  - Split: Philadelphia (Kraft Heinz in the US, Mondelez elsewhere, Canada not confirmed).
+
+**Verification:** 60 of 60 rows in the range have a verdict and a URL. Every new URL returns 200 with curl.
+
+**Worth knowing**
+- Sources are mostly Wikipedia intros. Check before approving in P4.25: Green Giant, Tropicana, Philadelphia, Häagen-Dazs (all depend on country or licence).
+- Butcher's Choice rests on a 2020 CFIA recall that names Loblaw. Summerhill rests on the company's own site.
+
+**Next:** P4.38 (rows 131 to 190, then the correction table).
+
+---
+
 ## 2026-12-07 — P4.36 Brand audit: rows 12 to 70 (done)
 
 **What changed**

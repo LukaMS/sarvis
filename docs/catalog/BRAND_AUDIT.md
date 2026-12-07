@@ -84,66 +84,66 @@ Generated from the dev database on 2026-12-07 by `pipeline/src/jobs/brand-audit-
 | 68 | Natrel | 106 | Natrel | natrel | Agropur | CA | agropur |  | ok: Natrel is an Agropur brand. | https://en.wikipedia.org/wiki/Natrel |
 | 69 | Coca-Cola | 104 | The Coca-Cola Company / Coca-Cola | the-coca-cola-company / coca-cola-2 | The Coca-Cola Company | US | the-coca-cola-company |  | ok: The Coca-Cola Company. | https://en.wikipedia.org/wiki/Coca-Cola |
 | 70 | McCain | 103 | McCain | mccain | McCain Foods | CA | mccain-foods |  | ok: McCain Foods. | https://en.wikipedia.org/wiki/McCain_Foods |
-| 71 | Thrifty Foods | 101 | Thrifty Foods | thrifty-foods | Thrifty Foods | CA | empire-company |  |  |  |
-| 72 | Häagen-Dazs | 100 | Häagen-Dazs | haagen-dazs-2 | Häagen-Dazs | US | haagen-dazs |  |  |  |
-| 73 | Planters | 100 | Planters | planters | Planters | US | hormel |  |  |  |
-| 74 | Nature's Path | 99 | Nature's Path | natures-path | Nature's Path | CA | natures-path |  |  |  |
-| 75 | Only Goodness | 99 | Only Goodness | only-goodness | Pattison Food Group | CA | jim-pattison-group |  |  |  |
-| 76 | Pillsbury | 99 | Pillsbury Company | pillsbury-company | Pillsbury Company | US | general-mills-us |  |  |  |
-| 77 | Gatorade | 98 | Gatorade | gatorade-2 | Gatorade | US | pepsico-2 |  |  |  |
-| 78 | Sunrype | 98 | Sun-Rype | sun-rype | Sun-Rype | CA | sun-rype |  |  |  |
+| 71 | Thrifty Foods | 101 | Thrifty Foods | thrifty-foods | Thrifty Foods | CA | empire-company |  | ok: Thrifty Foods is a Sobeys banner (Empire) since 2007. | https://en.wikipedia.org/wiki/Thrifty_Foods |
+| 72 | Häagen-Dazs | 100 | Häagen-Dazs | haagen-dazs-2 | Häagen-Dazs | US | haagen-dazs |  | wrong owner: the chain stops at Häagen-Dazs. General Mills owns the brand; in the US and Canada it is licensed to Froneri (Nestlé / PAI Partners), which makes it. Correction: add a parent edge to General Mills, and let P4.13 note the Froneri licence. | https://en.wikipedia.org/wiki/H%C3%A4agen-Dazs |
+| 73 | Planters | 100 | Planters | planters | Planters | US | hormel |  | ok: Planters is Hormel's (bought from Kraft Heinz in 2021). In Canada it is made under licence by Johnvince Foods. | https://en.wikipedia.org/wiki/Planters |
+| 74 | Nature's Path | 99 | Nature's Path | natures-path | Nature's Path | CA | natures-path |  | ok: Canadian, family-owned. | https://en.wikipedia.org/wiki/Nature%27s_Path |
+| 75 | Only Goodness | 99 | Only Goodness | only-goodness | Pattison Food Group | CA | jim-pattison-group |  | ok: Save-On-Foods private label (Pattison Food Group). | https://en.wikipedia.org/wiki/Save-On-Foods |
+| 76 | Pillsbury | 99 | Pillsbury Company | pillsbury-company | Pillsbury Company | US | general-mills-us |  | ok: General Mills (refrigerated dough); baking mixes are marketed by Hometown Food Company, so the owner can differ by product. | https://en.wikipedia.org/wiki/Pillsbury_Company |
+| 77 | Gatorade | 98 | Gatorade | gatorade-2 | Gatorade | US | pepsico-2 |  | ok: PepsiCo. | https://en.wikipedia.org/wiki/Gatorade |
+| 78 | Sunrype | 98 | Sun-Rype | sun-rype | Sun-Rype | CA | sun-rype |  | wrong owner: Sun-Rype was sold to Lassonde Industries (Quebec) in 2019. Correction: owner Lassonde Industries. | https://en.wikipedia.org/wiki/Sun-Rype |
 | 79 | Dairyland | 97 | Dairyland | dairyland | Dairyland | NZ | dairyland | H-1 | wrong owner: Dairyland (Canada) is a Saputo brand since the 2001 Dairyworld purchase. Correction: brand `dairyland` owned by Saputo; the NZ match is wrong. | https://en.wikipedia.org/wiki/Dairyland_Canada |
-| 80 | Betty Crocker | 96 | Betty Crocker | betty-crocker | General Mills | US | general-mills-us |  |  |  |
-| 81 | Laura Secord | 91 | Laura Secord Chocolates | laura-secord-chocolates | Laura Secord Chocolates | CA | laura-secord-chocolates |  |  |  |
-| 82 | Summerhill Market | 91 | Summerhill Market | summerhill-market | Summerhill Market | CA | summerhill-market |  |  |  |
-| 83 | Our Finest | 90 | Our Finest | our-finest | Walmart Canada | CA | walmart |  |  |  |
-| 84 | Giant Value | 89 | Giant Value | giant-value | Giant Tiger | CA | giant-tiger |  |  |  |
-| 85 | Walmart | 87 | Walmart Canada / Walmart | walmart-canada / walmart | Walmart Canada / Walmart | CA / US | walmart |  |  |  |
-| 86 | Nespresso | 85 | Nespresso | nespresso | Nespresso | CH | nestle-ch |  |  |  |
-| 87 | Cheetos | 83 | Cheetos | cheetos | Frito-Lay | US | pepsico-2 |  |  |  |
-| 88 | Kind | 83 | Dobry | dobry | - | - | - |  |  |  |
-| 89 | Ruffles | 83 | Ruffles | ruffles | - | - | - |  |  |  |
-| 90 | Founders & Farmers | 82 | Founders & Farmers | founders-and-farmers | Calgary Co-op | - | calgary-co-op |  |  |  |
-| 91 | M&M Food Market | 82 | M&M Food Market | m-and-m-food-market | M&M Food Market | CA | parkland-corporation |  |  |  |
-| 92 | Canada Dry | 81 | Canada Dry | canada-dry | Dr Pepper Snapple Group | US | dr-pepper-snapple-group |  |  |  |
-| 93 | Pringles | 81 | Pringles | pringles | Kellanova | - | mars-incorporated |  |  |  |
-| 94 | Oreo | 78 | Oreo | oreo | Mondelez International | US | mondelez-international |  |  |  |
-| 95 | Butcher's Choice | 75 | Butcher's Choice | butchers-choice | Loblaw Companies | CA | george-weston-limited |  |  |  |
-| 96 | Première Moisson | 75 | Première Moisson | premiere-moisson | Première Moisson | CA | metro |  |  |  |
-| 97 | Activia | 73 | Activia | activia-2 | Danone | ES | danone-es |  |  |  |
-| 98 | Myprotein | 72 | Myprotein | myprotein | Myprotein | GB | thg |  |  |  |
-| 99 | Vega | 72 | Vega | vega | - | - | - |  |  |  |
-| 100 | Yoplait | 72 | Yoplait | yoplait | Yoplait | - | sodiaal |  |  |  |
-| 101 | Oikos | 71 | Oykos | oykos | - | - | - |  |  |  |
-| 102 | Daiya | 70 | Daiya | daiya | Daiya | - | otsuka-holdings |  |  |  |
-| 103 | Jack Link's | 69 | Jack Link's | jack-links | Jack Link's | US | jack-links |  |  |  |
-| 104 | Mott's | 69 | Mott's | motts | Mott's | - | motts |  |  |  |
-| 105 | Green Giant | 66 | Green Giant | green-giant | - | - | - |  |  |  |
-| 106 | IKEA | 66 | IKEA | ikea | IKEA | - | ikea |  |  |  |
-| 107 | Kashi | 66 | Kashi | kashi | Kashi | US | kashi |  |  |  |
-| 108 | Miss Vickie's | 66 | Miss Vickie's | miss-vickies | - | - | - |  |  |  |
-| 109 | Old El Paso | 66 | Old El Paso | old-el-paso | General Mills | US | general-mills-us |  |  |  |
-| 110 | Olymel | 66 | Olymel | olymel | Olymel | - | olymel |  |  |  |
-| 111 | Tropicana | 66 | Tropicana Products | tropicana-products | Tropicana Products | US | pepsico-2 |  |  |  |
-| 112 | Dr. Oetker | 65 | Dr. Oetker / Dr. Oetker | dr-oetker-2 / dr-oetker | Dr. Oetker | DE | dr-oetker |  |  |  |
-| 113 | Ocean Spray | 65 | Ocean Spray | ocean-spray | Ocean Spray | US | ocean-spray |  |  |  |
-| 114 | Tostitos | 65 | Tostitos | tostitos | PepsiCo | - | pepsico-2 |  |  |  |
-| 115 | Kinder | 64 | Kinder | kinder | Ferrero SpA | - | ferrero-spa |  |  |  |
-| 116 | Real Canadian Superstore | 63 | Real Canadian Superstore | real-canadian-superstore | Real Canadian Superstore | CA | george-weston-limited |  |  |  |
-| 117 | Minute Maid | 62 | Minute Maid | minute-maid-2 | Minute Maid | - | the-coca-cola-company |  |  |  |
-| 118 | Welch's | 62 | Welch's | welchs | Welch's | US | welchs |  |  |  |
+| 80 | Betty Crocker | 96 | Betty Crocker | betty-crocker | General Mills | US | general-mills-us |  | ok: General Mills. | https://en.wikipedia.org/wiki/Betty_Crocker |
+| 81 | Laura Secord | 91 | Laura Secord Chocolates | laura-secord-chocolates | Laura Secord Chocolates | CA | laura-secord-chocolates |  | wrong owner: Laura Secord is owned by Jean Leclerc of Quebec City through Nutriart (a former Biscuits Leclerc division). Correction: owner Nutriart / Leclerc family. | https://en.wikipedia.org/wiki/Laura_Secord_Chocolates |
+| 82 | Summerhill Market | 91 | Summerhill Market | summerhill-market | Summerhill Market | CA | summerhill-market |  | ok: independent Toronto grocer; no parent. | https://www.summerhillmarket.com/ |
+| 83 | Our Finest | 90 | Our Finest | our-finest | Walmart Canada | CA | walmart |  | ok: Walmart Canada's premium private label. | https://www.just-food.com/news/canada-wal-mart-launches-our-finest-private-label-line |
+| 84 | Giant Value | 89 | Giant Value | giant-value | Giant Tiger | CA | giant-tiger |  | ok: Giant Tiger's private label. | https://canadiangrocer.com/rexall-and-giant-tiger-add-new-private-label-brands |
+| 85 | Walmart | 87 | Walmart Canada / Walmart | walmart-canada / walmart | Walmart Canada / Walmart | CA / US | walmart |  | ok: Walmart Canada, owned by Walmart. | https://en.wikipedia.org/wiki/Walmart_Canada |
+| 86 | Nespresso | 85 | Nespresso | nespresso | Nespresso | CH | nestle-ch |  | ok: Nestlé's coffee brand. | https://en.wikipedia.org/wiki/Nespresso |
+| 87 | Cheetos | 83 | Cheetos | cheetos | Frito-Lay | US | pepsico-2 |  | ok: Frito-Lay, a PepsiCo company. | https://en.wikipedia.org/wiki/Cheetos |
+| 88 | Kind | 83 | Dobry | dobry | - | - | - |  | wrong owner: the string KIND is the snack-bar company Kind LLC (Mars since 2020), not `dobry`. Correction: drop the Dobry match; link the string to a KIND brand owned by Mars. | https://en.wikipedia.org/wiki/Kind_(company) |
+| 89 | Ruffles | 83 | Ruffles | ruffles | - | - | - |  | no owner: Ruffles is a Frito-Lay (PepsiCo) brand. Correction: owner Frito-Lay. | https://en.wikipedia.org/wiki/Ruffles |
+| 90 | Founders & Farmers | 82 | Founders & Farmers | founders-and-farmers | Calgary Co-op | - | calgary-co-op |  | ok: Calgary Co-op private label. | https://en.wikipedia.org/wiki/Calgary_Co-op |
+| 91 | M&M Food Market | 82 | M&M Food Market | m-and-m-food-market | M&M Food Market | CA | parkland-corporation |  | ok: M&M Food Market was bought by Parkland in 2022. | https://en.wikipedia.org/wiki/M%26M_Food_Market |
+| 92 | Canada Dry | 81 | Canada Dry | canada-dry | Dr Pepper Snapple Group | US | dr-pepper-snapple-group |  | ok: Keurig Dr Pepper (the Dr Pepper Snapple parent edge is out of date: it merged into KDP in 2018). Correction: add a parent edge to Keurig Dr Pepper. | https://en.wikipedia.org/wiki/Canada_Dry |
+| 93 | Pringles | 81 | Pringles | pringles | Kellanova | - | mars-incorporated |  | ok: Pringles belongs to Kellanova, bought by Mars in 2025. | https://en.wikipedia.org/wiki/Pringles |
+| 94 | Oreo | 78 | Oreo | oreo | Mondelez International | US | mondelez-international |  | ok: Mondelez International. | https://en.wikipedia.org/wiki/Oreo |
+| 95 | Butcher's Choice | 75 | Butcher's Choice | butchers-choice | Loblaw Companies | CA | george-weston-limited |  | ok: Loblaw label; a CFIA recall names Loblaw Companies Limited as the recalling firm. | https://recalls-rappels.canada.ca/en/alert-recall/butchers-choice-brand-medium-ground-beef-butcher-pack-recalled-due-pieces-plastic |
+| 96 | Première Moisson | 75 | Première Moisson | premiere-moisson | Première Moisson | CA | metro |  | ok: Première Moisson is a Metro subsidiary. | https://en.wikipedia.org/wiki/Premi%C3%A8re_Moisson |
+| 97 | Activia | 73 | Activia | activia-2 | Danone | ES | danone-es |  | ok: Danone. | https://en.wikipedia.org/wiki/Activia |
+| 98 | Myprotein | 72 | Myprotein | myprotein | Myprotein | GB | thg |  | ok: Myprotein, owned by THG. | https://en.wikipedia.org/wiki/Myprotein |
+| 99 | Vega | 72 | Vega | vega | - | - | - |  | wrong owner: Vega is a Canadian brand sold by Danone in 2021 and now owned by WM Partners (US). Correction: owner WM Partners. | https://en.wikipedia.org/wiki/Vega_(company) |
+| 100 | Yoplait | 72 | Yoplait | yoplait | Yoplait | - | sodiaal |  | ok: Yoplait is fully owned by Sodiaal, and its Canadian arm was taken over by Sodiaal in 2025 (the US arm went to Lactalis). | https://en.wikipedia.org/wiki/Yoplait |
+| 101 | Oikos | 71 | Oykos | oykos | - | - | - |  | wrong owner: Oikos is a Danone (Dannon) yogurt brand, not `oykos`. Correction: drop the Oykos match; link the string to an Oikos brand owned by Danone. | https://en.wikipedia.org/wiki/Danone |
+| 102 | Daiya | 70 | Daiya | daiya | Daiya | - | otsuka-holdings |  | ok: Otsuka Holdings. | https://en.wikipedia.org/wiki/Daiya |
+| 103 | Jack Link's | 69 | Jack Link's | jack-links | Jack Link's | US | jack-links |  | ok: privately held. | https://en.wikipedia.org/wiki/Jack_Link%27s |
+| 104 | Mott's | 69 | Mott's | motts | Mott's | - | motts |  | wrong owner: the chain stops at Mott's. Mott's is a Keurig Dr Pepper unit. Correction: add a parent edge to Keurig Dr Pepper. | https://en.wikipedia.org/wiki/Mott%27s |
+| 105 | Green Giant | 66 | Green Giant | green-giant | - | - | - |  | no owner: Green Giant was sold by General Mills to B&G Foods in 2015 and later to Seneca Foods in 2025. Correction: owner Seneca Foods; Canadian rights may differ, so P4.13 should check. | https://en.wikipedia.org/wiki/Green_Giant |
+| 106 | IKEA | 66 | IKEA | ikea | IKEA | - | ikea |  | ok: Inter IKEA / IKEA. | https://en.wikipedia.org/wiki/IKEA |
+| 107 | Kashi | 66 | Kashi | kashi | Kashi | US | kashi |  | wrong owner: the chain stops at Kashi. Kashi has belonged to WK Kellogg Co since 2023. Correction: add a parent edge to WK Kellogg Co (now Ferrero). | https://en.wikipedia.org/wiki/Kashi_(company) |
+| 108 | Miss Vickie's | 66 | Miss Vickie's | miss-vickies | - | - | - |  | no owner: Miss Vickie's is made by Frito-Lay (PepsiCo). Correction: owner Frito-Lay. | https://en.wikipedia.org/wiki/Miss_Vickie%27s |
+| 109 | Old El Paso | 66 | Old El Paso | old-el-paso | General Mills | US | general-mills-us |  | ok: General Mills. | https://en.wikipedia.org/wiki/Old_El_Paso |
+| 110 | Olymel | 66 | Olymel | olymel | Olymel | - | olymel |  | wrong owner: the chain stops at Olymel. Its majority shareholder is Sollio Cooperative Group. Correction: add a parent edge to Sollio. | https://en.wikipedia.org/wiki/Olymel |
+| 111 | Tropicana | 66 | Tropicana Products | tropicana-products | Tropicana Products | US | pepsico-2 |  | wrong owner: PepsiCo sold 61% of Tropicana to PAI Partners in 2021 and kept 39%. Correction: owner Tropicana Brands Group (PAI Partners; PepsiCo minority). | https://en.wikipedia.org/wiki/Tropicana_Products |
+| 112 | Dr. Oetker | 65 | Dr. Oetker / Dr. Oetker | dr-oetker-2 / dr-oetker | Dr. Oetker | DE | dr-oetker |  | ok: Dr. Oetker (both brands share the owner). | https://en.wikipedia.org/wiki/Dr._Oetker |
+| 113 | Ocean Spray | 65 | Ocean Spray | ocean-spray | Ocean Spray | US | ocean-spray |  | ok: grower cooperative. | https://en.wikipedia.org/wiki/Ocean_Spray |
+| 114 | Tostitos | 65 | Tostitos | tostitos | PepsiCo | - | pepsico-2 |  | ok: Frito-Lay (PepsiCo). | https://en.wikipedia.org/wiki/Tostitos |
+| 115 | Kinder | 64 | Kinder | kinder | Ferrero SpA | - | ferrero-spa |  | ok: Ferrero. | https://en.wikipedia.org/wiki/Kinder_Chocolate |
+| 116 | Real Canadian Superstore | 63 | Real Canadian Superstore | real-canadian-superstore | Real Canadian Superstore | CA | george-weston-limited |  | ok: Loblaw banner. | https://en.wikipedia.org/wiki/Real_Canadian_Superstore |
+| 117 | Minute Maid | 62 | Minute Maid | minute-maid-2 | Minute Maid | - | the-coca-cola-company |  | ok: Coca-Cola. | https://en.wikipedia.org/wiki/Minute_Maid |
+| 118 | Welch's | 62 | Welch's | welchs | Welch's | US | welchs |  | wrong owner: the chain stops at Welch's. It has been owned by the National Grape Cooperative Association since 1956. Correction: add a parent edge to National Grape Cooperative. | https://en.wikipedia.org/wiki/Welch%27s |
 | 119 | Ace Bakery | 61 | Ace Bakery | ace-bakery | Ace Bakery | JP | ace-bakery | H-1 | wrong owner: ACE Bakery is Toronto-based; Weston bought it in 2011 and sold the bakery business to FGF Brands in 2022 (mark held by FGF Brands). Correction: owner FGF Brands; the Japan-country match is wrong. | https://newswire.ca/news-releases/george-weston-limited-announces-the-purchase-of-ace-bakery-546099962.html |
-| 120 | Food Basics | 61 | Food Basics | food-basics | Food Basics | CA | metro |  |  |  |
-| 121 | Taylor Farms | 61 | Taylor Farms | taylor-farms | Taylor Farms | US | taylor-farms |  |  |  |
+| 120 | Food Basics | 61 | Food Basics | food-basics | Food Basics | CA | metro |  | ok: Metro discount banner. | https://en.wikipedia.org/wiki/Food_Basics |
+| 121 | Taylor Farms | 61 | Taylor Farms | taylor-farms | Taylor Farms | US | taylor-farms |  | ok: privately held US producer. | https://en.wikipedia.org/wiki/Taylor_Farms |
 | 122 | Ziggy's | 61 | Alhambra Bar | alhambra-bar | Alhambra Bar | AU | alhambra-bar | H-1 | wrong owner: Alhambra Bar (AU) is wrong: Ziggy's is a Canadian deli-meat line sold at Loblaw banners (Real Canadian Superstore, Loblaws). I found no page naming its owner. Correction: remove the link; no owner until a source is found. | https://www.realcanadiansuperstore.ca/en/cooked-ham-slices/p/21589295_EA |
-| 123 | Breyers | 60 | Breyers | breyers | Unilever | - | unilever-2 |  |  |  |
-| 124 | Super C | 59 | Super C | super-c | Super C | CA | metro |  |  |  |
-| 125 | Gerber | 58 | Gerber Products Company | gerber-products-company | Gerber Products Company | US | nestle-ch |  |  |  |
-| 126 | Pepsi | 57 | PepsiCo / Pepsi | pepsico / pepsi-2 | PepsiCo | - | pepsico-2 |  |  |  |
+| 123 | Breyers | 60 | Breyers | breyers | Unilever | - | unilever-2 |  | wrong owner: Unilever folded Breyers into the Magnum Ice Cream Company in 2025. Correction: owner The Magnum Ice Cream Company. | https://en.wikipedia.org/wiki/Breyers |
+| 124 | Super C | 59 | Super C | super-c | Super C | CA | metro |  | ok: Metro banner. | https://en.wikipedia.org/wiki/Super_C |
+| 125 | Gerber | 58 | Gerber Products Company | gerber-products-company | Gerber Products Company | US | nestle-ch |  | ok: Nestlé. | https://en.wikipedia.org/wiki/Gerber_Products_Company |
+| 126 | Pepsi | 57 | PepsiCo / Pepsi | pepsico / pepsi-2 | PepsiCo | - | pepsico-2 |  | ok: PepsiCo. | https://en.wikipedia.org/wiki/Pepsi |
 | 127 | PVL | 56 | PVL | pvl | PVL | CZ | pvl | H-1 | wrong owner: PVL is Pure Vita Labs, a Canadian (BC) sports-nutrition maker, not a Czech company. Correction: owner Pure Vita Labs (country CA); some sources say Fit Foods Inc, so use the maker's own name unless a filing says otherwise. | https://ca.pvl.com/ |
-| 128 | Blue Menu | 55 | PC Blue Menu | pc-blue-menu | Loblaw Companies | CA | george-weston-limited |  |  |  |
-| 129 | Nongshim | 55 | Nong Shim Ltd. | nong-shim-ltd | Nong Shim Ltd. | KR | nongshim-holdings |  |  |  |
-| 130 | Philadelphia | 55 | Philadelphia Cream Cheese | philadelphia-cream-cheese | Kraft Heinz | - | kraft-heinz-2 |  |  |  |
+| 128 | Blue Menu | 55 | PC Blue Menu | pc-blue-menu | Loblaw Companies | CA | george-weston-limited |  | ok: Loblaw's PC Blue Menu. | https://en.wikipedia.org/wiki/President%27s_Choice |
+| 129 | Nongshim | 55 | Nong Shim Ltd. | nong-shim-ltd | Nong Shim Ltd. | KR | nongshim-holdings |  | ok: Nongshim. | https://en.wikipedia.org/wiki/Nongshim |
+| 130 | Philadelphia | 55 | Philadelphia Cream Cheese | philadelphia-cream-cheese | Kraft Heinz | - | kraft-heinz-2 |  | split: Kraft Heinz owns Philadelphia in the US; Mondelez owns it elsewhere. Canada is unconfirmed, so P4.13 should check the product's country. | https://en.wikipedia.org/wiki/Philadelphia_Cream_Cheese |
 | 131 | Tetley | 55 | Tetley | tetley | Tetley | GB | tata-consumer-products |  |  |  |
 | 132 | Becel | 54 | Becel | becel | Flora Food Group | - | kohlberg-kravis-roberts |  |  |  |
 | 133 | Ben & Jerry's | 54 | Ben & Jerry's | ben-and-jerrys-2 | Ben & Jerry's | US | the-magnum-ice-cream-company |  |  |  |

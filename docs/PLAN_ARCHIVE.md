@@ -1721,3 +1721,14 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Out:** other rows. No database writes.
 - **Files:** `docs/catalog/BRAND_AUDIT.md`.
 - **Verification:** every row in the range has a verdict and a source URL.
+
+### [x] P4.37 Brand audit: rows 71 to 130
+- **Slice:** brand-resolver.
+- **Origin:** split out of P4.25.
+- **Goal:** the next ~60 strings have a verdict and a source.
+- **Deps:** P4.36.
+- **In:** as P4.36.
+- **Out:** other rows. No database writes.
+- **Files:** `docs/catalog/BRAND_AUDIT.md`.
+- **Verification:** every row in the range has a verdict and a source URL.
+- ✅ Done 2026-12-07: 56 new rows (4 H-1 rows were already done) have a verdict and a source URL. 40 `ok`, 12 `wrong owner`, 3 `no owner`, 1 `split` (Philadelphia).
