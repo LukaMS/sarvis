@@ -51,7 +51,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 | M3 Derived jobs | a runner for work that reads our own tables instead of fetching | P4.7 (done) |
 | M4 Taxonomy | the Sarvis taxonomy, OFF tag mappings, then categories from names for products with no tags | P4.8, P4.9, P4.32 (done); P4.17 |
 | M5 Brands | brand keys, the private-label seed, brand rows from OFF strings, product → brand links | P4.11, P4.12, P4.13, P4.40 (done) |
-| M6 Brand → company | evidence from several sources per edge, resolver candidates, the brand gold set, calibration | P4.10 (done); P4.14, P4.15, P4.16 |
+| M6 Brand → company | evidence from several sources per edge, resolver candidates, the brand gold set, calibration | P4.10, P4.14 (done); P4.15, P4.16 |
 | M7 Product matcher | candidate RPC plus scoring, the product gold set, calibration of the legacy tiers | P4.18, P4.19, P4.20, P4.21 |
 | M8 Price sanity | `price_sanity_bounds` from StatCan and observed prices, wired into validation | P4.22 |
 | M9 Coverage and data fixes (review) | the coverage probe, the audit of approved Wikidata matches, the lone-foreign-candidate rule, corporate top parents, Wikidata families, generic items, the banner seed | P4.24, P4.27, P4.29 (done); P4.34 to P4.39, P4.25, P4.26, P4.33 (done); P4.41, P4.28 |
@@ -80,21 +80,6 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 
 **Waiting on the owner in this phase:**
 - **P4.41:** a list of long-tail Wikidata corrections for the owner to approve, after P4.15 has measured how many there are.
-
-### [ ] P4.14 Brand → company candidates
-- **Slice:** brand-resolver.
-- **Goal:** every brand without an owner gets scored candidates, with each rule's reason stored.
-- **Deps:** P4.10, P4.13.
-- **In:**
-  - A `brand-candidates` job, writing `match_candidates` with `kind = brand_company`. Tiers: exact company name or alias; the legacy BulkBrandLink rules (text equals brand; name starts with brand, longest wins; company owns exactly one brand); trigram fuzzy through the expression index with `%`, not a full scan.
-  - `features` holds the inputs. Common-word brands (Selection, Aurora, Cedar) need a guard, since a one-word exact match to an unrelated company is the likeliest false positive.
-  - A score floor and at most 2 candidates per brand, to fit the 40,000-row budget.
-  - Scores stay uncalibrated, and nothing is accepted yet.
-- **Out:** accepting links (P4.16).
-- **Files:** `pipeline/src/jobs/brand-candidates.ts`, `packages/core/src/match/brand.ts`, a new migration if an RPC is needed, tests, `docs/catalog/BUDGET.md`.
-- **Verification:**
-  - Counts per tier, brands with no candidate, and run time at full size.
-  - 5 examples per tier. A second run changes nothing. Budget check.
 
 ### [ ] P4.15 Gold-set harness and the brand gold set
 - **Slice:** gold-set.
@@ -712,6 +697,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P4.33 Wikidata: a family is an individual
 - [x] P4.13 Brand rows and product links
 - [x] P4.40 Wikidata re-runs reuse the OFF brands
+- [x] P4.14 Brand → company candidates
 
 ### Phase 6 — Scheduling and operations
 

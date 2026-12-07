@@ -7,6 +7,11 @@ import {
   createBannerSeedJob,
   supabaseBannerSeedDeps,
 } from './banner-seed.ts';
+import {
+  BRAND_CANDIDATES_JOB_NAME,
+  createBrandCandidatesJob,
+  supabaseBrandCandidatesDeps,
+} from './brand-candidates.ts';
 import { BRAND_FIX_JOB_NAME, createBrandFixJob, supabaseBrandFixDeps } from './brand-fix.ts';
 import { BRAND_SEED_JOB_NAME, createBrandSeedJob, supabaseBrandSeedDeps } from './brand-seed.ts';
 import {
@@ -28,6 +33,7 @@ export type { Job, JobContext, JobWork } from './job.ts';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const JOBS: Record<string, (db: ServiceClient) => Job<any, any>> = {
   [BANNER_SEED_JOB_NAME]: (db) => createBannerSeedJob(supabaseBannerSeedDeps(db)),
+  [BRAND_CANDIDATES_JOB_NAME]: (db) => createBrandCandidatesJob(supabaseBrandCandidatesDeps(db)),
   [BRAND_FIX_JOB_NAME]: (db) => createBrandFixJob(supabaseBrandFixDeps(db)),
   [BRAND_SEED_JOB_NAME]: (db) => createBrandSeedJob(supabaseBrandSeedDeps(db)),
   [CATEGORIZE_TAGS_JOB_NAME]: (db) => createCategorizeTagsJob(supabaseCategorizeTagsDeps(db)),

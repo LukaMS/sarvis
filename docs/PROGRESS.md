@@ -2,6 +2,36 @@
 
 Newest entry first.
 
+## 2026-12-07 — P4.14 Brand → company candidates (done)
+
+**What changed**
+- New `brand-candidates` job (`pipeline/src/jobs/brand-candidates.ts`) and the scorer `packages/core/src/match/brand.ts` (D-103). Every brand with no owner gets up to 2 `match_candidates` rows (`kind = brand_company`, `brand-candidates@1.0.0`), each with its reason and its inputs in `features`. Nothing is accepted.
+- Tiers: `name_exact`, `alias_exact`, `rule:text-company` (legacy rule 1, from the brand's multi-part OFF strings), `rule:name-prefix` (legacy rule 2, whole words, longest wins), `trigram`. Legacy rule 3 became a feature (`company_products`). A common-word guard scales one-word matches on words other names use (San Remo → "San", Simply Protein → "Simply").
+- Migrations `20261207234201_brand_company_candidates` (`brand_company_subjects`, `brand_company_trigram`) and `20261207234857_brand_product_counts`, all service-role only. Types regenerated (the generator now also emits `ComputedFields` and `NonNullable<Json>`). `brandWords()` added to `packages/core/src/brand.ts`.
+
+**Verification (dev)**
+- `npm test` 1307 pass, 2 skipped (21 new). Typecheck, lint, format:check clean. Security advisors: only the known leaked-password warning.
+- `explain analyze`: the trigram lookup uses `companies_name_trgm_idx` (bitmap index scan, `%`).
+- Dry run, then `--sample 50` (51 rows), then the full run: **16,337 brands without an owner, 1,237 candidates on 1,127 brands, 26 s**. Second run: fetched 0, inserted 0, updated 0.
+- **Per tier** (rows / brands where it is the best tier): trigram 624 / 557, name-prefix 549 / 511, name_exact 29 / 29, alias_exact 21 / 19, text-company 14 / 11. 7 brands' best candidate is under the common-word guard.
+- **No candidate:** 15,210 brands, 278 of them on 20+ products (Freshprep, Shop Santé, Yupik, Liberté, Made Good, Chapman's…). Most OFF brands have no company in the catalog yet: 1,727 approved companies, nearly all from Wikidata.
+- **Examples** (brand → company, score):
+  - name_exact: `naturalia-2` → naturalia 0.95; `danone` → danone-es 0.99; `best-buy-2` → best-buy 0.95; `fresh-market` → the-fresh-market 0.95; `nosh-and-co` → nosh 0.95.
+  - alias_exact: `mccormick` → mccormick-and-company 0.95; `smuckers` → the-j-m-smucker-company 0.8; `iga-extra` → iga 0.85; `twigz` → twigz-labs 0.9; `ziggys` → alhambra-bar 0.8 (likely wrong).
+  - name-prefix: `post` → post-holdings 0.8; `hershey` → the-hershey-company 0.85; `clif` → clif-bar 0.6; `neilson` → neilson-dairy 0.55; `magnum` → the-magnum-ice-cream-company 0.55.
+  - text-company: `reeses` → the-hershey-company 0.62 ("6 of 106 products also list Hershey"); `brookside` → the-hershey-company 0.619; `frenchs-2` → mccormick-and-company 0.607; `silk-2` → danone-es 0.603.
+  - trigram: `clover-leaf` → clover-leaf-seafoods 0.56; `twinings-2` → twinings 0.69; `yupik` → yupi 0.49 (wrong); `goodfood` → good-good 0.53 (wrong); `7-select` → selecta 0.46 (wrong).
+- **Budget:** `match_candidates` 0.95 MB for 1,237 rows (estimate 15.8 MB at 40,000), largest `features` 199 bytes, 0 dead tuples. Whole database 139 MB, `raw` bucket 22.0 MB. BUDGET Actuals line added.
+
+**Worth knowing**
+- Scores are starting values. Trigram and the weaker prefix kinds hold many wrong pairs (Yupik → Yupi); P4.15's gold set measures them per tier.
+- Several unowned big brands are OFF `-2` twins of pending Wikidata brands (`silk-2`, `hellmanns-2`, `quest-2`); the pending ones were P4.25's false matches, so their keys got OFF brands.
+- Two Hershey companies (`the-hershey-company`, `hershey-canada-inc`) both match "Hershey"; the max-2 rule keeps both, and P4.16 picks.
+
+**Next:** P4.15 (gold-set harness and the brand gold set).
+
+---
+
 ## 2026-12-07 — P4.40 Wikidata re-runs reuse the OFF brands (done)
 
 **What changed:** `reuseOffBrands` in `pipeline/src/db/writers/ownership.ts`, called by `brandWriter` before `assignEntitySlugs`. A Wikidata brand with a QID that isn't stored yet takes the slug of the one OFF-derived brand (no QID, source `off`) with the same brand key, so the keyed write fills that row (QID and fields) and keeps the OFF +prov block (`keep_prov`). A brand another source created, a QID already stored, and two OFF brands with one key are left as they were.

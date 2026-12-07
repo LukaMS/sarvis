@@ -1836,3 +1836,18 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Out:** merging the duplicates that already exist (none today).
 - **Files:** `pipeline/src/db/writers/ownership.ts` or `pipeline/src/sources/wikidata/`, tests.
 - **Verification:** unit tests. `run wikidata --sample 100 --dry-run` on dev, plus a real `--sample 100`, followed by `job link-brands`, which changes 0 products and finds 0 ambiguous keys beyond the 7 known today.
+
+### P4.14 Brand → company candidates
+- **Slice:** brand-resolver.
+- **Goal:** every brand without an owner gets scored candidates, with each rule's reason stored.
+- **Deps:** P4.10, P4.13.
+- **In:**
+  - A `brand-candidates` job, writing `match_candidates` with `kind = brand_company`. Tiers: exact company name or alias; the legacy BulkBrandLink rules (text equals brand; name starts with brand, longest wins; company owns exactly one brand); trigram fuzzy through the expression index with `%`, not a full scan.
+  - `features` holds the inputs. Common-word brands (Selection, Aurora, Cedar) need a guard, since a one-word exact match to an unrelated company is the likeliest false positive.
+  - A score floor and at most 2 candidates per brand, to fit the 40,000-row budget.
+  - Scores stay uncalibrated, and nothing is accepted yet.
+- **Out:** accepting links (P4.16).
+- **Files:** `pipeline/src/jobs/brand-candidates.ts`, `packages/core/src/match/brand.ts`, a new migration if an RPC is needed, tests, `docs/catalog/BUDGET.md`.
+- **Verification:**
+  - Counts per tier, brands with no candidate, and run time at full size.
+  - 5 examples per tier. A second run changes nothing. Budget check.

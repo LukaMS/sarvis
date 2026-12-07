@@ -63,6 +63,14 @@ function words(text: string): string[] {
  * is left.
  */
 export function brandKeyRaw(text: string): string {
+  return brandWords(text).join('');
+}
+
+/**
+ * The words of a brand string as brandKeyRaw reads them, before they are joined: the brand
+ * resolver (P4.14) compares names word by word ("Maple Leaf" starts "Maple Leaf Foods").
+ */
+export function brandWords(text: string): string[] {
   const w = words(text);
   if (w.length > 1 && w[0] === 'the') w.shift();
   let dropped = false;
@@ -77,7 +85,7 @@ export function brandKeyRaw(text: string): string {
   }
   // "Smith & Co." leaves a dangling "and".
   if (dropped && w.length > 1 && w[w.length - 1] === 'and') w.pop();
-  return w.join('');
+  return w;
 }
 
 /** The key of one brand string; null when it names no brand (empty or in BRAND_STOPLIST). */

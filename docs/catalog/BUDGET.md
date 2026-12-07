@@ -547,6 +547,17 @@ The P3.19 widths, split by column. Rows are the same 75 runs as P3.19.
 | Whole database | 392 MB | **138 MB** |
 | `raw` bucket | 1 GB | 21.8 MB (the job stores no raw files) |
 
+### Actuals: brand → company candidates (P4.14, 2026-12-07, dev project)
+
+`job brand-candidates`, full run on dev (a 50-brand sample first).
+
+| Measure | Estimate (§3) | Actual |
+|---|---:|---:|
+| `match_candidates` rows | 40,000 | 1,237 (`brand_company`, all pending) |
+| `match_candidates` total size | 15.8 MB | **0.95 MB** (largest `features` 199 bytes); 0 dead tuples |
+| Whole database | 392 MB | **139 MB** |
+| `raw` bucket | 1 GB | 22.0 MB (the job stores no raw files) |
+
 ## 6. Thresholds and alarms (Phase 6 budget monitor)
 
 | Metric | Measure | Warn | Critical / action |
