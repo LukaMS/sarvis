@@ -1,0 +1,271 @@
+# Brand audit (P4.34)
+
+One row per OFF brand string on 20+ products that matches an approved brand by name or alias. Most products first.
+Generated from the dev database on 2026-12-07 by `pipeline/src/jobs/brand-audit-list.ts` (read-only). P4.35 to P4.38 fill in the **Verdict** and **Source URL** columns. Nothing here is a verdict.
+
+- **String:** the OFF brand string, as it appears on the product.
+- **Products:** active OFF products carrying that string (the brand-key cluster, so spelling variants are summed).
+- **Brand / slug / Owner / Owner country / Top parent:** the approved brand(s) the string matches and their current owner(s) from `brand_current_owner`. `-` means no owner is recorded. Two brands on one string are joined with ` / `.
+- **Flag:** `H-1` marks the 11 brands flagged in `docs/REVIEW.md` H-1. Those rows get audited first.
+- **Verdict:** `ok`, `wrong owner`, `no owner`, or `split` (P4.35 decides the rules).
+- **Source URL:** the page that supports the verdict.
+
+**Counts:** 255 rows, 32822 product mentions. 11 of the flagged brands are listed (expected 11). 30 rows include a `manual` (grocer-seeded) brand. 27 rows include a brand with no current owner.
+
+| # | String | Products | Brand | Brand slug | Owner | Owner country | Top parent | Flag | Verdict | Source URL |
+|---|---|---:|---|---|---|---|---|---|---|---|
+| 1 | President's Choice | 2130 | President's Choice | presidents-choice | Loblaw Companies | CA | george-weston-limited |  |  |  |
+| 2 | Compliments | 2117 | Compliments | compliments | Sobeys | CA | empire-company |  |  |  |
+| 3 | Great Value | 1700 | Great Value | great-value | Walmart | US | walmart |  |  |  |
+| 4 | Farm Boy | 1381 | Farm Boy | farm-boy | Farm Boy | CA | empire-company |  |  |  |
+| 5 | Western Family | 1256 | Western Family | western-family | Pattison Food Group | CA | jim-pattison-group |  |  |  |
+| 6 | Selection | 1109 | Selection | selection-metro | Metro | CA | metro |  |  |  |
+| 7 | No Name | 903 | No Name | no-name | Loblaw Companies | CA | george-weston-limited |  |  |  |
+| 8 | Kirkland | 773 | Kirkland Signature | kirkland-signature | Costco | US | costco |  |  |  |
+| 9 | Irrésistibles | 696 | Irresistibles | irresistibles | Metro | CA | metro |  |  |  |
+| 10 | Sobeys | 670 | Sobeys | sobeys | Sobeys | CA | empire-company |  |  |  |
+| 11 | Safeway | 539 | Safeway | safeway | Safeway | CA | empire-company |  |  |  |
+| 12 | Longos | 538 | Longo's | longos | Longo's | CA | empire-company |  |  |  |
+| 13 | Kirkland Signature | 451 | Kirkland Signature | kirkland-signature | Costco | US | costco |  |  |  |
+| 14 | Nestlé | 435 | Nestlé | nestle | Nestlé | CH | nestle-ch |  |  |  |
+| 15 | Metro | 423 | Metro | metro | Metro | CA | metro |  |  |  |
+| 16 | Sans nom | 289 | No Name | no-name | Loblaw Companies | CA | george-weston-limited |  |  |  |
+| 17 | Kraft | 288 | Kraft Foods Group | kraft-foods-group | Kraft Foods Group | US | kraft-heinz-2 |  |  |  |
+| 18 | Le Choix du Président | 287 | President's Choice | presidents-choice | Loblaw Companies | CA | george-weston-limited |  |  |  |
+| 19 | Kellogg's | 276 | Kellanova / Kellogg's | kellanova / kelloggs | Kellanova | - | mars-incorporated | H-1 |  |  |
+| 20 | T&T | 264 | T&T Supermarket | t-and-t-supermarket | T&T Supermarket | CA | george-weston-limited |  |  |  |
+| 21 | Irresistible | 255 | Irresistibles | irresistibles | Metro | CA | metro |  |  |  |
+| 22 | Dare | 249 | Dare | dare | Dare Foods | - | dare-foods |  |  |  |
+| 23 | Lay's | 243 | Lay’s / Lay’s | lays-3 / lays-2 | Lay’s | US | lays |  |  |  |
+| 24 | Save On Foods | 242 | Save-On-Foods | save-on-foods | Save-On-Foods | - | jim-pattison-group |  |  |  |
+| 25 | Co-op Gold | 241 | Co-op Gold | co-op-gold | Federated Co-operatives | CA | federated-co-operatives |  |  |  |
+| 26 | Leclerc | 239 | E.Leclerc | e-leclerc | E.Leclerc | - | e-leclerc | H-1 |  |  |
+| 27 | Lindt | 230 | Lindt & Sprüngli | lindt-and-sprungli | Lindt & Sprüngli | CH | lindt-and-sprungli |  |  |  |
+| 28 | Your Fresh Market | 226 | Your Fresh Market | your-fresh-market | Walmart Canada | CA | walmart |  |  |  |
+| 29 | PC | 219 | President's Choice | presidents-choice | Loblaw Companies | CA | george-weston-limited |  |  |  |
+| 30 | Heinz | 201 | H. J. Heinz Company | h-j-heinz-company | H. J. Heinz Company | US | h-j-heinz-company |  |  |  |
+| 31 | Quaker | 197 | Quaker Oats Company | quaker-oats-company | Quaker Oats Company | US | pepsico-2 |  |  |  |
+| 32 | IGA | 194 | IGA / IGA | iga-2 / iga | IGA | AU / US | metcash-limited / iga | H-1 |  |  |
+| 33 | Club house | 192 | Clubhouse | clubhouse | Clubhouse | GB | clubhouse |  |  |  |
+| 34 | Christie | 188 | Mondelez International | mondelez-international | Mondelez International | US | mondelez-international |  |  |  |
+| 35 | Whole Foods | 184 | Whole Foods Market | whole-foods-market | Whole Foods Market | US | amazon |  |  |  |
+| 36 | Co-op | 174 | Co-op | co-op | Federated Co-operatives | CA | federated-co-operatives |  |  |  |
+| 37 | Campbell's | 165 | Campbell's | campbells | Campbell's | US | campbells |  |  |  |
+| 38 | Cadbury | 164 | Mondelez International / Cadbury | mondelez-international / cadbury | Mondelez International | US | mondelez-international |  |  |  |
+| 39 | Loblaws | 163 | Loblaws | loblaws | Loblaws | - | george-weston-limited |  |  |  |
+| 40 | Knorr | 156 | Knorr | knorr | Knorr | DE | unilever-2 |  |  |  |
+| 41 | Hershey's | 155 | The Hershey Company | the-hershey-company | The Hershey Company | US | the-hershey-company |  |  |  |
+| 42 | Maple Leaf | 155 | Maple Leaf | maple-leaf | Maple Leaf Foods | CA | maple-leaf-foods |  |  |  |
+| 43 | General Mills | 149 | General Mills | general-mills | General Mills | US | general-mills-us |  |  |  |
+| 44 | Life Smart | 148 | LifeSmart Taiwan / Life Smart | lifesmart-taiwan / life-smart | LifeSmart Taiwan / Metro | TW / CA | lifesmart-taiwan / metro |  |  |  |
+| 45 | Starbucks | 148 | Starbucks | starbucks | Starbucks | US | starbucks |  |  |  |
+| 46 | Saputo | 145 | Saputo | saputo | Saputo | CA | saputo |  |  |  |
+| 47 | Schneiders | 137 | Schneiders | schneiders | Maple Leaf Foods | CA | maple-leaf-foods |  |  |  |
+| 48 | Panache | 136 | Panache | panache | Sobeys | CA | empire-company |  |  |  |
+| 49 | Bob's Red Mill | 135 | Bob's Red Mill | bobs-red-mill | Bob's Red Mill | US | bobs-red-mill |  |  |  |
+| 50 | Tim Hortons | 132 | Tim Hortons | tim-hortons | Tim Hortons | CA | restaurant-brands-international |  |  |  |
+| 51 | Farmer's Market | 128 | Farmer's Market | farmers-market | Loblaw Companies | CA | george-weston-limited |  |  |  |
+| 52 | Costco | 126 | Costco | costco | Costco | US | costco |  |  |  |
+| 53 | Foodland | 126 | Foodland | foodland | Foodland | CA | empire-company |  |  |  |
+| 54 | Whole Foods Market | 126 | Whole Foods Market | whole-foods-market | Whole Foods Market | US | amazon |  |  |  |
+| 55 | St-Hubert | 125 | St Hubert / St-Hubert | st-hubert-2 / st-hubert | St Hubert / St-Hubert | - / CA | st-hubert-2 / fairfax-financial |  |  |  |
+| 56 | Del Monte | 124 | Del Monte Foods | del-monte-foods | Del Monte Foods | US | del-monte-foods |  |  |  |
+| 57 | M&M | 123 | M&M's | m-and-ms-2 | Mars, Incorporated | US | mars-incorporated |  |  |  |
+| 58 | Old Dutch | 123 | Old Dutch | old-dutch | Old Dutch | - | old-dutch |  |  |  |
+| 59 | Naturalia | 119 | Naturalia | naturalia | Naturalia | FR | plesio |  |  |  |
+| 60 | Lactantia | 117 | Lactantia | lactantia | Lactalis | FR | lactalis |  |  |  |
+| 61 | Doritos | 114 | Doritos | doritos-2 | Frito-Lay | US | pepsico-2 |  |  |  |
+| 62 | Dempster's | 112 | Dempsters | dempsters | Dempsters | - | dempsters |  |  |  |
+| 63 | PC Organics | 112 | PC Organics | pc-organics | Loblaw Companies | CA | george-weston-limited |  |  |  |
+| 64 | Nature Valley | 110 | Nature Valley | nature-valley-2 | Nature Valley | US | general-mills-us |  |  |  |
+| 65 | Cracker Barrel | 108 | Cracker Barrel | cracker-barrel | Cracker Barrel | US | cracker-barrel |  |  |  |
+| 66 | PC Biologique | 108 | PC Organics | pc-organics | Loblaw Companies | CA | george-weston-limited |  |  |  |
+| 67 | Superstore | 108 | Real Canadian Superstore | real-canadian-superstore | Real Canadian Superstore | CA | george-weston-limited |  |  |  |
+| 68 | Natrel | 106 | Natrel | natrel | Agropur | CA | agropur |  |  |  |
+| 69 | Coca-Cola | 104 | The Coca-Cola Company / Coca-Cola | the-coca-cola-company / coca-cola-2 | The Coca-Cola Company | US | the-coca-cola-company |  |  |  |
+| 70 | McCain | 103 | McCain | mccain | McCain Foods | CA | mccain-foods |  |  |  |
+| 71 | Thrifty Foods | 101 | Thrifty Foods | thrifty-foods | Thrifty Foods | CA | empire-company |  |  |  |
+| 72 | Häagen-Dazs | 100 | Häagen-Dazs | haagen-dazs-2 | Häagen-Dazs | US | haagen-dazs |  |  |  |
+| 73 | Planters | 100 | Planters | planters | Planters | US | hormel |  |  |  |
+| 74 | Nature's Path | 99 | Nature's Path | natures-path | Nature's Path | CA | natures-path |  |  |  |
+| 75 | Only Goodness | 99 | Only Goodness | only-goodness | Pattison Food Group | CA | jim-pattison-group |  |  |  |
+| 76 | Pillsbury | 99 | Pillsbury Company | pillsbury-company | Pillsbury Company | US | general-mills-us |  |  |  |
+| 77 | Gatorade | 98 | Gatorade | gatorade-2 | Gatorade | US | pepsico-2 |  |  |  |
+| 78 | Sunrype | 98 | Sun-Rype | sun-rype | Sun-Rype | CA | sun-rype |  |  |  |
+| 79 | Dairyland | 97 | Dairyland | dairyland | Dairyland | NZ | dairyland | H-1 |  |  |
+| 80 | Betty Crocker | 96 | Betty Crocker | betty-crocker | General Mills | US | general-mills-us |  |  |  |
+| 81 | Laura Secord | 91 | Laura Secord Chocolates | laura-secord-chocolates | Laura Secord Chocolates | CA | laura-secord-chocolates |  |  |  |
+| 82 | Summerhill Market | 91 | Summerhill Market | summerhill-market | Summerhill Market | CA | summerhill-market |  |  |  |
+| 83 | Our Finest | 90 | Our Finest | our-finest | Walmart Canada | CA | walmart |  |  |  |
+| 84 | Giant Value | 89 | Giant Value | giant-value | Giant Tiger | CA | giant-tiger |  |  |  |
+| 85 | Walmart | 87 | Walmart Canada / Walmart | walmart-canada / walmart | Walmart Canada / Walmart | CA / US | walmart |  |  |  |
+| 86 | Nespresso | 85 | Nespresso | nespresso | Nespresso | CH | nestle-ch |  |  |  |
+| 87 | Cheetos | 83 | Cheetos | cheetos | Frito-Lay | US | pepsico-2 |  |  |  |
+| 88 | Kind | 83 | Dobry | dobry | - | - | - |  |  |  |
+| 89 | Ruffles | 83 | Ruffles | ruffles | - | - | - |  |  |  |
+| 90 | Founders & Farmers | 82 | Founders & Farmers | founders-and-farmers | Calgary Co-op | - | calgary-co-op |  |  |  |
+| 91 | M&M Food Market | 82 | M&M Food Market | m-and-m-food-market | M&M Food Market | CA | parkland-corporation |  |  |  |
+| 92 | Canada Dry | 81 | Canada Dry | canada-dry | Dr Pepper Snapple Group | US | dr-pepper-snapple-group |  |  |  |
+| 93 | Pringles | 81 | Pringles | pringles | Kellanova | - | mars-incorporated |  |  |  |
+| 94 | Oreo | 78 | Oreo | oreo | Mondelez International | US | mondelez-international |  |  |  |
+| 95 | Butcher's Choice | 75 | Butcher's Choice | butchers-choice | Loblaw Companies | CA | george-weston-limited |  |  |  |
+| 96 | Première Moisson | 75 | Première Moisson | premiere-moisson | Première Moisson | CA | metro |  |  |  |
+| 97 | Activia | 73 | Activia | activia-2 | Danone | ES | danone-es |  |  |  |
+| 98 | Myprotein | 72 | Myprotein | myprotein | Myprotein | GB | thg |  |  |  |
+| 99 | Vega | 72 | Vega | vega | - | - | - |  |  |  |
+| 100 | Yoplait | 72 | Yoplait | yoplait | Yoplait | - | sodiaal |  |  |  |
+| 101 | Oikos | 71 | Oykos | oykos | - | - | - |  |  |  |
+| 102 | Daiya | 70 | Daiya | daiya | Daiya | - | otsuka-holdings |  |  |  |
+| 103 | Jack Link's | 69 | Jack Link's | jack-links | Jack Link's | US | jack-links |  |  |  |
+| 104 | Mott's | 69 | Mott's | motts | Mott's | - | motts |  |  |  |
+| 105 | Green Giant | 66 | Green Giant | green-giant | - | - | - |  |  |  |
+| 106 | IKEA | 66 | IKEA | ikea | IKEA | - | ikea |  |  |  |
+| 107 | Kashi | 66 | Kashi | kashi | Kashi | US | kashi |  |  |  |
+| 108 | Miss Vickie's | 66 | Miss Vickie's | miss-vickies | - | - | - |  |  |  |
+| 109 | Old El Paso | 66 | Old El Paso | old-el-paso | General Mills | US | general-mills-us |  |  |  |
+| 110 | Olymel | 66 | Olymel | olymel | Olymel | - | olymel |  |  |  |
+| 111 | Tropicana | 66 | Tropicana Products | tropicana-products | Tropicana Products | US | pepsico-2 |  |  |  |
+| 112 | Dr. Oetker | 65 | Dr. Oetker / Dr. Oetker | dr-oetker-2 / dr-oetker | Dr. Oetker | DE | dr-oetker |  |  |  |
+| 113 | Ocean Spray | 65 | Ocean Spray | ocean-spray | Ocean Spray | US | ocean-spray |  |  |  |
+| 114 | Tostitos | 65 | Tostitos | tostitos | PepsiCo | - | pepsico-2 |  |  |  |
+| 115 | Kinder | 64 | Kinder | kinder | Ferrero SpA | - | ferrero-spa |  |  |  |
+| 116 | Real Canadian Superstore | 63 | Real Canadian Superstore | real-canadian-superstore | Real Canadian Superstore | CA | george-weston-limited |  |  |  |
+| 117 | Minute Maid | 62 | Minute Maid | minute-maid-2 | Minute Maid | - | the-coca-cola-company |  |  |  |
+| 118 | Welch's | 62 | Welch's | welchs | Welch's | US | welchs |  |  |  |
+| 119 | Ace Bakery | 61 | Ace Bakery | ace-bakery | Ace Bakery | JP | ace-bakery | H-1 |  |  |
+| 120 | Food Basics | 61 | Food Basics | food-basics | Food Basics | CA | metro |  |  |  |
+| 121 | Taylor Farms | 61 | Taylor Farms | taylor-farms | Taylor Farms | US | taylor-farms |  |  |  |
+| 122 | Ziggy's | 61 | Alhambra Bar | alhambra-bar | Alhambra Bar | AU | alhambra-bar | H-1 |  |  |
+| 123 | Breyers | 60 | Breyers | breyers | Unilever | - | unilever-2 |  |  |  |
+| 124 | Super C | 59 | Super C | super-c | Super C | CA | metro |  |  |  |
+| 125 | Gerber | 58 | Gerber Products Company | gerber-products-company | Gerber Products Company | US | nestle-ch |  |  |  |
+| 126 | Pepsi | 57 | PepsiCo / Pepsi | pepsico / pepsi-2 | PepsiCo | - | pepsico-2 |  |  |  |
+| 127 | PVL | 56 | PVL | pvl | PVL | CZ | pvl | H-1 |  |  |
+| 128 | Blue Menu | 55 | PC Blue Menu | pc-blue-menu | Loblaw Companies | CA | george-weston-limited |  |  |  |
+| 129 | Nongshim | 55 | Nong Shim Ltd. | nong-shim-ltd | Nong Shim Ltd. | KR | nongshim-holdings |  |  |  |
+| 130 | Philadelphia | 55 | Philadelphia Cream Cheese | philadelphia-cream-cheese | Kraft Heinz | - | kraft-heinz-2 |  |  |  |
+| 131 | Tetley | 55 | Tetley | tetley | Tetley | GB | tata-consumer-products |  |  |  |
+| 132 | Becel | 54 | Becel | becel | Flora Food Group | - | kohlberg-kravis-roberts |  |  |  |
+| 133 | Ben & Jerry's | 54 | Ben & Jerry's | ben-and-jerrys-2 | Ben & Jerry's | US | the-magnum-ice-cream-company |  |  |  |
+| 134 | M&M's | 53 | M&M's | m-and-ms-2 | Mars, Incorporated | US | mars-incorporated |  |  |  |
+| 135 | Mars | 53 | Mars / Mars, Incorporated | mars / mars-incorporated | Mars, Incorporated | US | mars-incorporated |  |  |  |
+| 136 | Ben's Original | 51 | Ben's Original | bens-original | Mars, Incorporated | US | mars-incorporated |  |  |  |
+| 137 | Circle K | 51 | Circle K | circle-k | Circle K | - | alimentation-couche-tard |  |  |  |
+| 138 | Barilla | 50 | Barilla Group | barilla-group | Barilla Group | IT | barilla-group |  |  |  |
+| 139 | Classico | 47 | Classico | classico | - | - | - |  |  |  |
+| 140 | Allmax | 46 | Allmax International Corp. | allmax-international-corp | Allmax International Corp. | TW | allmax-international-corp | H-1 |  |  |
+| 141 | Fresh Market | 45 | The Fresh Market | the-fresh-market | The Fresh Market | US | the-fresh-market |  |  |  |
+| 142 | PC Blue Menu | 45 | PC Blue Menu | pc-blue-menu | Loblaw Companies | CA | george-weston-limited |  |  |  |
+| 143 | Smirnoff | 45 | Smirnoff | smirnoff | Smirnoff | RU | diageo |  |  |  |
+| 144 | Haribo | 44 | Haribo | haribo | Haribo | DE | haribo |  |  |  |
+| 145 | Summerhill | 44 | Summerhill Market | summerhill-market | Summerhill Market | CA | summerhill-market |  |  |  |
+| 146 | Pepperidge Farm | 43 | Pepperidge Farm | pepperidge-farm | Pepperidge Farm | - | campbells |  |  |  |
+| 147 | POM | 43 | POM | pom | POM | CZ | pom | H-1 |  |  |
+| 148 | Gardein | 42 | Gardein | gardein | Gardein | - | gardein |  |  |  |
+| 149 | Healthy Choice | 42 | Healthy Choice | healthy-choice | - | - | - |  |  |  |
+| 150 | Zevia | 42 | Zevia | zevia | Zevia | US | zevia |  |  |  |
+| 151 | Jell-O | 41 | Jell-O | jell-o | Kraft Heinz | - | kraft-heinz-2 |  |  |  |
+| 152 | Lipton | 41 | Lipton | lipton-2 | Lipton | GB | lipton |  |  |  |
+| 153 | Fairlife | 40 | Fairlife | fairlife | Fairlife | - | the-coca-cola-company |  |  |  |
+| 154 | Bonne Maman | 39 | Bonne Maman | bonne-maman | - | - | - |  |  |  |
+| 155 | Kikkoman | 39 | Kikkoman | kikkoman | Kikkoman | JP | kikkoman |  |  |  |
+| 156 | Barebells | 38 | Barebells | barebells | Vitamin Well Group | - | vitamin-well-group |  |  |  |
+| 157 | Ferrero | 38 | Ferrero SpA | ferrero-spa | Ferrero SpA | - | ferrero-spa |  |  |  |
+| 158 | Hostess | 38 | Hostess | hostess | Hostess | US | the-j-m-smucker-company |  |  |  |
+| 159 | KitKat | 38 | Kit Kat | kit-kat | Nestlé | CH | nestle-ch |  |  |  |
+| 160 | Quaker Oats | 38 | Quaker Oats Company / Quaker Oats | quaker-oats-company / quaker-oats | Quaker Oats Company | US | pepsico-2 |  |  |  |
+| 161 | De Cecco | 37 | De Cecco | de-cecco | De Cecco | IT | de-cecco |  |  |  |
+| 162 | Vachon | 37 | Vachon Inc. | vachon-inc | Vachon Inc. | CA | grupo-bimbo |  |  |  |
+| 163 | Maynards | 36 | Maynards | maynards | Maynards | - | maynards |  |  |  |
+| 164 | Mondelez | 36 | Mondelez International | mondelez-international | Mondelez International | US | mondelez-international |  |  |  |
+| 165 | Yves Veggie Cuisine | 36 | Yves Veggie Cuisine | yves-veggie-cuisine | Hain Celestial Group | US | hain-celestial-group |  |  |  |
+| 166 | 7-Eleven | 35 | 7-Eleven / 7-Eleven, Inc. | 7-eleven / 7-eleven-inc | 7-Eleven / 7-Eleven, Inc. | - / US | 7-eleven / seven-and-i-holdings-co |  |  |  |
+| 167 | Lindt & Sprüngli | 35 | Lindt & Sprüngli | lindt-and-sprungli | Lindt & Sprüngli | CH | lindt-and-sprungli |  |  |  |
+| 168 | Trident | 35 | Trident | trident | Mondelez International | US | mondelez-international |  |  |  |
+| 169 | Zehrs | 35 | Zehrs Markets | zehrs-markets | Zehrs Markets | CA | george-weston-limited |  |  |  |
+| 170 | Amy's | 34 | Amy's Kitchen | amys-kitchen | Amy's Kitchen | US | amys-kitchen |  |  |  |
+| 171 | Cheerios | 34 | Cheerios | cheerios-2 | General Mills | US | general-mills-us |  |  |  |
+| 172 | Powerade | 34 | Powerade | powerade | - | - | - |  |  |  |
+| 173 | Thriftys | 34 | Thrifty’s / Thrifty Foods | thriftys / thrifty-foods | Thrifty’s / Thrifty Foods | CA | ym-inc / empire-company |  |  |  |
+| 174 | Haldiram's | 33 | Haldiram's | haldirams | Haldiram's | IN | haldirams |  |  |  |
+| 175 | Lundberg Family Farms | 33 | Lundberg Family Farms | lundberg-family-farms | Lundberg Family Farms | US | lundberg-family-farms |  |  |  |
+| 176 | No Frills | 33 | No Frills | no-frills | No Frills | CA | george-weston-limited |  |  |  |
+| 177 | David's Tea | 32 | DavidsTea | davidstea | DavidsTea | CA | davidstea |  |  |  |
+| 178 | Frito Lay | 32 | Frito-Lay | frito-lay | Frito-Lay | US | pepsico-2 |  |  |  |
+| 179 | Jelly Belly | 32 | Jelly Belly | jelly-belly | Jelly Belly | US | jelly-belly |  |  |  |
+| 180 | Nestea | 32 | Nestea | nestea | Nestlé | CH | nestle-ch |  |  |  |
+| 181 | Picard's | 32 | Picards | picards | Picards | CZ | picards |  |  |  |
+| 182 | Sensations | 32 | Panache | panache | Sobeys | CA | empire-company |  |  |  |
+| 183 | Adonis | 31 | Adonis (ship, 2004) | adonis-ship-2004 | Adonis (ship, 2004) | - | adonis-ship-2004 |  |  |  |
+| 184 | Godiva | 31 | Godiva Chocolatier | godiva-chocolatier | Godiva Chocolatier | - | godiva-chocolatier |  |  |  |
+| 185 | Mikes | 31 | Mikes | mikes | Mikes | CA | mty-food-group |  |  |  |
+| 186 | Monster Energy | 31 | Monster Energy | monster-energy | - | - | - |  |  |  |
+| 187 | Nosh & Co | 31 | Nosh | nosh | Nosh | - | nosh |  |  |  |
+| 188 | La Molisana | 30 | La Molisana | la-molisana | La Molisana | IT | la-molisana |  |  |  |
+| 189 | Monster | 30 | Monster Energy | monster-energy | - | - | - |  |  |  |
+| 190 | Clif Bar | 29 | Clif Bar | clif-bar | Clif Bar | US | clif-bar |  |  |  |
+| 191 | Rockstar | 29 | Rockstar | rockstar | - | - | - |  |  |  |
+| 192 | Arla | 28 | Arla / Arla Foods | arla / arla-foods | Arla Foods | - | arla-foods |  |  |  |
+| 193 | Fanta | 28 | Fanta | fanta-2 | The Coca-Cola Company | US | the-coca-cola-company |  |  |  |
+| 194 | Gay Lea | 28 | Gay Lea | gay-lea | Gay Lea | CA | gay-lea |  |  |  |
+| 195 | Ghirardelli | 28 | Ghirardelli Chocolate Company | ghirardelli-chocolate-company | Ghirardelli Chocolate Company | US | lindt-and-sprungli |  |  |  |
+| 196 | Que Pasa | 28 | Que Pasa | que-pasa | Que Pasa | GB | que-pasa | H-1 |  |  |
+| 197 | Ritter Sport | 28 | Ritter Sport | ritter-sport | - | - | - |  |  |  |
+| 198 | Sabra | 28 | Sabra | sabra | Sabra | - | sabra |  |  |  |
+| 199 | Sanpellegrino | 28 | San Pellegrino | san-pellegrino | Sanpellegrino S.p.A. | IT | nestle-ch |  |  |  |
+| 200 | Verka | 28 | Verka | verka | Verka | - | verka |  |  |  |
+| 201 | Hunt's | 27 | Hunt's | hunts | Hunt's | US | conagra-brands-inc |  |  |  |
+| 202 | International Delight | 27 | International Delight | international-delight | Danone | ES | danone-es |  |  |  |
+| 203 | LOOP Mission | 27 | LOOP Mission | loop-mission | - | - | - |  |  |  |
+| 204 | Nescafé | 27 | Nescafé | nescafe-2 | Nestlé | CH | nestle-ch |  |  |  |
+| 205 | Schär | 27 | Schär | schar | Dr. Schär | IT | dr-schar |  |  |  |
+| 206 | Sealtest | 27 | Agropur | agropur | Agropur | CA | agropur |  |  |  |
+| 207 | Skittles | 27 | Skittles | skittles-2 | - | - | - |  |  |  |
+| 208 | Tic Tac | 27 | Tic Tac | tic-tac | Ferrero SpA | - | ferrero-spa |  |  |  |
+| 209 | Burnbrae Farms | 26 | Burnbrae Farms | burnbrae-farms | Burnbrae Farms | CA | burnbrae-farms |  |  |  |
+| 210 | Ferrero Rocher | 26 | Ferrero Rocher | ferrero-rocher | - | - | - |  |  |  |
+| 211 | Kettle Brand | 26 | Kettle Foods | kettle-foods | Kettle Foods | US | diamond-foods |  |  |  |
+| 212 | Maille | 26 | Maille | maille | Unilever | - | unilever-2 |  |  |  |
+| 213 | Simply Organic | 26 | Simply Organic | simply-organic | Frontier Natural Products Co-op | US | frontier-natural-products-co-op |  |  |  |
+| 214 | Twizzlers | 26 | Twizzlers | twizzlers | Twizzlers | - | the-hershey-company |  |  |  |
+| 215 | Built | 25 | Built | built | Built | US | built |  |  |  |
+| 216 | Choices Market | 25 | Choices Market | choices-market | Choices Market | CA | choices-market |  |  |  |
+| 217 | Slimfast | 25 | Slim Fast | slim-fast | Slim Fast | US | glanbia |  |  |  |
+| 218 | Smartfood | 25 | Smartfood | smartfood | PepsiCo | - | pepsico-2 |  |  |  |
+| 219 | T&T Bakery | 25 | T&T Supermarket | t-and-t-supermarket | T&T Supermarket | CA | george-weston-limited |  |  |  |
+| 220 | Takis | 25 | Takis | takis | - | - | - |  |  |  |
+| 221 | Bertolli | 24 | Bertolli | bertolli | Mizkan | JP | mizkan-holdings |  |  |  |
+| 222 | Cavendish Farms | 24 | Cavendish Farms | cavendish-farms | Cavendish Farms | - | cavendish-farms |  |  |  |
+| 223 | Haiku | 24 | Haiku | haiku | - | - | - |  |  |  |
+| 224 | Life Smart / Mieux-Être | 24 | Life Smart | life-smart | Metro | CA | metro |  |  |  |
+| 225 | Nutella | 24 | Nutella | nutella | Ferrero SpA | - | ferrero-spa |  |  |  |
+| 226 | PopCorners | 24 | PopCorners | popcorners | Frito-Lay | US | pepsico-2 |  |  |  |
+| 227 | Save On | 24 | Save On / Save-On-Foods | save-on / save-on-foods | Save On / Save-On-Foods | JP / - | save-on / jim-pattison-group |  |  |  |
+| 228 | Uncle Ben's | 24 | Ben's Original | bens-original | Mars, Incorporated | US | mars-incorporated |  |  |  |
+| 229 | Fortinos | 23 | Fortinos | fortinos | Fortinos | CA | george-weston-limited |  |  |  |
+| 230 | Fresh Express | 23 | Fresh Express Incorporated | fresh-express-incorporated | Fresh Express Incorporated | - | chiquita-brands-international |  |  |  |
+| 231 | Great Value • Walmart | 23 | Great Value | great-value | Walmart | US | walmart |  |  |  |
+| 232 | Lee Kum Kee | 23 | Lee Kum Kee | lee-kum-kee | Lee Kum Kee | HK | lee-kum-kee |  |  |  |
+| 233 | Skinny Pop | 23 | SkinnyPop | skinnypop | The Hershey Company | US | the-hershey-company |  |  |  |
+| 234 | Special K | 23 | Special K | special-k | Kellanova | - | mars-incorporated |  |  |  |
+| 235 | Wonderful | 23 | Wonderful systems | wonderful-systems | Wonderful systems | IL | wonderful-systems | H-1 |  |  |
+| 236 | Agropur | 22 | Agropur | agropur | Agropur | CA | agropur |  |  |  |
+| 237 | Alter Eco | 22 | Alter Eco | alter-eco | Alter Eco | FR | alter-eco |  |  |  |
+| 238 | Chocolats Favoris | 22 | Chocolats Favoris | chocolats-favoris | Chocolats Favoris | CA | chocolats-favoris |  |  |  |
+| 239 | Dr Pepper | 22 | Dr Pepper | dr-pepper | - | - | - |  |  |  |
+| 240 | Folgers | 22 | Folgers | folgers | Folgers | US | the-j-m-smucker-company |  |  |  |
+| 241 | IGA extra | 22 | IGA | iga | IGA | US | iga |  |  |  |
+| 242 | Kellogs | 22 | Kellanova | kellanova | Kellanova | - | mars-incorporated |  |  |  |
+| 243 | MiO | 22 | MiO | mio | - | - | - |  |  |  |
+| 244 | Nakd | 22 | nākd | nakd | - | - | - |  |  |  |
+| 245 | Splenda | 22 | Splenda | splenda | Tate & Lyle | GB | tate-and-lyle |  |  |  |
+| 246 | Sun Chips | 22 | Sun Chips | sun-chips | PepsiCo | - | pepsico-2 |  |  |  |
+| 247 | Twigz | 22 | Twigz Labs | twigz-labs | Twigz Labs | US | twigz-labs |  |  |  |
+| 248 | Carnation | 21 | Carnation | carnation | Carnation | US | nestle-ch |  |  |  |
+| 249 | Fever-tree | 21 | Fever-Tree | fever-tree | Fever-Tree | GB | fever-tree |  |  |  |
+| 250 | Purdys | 21 | Purdys Chocolatier | purdys-chocolatier | Purdys Chocolatier | - | purdys-chocolatier |  |  |  |
+| 251 | Aldi | 20 | Aldi | aldi | Aldi | - | aldi |  |  |  |
+| 252 | Calbee | 20 | Calbee | calbee | Calbee | JP | calbee |  |  |  |
+| 253 | Nerds | 20 | Nerds | nerds | - | - | - |  |  |  |
+| 254 | Taco Bell | 20 | Taco Bell | taco-bell | Taco Bell | US | yum-brands |  |  |  |
+| 255 | The Laughing Cow | 20 | The Laughing Cow | the-laughing-cow | - | - | - |  |  |  |

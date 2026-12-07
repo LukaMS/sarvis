@@ -1646,6 +1646,20 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 
 ---
 
+### P4.34 Brand audit: list the 190 strings
+- **Slice:** brand-resolver.
+- **Origin:** split out of P4.25, which was too big for one session (it ran out of usage twice).
+- **Goal:** `docs/catalog/BRAND_AUDIT.md` exists with one row per matched high-volume brand string, ready to be filled in.
+- **Deps:** P4.11, P4.12.
+- **In:**
+  - Commit `pipeline/src/jobs/brand-audit-list.ts` (read-only, dev project). Run it for OFF brand keys on 20+ products that match an approved brand.
+  - Write the rows to `BRAND_AUDIT.md`, most products first: string, product count, brand, brand slug, owner, owner country, top parent, empty `verdict` and `source URL` columns.
+  - Mark the 11 flagged brands (Leclerc, IGA, Dairyland, Ziggy's, PVL, POM, Allmax, Ace Bakery, Que Pasa, Wonderful, Kellogg's).
+- **Out:** any web research or verdicts.
+- **Files:** `docs/catalog/BRAND_AUDIT.md`, `pipeline/src/jobs/brand-audit-list.ts`.
+- **Verification:** the row count and the sum of product mentions are in PROGRESS (190 and about 19,231 on 2026-11-10). `typecheck` and `lint` pass.
+- ✅ Done 2026-12-07: `docs/catalog/BRAND_AUDIT.md` has 255 rows and 32,822 product mentions. The plan was written for 190 and 19,231 on 2026-11-10. The difference comes from P4.12, which added the 43 brands (30 of the rows match one of them, `manual` source). The other rows match through new spellings or were missed in the 2026-11-10 count; I did not recount the old set. All 11 flagged brands are marked H-1 and each is in the table.
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P6.1 🟡 Scheduled keep-alive and OFF refresh (pulled forward by the review; runs here)

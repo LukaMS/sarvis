@@ -1,6 +1,7 @@
-// P4.25 audit list (read-only, dev project): every OFF brand key on 20+ products that matches an
+// P4.34 audit list (read-only, dev project; feeds docs/catalog/BRAND_AUDIT.md): every OFF brand key on 20+ products that matches an
 // approved brand by its name or an alias, with the brand, its current owner, the owner's country
-// and the top parent. Prints JSON lines, most products first.
+// and the top parent. Prints JSON lines (one per string, in cluster order; the rows are sorted by
+// product count when rendered). Stderr gets the totals.
 //
 //   node --experimental-strip-types --env-file-if-exists=../.env src/jobs/brand-audit-list.ts [min]
 import { brandKey, clusterBrands } from '@sarvis/core';
@@ -78,20 +79,12 @@ async function main() {
     if (!matched) continue;
     n++;
     mentions += c.products;
-    const { data: sample, error } = await from(getServiceClient(), 'products')
-      .select('name, brand_text')
-      .eq('status', 'active')
-      .ilike('brand_text', `%${c.variants[0]?.brand.replace(/[%_\\]/g, '\\$&') ?? c.name}%`)
-      .order('id')
-      .limit(5);
-    if (error) fail('Reading sample products', error);
     console.log(
       JSON.stringify({
         key: c.key,
         name: c.name,
         products: c.products,
         variants: c.variants.slice(0, 4).map((v) => `${v.brand} (${v.products})`),
-        sample: (sample ?? []).map((p) => `${p.name} [${p.brand_text}]`),
         brands: matched.map((b) => ({
           slug: b.slug,
           name: b.name,

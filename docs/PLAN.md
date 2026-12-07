@@ -81,19 +81,6 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 **Waiting on the owner in this phase:**
 - **P4.25:** starts with a short list for the owner to approve (built by P4.34 to P4.38) (corrections to matched brands). P4.13, and the brand and matcher work after it, wait on it. (P4.12's list was approved and written on 2026-12-07.)
 
-### [ ] P4.34 Brand audit: list the 190 strings
-- **Slice:** brand-resolver.
-- **Origin:** split out of P4.25, which was too big for one session (it ran out of usage twice).
-- **Goal:** `docs/catalog/BRAND_AUDIT.md` exists with one row per matched high-volume brand string, ready to be filled in.
-- **Deps:** P4.11, P4.12.
-- **In:**
-  - Commit `pipeline/src/jobs/brand-audit-list.ts` (read-only, dev project). Run it for OFF brand keys on 20+ products that match an approved brand.
-  - Write the rows to `BRAND_AUDIT.md`, most products first: string, product count, brand, brand slug, owner, owner country, top parent, empty `verdict` and `source URL` columns.
-  - Mark the 11 flagged brands (Leclerc, IGA, Dairyland, Ziggy's, PVL, POM, Allmax, Ace Bakery, Que Pasa, Wonderful, Kellogg's).
-- **Out:** any web research or verdicts.
-- **Files:** `docs/catalog/BRAND_AUDIT.md`, `pipeline/src/jobs/brand-audit-list.ts`.
-- **Verification:** the row count and the sum of product mentions are in PROGRESS (190 and about 19,231 on 2026-11-10). `typecheck` and `lint` pass.
-
 ### [ ] P4.35 Brand audit: the 11 flagged brands
 - **Slice:** brand-resolver.
 - **Origin:** split out of P4.25.
@@ -802,6 +789,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P4.30 OFF deltas apply the bad-code duplicate rule
 - [x] P4.31 OFF delta twin lookup ignores accents
 - [x] P4.32 Supplements beat cooking-helper tags
+- [x] P4.34 Brand audit: list the 190 strings
 
 ### Phase 6 — Scheduling and operations
 

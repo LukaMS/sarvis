@@ -8,6 +8,28 @@ Nothing waiting.
 
 ---
 
+## 2026-12-07 — P4.34 Brand audit: list the 190 strings (done)
+
+**What changed**
+- **`docs/catalog/BRAND_AUDIT.md`:** one row per OFF brand string on 20+ products that matches an approved brand. Columns: string, products, brand, slug, owner, owner country, top parent, flag, and the empty **Verdict** and **Source URL** columns for P4.35 to P4.38. Most products first. No verdicts yet.
+- The 11 flagged brands from REVIEW H-1 are marked `H-1`: Leclerc, IGA, Dairyland, Ziggy's, PVL, POM, Allmax, Ace Bakery, Que Pasa, Wonderful, Kellogg's. All 11 are in the table.
+- **`pipeline/src/jobs/brand-audit-list.ts`** (already committed in 482b535 for P4.25) now typechecks and lints. Its sample-product lookup did not typecheck, and it was not needed for the table, so I removed it. It is still read-only.
+
+**Verification**
+- Run on dev: `node --experimental-strip-types --env-file-if-exists=../.env src/jobs/brand-audit-list.ts 20` from `pipeline/`. 577 clusters on 20+ products, **255 matched, 32,822 product mentions**.
+- The rendered table has 255 rows, sorted by product count, and 11 H-1 flags.
+- `typecheck`, `lint`, `format:check` pass. `npm test`: 1,250 passed, 2 skipped.
+
+**Worth knowing**
+- **The count is not the 190 the plan expects.** The plan was written on 2026-11-10 (190 strings, 19,231 mentions). Since then P4.12 has added 43 brands, and 19 of them carry new spellings. 30 rows now match a `manual` brand from P4.12. I did not rebuild the 2026-11-10 set, so I cannot say how many of the other 225 rows are new. The plan line says 190 for the record; the file is the truth.
+- **27 rows have a matched brand with no current owner.** The Owner column shows `-`. P4.35 to P4.38 should give each one a verdict, probably `no owner`.
+- Some strings match two brands with different owners. Kellogg's matches Kellanova (owner Mars) and a brand with no owner, so P4.35 needs a split rule for it. Others (Lay's, Walmart) match two brands that share an owner.
+- The audit ran read-only. No database writes.
+
+**Next:** P4.35 (the 11 flagged brands). Its dependency, P4.34, is now done.
+
+---
+
 ## 2026-12-07 — P4.12 Private-label and high-impact brand seed (done)
 
 **What changed** (D-099, now Accepted)
