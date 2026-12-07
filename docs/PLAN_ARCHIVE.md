@@ -1793,3 +1793,12 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
   - Unit tests with the real cases: Leclerc, Dairyland and Ziggy's are held; Nestlé (CH) is held and queued; a lone CA or US candidate is approved as before.
   - A `--dry-run --sample` reports how many picks the rule holds.
 
+### P4.33 Wikidata: a family is an individual
+- **Slice:** source-wikidata.
+- **Origin:** found in P4.27.
+- **Goal:** new family rows from Wikidata get `kind = individual`, so the corporate top-parent walk (D-097) stops below them without a manual fix.
+- **Deps:** P4.27.
+- **In:** add Wikidata family (Q8436) and royal family (Q2006518) to `KIND_BY_CLASS` in `pipeline/src/sources/wikidata/map.ts` as `individual`, with a test, and bump the `wikidata` `method_version`. Add foundations (Q157031) as `nonprofit` if a sample shows they come in as `company` (Olvi Foundation does).
+- **Out:** re-typing the rows P4.27 already locked.
+- **Files:** `pipeline/src/sources/wikidata/map.ts`, tests, `docs/DECISIONS.md` (D-066, D-097).
+- **Verification:** unit tests with Sobey family and Cargill family. A `--dry-run --sample` reports the kinds it would change.

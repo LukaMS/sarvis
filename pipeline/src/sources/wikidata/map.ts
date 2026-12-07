@@ -11,7 +11,7 @@ import { NAME_LANGS, type SparqlRow, dateOf, qidOf, rankOf, sparqlRows } from '.
 
 export const WD_KEY = 'wikidata';
 export const WD_JOB = 'wikidata-ownership';
-export const WD_VERSION = '1.5.0';
+export const WD_VERSION = '1.6.0';
 export const WD_METHOD_VERSION = `${WD_KEY}@${WD_VERSION}`;
 /** Labels per match query and items per entities query (PLAN P3.12: ≤ 50). */
 export const MAX_LABELS = 50;
@@ -523,16 +523,24 @@ function websiteOf(f: Facts): string | null {
   return ok[0] ?? null;
 }
 
-/** P31 classes that set `companies.kind`: human, cooperative, nonprofit, government bodies. */
+/**
+ * P31 classes that set `companies.kind`: human, family, royal family, cooperative, nonprofit
+ * and foundation (Olvi and Carlsberg came in as companies), government bodies. A family is an individual (P4.33, D-097): the top-parent walk stops there.
+ */
 const KIND_BY_CLASS: [string, 'individual' | 'cooperative' | 'nonprofit' | 'government'][] = [
   ['Q5', 'individual'],
+  ['Q8436', 'individual'],
+  ['Q2006518', 'individual'],
   ['Q4539', 'cooperative'],
   ['Q163740', 'nonprofit'],
+  ['Q157031', 'nonprofit'],
   ['Q327333', 'government'],
   ['Q2659904', 'government'],
 ];
 
-function kindOf(f: Facts): 'company' | 'individual' | 'cooperative' | 'nonprofit' | 'government' {
+export function kindOf(
+  f: Facts,
+): 'company' | 'individual' | 'cooperative' | 'nonprofit' | 'government' {
   for (const [cls, kind] of KIND_BY_CLASS) if (f.p31.has(cls)) return kind;
   return 'company';
 }

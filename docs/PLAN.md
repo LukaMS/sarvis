@@ -54,7 +54,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 | M6 Brand → company | evidence from several sources per edge, resolver candidates, the brand gold set, calibration | P4.10 (done); P4.14, P4.15, P4.16 |
 | M7 Product matcher | candidate RPC plus scoring, the product gold set, calibration of the legacy tiers | P4.18, P4.19, P4.20, P4.21 |
 | M8 Price sanity | `price_sanity_bounds` from StatCan and observed prices, wired into validation | P4.22 |
-| M9 Coverage and data fixes (review) | the coverage probe, the audit of approved Wikidata matches, the lone-foreign-candidate rule, corporate top parents, Wikidata families, generic items, the banner seed | P4.24, P4.27, P4.29 (done); P4.34 to P4.39, P4.25, P4.26 (done); P4.33, P4.28 |
+| M9 Coverage and data fixes (review) | the coverage probe, the audit of approved Wikidata matches, the lone-foreign-candidate rule, corporate top parents, Wikidata families, generic items, the banner seed | P4.24, P4.27, P4.29 (done); P4.34 to P4.39, P4.25, P4.26, P4.33 (done); P4.28 |
 | M10 Operations pulled forward (review) | pipeline hardening, the scheduled OFF refresh and keep-alive, dev-database checks in CI, raw retention | P2.24, P6.1, P6.2, P6.3 (all done) |
 | Exit criteria | | P4.23 |
 
@@ -80,16 +80,6 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 
 **Waiting on the owner in this phase:**
 - **P4.25:** starts with a short list for the owner to approve (built by P4.34 to P4.39) (corrections to matched brands). P4.13, and the brand and matcher work after it, wait on it. (P4.12's list was approved and written on 2026-12-07.)
-
-### [ ] P4.33 Wikidata: a family is an individual
-- **Slice:** source-wikidata.
-- **Origin:** found in P4.27.
-- **Goal:** new family rows from Wikidata get `kind = individual`, so the corporate top-parent walk (D-097) stops below them without a manual fix.
-- **Deps:** P4.27.
-- **In:** add Wikidata family (Q8436) and royal family (Q2006518) to `KIND_BY_CLASS` in `pipeline/src/sources/wikidata/map.ts` as `individual`, with a test, and bump the `wikidata` `method_version`. Add foundations (Q157031) as `nonprofit` if a sample shows they come in as `company` (Olvi Foundation does).
-- **Out:** re-typing the rows P4.27 already locked.
-- **Files:** `pipeline/src/sources/wikidata/map.ts`, tests, `docs/DECISIONS.md` (D-066, D-097).
-- **Verification:** unit tests with Sobey family and Cargill family. A `--dry-run --sample` reports the kinds it would change.
 
 ### [ ] P4.13 Brand rows and product links
 - **Slice:** brand-resolver.
@@ -726,6 +716,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P4.39 Brand audit: rows 191 to 255
 - [x] P4.25 Apply the approved brand corrections
 - [x] P4.26 Wikidata: hold a lone foreign candidate
+- [x] P4.33 Wikidata: a family is an individual
 
 ### Phase 6 — Scheduling and operations
 

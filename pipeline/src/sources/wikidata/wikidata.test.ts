@@ -30,6 +30,7 @@ import {
   hitSteps,
   holdForeign,
   isShortBrand,
+  kindOf,
   labelVariants,
   nameOf,
   nextHop,
@@ -151,6 +152,41 @@ describe('Lone foreign candidate (P4.26)', () => {
     expect(hitSteps([lone('Metro', ['CA'])], new Set())[0]).toMatchObject({
       items: [{ qid: 'Q1' }],
     });
+  });
+});
+
+describe('Kinds (P4.33)', () => {
+  const W = 'http://www.wikidata.org/entity/';
+  const kindOfQid = (qid: string, p31: string) =>
+    kindOf(
+      factsOf({
+        results: {
+          bindings: [
+            {
+              item: { type: 'uri', value: `${W}${qid}` },
+              p: { type: 'uri', value: 'P31' },
+              v: { type: 'uri', value: `${W}${p31}` },
+            },
+          ],
+        },
+      }).get(qid) ??
+        (() => {
+          throw new Error('no facts');
+        })(),
+    );
+
+  it('reads a family and a royal family as individuals (Sobey, Cargill, Morocco)', () => {
+    expect(kindOfQid('Q100001', 'Q8436')).toBe('individual');
+    expect(kindOfQid('Q100002', 'Q2006518')).toBe('individual');
+  });
+
+  it('reads a foundation as a nonprofit (Olvi, Carlsberg)', () => {
+    expect(kindOfQid('Q100005', 'Q157031')).toBe('nonprofit');
+  });
+
+  it('leaves a person as an individual and a business as a company', () => {
+    expect(kindOfQid('Q100003', 'Q5')).toBe('individual');
+    expect(kindOfQid('Q100004', 'Q4830453')).toBe('company');
   });
 });
 
@@ -382,7 +418,7 @@ describe('Entities', () => {
       source_url: 'https://www.wikidata.org/wiki/Q1145669',
       source_key: 'wikidata',
       method: 'api',
-      method_version: 'wikidata@1.5.0',
+      method_version: 'wikidata@1.6.0',
       fetched_at: FETCHED_AT,
     });
     expect(r.brandEdges).toEqual([

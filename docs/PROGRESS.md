@@ -2,6 +2,21 @@
 
 Newest entry first.
 
+## 2026-12-07 — P4.33 Wikidata: a family is an individual (done)
+
+**What changed:** `wikidata@1.6.0`. `KIND_BY_CLASS` (`map.ts`) now maps family (Q8436) and royal family (Q2006518) to `individual`, and foundation (Q157031) to `nonprofit`. `kindOf` is exported. D-097 amended.
+
+**Verification:** `npm test` (1267 pass, 2 skipped), typecheck, lint, format:check clean. New unit tests in `Kinds (P4.33)`: a family and a royal family read as individual, a foundation as nonprofit, a person as individual and a business as company. `run wikidata --sample 100 --dry-run` on dev completed (514 fetched, 514 valid, 0 invalid).
+
+**Worth knowing**
+- The dry run doesn't print kinds, so it can't show what would change. Checked instead on dev: Olvi Foundation and Carlsberg Foundation are `company` today. A real run would retype them to `nonprofit` if they aren't locked. Nothing was written to dev.
+- Foundations are a judgement call (the plan's conditional): a foundation that owns a company now ends the top-parent walk, like Hershey Trust does.
+- Sobey, Cargill and the other P4.27 families are locked, so a real run leaves them alone.
+
+**Next:** P4.28 (open in PLAN.md; see the task for its next step).
+
+---
+
 ## 2026-12-07 — P4.26 Wikidata: hold a lone foreign candidate (done)
 
 **What changed:** `wikidata@1.5.0`. `holdForeign` (`map.ts`): a `single`-tier pick whose country is set and neither CA nor US, on a string with 20+ products, gets `hold` on its match decision. The hold travels in the entity step (`ItemSpec.hold`, `ChildSpec.hold`): its self edge and current-owner edges are written `auto_hold` (pending, hidden), with one `review_reason`, so one `review_queue` row. Brand and company rows are still written. The match event now counts `held`. D-066 amended.
