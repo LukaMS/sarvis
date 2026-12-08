@@ -558,6 +558,19 @@ The P3.19 widths, split by column. Rows are the same 75 runs as P3.19.
 | Whole database | 392 MB | **139 MB** |
 | `raw` bucket | 1 GB | 22.0 MB (the job stores no raw files) |
 
+### Actuals: brand links applied (P4.16, 2026-12-07, dev project)
+
+`job apply-brand-links`, a dry run, a 10-brand sample, then the full run. Nothing was auto-accepted (D-105), so it wrote only queue rows.
+
+| Measure | Estimate (§3) | Actual |
+|---|---:|---:|
+| `review_queue` rows | 15,000 | 615 (324 new: 278 `brand`, 46 `match_candidate`) |
+| `review_queue` row width | 298 B | 226 B on the new rows |
+| `review_queue` total size | 6.6 MB | **0.34 MB**; 51 dead tuples (autovacuum) |
+| `brand_ownership` / `match_candidates` | 12.1 / 15.8 MB | 1.2 / 0.95 MB (unchanged: no edge written, no candidate decided) |
+| Whole database | 392 MB | **139 MB** |
+| `raw` bucket | 1 GB | 22.0 MB (the job stores no raw files) |
+
 ## 6. Thresholds and alarms (Phase 6 budget monitor)
 
 | Metric | Measure | Warn | Critical / action |

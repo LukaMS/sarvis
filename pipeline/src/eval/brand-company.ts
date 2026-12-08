@@ -261,3 +261,104 @@ export async function loadBrandPredictions(
   }
   return [...predictions.values()];
 }
+
+// ---------------------------------------------------------------------------------------------
+// Calibration (P4.16, D-105).
+
+/** The precision a tier must show to be accepted without review (D-077). */
+export const AUTO_ACCEPT_PRECISION = 0.95;
+/** Fewest tune-half proposals a pick may rest on: with fewer, one error would go unseen. */
+export const MIN_TUNE_PROPOSALS = 5;
+
+export interface TierPick {
+  tier: string;
+  threshold: number;
+  tune: Counts;
+  test: Counts;
+}
+
+export interface Calibration {
+  /** Tiers whose tune half clears the bar, at the lowest threshold that does. */
+  picks: TierPick[];
+  /** Candidate tiers that didn't, with why. */
+  dropped: { tier: string; reason: string }[];
+  /** All picks pooled on the test half. */
+  test: Counts;
+  /** The thresholds to apply: the picks when the pooled test precision clears the bar, else none. */
+  thresholds: Record<string, number>;
+}
+
+/**
+ * Picks per-tier thresholds on the tune half and checks them on the test half. A tier is picked at
+ * the lowest threshold where the tune half has at least `MIN_TUNE_PROPOSALS` proposals and
+ * precision ≥ `AUTO_ACCEPT_PRECISION`. The picks are applied only when, pooled, the test half also
+ * reaches the bar; otherwise nothing is auto-accepted. `approved` (chains users already see) is
+ * not a candidate tier.
+ */
+export function calibrate(gold: BrandGoldRow[], predictions: Prediction[]): Calibration {
+  const tune = evaluateBrands(gold, predictions, 'tune');
+  const test = evaluateBrands(gold, predictions, 'test');
+  const tiers = [...new Set(predictions.map((p) => p.tier))].filter((t) => t !== 'approved').sort();
+  const picks: TierPick[] = [];
+  const dropped: Calibration['dropped'] = [];
+  const none = counts(0, 0);
+  for (const tier of tiers) {
+    const rows = tune.tiers.filter((t) => t.tier === tier);
+    const hit = rows.find(
+      (t) => t.proposed >= MIN_TUNE_PROPOSALS && (t.precision ?? 0) >= AUTO_ACCEPT_PRECISION,
+    );
+    if (!hit) {
+      const most = rows[0];
+      dropped.push({
+        tier,
+        reason: !most
+          ? 'no tune-half proposals'
+          : most.proposed < MIN_TUNE_PROPOSALS
+            ? `${most.proposed} tune-half proposal(s), under ${MIN_TUNE_PROPOSALS}`
+            : `tune-half precision under ${AUTO_ACCEPT_PRECISION * 100}% at every threshold`,
+      });
+      continue;
+    }
+    const t = test.tiers.find((x) => x.tier === tier && x.threshold === hit.threshold);
+    picks.push({ tier, threshold: hit.threshold, tune: hit, test: t ?? none });
+  }
+  const pooled = counts(
+    picks.reduce((s, p) => s + p.test.proposed, 0),
+    picks.reduce((s, p) => s + p.test.correct, 0),
+  );
+  const ok = pooled.proposed > 0 && (pooled.precision ?? 0) >= AUTO_ACCEPT_PRECISION;
+  return {
+    picks,
+    dropped,
+    test: pooled,
+    thresholds: ok ? Object.fromEntries(picks.map((p) => [p.tier, p.threshold])) : {},
+  };
+}
+
+/** A calibration as markdown, for the console and PROGRESS. */
+export function formatCalibration(c: Calibration): string {
+  const out = [
+    `### calibration — tune-half picks (≥ ${MIN_TUNE_PROPOSALS} proposals, precision ≥ ${AUTO_ACCEPT_PRECISION * 100}%), checked on the test half`,
+    '',
+  ];
+  if (c.picks.length > 0) {
+    out.push('| tier | threshold | tune | test | test 95% CI |', '|---|---|---|---|---|');
+    for (const p of c.picks) {
+      out.push(
+        `| ${p.tier} | ≥${p.threshold} | ${p.tune.correct}/${p.tune.proposed} | ${p.test.correct}/${p.test.proposed} (${pct(p.test.precision)}) | ${ci(p.test.precisionCi)} |`,
+      );
+    }
+    out.push('');
+  }
+  for (const d of c.dropped) out.push(`- ${d.tier}: not picked (${d.reason})`);
+  out.push(
+    '',
+    `Pooled test half: ${c.test.correct}/${c.test.proposed} (${pct(c.test.precision)}, CI ${ci(c.test.precisionCi)}).`,
+    Object.keys(c.thresholds).length > 0
+      ? `Thresholds to apply: ${Object.entries(c.thresholds)
+          .map(([k, v]) => `${k} ≥${v}`)
+          .join(', ')}.`
+      : 'Thresholds to apply: none. No tier reaches the bar, so nothing is auto-accepted.',
+  );
+  return out.join('\n');
+}

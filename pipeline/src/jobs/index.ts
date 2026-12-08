@@ -3,6 +3,11 @@
 import type { ServiceClient } from '../db/client.ts';
 import { ConfigurationError } from '../errors.ts';
 import {
+  APPLY_BRAND_LINKS_JOB_NAME,
+  createApplyBrandLinksJob,
+  supabaseApplyBrandLinksDeps,
+} from './apply-brand-links.ts';
+import {
   BANNER_SEED_JOB_NAME,
   createBannerSeedJob,
   supabaseBannerSeedDeps,
@@ -32,6 +37,7 @@ export type { Job, JobContext, JobWork } from './job.ts';
 // Generic in each job's own item and change types; the runner only sees `Job`.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const JOBS: Record<string, (db: ServiceClient) => Job<any, any>> = {
+  [APPLY_BRAND_LINKS_JOB_NAME]: (db) => createApplyBrandLinksJob(supabaseApplyBrandLinksDeps(db)),
   [BANNER_SEED_JOB_NAME]: (db) => createBannerSeedJob(supabaseBannerSeedDeps(db)),
   [BRAND_CANDIDATES_JOB_NAME]: (db) => createBrandCandidatesJob(supabaseBrandCandidatesDeps(db)),
   [BRAND_FIX_JOB_NAME]: (db) => createBrandFixJob(supabaseBrandFixDeps(db)),

@@ -1721,6 +1721,24 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
   - Precision on the already-approved chains is reported on its own, per string and weighted by product count.
   - Every row has a label and evidence.
 
+### P4.16 Calibrate and apply brand links
+- **Slice:** brand-resolver.
+- **Goal:** apply the links the evidence supports, and route the rest as the owner decided.
+- **Deps:** P4.15.
+- **In:**
+  - Pick per-tier thresholds on the tune half, and report precision on the test half.
+  - **Above the threshold:** the candidate is `accepted` / `auto`, and a `brand_ownership` edge with `match_candidate_id` is approved and visible. Respect the one-current-owner index; a conflict stays pending.
+  - **Below it (D-077):** the candidate stays `pending`, and users see the brand with no owner. Brands on 20+ products get one `review_queue` row (`match_candidate`). A big brand with no candidate gets a `brand` row. The long tail gets no queue row.
+  - If no tier reaches 95%, nothing is auto-accepted, and PROGRESS says so.
+- **Out:** the review UI (Phase 5).
+- **Files:** `pipeline/src/jobs/apply-brand-links.ts`, tests, `docs/catalog/BUDGET.md`, `docs/DECISIONS.md`.
+- **Verification:**
+  - `eval` on the test half: precision ≥ 95%, reported with its interval.
+  - Coverage: the share of products whose brand has an owner, before and after.
+  - Queue rows added (expected: at most ~525). As `anon`, a sample chain reads through `product_ownership_chain`, and a pending link doesn't.
+  - A second run changes nothing.
+- **Result:** no tier qualified under D-105's rule, so nothing was auto-accepted; 324 queue rows (46 `match_candidate`, 278 `brand`).
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P4.35 Brand audit: the 11 flagged brands

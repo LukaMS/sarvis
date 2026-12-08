@@ -2,6 +2,30 @@
 
 Newest entry first.
 
+## 2026-12-07 — P4.16 Calibrate and apply brand links (done)
+
+**What changed**
+- `calibrate()` in `pipeline/src/eval/brand-company.ts`, printed at the end of `npm run pipeline -- eval brand_company` (D-105): a tier is picked at the lowest threshold with 5+ tune-half proposals at ≥ 95%, and applied only if the pooled test half also reaches 95%.
+- New job `apply-brand-links` (`pipeline/src/jobs/apply-brand-links.ts`, 11 tests): accepts candidates at or above `AUTO_ACCEPT_THRESHOLDS` (approved `owner` edge with `match_candidate_id`, under `sarvis-derived`), else queues each brand on 20+ products once. `ReviewItem` gained an optional `priority`.
+
+**Calibration: nothing is auto-accepted.** No tier has 5 tune-half proposals (alias_exact 0, name_exact 3, text-company 3, trigram 3, name-prefix 2). Without the minimum, the tiers clean on the tune half would score **5/10 (50%) on the test half** (name_exact 2/3, text-company 3/4, trigram ≥0.5 0/3). Test-half precision of what was auto-accepted: 0 links, so none are wrong. All 1,237 candidates stay `pending`, and users see those brands with no owner.
+
+**Verification (dev)**
+- `npm test` 1335 pass, 2 skipped (16 new); typecheck, lint, format:check clean.
+- Dry run (324 to do), `--sample 10` (10 queued), full run (314 more), second run: fetched 0, inserted 0, updated 0.
+- **Queue rows: 324** (≤ ~525): 46 `match_candidate` (best tier: trigram 17, name-prefix 16, name_exact 5, alias_exact 5, text-company 3) and 278 `brand` (no candidate). Examples: Freshprep 224 products (brand, priority 54), Shop Santé 205 (brand), Aurora 152 (brand), Made Good 128 (brand), Yupik 164 → `yupi` trigram 0.486 (candidate, a wrong one for review to reject).
+- **Coverage:** products whose brand has an owner, 36,116 of 95,747 (37.7%) before and after.
+- **As `anon`:** `product_ownership_chain` gives Selection → `metro` (1,110 products); Yupik (pending candidate), Clover Leaf and Post (pending) read with no owner.
+- **Budget:** `review_queue` 615 rows, 0.34 MB (226 B per new row vs 298 B estimated), 51 dead tuples; whole DB 139 MB; `raw` 22.0 MB. BUDGET Actuals line added.
+
+**Worth knowing**
+- Auto-accept will stay off until the gold set has 5+ candidate rows per tier on each half. Even all `name_exact` + `alias_exact` candidates cover only 688 products (0.7%), so I didn't add a task to grow it. The 324 queue rows are the coverage lever (Phase 5 review UI).
+- An accepted brand's other pending candidates are superseded by the next `brand-candidates` run, not by this job.
+
+**Next:** P4.41 🟡 (audit the long-tail Wikidata matches; stops for the owner's approval of the list).
+
+---
+
 ## 2026-12-07 — P4.15 Gold-set harness and the brand gold set (done)
 
 **What changed**

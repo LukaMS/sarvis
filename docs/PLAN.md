@@ -51,7 +51,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 | M3 Derived jobs | a runner for work that reads our own tables instead of fetching | P4.7 (done) |
 | M4 Taxonomy | the Sarvis taxonomy, OFF tag mappings, then categories from names for products with no tags | P4.8, P4.9, P4.32 (done); P4.17 |
 | M5 Brands | brand keys, the private-label seed, brand rows from OFF strings, product → brand links | P4.11, P4.12, P4.13, P4.40 (done) |
-| M6 Brand → company | evidence from several sources per edge, resolver candidates, the brand gold set, calibration | P4.10, P4.14, P4.15 (done); P4.16, P4.42 |
+| M6 Brand → company | evidence from several sources per edge, resolver candidates, the brand gold set, calibration | P4.10, P4.14, P4.15, P4.16 (done); P4.42 |
 | M7 Product matcher | candidate RPC plus scoring, the product gold set, calibration of the legacy tiers | P4.18, P4.19, P4.20, P4.21 |
 | M8 Price sanity | `price_sanity_bounds` from StatCan and observed prices, wired into validation | P4.22 |
 | M9 Coverage and data fixes (review) | the coverage probe, the audit of approved Wikidata matches, the lone-foreign-candidate rule, corporate top parents, Wikidata families, generic items, the banner seed | P4.24, P4.27, P4.29 (done); P4.34 to P4.39, P4.25, P4.26, P4.33 (done); P4.41, P4.28 |
@@ -80,23 +80,6 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 
 **Waiting on the owner in this phase:**
 - **P4.41:** a list of long-tail Wikidata corrections for the owner to approve, after P4.15 has measured how many there are.
-
-### [ ] P4.16 Calibrate and apply brand links
-- **Slice:** brand-resolver.
-- **Goal:** apply the links the evidence supports, and route the rest as the owner decided.
-- **Deps:** P4.15.
-- **In:**
-  - Pick per-tier thresholds on the tune half, and report precision on the test half.
-  - **Above the threshold:** the candidate is `accepted` / `auto`, and a `brand_ownership` edge with `match_candidate_id` is approved and visible. Respect the one-current-owner index; a conflict stays pending.
-  - **Below it (D-077):** the candidate stays `pending`, and users see the brand with no owner. Brands on 20+ products get one `review_queue` row (`match_candidate`). A big brand with no candidate gets a `brand` row. The long tail gets no queue row.
-  - If no tier reaches 95%, nothing is auto-accepted, and PROGRESS says so.
-- **Out:** the review UI (Phase 5).
-- **Files:** `pipeline/src/jobs/apply-brand-links.ts`, tests, `docs/catalog/BUDGET.md`, `docs/DECISIONS.md`.
-- **Verification:**
-  - `eval` on the test half: precision ≥ 95%, reported with its interval.
-  - Coverage: the share of products whose brand has an owner, before and after.
-  - Queue rows added (expected: at most ~525). As `anon`, a sample chain reads through `product_ownership_chain`, and a pending link doesn't.
-  - A second run changes nothing.
 
 ### [ ] P4.41 🟡 Audit the long-tail Wikidata matches that products now show
 - **Slice:** brand-resolver.
@@ -694,6 +677,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P4.40 Wikidata re-runs reuse the OFF brands
 - [x] P4.14 Brand → company candidates
 - [x] P4.15 Gold-set harness and the brand gold set
+- [x] P4.16 Calibrate and apply brand links
 
 ### Phase 6 — Scheduling and operations
 

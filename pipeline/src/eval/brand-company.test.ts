@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { type Prediction, evaluateBrands } from './brand-company.ts';
+import { type Prediction, calibrate, evaluateBrands, formatCalibration } from './brand-company.ts';
 import { type BrandGoldRow, parseBrandGold, parseCsv, splitOf, wilson } from './gold.ts';
 
 function row(
@@ -92,6 +92,60 @@ describe('evaluateBrands', () => {
       'test',
     );
     expect(t.rows).toBe(1);
+  });
+});
+
+describe('calibrate', () => {
+  // n rows of one tier in one half; the first `wrong` are wrong, all at `score`.
+  const many = (split: 'tune' | 'test', tier: string, n: number, wrong: number, score: number) =>
+    Array.from({ length: n }, (_, i) => {
+      const id = `${split}-${tier}-${score}-${i}`;
+      return {
+        gold: row(id, id, [`c-${id}`], { split }),
+        pred: p(id, i < wrong ? 'other' : `c-${id}`, tier, score),
+      };
+    });
+  const run = (...sets: ReturnType<typeof many>[]) =>
+    calibrate(
+      sets.flat().map((x) => x.gold),
+      sets.flat().map((x) => x.pred),
+    );
+
+  it('picks a tier clean on 5+ tune rows and applies it when the test half agrees', () => {
+    const c = run(many('tune', 'alias_exact', 6, 0, 0.9), many('test', 'alias_exact', 20, 0, 0.9));
+    expect(c.picks).toMatchObject([{ tier: 'alias_exact', threshold: 0 }]);
+    expect(c.test).toMatchObject({ proposed: 20, correct: 20 });
+    expect(c.thresholds).toEqual({ alias_exact: 0 });
+  });
+
+  it('picks the lowest threshold that clears the bar', () => {
+    const c = run(
+      many('tune', 'trigram', 3, 3, 0.55),
+      many('tune', 'trigram', 6, 0, 0.75),
+      many('test', 'trigram', 4, 0, 0.75),
+    );
+    expect(c.picks[0]).toMatchObject({ threshold: 0.6, test: { proposed: 4, correct: 4 } });
+  });
+
+  it('drops a tier with too few tune rows, even when they are all right', () => {
+    const c = run(many('tune', 'name_exact', 3, 0, 0.95), many('test', 'name_exact', 3, 0, 0.95));
+    expect(c.picks).toEqual([]);
+    expect(c.dropped[0]!.reason).toMatch(/under 5/);
+    expect(c.thresholds).toEqual({});
+  });
+
+  it('applies nothing when the pooled test half misses the bar', () => {
+    const c = run(many('tune', 'alias_exact', 10, 0, 0.9), many('test', 'alias_exact', 10, 2, 0.9));
+    expect(c.picks).toHaveLength(1);
+    expect(c.test.precision).toBe(0.8);
+    expect(c.thresholds).toEqual({});
+    expect(formatCalibration(c)).toMatch(/nothing is auto-accepted/);
+  });
+
+  it('never treats approved chains as a tier to pick', () => {
+    const c = run(many('tune', 'approved', 10, 0, 1), many('test', 'approved', 10, 0, 1));
+    expect(c.picks).toEqual([]);
+    expect(c.dropped).toEqual([]);
   });
 });
 

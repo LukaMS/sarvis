@@ -22,7 +22,13 @@ import type { RunMode, RunTrigger } from '@sarvis/core';
 import { type ServiceClient, getServiceClient } from './db/client.ts';
 import { writerFor } from './db/writers/index.ts';
 import { parseContactEmail } from './env.ts';
-import { evaluateBrands, formatReport, loadBrandPredictions } from './eval/brand-company.ts';
+import {
+  calibrate,
+  evaluateBrands,
+  formatCalibration,
+  formatReport,
+  loadBrandPredictions,
+} from './eval/brand-company.ts';
 import { parseBrandGold } from './eval/gold.ts';
 import { exportOdbl } from './exports/odbl.ts';
 import { cleanupRaw, describePlan, kb } from './raw/cleanup.ts';
@@ -329,6 +335,7 @@ export async function main(argv: string[], log: Logger = rootLogger): Promise<nu
       const reports = (['tune', 'test', 'all'] as const).map((s) =>
         formatReport(evaluateBrands(gold, predictions, s)),
       );
+      reports.push(formatCalibration(calibrate(gold, predictions)));
       process.stdout.write(`\n${reports.join('\n\n')}\n\n`);
       return 0;
     } catch (err) {

@@ -39,6 +39,8 @@ export type ReviewItem = {
   item_table: TableName;
   item_id: string;
   reason: string;
+  /** 0-100, higher is more urgent; the table's default (50) when absent. */
+  priority?: number;
 };
 
 /** The review reasons of one batch, by the payload label the writer's spec gives each record. */
