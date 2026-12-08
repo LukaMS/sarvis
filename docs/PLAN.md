@@ -81,7 +81,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 **Waiting on the owner in this phase:**
 - **P4.41:** a list of long-tail Wikidata corrections for the owner to approve, after P4.15 has measured how many there are.
 
-### [ ] P4.41 🟡 Audit the long-tail Wikidata matches that products now show
+### [~] P4.41 🟡 Audit the long-tail Wikidata matches that products now show
 - **Slice:** brand-resolver.
 - **Origin:** found in P4.13.
 - **Goal:** the wrong Wikidata matches that products now link to are fixed before users see them. P4.25 audited the strings with 20+ products as they stood then; most of these are smaller.
@@ -93,6 +93,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 - **Out:** the review UI (Phase 5).
 - **Files:** `docs/catalog/BRAND_AUDIT.md` or a new list, `pipeline/src/jobs/brand-fix-list.ts`.
 - **Verification:** as `anon`, each corrected string resolves to the right owner or to none. A second `link-brands` run changes nothing.
+- ⏸ The list is written (`docs/catalog/BRAND_AUDIT.md`, section P4.41: 64 clear rows to ignore, 10 doubtful rows left unchanged). Waiting for the owner to approve or edit it. Then: add the approved keys to `IGNORED_KEYS`, run `link-brands` and check as `anon`.
 
 ### [ ] P4.42 🟡 Approved owners that are the brand itself
 - **Slice:** brand-resolver.

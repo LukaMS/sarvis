@@ -269,3 +269,94 @@ Generated from the dev database on 2026-12-07 by `pipeline/src/jobs/brand-audit-
 | 253 | Nerds | 20 | Nerds | nerds | - | - | - |  | no owner: Nerds are a Ferrara (Ferrero) brand since 2018. Correction: link to Ferrara Candy Company, parent Ferrero. | https://en.wikipedia.org/wiki/Nerds_(candy) |
 | 254 | Taco Bell | 20 | Taco Bell | taco-bell | Taco Bell | US | yum-brands |  | split: Taco Bell is Yum! Brands' restaurant brand; the grocery kits and sauces are made by Kraft Heinz under licence (Canadian pages exist). Rule: P4.13 should read the product as Kraft Heinz-made, Taco Bell-licensed; the Yum link is the licensor. | https://www.kraftheinz.com/en-CA/taco-bell/products/00068100906172-soft-taco-cravings-kit |
 | 255 | The Laughing Cow | 20 | The Laughing Cow | the-laughing-cow | - | - | - |  | no owner: The Laughing Cow (La vache qui rit) is a Bel Group brand (France). Correction: owner Bel Group. | https://en.wikipedia.org/wiki/The_Laughing_Cow |
+
+---
+
+# Long-tail Wikidata matches (P4.41), proposed, not approved
+
+Generated 2026-12-07 from the dev database with `pipeline/src/jobs/brand-audit-list.ts 1` (read-only). Scope: OFF brand strings on 1 to 19 products that match an approved brand from the `wikidata` source with a current owner: **1,310 strings, 4,535 products**.
+
+**What was read.** Every string on 5 to 19 products (296) and every string whose matched brand has a different name from the string, at any size (155, mostly matches through an alias): about 450 rows. **Not read:** 894 strings on 1 to 4 products whose brand name equals the string (1,516 products); a name match is rarely wrong. If you want those read too, say so and I'll add a task.
+
+**What I propose.** Rows marked **clear**: the matched Wikidata item is not a food, drink or consumer-goods brand (a hotel, bank, ship, consultancy…), or the string is a legal suffix. Fix: add the string's key to `IGNORED_KEYS` for that brand slug, so `link-brands` gives the key its own brand with no owner. Nothing is deleted, and the Wikidata brand stays for other strings. Rows marked **doubt**: the item is a plausible company but probably not the maker of these products; I'd keep these unchanged unless you say otherwise (default: no change).
+
+**Evidence.** Each row's source is the matched brand's own Wikidata page, which shows what the item is. The "why" text is my reading of that item, and I didn't open all the pages, so spot-check any row you doubt.
+
+**Counts:** 74 rows, 397 products (64 clear, 10 doubt). Products with the wrong owner today: about 360 of 95,747 (0.4%), which fits P4.15's note that most of the problem was in the 20+ strings fixed by P4.25.
+
+| # | String | Products | Key | Matched brand | Owner slug | Tier | Why | Source URL |
+|---|---|---:|---|---|---|---|---|---|
+| 1 | Ho-Ya | 18 | `hoya` | Hoya Corporation (`hoya-corporation`) | hoya-corporation | clear | Hoya is a Japanese optics maker. | https://www.wikidata.org/wiki/Q368777 |
+| 2 | Samyang | 17 | `samyang` | Samyang Optics (`samyang-optics`) | samyang-optics | clear | Samyang Optics makes camera lenses; the products are Samyang Foods ramen. | https://www.wikidata.org/wiki/Q1149165 |
+| 3 | Stash | 17 | `stash` | Stash Financial Inc. (`stash-financial-inc`) | stash-financial-inc | clear | A US investing app; the products are Stash Tea. | https://www.wikidata.org/wiki/Q30609598 |
+| 4 | Celsius | 16 | `celsius` | Celsius Network (`celsius-network`) | celsius-network | clear | A crypto lender; the products are Celsius energy drinks. | https://www.wikidata.org/wiki/Q112486680 |
+| 5 | Kettle | 15 | `kettle` | Kettle Consulting (`kettle-consulting`) | kettle-consulting | clear | A South African consultancy; the products are Kettle Brand chips. | https://www.wikidata.org/wiki/Q139902585 |
+| 6 | Tyson | 9 | `tyson` | Tyson Hotel (`tyson-hotel`) | tyson-hotel | clear | A hotel; the products are Tyson Foods. | https://www.wikidata.org/wiki/Q108142590 |
+| 7 | Walkers | 9 | `walkers` | Walker Scott (`walker-scott`) | walker-scott | clear | A US firm; the products are Walkers crisps (UK). | https://www.wikidata.org/wiki/Q60792597 |
+| 8 | Blue water | 8 | `bluewater` | Blue Water Shipping (`blue-water-shipping`) | blue-water-shipping | clear | A Danish shipping firm. | https://www.wikidata.org/wiki/Q12303853 |
+| 9 | Rubicon | 7 | `rubicon` | Rubicon Technologies (`rubicon-technologies`) | rubicon-technologies | clear | A waste-software firm; Rubicon is a drinks brand. | https://www.wikidata.org/wiki/Q25230496 |
+| 10 | Celebrity | 6 | `celebrity` | Celebrity Cruises (`celebrity-cruises`) | celebrity-cruises | clear | A cruise line. | https://www.wikidata.org/wiki/Q1052823 |
+| 11 | Venetian | 5 | `venetian` | The Venetian (`the-venetian`) | the-venetian | clear | A Las Vegas hotel. | https://www.wikidata.org/wiki/Q1049209 |
+| 12 | MacKay's | 5 | `mackays` | M&Co. (`m-and-co`) | m-and-co | clear | M&Co. is a UK clothing retailer; MacKay's is a Scottish preserves maker. | https://www.wikidata.org/wiki/Q6711808 |
+| 13 | Be Fresh | 6 | `befresh` | Be Fresh Limited (`be-fresh-limited`) | be-fresh-limited | clear | A Bangladeshi firm with no link to the string. | https://www.wikidata.org/wiki/Q55339807 |
+| 14 | Just | 4 | `just` | Just Biotherapeutics (United States) (`just-biotherapeutics-united-states`) | just-biotherapeutics-united-states | clear | A biotech; JUST is a food brand. | https://www.wikidata.org/wiki/Q30271800 |
+| 15 | Roar | 4 | `roar` | Roarbank (`roarbank`) | roarbank | clear | An Indian bank. | https://www.wikidata.org/wiki/Q140289734 |
+| 16 | Tutti | 4 | `tutti` | Tutti.ch (`tutti-ch`) | tutti-ch | clear | A Swiss online marketplace. | https://www.wikidata.org/wiki/Q42298270 |
+| 17 | Mox | 3 | `mox` | Mox Bank (`mox-bank`) | mox-bank | clear | A Hong Kong bank. | https://www.wikidata.org/wiki/Q99126863 |
+| 18 | Paradise Island | 3 | `paradiseisland` | Paradise Island Adventure Golf (`paradise-island-adventure-golf`) | paradise-island-adventure-golf | clear | A mini-golf course. | https://www.wikidata.org/wiki/Q140695979 |
+| 19 | Revive | 3 | `revive` | Revive Beauty Salon & Institute (`revive-beauty-salon-and-institute`) | revive-beauty-salon-and-institute | clear | A Pakistani beauty salon. | https://www.wikidata.org/wiki/Q139445880 |
+| 20 | Sartori | 3 | `sartori` | Sartori & Partners (`sartori-and-partners`) | sartori-and-partners | clear | An Italian firm; Sartori cheese is a US maker. | https://www.wikidata.org/wiki/Q140170419 |
+| 21 | Amora | 2 | `amora` | Amora Media Group (`amora-media-group`) | amora-media-group | clear | A media group; Amora is a mustard and sauce brand. | https://www.wikidata.org/wiki/Q139689492 |
+| 22 | Folia | 2 | `folia` | FOLIA Fribourg Open Library and Archive (`folia-fribourg-open-library-and-archive`) | folia-fribourg-open-library-and-archive | clear | A library archive. | https://www.wikidata.org/wiki/Q131742235 |
+| 23 | Omni | 2 | `omni` | Omnitronics (`omnitronics`) | omnitronics | clear | An Australian electronics firm. | https://www.wikidata.org/wiki/Q135236400 |
+| 24 | Vibe | 2 | `vibe` | Vibe Petroleum (`vibe-petroleum`) | vibe-petroleum | clear | An Australian fuel retailer. | https://www.wikidata.org/wiki/Q119615944 |
+| 25 | Erawan | 1 | `erawan` | Erawan Hotel (`erawan-hotel`) | erawan-hotel | clear | A Thai hotel. | https://www.wikidata.org/wiki/Q108399554 |
+| 26 | Alter | 1 | `alter` | Alter Motor Car Company (`alter-motor-car-company`) | alter-motor-car-company | clear | A car maker. | https://www.wikidata.org/wiki/Q4736261 |
+| 27 | Aruna | 1 | `aruna` | Aruna Talent (`aruna-talent`) | aruna-talent | clear | A talent agency. | https://www.wikidata.org/wiki/Q139793975 |
+| 28 | basso | 1 | `basso` | Basso Bikes (`basso-bikes`) | basso-bikes | clear | A bicycle maker. | https://www.wikidata.org/wiki/Q48797311 |
+| 29 | Flavor | 1 | `flavor` | Flavor Studio (`flavor-studio`) | flavor-studio | clear | A Brazilian studio. | https://www.wikidata.org/wiki/Q140735828 |
+| 30 | Johnstone's | 1 | `johnstones` | Johnstone's Decorating Centre (`johnstones-decorating-centre`) | johnstones-decorating-centre | clear | A paint and decorating shop. | https://www.wikidata.org/wiki/Q121742106 |
+| 31 | Kaman | 1 | `kaman` | Kaman Corporation (`kaman-corporation`) | kaman-corporation | clear | An aerospace firm. | https://www.wikidata.org/wiki/Q1722848 |
+| 32 | Mavis | 1 | `mavis` | Mavis Tire (`mavis-tire`) | mavis-tire | clear | A tire retailer. | https://www.wikidata.org/wiki/Q65058420 |
+| 33 | McKesson | 1 | `mckesson` | McKesson Corporation (`mckesson-corporation`) | mckesson-corporation | clear | A drug distributor. | https://www.wikidata.org/wiki/Q570473 |
+| 34 | Mindset | 1 | `mindset` | Mindset Consulting (`mindset-consulting`) | mindset-consulting | clear | A consultancy. | https://www.wikidata.org/wiki/Q140355709 |
+| 35 | Monastery | 1 | `monastery` | The Monastery (`the-monastery`) | the-monastery | clear | A venue. | https://www.wikidata.org/wiki/Q135565153 |
+| 36 | Prism | 1 | `prism` | Prism Reports (`prism-reports`) | prism-reports | clear | A reporting firm. | https://www.wikidata.org/wiki/Q110768951 |
+| 37 | Sikorsky | 1 | `sikorsky` | Sikorsky Aircraft Corporation (`sikorsky-aircraft-corporation`) | sikorsky-aircraft-corporation | clear | A helicopter maker. | https://www.wikidata.org/wiki/Q549189 |
+| 38 | Staples | 1 | `staples` | Staples Canada (`staples-canada`) | staples-canada | clear | An office-supply retailer. | https://www.wikidata.org/wiki/Q17149420 |
+| 39 | Tafe | 1 | `tafe` | TAFE Tractors (`tafe-tractors`) | tafe-tractors | clear | A tractor maker. | https://www.wikidata.org/wiki/Q7669254 |
+| 40 | Taj | 1 | `taj` | Taj Hotels Resorts and Palaces (`taj-hotels-resorts-and-palaces`) | taj-hotels-resorts-and-palaces | clear | A hotel chain. | https://www.wikidata.org/wiki/Q1521893 |
+| 41 | Wiha | 1 | `wiha` | Wiha Tools (`wiha-tools`) | wiha-tools | clear | A tool maker. | https://www.wikidata.org/wiki/Q970353 |
+| 42 | Worthy | 1 | `worthy` | Worthy.com (`worthy-com`) | worthy-com | clear | A bond-investing site. | https://www.wikidata.org/wiki/Q18395464 |
+| 43 | Martello | 1 | `martello` | The Martello Public House (`the-martello-public-house`) | the-martello-public-house | clear | A UK pub. | https://www.wikidata.org/wiki/Q26314333 |
+| 44 | Poppies | 1 | `poppies` | Poppies Martinborough (`poppies-martinborough`) | poppies-martinborough | clear | A New Zealand winery shop. | https://www.wikidata.org/wiki/Q110770711 |
+| 45 | Dill pickle | 1 | `dillpickle` | Dill Pickle Food Co-op (`dill-pickle-food-co-op`) | dill-pickle-food-co-op | clear | A Chicago food co-op; the string is a flavour. | https://www.wikidata.org/wiki/Q140722515 |
+| 46 | Pump House | 2 | `pumphouse` | The Pumphouse, Liverpool (`the-pumphouse-liverpool`) | the-pumphouse-liverpool | clear | A Liverpool pub. | https://www.wikidata.org/wiki/Q26569939 |
+| 47 | Brew house | 2 | `brewhouse` | The Brewhouse (`the-brewhouse`) | the-brewhouse | clear | A UK pub. | https://www.wikidata.org/wiki/Q29498969 |
+| 48 | Doyon | 3 | `doyon` | Doyon, Limited (`doyon-limited`) | doyon-limited | clear | An Alaska native corporation. | https://www.wikidata.org/wiki/Q5303808 |
+| 49 | Dream | 12 | `dream` | IMO 7915096 (`imo-7915096`) | imo-7915096 | clear | A ship (IMO number). | https://www.wikidata.org/wiki/Q1466277 |
+| 50 | Lily's | 10 | `lilys` | Le supermarché de Lily (`le-supermarche-de-lily`) | le-supermarche-de-lily | clear | A supermarket in Chad; Lily's is a US chocolate brand. | https://www.wikidata.org/wiki/Q134385451 |
+| 51 | Big Daddy | 6 | `bigdaddy` | OYO Flagship 10424 Hotel Bigg Daddy (`oyo-flagship-10424-hotel-bigg-daddy`) | oyo-flagship-10424-hotel-bigg-daddy | clear | An Indian hotel. | https://www.wikidata.org/wiki/Q111052277 |
+| 52 | Eat Well | 5 | `eatwell` | SPOT ON 67767 Eat Well (`spot-on-67767-eat-well`) | spot-on-67767-eat-well | clear | An Indian hotel. | https://www.wikidata.org/wiki/Q111064567 |
+| 53 | Inc. | 5 | `inc` | Feno (`feno`) | feno | clear | The string is a legal suffix, not a brand. | https://www.wikidata.org/wiki/Q140033301 |
+| 54 | Zerto | 5 | `zerto` | Zerto (`zerto`) | zerto | clear | A backup-software firm. | https://www.wikidata.org/wiki/Q8069662 |
+| 55 | Bechtle | 6 | `bechtle` | Bechtle (`bechtle`) | bechtle | clear | A German IT firm. | https://www.wikidata.org/wiki/Q724419 |
+| 56 | PA | 8 | `pa` | PA (`pa`) | pa | clear | A Japanese firm, matched on a two-letter string. | https://www.wikidata.org/wiki/Q18339065 |
+| 57 | PG | 8 | `pg` | Procter & Gamble (`procter-and-gamble`) | procter-and-gamble | clear | `PG` is an alias of P&G; on a grocery product it is PG Tips (Unilever) or a rating. | https://www.wikidata.org/wiki/Q212405 |
+| 58 | ANS | 9 | `ans` | Applied Nano Surfaces (Sweden) (`applied-nano-surfaces-sweden`) | applied-nano-surfaces-sweden | clear | A Swedish coatings firm. | https://www.wikidata.org/wiki/Q30295644 |
+| 59 | KFI | 18 | `kfi` | Kompetisi Futsal Indonesia (`kompetisi-futsal-indonesia`) | kompetisi-futsal-indonesia | clear | A futsal league. | https://www.wikidata.org/wiki/Q138101541 |
+| 60 | Nanak | 7 | `nanak` | Nanak (`nanak`) | nanak | clear | A Japanese firm; Nanak is an Indian-food label. | https://www.wikidata.org/wiki/Q11236340 |
+| 61 | Nabisco | 4 | `nabisco` | Nutter Butter (`nutter-butter`) | mondelez-international | clear | `nabisco` matches the Nutter Butter brand; Nabisco's own brand (Mondelez) exists. | https://www.wikidata.org/wiki/Q7070573 |
+| 62 | Bis | 1 | `bis` | Nutter Butter (`nutter-butter`) | mondelez-international | clear | Bis is an LU (Mondelez) biscuit, not Nutter Butter. | https://www.wikidata.org/wiki/Q7070573 |
+| 63 | Fry's | 4 | `frys` | Fry's Food and Drug (`frys-food-and-drug`) | frys-food-and-drug | doubt | A US grocery chain; in Canada Fry's is Cadbury cocoa. | https://www.wikidata.org/wiki/Q5506547 |
+| 64 | Dave's | 1 | `daves` | Dave's Markets (`daves-markets`) | daves-markets | doubt | A US grocery chain; Dave's may be Dave's Killer Bread. | https://www.wikidata.org/wiki/Q5228182 |
+| 65 | Goldy's | 17 | `goldys` | Courtenay's (`courtenays`) | courtenays | doubt | A UK firm with no visible link. | https://www.wikidata.org/wiki/Q79684702 |
+| 66 | Dutch Crunch | 12 | `dutchcrunch` | Old Dutch Foods (`old-dutch-foods`) | old-dutch-foods | doubt | Old Dutch Foods is a chip maker; no source says Dutch Crunch is its brand. | https://www.wikidata.org/wiki/Q1743896 |
+| 67 | Alfa | 10 | `alfa` | Tropical (`tropical`) | tropical | doubt | `Alfa` matched `tropical`, a different name. | https://www.wikidata.org/wiki/Q749725 |
+| 68 | Simply | 16 | `simply` | Simply (`simply`) | simply | doubt | An Israeli firm; Simply is also Coca-Cola's juice brand. | https://www.wikidata.org/wiki/Q6296982 |
+| 69 | Sofina | 8 | `sofina` | Sofina (`sofina`) | sofina | doubt | Sofina SA is a Belgian holding; the Canadian products are Sofina Foods. | https://www.wikidata.org/wiki/Q1142890 |
+| 70 | Cook's | 8 | `cooks` | Cooks Venture (`cooks-venture`) | cooks-venture | doubt | A US poultry firm; Cook's may be Cook's sparkling wine. | https://www.wikidata.org/wiki/Q135483847 |
+| 71 | Baker's | 5 | `bakers` | Bakers (`bakers`) | bakers | doubt | A South African firm; Baker's is a Kraft Heinz chocolate in the US. | https://www.wikidata.org/wiki/Q4849253 |
+| 72 | Camp | 5 | `camp` | The Camp (`the-camp`) | the-camp | doubt | A UK firm; Camp coffee is Paxton & Whitfield. | https://www.wikidata.org/wiki/Q83558925 |
+| 73 | Taj Mahal | 7 | `tajmahal` | Taj Mahal (`taj-mahal`) | taj-mahal | doubt | A Spanish firm; Taj Mahal is also an Indian tea or rice. | https://www.wikidata.org/wiki/Q110820773 |
+| 74 | Giant | 2 | `giant` | Giant Food (`giant-food`) | giant-food | doubt | A US grocery chain; not sold in Canada. | https://www.wikidata.org/wiki/Q5558336 |

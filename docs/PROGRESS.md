@@ -1,5 +1,11 @@
 # Progress log
 
+## Waiting on Luka
+
+**P4.41: approve the long-tail Wikidata corrections.** `docs/catalog/BRAND_AUDIT.md`, section "Long-tail Wikidata matches (P4.41)": 74 rows, 397 products. 64 **clear** rows (the match is a hotel, bank, ship, consultancy…, e.g. Tyson → Tyson Hotel, Samyang → Samyang Optics, Celsius → Celsius Network, Kettle → Kettle Consulting, KFI → a futsal league) would be added to `IGNORED_KEYS`; 10 **doubt** rows stay unchanged.
+- Options: (a) approve as listed; (b) strike or move rows; (c) also have me read the 894 unread 1 to 4 product name-match strings (1,516 products).
+- Recommendation: (a), the rows are low risk (the key only loses a wrong match). Reply with changes, or "approved".
+
 Newest entry first.
 
 ## 2026-12-07 — P4.16 Calibrate and apply brand links (done)
