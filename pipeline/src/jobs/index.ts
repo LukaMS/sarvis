@@ -41,6 +41,11 @@ import {
   supabaseLinkBrandsDeps,
 } from './link-brands.ts';
 import type { Job } from './job.ts';
+import {
+  PRICE_BOUNDS_JOB_NAME,
+  createPriceBoundsJob,
+  supabasePriceBoundsDeps,
+} from './price-bounds.ts';
 
 export type { Job, JobContext, JobWork } from './job.ts';
 
@@ -57,6 +62,7 @@ const JOBS: Record<string, (db: ServiceClient) => Job<any, any>> = {
   [FIXTURE_JOB_NAME]: (db) => createFixtureJob(supabaseFixtureTable(db)),
   [GENERIC_ITEMS_JOB_NAME]: (db) => createGenericItemsJob(supabaseGenericItemsDeps(db)),
   [LINK_BRANDS_JOB_NAME]: (db) => createLinkBrandsJob(supabaseLinkBrandsDeps(db)),
+  [PRICE_BOUNDS_JOB_NAME]: (db) => createPriceBoundsJob(supabasePriceBoundsDeps(db)),
 };
 
 export function listJobNames(): string[] {

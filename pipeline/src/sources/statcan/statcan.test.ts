@@ -136,7 +136,7 @@ describe('StatCan mapping', () => {
       geography: 'Ontario',
       ref_month: '2026-06-01',
       value: 16.17,
-      category_slug: null,
+      category_slug: 'meat-seafood/beef/ground-beef',
       source_key: 'statcan-18100245',
       source_url: SC_TABLE_URL,
       fetched_at: FETCHED_AT,

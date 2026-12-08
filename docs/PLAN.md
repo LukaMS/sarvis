@@ -53,7 +53,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 | M5 Brands | brand keys, the private-label seed, brand rows from OFF strings, product → brand links | P4.11, P4.12, P4.13, P4.40 (done) |
 | M6 Brand → company | evidence from several sources per edge, resolver candidates, the brand gold set, calibration | P4.10, P4.14, P4.15, P4.16, P4.42, P4.43 (done) |
 | M7 Product matcher | candidate RPC plus scoring, the product gold set, calibration of the legacy tiers | P4.18, P4.19, P4.20, P4.21, P4.44 (all done) |
-| M8 Price sanity | `price_sanity_bounds` from StatCan and observed prices, wired into validation | P4.22 |
+| M8 Price sanity | `price_sanity_bounds` from StatCan and observed prices, wired into validation | P4.22 (done) |
 | M9 Coverage and data fixes (review) | the coverage probe, the audit of approved Wikidata matches, the lone-foreign-candidate rule, corporate top parents, Wikidata families, generic items, the banner seed | P4.24, P4.27, P4.29 (done); P4.34 to P4.39, P4.25, P4.26, P4.33, P4.28 (done) |
 | M10 Operations pulled forward (review) | pipeline hardening, the scheduled OFF refresh and keep-alive, dev-database checks in CI, raw retention | P2.24, P6.1, P6.2, P6.3 (all done) |
 | Exit criteria | | P4.23 |
@@ -77,22 +77,6 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 - **Gold sets are real data.** Pairs are sampled from the catalog, not invented. Each label has an evidence URL or a stated reason. Thresholds are tuned on one half and precision is reported on the other, with a confidence interval, because a sample this size is noisy.
 - **Bulk updates:** use batches small enough not to time out. Report dead tuples and table size afterwards, and vacuum if needed.
 - **Verification (all tasks):** `npm run typecheck`, `lint` and `test` pass. Data tasks run on a sample first, then report row counts, 5 example records and validation failures in PROGRESS. Bulk-write tasks add the budget check: `pg_total_relation_size` for the tables written, `pg_database_size` and `raw` bucket bytes, compared with BUDGET §3 and §5, in PROGRESS and in a BUDGET "Actuals" line. Anything over its estimate by more than 20% becomes a PLAN task.
-
-### [ ] P4.22 Price sanity bounds
-- **Slice:** price-sanity.
-- **Goal:** a bad price fails validation before it's written.
-- **Deps:** P4.5, P4.9.
-- **In:**
-  - Map each StatCan product to a category (`reference_prices.category_id`), and convert its units through `parseSize` (`200 grams`, `per kilogram`, `unit`).
-  - **The `reference_price` writer has the P4.2 bug** (found there): it sends `category_id: … ?? null` and StatCan sends `category_slug: null`, so a re-run would erase the mapping. Fix it the same way, or have the source name the slug, and re-run StatCan to prove it (D-079).
-  - A `price-bounds` job builds `price_sanity_bounds` per category × unit basis from StatCan history and observed `price_observations`, with wide margins (a sale isn't an error). A category with no data takes its parent's bounds, and a price with no bound passes unchecked. `basis` records how each bound was made.
-  - Wire the bounds into `evaluateBatch` for Open Prices, through the existing `PriceBounds` hook.
-- **Out:** receipt prices (Phase 8 uses the same bounds).
-- **Files:** `pipeline/src/jobs/price-bounds.ts`, `pipeline/src/sources/open-prices/`, tests.
-- **Verification:**
-  - An Open Prices re-run: report `price_sanity` failures and examine each one. A good price that fails means the margin changes.
-  - A unit test with a planted 100× price and a planted 1/100 price, both caught.
-  - Coverage: the share of categories and of priced products with a bound.
 
 ### [ ] P4.23 Phase 4 exit check
 - **Slice:** release-check.
@@ -566,6 +550,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P4.19 Product gold set: catalog pairs
 - [x] P4.20 Product gold set: receipt lines
 - [x] P4.21 Calibrate the product matcher
+- [x] P4.22 Price sanity bounds
 
 ### Phase 6 — Scheduling and operations
 

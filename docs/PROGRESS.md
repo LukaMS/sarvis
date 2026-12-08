@@ -3,6 +3,26 @@
 
 Newest entry first.
 
+## 2026-12-08 — P4.22 Price sanity bounds (done)
+
+**What changed**
+- StatCan: each record names its category (`category_slug` from the taxonomy's StatCan mappings); the `reference_price` writer sends `category_id` only when it resolved one, so a re-run can't erase it (D-079).
+- `price-bounds` job (`pipeline/src/jobs/price-bounds.ts`): builds `price_sanity_bounds` per category × `g`/`ml`/`ct` from StatCan unit prices and observed shelf prices, rolled up to ancestors (D-114).
+- Run driver: `RunDeps.priceBounds` (`pipeline/src/db/price-bounds.ts`) loads the products of each price batch and feeds `validateBatch`'s `priceBounds` hook. `PriceBounds.net_quantity` (core) lets it check a shelf price with no unit price. `LooseQuery` gained `neq` and `not`.
+
+**Verification (dev)**
+- StatCan full run: 25,520 rows updated (category set), 440 inserted (new month). A second run: 25,960 unchanged, 0 updated.
+- `job price-bounds`: 162 bounds (161 StatCan, 1 observed from 430 samples); a second run reads 0. Example: white milk $0.00023 to $0.01985 a ml with the first margins, then 0.00015 to 0.05 after widening.
+- Open Prices full re-run, first margins (÷ 5, × 5): 9 `price_sanity` failures, all real prices (dried apples 20 g $1.25, five herbal teas $4.50 for 16 bags, a face cream $51.50 per 50 ml, a setting powder $64 per 29 g, an elixir $20 per 250 ml). Margins widened to ÷ 10 / × 25 (own data) and ÷ 20 / × 50 (inherited) and the bounds rewritten (161 updated). The same re-run: 800 fetched, 766 valid, 34 invalid (21 `gtin_check_digit`, 13 `schema`, as before), 0 `price_sanity`.
+- Unit tests: a planted 100× price ($699 for a 500 g item) and a planted 1/100 price ($0.07) fail `price_sanity`, the real ones pass (`batch.test.ts`); the same against the milk bound (`price-bounds.test.ts`). `npm test` 1444 pass, typecheck and format clean. `npm run lint` has 1 error, still only in the untracked scratch file `.screenshots/gen.cjs`.
+- Coverage: 399 of 421 categories (94.8%) and 384 of 404 non-aisle categories have a bound (own or inherited); 302 of 424 priced products (71%) have a bound for their basis; 383 have a category and 372 an `ok` size.
+
+**For the owner:** the margins are a judgement from 9 failures; the bounds catch a 100× or 1/100 price on staples but not a 10× one (D-114). Observed prices will tighten them once there are 30+ per category; no task for that yet. A product outside StatCan's staples (spices, supplements) has no bound and passes unchecked.
+
+**Next:** P4.23.
+
+---
+
 ## 2026-12-08 — P4.21 Calibrate the product matcher (done)
 
 **What changed**

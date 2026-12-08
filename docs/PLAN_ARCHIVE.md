@@ -1865,6 +1865,23 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
   - Recall at that threshold, and the wrong pairs by name.
 - ✅ 2026-12-08: `product-matcher@0.2.0` (D-113). Catalog auto-accept 0.90: test half 6 of 6 right (precision 100%, Wilson 61–100%), recall 37.5%; tune half 18 of 18, recall 78.3%. Receipt lines: 29–46% precision at every threshold, so no receipt auto-accept (`PRODUCT_AUTO_ACCEPT.receipt = null`).
 
+### P4.22 Price sanity bounds
+- **Slice:** price-sanity.
+- **Goal:** a bad price fails validation before it's written.
+- **Deps:** P4.5, P4.9.
+- **In:**
+  - Map each StatCan product to a category (`reference_prices.category_id`), and convert its units through `parseSize` (`200 grams`, `per kilogram`, `unit`).
+  - **The `reference_price` writer has the P4.2 bug** (found there): it sends `category_id: … ?? null` and StatCan sends `category_slug: null`, so a re-run would erase the mapping. Fix it the same way, or have the source name the slug, and re-run StatCan to prove it (D-079).
+  - A `price-bounds` job builds `price_sanity_bounds` per category × unit basis from StatCan history and observed `price_observations`, with wide margins (a sale isn't an error). A category with no data takes its parent's bounds, and a price with no bound passes unchecked. `basis` records how each bound was made.
+  - Wire the bounds into `evaluateBatch` for Open Prices, through the existing `PriceBounds` hook.
+- **Out:** receipt prices (Phase 8 uses the same bounds).
+- **Files:** `pipeline/src/jobs/price-bounds.ts`, `pipeline/src/sources/open-prices/`, tests.
+- **Verification:**
+  - An Open Prices re-run: report `price_sanity` failures and examine each one. A good price that fails means the margin changes.
+  - A unit test with a planted 100× price and a planted 1/100 price, both caught.
+  - Coverage: the share of categories and of priced products with a bound.
+- ✅ 2026-12-08: StatCan rows now carry `category_slug` from the taxonomy and the writer keeps a stored `category_id` (25,520 rows set; a re-run updates 0). `price-bounds` job wrote 162 bounds (161 StatCan, 1 observed); the run driver hands them to `validateBatch` for price observations (D-114). Open Prices re-run: 0 `price_sanity` failures after widening the margins on the 9 real prices the first margins rejected. 399 of 421 categories and 302 of 424 priced products have a bound.
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P4.35 Brand audit: the 11 flagged brands

@@ -8,6 +8,8 @@
 // data file parses on its own.
 import { type RecordInputOf, cleanText } from '@sarvis/core';
 
+import { statcanMappings } from '../../taxonomy/tree.ts';
+
 export const SC_KEY = 'statcan-18100245';
 export const SC_JOB = 'statcan-reference-prices';
 export const SC_VERSION = '1.0.0';
@@ -22,6 +24,9 @@ export const SC_GEOGRAPHIES = ['Canada', 'Ontario'] as const;
 export const ENVELOPE_FORMAT = 'sarvis-statcan-data/1';
 
 type Json = Record<string, unknown>;
+
+/** The category slug of each StatCan product label, from the approved taxonomy (P4.22). */
+const CATEGORY_OF_LABEL = new Map(statcanMappings().map((m) => [m.key, m.slug]));
 
 export interface Member {
   id: number;
@@ -180,6 +185,7 @@ export function parseDataEnvelope(
     if (item.status !== 'SUCCESS' || !o || !series || typeof o.vectorId !== 'number') continue;
     found.add(series.coordinate);
     const { label, unit } = splitProduct(series.product);
+    const productLabel = cleanText(label) as string;
     for (const p of (o.vectorDataPoint as Json[] | undefined) ?? []) {
       counts.points++;
       const refPer = String(p.refPer ?? '');
@@ -198,12 +204,12 @@ export function parseDataEnvelope(
       counts.kept++;
       records.push({
         vector_id: `v${o.vectorId}`,
-        product_label: cleanText(label) as string,
+        product_label: productLabel,
         unit: cleanText(unit),
         geography: series.geography,
         ref_month: refPer,
         value: Number(p.value),
-        category_slug: null,
+        category_slug: CATEGORY_OF_LABEL.get(productLabel) ?? null,
         source_key: SC_KEY,
         source_url: SC_TABLE_URL,
         fetched_at: fetchedAt,

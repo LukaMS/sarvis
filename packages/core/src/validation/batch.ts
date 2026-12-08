@@ -12,6 +12,7 @@ import {
   type RecordKind,
   type RecordOf,
 } from '../records/index.ts';
+import { unitPrice } from '../units.ts';
 import { rawRecordKey, recordKeys } from './keys.ts';
 import { trimPayload } from './payload.ts';
 
@@ -41,6 +42,12 @@ export interface PriceBounds {
   unit_basis: 'g' | 'ml' | 'ct';
   min_unit_price: number;
   max_unit_price: number;
+  /**
+   * The product's size in `unit_basis` units. A record that carries no `unit_price` (Open Prices
+   * sends a shelf price only) is checked by dividing its price by this; without it, such a record
+   * passes unchecked. A price quoted per kg or lb needs no size.
+   */
+  net_quantity?: number | null;
 }
 
 /** Fields a unit parser sets on a product from its `quantity_text`. */
@@ -179,11 +186,27 @@ function applyUnitParser(
   return { ok: true, record: result.data };
 }
 
+/** The record's price per `bounds.unit_basis` unit, or null when it can't be worked out. */
+function unitPriceFor(record: PriceObservationRecord, bounds: PriceBounds): number | null {
+  if (record.unit_price != null) {
+    return record.unit_basis === bounds.unit_basis ? record.unit_price : null;
+  }
+  const qty = bounds.net_quantity;
+  const computed = unitPrice(record.price, {
+    price_per: record.price_per,
+    size:
+      qty != null && qty > 0
+        ? { unit_parse_status: 'ok', net_quantity: qty, net_unit: bounds.unit_basis }
+        : null,
+  });
+  return computed && computed.unit_basis === bounds.unit_basis ? computed.unit_price : null;
+}
+
 function checkPriceBounds(record: PriceObservationRecord, bounds: PriceBounds): string | null {
-  const { unit_price, unit_basis } = record;
-  if (unit_price == null || unit_basis !== bounds.unit_basis) return null;
-  if (unit_price >= bounds.min_unit_price && unit_price <= bounds.max_unit_price) return null;
-  return `unit_price ${unit_price}/${unit_basis} is outside ${bounds.min_unit_price}–${bounds.max_unit_price}`;
+  const price = unitPriceFor(record, bounds);
+  if (price == null) return null;
+  if (price >= bounds.min_unit_price && price <= bounds.max_unit_price) return null;
+  return `unit price ${price}/${bounds.unit_basis} (price ${record.price}) is outside ${bounds.min_unit_price}–${bounds.max_unit_price}`;
 }
 
 /** Validate a batch of one record kind. The first record with a given stable key wins; later ones are duplicates. */

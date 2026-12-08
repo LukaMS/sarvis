@@ -21,6 +21,7 @@ import { parseArgs } from 'node:util';
 import { PRODUCT_AUTO_ACCEPT, type RunMode, type RunTrigger, brandMajority } from '@sarvis/core';
 
 import { type ServiceClient, getServiceClient } from './db/client.ts';
+import { createPriceBounds } from './db/price-bounds.ts';
 import { writerFor } from './db/writers/index.ts';
 import { parseContactEmail } from './env.ts';
 import {
@@ -292,6 +293,7 @@ export async function runCommand(
       raw: storageRawWriter(db),
       writer: writerFor(db, source.recordKind),
       writerFor: (kind) => writerFor(db, kind),
+      priceBounds: createPriceBounds(db),
       log: deps.log,
       contactEmail: deps.contactEmail === undefined ? parseContactEmail(env) : deps.contactEmail,
     },

@@ -14,6 +14,7 @@ import {
   type RunStatus,
   type RunTrigger,
   type SafeguardThresholds,
+  type ValidateOptions,
   DEFAULT_SAFEGUARDS,
   computeQuality,
   emptyRunCounts,
@@ -110,6 +111,15 @@ export interface RecordWriter<K extends RecordKind> {
   }): Promise<number>;
 }
 
+/**
+ * Price bounds for price observations (P4.22). `load` runs once per batch, before validation, so
+ * `boundsFor` (synchronous, as validateBatch needs) has the products of the batch's records.
+ */
+export interface PriceBoundsSource {
+  load(records: readonly unknown[]): Promise<void>;
+  boundsFor: NonNullable<ValidateOptions['priceBounds']>;
+}
+
 export interface RunDeps<K extends RecordKind> {
   store: RunStore;
   /** Creates the raw writer once the run exists. Not called in a dry run. */
@@ -117,6 +127,8 @@ export interface RunDeps<K extends RecordKind> {
   writer: RecordWriter<K>;
   /** Writers for steps whose parse names another record kind (ParseResult.kind). */
   writerFor?: (kind: RecordKind) => RecordWriter<RecordKind>;
+  /** Bounds for `price_observation` batches; none means only the hard price limits apply. */
+  priceBounds?: PriceBoundsSource;
   /** Defaults to a polite client limited by the source row's rate. */
   http?: HttpClient;
   /**
@@ -355,7 +367,12 @@ export async function runSource<K extends RecordKind>(
             if (typeof id === 'string') seen.add(id);
           }
         }
-        const batch = validateBatch(kind, records, validateOptions);
+        let options = validateOptions;
+        if (kind === 'price_observation' && deps.priceBounds && !options.priceBounds) {
+          await deps.priceBounds.load(records);
+          options = { ...options, priceBounds: deps.priceBounds.boundsFor };
+        }
+        const batch = validateBatch(kind, records, options);
         counts = addCounts(counts, {
           fetched: records.length,
           valid: batch.stats.valid,

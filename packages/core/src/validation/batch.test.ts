@@ -154,6 +154,52 @@ describe('validateBatch', () => {
     });
   });
 
+  describe('shelf prices against a bound (P4.22)', () => {
+    // A 500 g product whose category runs from $0.004 to $0.04 a gram: $2 to $20 on the shelf.
+    const bounds = () => ({
+      unit_basis: 'g' as const,
+      min_unit_price: 0.004,
+      max_unit_price: 0.04,
+      net_quantity: 500,
+    });
+    const run = (rows: Record<string, unknown>[]) =>
+      validateBatch('price_observation', rows, { priceBounds: bounds });
+
+    it('catches a planted 100× price and a planted 1/100 price, and passes the real ones', () => {
+      const r = run([
+        price({ price: 6.99 }),
+        price({ price: 699, observed_on: '2026-10-27' }),
+        price({ price: 0.07, observed_on: '2026-10-26' }),
+        price({ price: 3.49, observed_on: '2026-10-25' }),
+      ]);
+      expect(r.valid.map((v) => v.price)).toEqual([6.99, 3.49]);
+      expect(r.failures.map((f) => [f.index, f.rule])).toEqual([
+        [1, 'price_sanity'],
+        [2, 'price_sanity'],
+      ]);
+      expect(r.failures[0]?.message).toContain('1.398/g');
+    });
+
+    it('checks a price quoted per kg without a size, and one with no size or basis passes', () => {
+      const perKg = () => ({
+        unit_basis: 'g' as const,
+        min_unit_price: 0.004,
+        max_unit_price: 0.04,
+      });
+      const r = validateBatch(
+        'price_observation',
+        [
+          price({ price: 9.99, price_per: 'kg' }),
+          price({ price: 999, price_per: 'kg', observed_on: '2026-10-27' }),
+          price({ price: 999, observed_on: '2026-10-26' }),
+        ],
+        { priceBounds: perKg },
+      );
+      expect(r.valid.map((v) => v.price)).toEqual([9.99, 999]);
+      expect(r.failures.map((f) => f.index)).toEqual([1]);
+    });
+  });
+
   describe('unit_parse', () => {
     const grams: UnitParser = (text) =>
       /^(\d+) g$/.test(text)

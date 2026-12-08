@@ -230,13 +230,18 @@ export function referencePriceWriter(db: ServiceClient): DomainWriter<'reference
         records,
         refs,
         ctx,
-        // An unknown category isn't fatal: the reference stays usable by its label.
-        build: ({ source_key: _s, category_slug, value, ...fields }, prov) => ({
-          ...fields,
-          value: roundTo(value, 2) as number,
-          category_id: refs.slug('categories', category_slug) ?? null,
-          ...prov,
-        }),
+        // An unknown category isn't fatal: the reference stays usable by its label. A record
+        // with no (or an unknown) category leaves a stored `category_id` alone, so a re-run
+        // never erases a mapping (the P4.2 bug, D-079).
+        build: ({ source_key: _s, category_slug, value, ...fields }, prov) => {
+          const categoryId = refs.slug('categories', category_slug);
+          return {
+            ...fields,
+            value: roundTo(value, 2) as number,
+            ...(categoryId ? { category_id: categoryId } : {}),
+            ...prov,
+          };
+        },
       });
     },
   };
