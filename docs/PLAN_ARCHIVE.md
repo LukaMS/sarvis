@@ -1807,6 +1807,17 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
   - The share of lines labelled `none` is reported.
 - ✅ 2026-12-08: `receipt_lines.csv` gains `true_external_id` (10 of 18 lines have a true product, 8 are `none`); `eval receipt_lines` reports precision and recall by threshold with no tuning. D-111.
 
+### P4.43 🟡 Same-name owners that are a different business
+- **Slice:** brand-resolver.
+- **Origin:** found in P4.42.
+- **Goal:** a brand whose approved owner has its name but is another business ends at the real maker. Known: Simply (14 products, `simply`, an Israeli firm; the juices are Coca-Cola's), POM (43, `pom`, a defunct Czech firm; POM Wonderful is The Wonderful Company), Ocean Prime (12, a steakhouse chain). Also Carambar & Co's parent in the catalog (Eurazeo) is out of date (Ferrero since 2025).
+- **Deps:** P4.42.
+- **In:** propose fixes per row in the P4.25 format in `docs/catalog/BRAND_AUDIT.md`, plus the 11 doubt rows left in P4.42 that can be settled. 🟡 The owner approves the list; `brand-fix` writes it.
+- **Out:** the review UI (Phase 5).
+- **Files:** `docs/catalog/BRAND_AUDIT.md`, `pipeline/src/jobs/brand-fix-list.ts`.
+- **Verification:** a second `brand-fix` run changes nothing; as `anon`, the chains read as proposed.
+- ✅ 2026-12-08: the owner approved the clear rows P43-1 to P43-4, P43-6 and P43-7; the doubt rows P43-5 (Mars Canada) and P43-8 (Tilda) stay unchanged. `brand-fix@1.1.0` wrote them: POM → Bimbo Canada → Grupo Bimbo (brand reactivated), Simply → Coca-Cola (alias `JoyTunes` dropped), Ocean Prime with no owner, Carambar & Co → Ferrero (Eurazeo edge rejected), Halo Top → Wells Enterprises → Ferrero, Justin's → Forward Consumer Partners. D-112.
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P4.35 Brand audit: the 11 flagged brands

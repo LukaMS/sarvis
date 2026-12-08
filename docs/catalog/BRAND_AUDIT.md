@@ -408,7 +408,7 @@ Generated 2026-12-08 from the dev database (read-only queries). **Scope:** appro
 
 **Found on the way (P4.43):** three brands whose same-name owner is a different business, not the brand itself: Simply (14 products, `simply`, an Israeli firm; the juices are Coca-Cola's), POM (43, `pom`, a defunct Czech firm; POM Wonderful is The Wonderful Company), Ocean Prime (12, a steakhouse chain). Plus Carambar & Co's out-of-date parent.
 
-# Same-name owners that are a different business (P4.43), proposed, not approved
+# Same-name owners that are a different business (P4.43), approved 2026-12-08 (clear rows written by `brand-fix`; P43-5 and P43-8 stay doubt)
 
 Generated 2026-12-08 from the dev database and web searches. Format as P4.25 and P4.42. **Fix kinds:** *re-point* closes the brand's current owner edge (`rejected`, never deleted) and adds a new approved one; *parent* adds an approved company → parent edge; *new company* adds a seed row. Rows marked **doubt** stay unchanged unless you say otherwise. `brand-fix` writes the approved rows; nothing is written yet.
 

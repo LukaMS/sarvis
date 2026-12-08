@@ -126,6 +126,8 @@ function memory() {
       return done.map((e) => e.id);
     },
     patchBrand: async () => true,
+    closeCompanyEdge: async () => true,
+    activateBrand: async () => true,
     closeEdge: async (e: BrandEdgeRow) => {
       const row = db.edges.find((x) => x.id === e.id)!;
       if (row.review_status !== 'approved') return false;
@@ -202,6 +204,46 @@ describe('aliasPatch', () => {
   });
   it('refuses to drop the name', () => {
     expect(() => aliasPatch(b, 'GB Clubhouse')).toThrow(/name/);
+  });
+});
+
+describe('brand-fix closeParent', () => {
+  it('rejects the old parent edge once; a second run reads nothing', async () => {
+    const { db, deps } = memory();
+    db.companies.push(company('carambar-and-co'), company('eurazeo'));
+    const cEdges = [
+      {
+        id: 'p1',
+        parent_company_id: 'c-eurazeo',
+        child_company_id: 'c-carambar-and-co',
+        relation: 'subsidiary',
+        share_pct: null,
+        valid_from: null,
+        valid_to: null,
+        review_status: 'approved',
+        source_url: 'https://old',
+      },
+    ];
+    deps.loadCompanyEdges = async () => cEdges;
+    deps.closeCompanyEdge = async (e) => {
+      const row = cEdges.find((x) => x.id === e.id)!;
+      if (row.review_status !== 'approved') return false;
+      row.review_status = 'rejected';
+      return true;
+    };
+    const fixes: BrandFix[] = [
+      {
+        kind: 'closeParent',
+        child: 'carambar-and-co',
+        parent: 'eurazeo',
+        citation: 'https://a',
+        row: 'P43-4',
+      },
+    ];
+    const first = await run(deps, fixes);
+    expect(first.counts.fetched).toBe(1);
+    expect(cEdges[0]!.review_status).toBe('rejected');
+    expect((await run(deps, fixes)).counts.fetched).toBe(0);
   });
 });
 

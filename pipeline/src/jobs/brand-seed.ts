@@ -232,6 +232,8 @@ export function createBrandSeedJob(
     companies?: readonly CompanySeed[];
     parents?: readonly ParentEdgeSeed[];
     batchSize?: number;
+    /** Ids of approved parent edges the caller closes before the seed writes (brand-fix, P4.43). */
+    closingEdgeIds?: ReadonlySet<string>;
   } = {},
 ): Job<BrandSeedItem, BrandSeedChange> {
   const brands = opts.brands ?? BRANDS;
@@ -284,10 +286,12 @@ export function createBrandSeedJob(
       const childIds = parents.flatMap((p) => companies.get(p.child)?.id ?? []);
       const cEdges = await deps.loadCompanyEdges(childIds);
       for (const p of parents) {
-        const child = companies.get(p.child)!;
+        // A child the list creates has no row yet, so it has no edges either.
+        const child = companies.get(p.child);
         const parentId = companies.get(p.parent)?.id;
         const mine = cEdges.find(
           (e) =>
+            child !== undefined &&
             e.child_company_id === child.id &&
             e.parent_company_id === parentId &&
             e.relation === p.relation &&
@@ -295,8 +299,10 @@ export function createBrandSeedJob(
         );
         const other = cEdges.find(
           (e) =>
+            child !== undefined &&
             e.child_company_id === child.id &&
             e !== mine &&
+            !opts.closingEdgeIds?.has(e.id) &&
             CONTROL_RELATIONS.has(e.relation) &&
             e.valid_to === null &&
             e.review_status === 'approved',

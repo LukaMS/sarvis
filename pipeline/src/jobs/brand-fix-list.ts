@@ -1,6 +1,6 @@
 // The approved brand corrections (P4.25, D-100): rows of docs/catalog/BRAND_AUDIT.md the owner
 // approved on 2026-12-07. Source of truth for what `pipeline job brand-fix` writes; bump
-// BRAND_FIX_JOB_VERSION when it changes. Rows 1 to 255 are here (P4.25a-2 and P4.25a-3). Every `citation` is an https URL read during the audit.
+// BRAND_FIX_JOB_VERSION when it changes. Rows 1 to 255 are here (P4.25a-2 and P4.25a-3), plus P4.43's P43-1 to P43-4, P43-6 and P43-7. Every `citation` is an https URL read during the audit.
 //
 // New companies, new brands and parent edges reuse brand-seed's seed shapes (they are written
 // by the embedded brand-seed logic and approved the same way).
@@ -54,7 +54,33 @@ export interface MergeBrandFix {
   row: string;
 }
 
-export type BrandFix = CloseOwnerFix | AddOwnerFix | DropAliasFix | SetCountryFix | MergeBrandFix;
+/** A wrong company → parent edge: set to `rejected`, never deleted (P4.43). */
+export interface CloseParentFix {
+  kind: 'closeParent';
+  /** The child company's slug. */
+  child: string;
+  /** The slug of the parent the wrong edge points at. */
+  parent: string;
+  citation: string;
+  row: string;
+}
+
+/** A brand marked `defunct` for a same-name business that is live as a brand: set `active` (P4.43). */
+export interface ActivateBrandFix {
+  kind: 'activateBrand';
+  brand: string;
+  citation: string;
+  row: string;
+}
+
+export type BrandFix =
+  | CloseOwnerFix
+  | AddOwnerFix
+  | DropAliasFix
+  | SetCountryFix
+  | MergeBrandFix
+  | CloseParentFix
+  | ActivateBrandFix;
 
 const WP = 'https://en.wikipedia.org/wiki/';
 
@@ -249,6 +275,32 @@ export const FIX_COMPANIES: readonly CompanySeed[] = [
     wikipedia_title: 'ASR Group',
     citation: `${WP}Redpath_Sugar`,
   },
+  // P4.43, approved by the owner 2026-12-08: owners that share a name with the brand but are
+  // another business end at the real maker.
+  {
+    slug: 'wells-enterprises',
+    name: 'Wells Enterprises',
+    legal_name: null,
+    kind: 'company',
+    ownership_type: 'private',
+    country: 'US',
+    headquarters: 'Le Mars, Iowa',
+    wikipedia_title: 'Wells Enterprises',
+    citation:
+      'https://www.ferrero.com/ie/en/news-stories/news/ferrero-group-to-acquire-wells-enterprises',
+  },
+  {
+    slug: 'forward-consumer-partners',
+    name: 'Forward Consumer Partners',
+    legal_name: null,
+    kind: 'company',
+    ownership_type: 'private',
+    country: 'US',
+    headquarters: 'Greenwich, Connecticut',
+    wikipedia_title: null,
+    citation:
+      'https://www.foodbusinessnews.net/articles/29251-hormel-foods-gives-up-control-of-justins',
+  },
 ];
 
 const brand = (slug: string, name: string, owner: string, citation: string): BrandSeed => ({
@@ -325,6 +377,18 @@ export const FIX_PARENTS: readonly ParentEdgeSeed[] = [
   parent('arbys', 'inspire-brands', `${WP}Arby%27s`),
   parent('keebler-company', 'ferrero-spa', `${WP}Keebler_Company`),
   parent('oscar-mayer', 'kraft-heinz-2', `${WP}Oscar_Mayer`),
+  // P4.43, approved by the owner 2026-12-08.
+  parent('carambar-and-co', 'ferrero-spa', `${WP}Carambar_%26_Co`),
+  parent(
+    'wells-enterprises',
+    'ferrero-spa',
+    'https://www.ferrero.com/ie/en/news-stories/news/ferrero-group-to-acquire-wells-enterprises',
+  ),
+  parent(
+    'justins',
+    'forward-consumer-partners',
+    'https://www.foodbusinessnews.net/articles/29251-hormel-foods-gives-up-control-of-justins',
+  ),
 ];
 
 const close = (brandSlug: string, owner: string, row: string, citation: string): BrandFix => ({
@@ -346,6 +410,26 @@ const dropAlias = (brandSlug: string, alias: string, row: string, citation: stri
   kind: 'dropAlias',
   brand: brandSlug,
   alias,
+  citation,
+  row,
+});
+
+const closeParent = (
+  child: string,
+  parentSlug: string,
+  row: string,
+  citation: string,
+): BrandFix => ({
+  kind: 'closeParent',
+  child,
+  parent: parentSlug,
+  citation,
+  row,
+});
+
+const activate = (brandSlug: string, row: string, citation: string): BrandFix => ({
+  kind: 'activateBrand',
+  brand: brandSlug,
   citation,
   row,
 });
@@ -538,6 +622,32 @@ export const FIXES: readonly BrandFix[] = [
   close('twigz-labs', 'twigz-labs', '#247 Twigz', 'https://madeinca.ca/?p=64337'),
   add('nerds', 'ferrara-candy-company', '#253 Nerds', `${WP}Nerds_(candy)`),
   add('the-laughing-cow', 'bel', '#255 The Laughing Cow', `${WP}The_Laughing_Cow`),
+  // P4.43, approved by the owner 2026-12-08.
+  activate('pom', 'P43-1 POM', `${WP}Canada_Bread`),
+  dropAlias('simply', 'JoyTunes', 'P43-2 Simply', `${WP}Simply_Orange`),
+  close('pom', 'pom', 'P43-1 POM', `${WP}Canada_Bread`),
+  add('pom', 'bimbo-canada', 'P43-1 POM', `${WP}Canada_Bread`),
+  close('simply', 'simply', 'P43-2 Simply', `${WP}Simply_Orange`),
+  add('simply', 'the-coca-cola-company', 'P43-2 Simply', `${WP}Simply_Orange`),
+  close(
+    'ocean-prime',
+    'ocean-prime',
+    'P43-3 Ocean Prime',
+    'https://panjiva.com/Oceanprime/1931516',
+  ),
+  closeParent('carambar-and-co', 'eurazeo', 'P43-4 Carambar & Co', `${WP}Carambar_%26_Co`),
+  close(
+    'halo-top-creamery',
+    'halo-top-creamery',
+    'P43-6 Halo Top',
+    'https://www.ferrero.com/ie/en/news-stories/news/ferrero-group-to-acquire-wells-enterprises',
+  ),
+  add(
+    'halo-top-creamery',
+    'wells-enterprises',
+    'P43-6 Halo Top',
+    'https://www.ferrero.com/ie/en/news-stories/news/ferrero-group-to-acquire-wells-enterprises',
+  ),
 ];
 
 /**

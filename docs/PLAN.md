@@ -51,7 +51,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 | M3 Derived jobs | a runner for work that reads our own tables instead of fetching | P4.7 (done) |
 | M4 Taxonomy | the Sarvis taxonomy, OFF tag mappings, then categories from names for products with no tags | P4.8, P4.9, P4.32, P4.17 (done) |
 | M5 Brands | brand keys, the private-label seed, brand rows from OFF strings, product → brand links | P4.11, P4.12, P4.13, P4.40 (done) |
-| M6 Brand → company | evidence from several sources per edge, resolver candidates, the brand gold set, calibration | P4.10, P4.14, P4.15, P4.16, P4.42 (done); P4.43 |
+| M6 Brand → company | evidence from several sources per edge, resolver candidates, the brand gold set, calibration | P4.10, P4.14, P4.15, P4.16, P4.42, P4.43 (done) |
 | M7 Product matcher | candidate RPC plus scoring, the product gold set, calibration of the legacy tiers | P4.18, P4.19, P4.20 (done); P4.21, P4.44 |
 | M8 Price sanity | `price_sanity_bounds` from StatCan and observed prices, wired into validation | P4.22 |
 | M9 Coverage and data fixes (review) | the coverage probe, the audit of approved Wikidata matches, the lone-foreign-candidate rule, corporate top parents, Wikidata families, generic items, the banner seed | P4.24, P4.27, P4.29 (done); P4.34 to P4.39, P4.25, P4.26, P4.33, P4.28 (done) |
@@ -77,17 +77,6 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 - **Gold sets are real data.** Pairs are sampled from the catalog, not invented. Each label has an evidence URL or a stated reason. Thresholds are tuned on one half and precision is reported on the other, with a confidence interval, because a sample this size is noisy.
 - **Bulk updates:** use batches small enough not to time out. Report dead tuples and table size afterwards, and vacuum if needed.
 - **Verification (all tasks):** `npm run typecheck`, `lint` and `test` pass. Data tasks run on a sample first, then report row counts, 5 example records and validation failures in PROGRESS. Bulk-write tasks add the budget check: `pg_total_relation_size` for the tables written, `pg_database_size` and `raw` bucket bytes, compared with BUDGET §3 and §5, in PROGRESS and in a BUDGET "Actuals" line. Anything over its estimate by more than 20% becomes a PLAN task.
-
-### [~] P4.43 Same-name owners that are a different business
-- **Slice:** brand-resolver.
-- **Origin:** found in P4.42.
-- **Goal:** a brand whose approved owner has its name but is another business ends at the real maker. Known: Simply (14 products, `simply`, an Israeli firm; the juices are Coca-Cola's), POM (43, `pom`, a defunct Czech firm; POM Wonderful is The Wonderful Company), Ocean Prime (12, a steakhouse chain). Also Carambar & Co's parent in the catalog (Eurazeo) is out of date (Ferrero since 2025).
-- **Deps:** P4.42.
-- **In:** propose fixes per row in the P4.25 format in `docs/catalog/BRAND_AUDIT.md`, plus the 11 doubt rows left in P4.42 that can be settled. 🟡 The owner approves the list; `brand-fix` writes it.
-- **Out:** the review UI (Phase 5).
-- **Files:** `docs/catalog/BRAND_AUDIT.md`, `pipeline/src/jobs/brand-fix-list.ts`.
-- **Verification:** a second `brand-fix` run changes nothing; as `anon`, the chains read as proposed.
-- ⏸ Proposal written (section "P4.43" of BRAND_AUDIT.md, rows P43-1 to P43-8). Waiting on Luka to approve or edit the rows. Left: add the approved rows to `brand-fix-list.ts`, run `brand-fix` twice, check as `anon`, archive.
 
 ### [ ] P4.44 Drop the unused products name index
 - **Slice:** schema.
@@ -592,6 +581,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P4.16 Calibrate and apply brand links
 - [x] P4.41 Audit the long-tail Wikidata matches that products now show
 - [x] P4.42 Approved owners that are the brand itself
+- [x] P4.43 Same-name owners that are a different business
 - [x] P4.28 Generic items for products with no barcode
 - [x] P4.17 Categories from product names
 - [x] P4.18 Product matcher

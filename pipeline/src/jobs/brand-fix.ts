@@ -19,9 +19,11 @@ import { type UpsertCounts, emptyUpsertCounts } from '../runs/progress.ts';
 import type { SourceEvent } from '../sources/source.ts';
 import { MANUAL_SOURCE_KEY, writeAudit } from './admin-writes.ts';
 import {
+  type ActivateBrandFix,
   type AddOwnerFix,
   type BrandFix,
   type CloseOwnerFix,
+  type CloseParentFix,
   type DropAliasFix,
   FIXES,
   FIX_BRANDS,
@@ -32,6 +34,7 @@ import {
 } from './brand-fix-list.ts';
 import {
   type BrandEdgeRow,
+  type CompanyEdgeRow,
   type BrandRow,
   type BrandSeedDeps,
   type BrandSeedItem,
@@ -42,7 +45,7 @@ import type { BrandSeed, CompanySeed, ParentEdgeSeed } from './brand-list.ts';
 import type { Job, JobContext } from './job.ts';
 
 export const BRAND_FIX_JOB_NAME = 'brand-fix';
-export const BRAND_FIX_JOB_VERSION = '1.0.0';
+export const BRAND_FIX_JOB_VERSION = '1.1.0';
 export const BRAND_FIX_METHOD_VERSION = `brand-fix@${BRAND_FIX_JOB_VERSION}`;
 const NOTE = 'P4.25: the owner approved the brand correction list on 2026-12-07 (D-100).';
 
@@ -65,6 +68,8 @@ export type BrandFixItem =
       brand: BrandRow;
       patch: { aliases: string[]; locked_fields: string[] };
     }
+  | { kind: 'closeParent'; id: string; fix: CloseParentFix; edge: CompanyEdgeRow }
+  | { kind: 'activate'; id: string; fix: ActivateBrandFix; brand: BrandRow }
   | { kind: 'country'; id: string; fix: SetCountryFix; company: FixCompanyRow }
   | { kind: 'merge'; id: string; fix: MergeBrandFix; brand: BrandRow; into: BrandRow };
 
@@ -72,6 +77,10 @@ export interface BrandFixDeps extends BrandSeedDeps {
   loadFixCompanies(slugs: readonly string[]): Promise<FixCompanyRow[]>;
   /** Sets an approved edge to `rejected` with an audit row; false when it changed meanwhile. */
   closeEdge(edge: BrandEdgeRow, fix: CloseOwnerFix, ctx: JobContext): Promise<boolean>;
+  /** Sets an approved company → parent edge to `rejected` with an audit row (P4.43). */
+  closeCompanyEdge(edge: CompanyEdgeRow, fix: CloseParentFix, ctx: JobContext): Promise<boolean>;
+  /** Sets a `defunct` brand to `active` with an audit row; false when it changed meanwhile. */
+  activateBrand(brand: BrandRow, fix: ActivateBrandFix, ctx: JobContext): Promise<boolean>;
   patchAliases(
     brand: BrandRow,
     patch: { aliases: string[]; locked_fields: string[] },
@@ -133,6 +142,11 @@ function fixId(f: BrandFix): string {
       return `9:${f.company}`;
     case 'mergeBrand':
       return `a:${f.brand}`;
+    case 'activateBrand':
+      return `b:${f.brand}`;
+    case 'closeParent':
+      // Sorts before every seed item: the one-controlling-parent index needs the close first.
+      return `0:${f.child}:${f.parent}`;
   }
 }
 
@@ -147,11 +161,13 @@ export function createBrandFixJob(
   } = {},
 ): Job<BrandFixItem, BrandFixItem> {
   const fixes = opts.fixes ?? FIXES;
+  const closingEdgeIds = new Set<string>();
   const seedJob = createBrandSeedJob(deps, {
     brands: opts.brands ?? FIX_BRANDS,
     companies: opts.companies ?? FIX_COMPANIES,
     parents: opts.parents ?? FIX_PARENTS,
     batchSize: opts.batchSize,
+    closingEdgeIds,
   });
   let items: BrandFixItem[] = [];
   let tally = new Map<BrandFixItem['kind'], number>();
@@ -164,12 +180,48 @@ export function createBrandFixJob(
     async prepare(ctx) {
       tally = new Map();
       checkFixes(fixes);
+      closingEdgeIds.clear();
+      const out: BrandFixItem[] = [];
+      // Parent edges to close come first: the seed's new parent edge may replace them.
+      const parentFixes = fixes.filter((f): f is CloseParentFix => f.kind === 'closeParent');
+      if (parentFixes.length > 0) {
+        const cos = new Map(
+          (await deps.loadFixCompanies(parentFixes.flatMap((f) => [f.child, f.parent]))).map(
+            (c) => [c.slug, c],
+          ),
+        );
+        const cEdges = await deps.loadCompanyEdges(
+          parentFixes.flatMap((f) => cos.get(f.child)?.id ?? []),
+        );
+        for (const f of parentFixes) {
+          const child = cos.get(f.child);
+          const parent = cos.get(f.parent);
+          if (!child || !parent) {
+            throw new ConfigurationError(
+              `Company ${f.child} or ${f.parent} (${f.row}) is missing.`,
+            );
+          }
+          const edge = cEdges.find(
+            (e) =>
+              e.child_company_id === child.id &&
+              e.parent_company_id === parent.id &&
+              e.valid_to === null &&
+              e.review_status === 'approved',
+          );
+          if (edge) {
+            closingEdgeIds.add(edge.id);
+            out.push({ kind: 'closeParent', id: fixId(f), fix: f, edge });
+          }
+        }
+      }
       await seedJob.prepare?.(ctx);
-      const out: BrandFixItem[] = (await seedJob.read(null, 1_000_000, ctx)).map((item) => ({
-        kind: 'seed',
-        id: seedJob.idOf(item),
-        item,
-      }));
+      out.push(
+        ...(await seedJob.read(null, 1_000_000, ctx)).map((item): BrandFixItem => ({
+          kind: 'seed',
+          id: seedJob.idOf(item),
+          item,
+        })),
+      );
 
       const brandSlugs = [...new Set(fixes.flatMap((f) => ('brand' in f ? [f.brand] : [])))];
       const intoSlugs = fixes.flatMap((f) => (f.kind === 'mergeBrand' ? [f.into] : []));
@@ -187,8 +239,10 @@ export function createBrandFixJob(
         (await deps.loadFixCompanies(companySlugs)).map((c) => [c.slug, c]),
       );
       const created = new Set((opts.companies ?? FIX_COMPANIES).map((c) => c.slug));
+      const reviving = new Set(fixes.flatMap((f) => (f.kind === 'activateBrand' ? [f.brand] : [])));
       const brandOf = (slug: string, row: string) => {
         const b = brands.get(slug);
+        if (b && reviving.has(slug) && b.status === 'defunct') return b;
         if (!b || b.review_status !== 'approved' || b.status !== 'active') {
           throw new ConfigurationError(
             `Brand ${slug} (${row}) is ${b ? `${b.review_status}/${b.status}` : 'missing'}, ` +
@@ -255,6 +309,17 @@ export function createBrandFixJob(
           }
           const done = mine?.review_status === 'approved' && mine.valid_to === null;
           if (!done) out.push({ kind: 'add', id, fix: f, stored: mine ?? null });
+        } else if (f.kind === 'closeParent') {
+          continue; // collected above
+        } else if (f.kind === 'activateBrand') {
+          const b = brands.get(f.brand);
+          if (!b || b.review_status !== 'approved') {
+            throw new ConfigurationError(`Brand ${f.brand} (${f.row}) is not an approved brand.`);
+          }
+          if (b.status === 'defunct') out.push({ kind: 'activate', id, fix: f, brand: b });
+          else if (b.status !== 'active') {
+            throw new ConfigurationError(`Brand ${f.brand} (${f.row}) is ${b.status}.`);
+          }
         } else if (f.kind === 'dropAlias') {
           const b = brandOf(f.brand, f.row);
           const patch = aliasPatch(b, f.alias);
@@ -288,6 +353,13 @@ export function createBrandFixJob(
 
     async write(changes, ctx): Promise<UpsertCounts> {
       const counts = emptyUpsertCounts();
+      const of0 = changes.filter(
+        (c): c is Extract<BrandFixItem, { kind: 'closeParent' }> => c.kind === 'closeParent',
+      );
+      for (const x of of0) {
+        if (await deps.closeCompanyEdge(x.edge, x.fix, ctx)) counts.updated++;
+        else counts.unchanged++;
+      }
       const seeds = changes.flatMap((c) => (c.kind === 'seed' ? [c.item] : []));
       if (seeds.length > 0) {
         const c = await seedJob.write(seeds, ctx);
@@ -342,6 +414,10 @@ export function createBrandFixJob(
         }
       }
 
+      for (const x of of('activate')) {
+        if (await deps.activateBrand(x.brand, x.fix, ctx)) counts.updated++;
+        else counts.unchanged++;
+      }
       for (const x of of('alias')) {
         if (await deps.patchAliases(x.brand, x.patch, x.fix, ctx)) counts.updated++;
         else counts.unchanged++;
@@ -364,7 +440,9 @@ export function createBrandFixJob(
         message:
           `${tally.get('seed') ?? 0} seed item(s), ${tally.get('close') ?? 0} edge(s) to close, ` +
           `${tally.get('add') ?? 0} to add, ${tally.get('alias') ?? 0} alias(es) to drop, ` +
-          `${tally.get('country') ?? 0} country(ies) to set and ${tally.get('merge') ?? 0} merge(s).`,
+          `${tally.get('country') ?? 0} country(ies) to set and ${tally.get('merge') ?? 0} merge(s), ` +
+          `${tally.get('closeParent') ?? 0} parent edge(s) to close and ` +
+          `${tally.get('activate') ?? 0} brand(s) to reactivate.`,
         details: Object.fromEntries(tally),
       },
     ],
@@ -424,6 +502,52 @@ export function supabaseBrandFixDeps(db: ServiceClient): BrandFixDeps {
           action: 'review',
           changes: auditChanges(fix, ctx, { review_status: ['approved', 'rejected'] }),
           note: `${NOTE} Wrong owner edge closed (${fix.row}).`,
+        },
+      ]);
+      return true;
+    },
+
+    async closeCompanyEdge(edge, fix, ctx) {
+      const { data, error } = await db
+        .from('company_ownership')
+        .update({
+          review_status: 'rejected',
+          decision_method: 'admin',
+          reviewed_at: new Date().toISOString(),
+        })
+        .eq('id', edge.id)
+        .eq('review_status', 'approved')
+        .select('id');
+      if (error) throw fail(error);
+      if (!data?.[0]) return false;
+      await writeAudit(db, [
+        {
+          table_name: 'company_ownership',
+          row_id: edge.id,
+          action: 'review',
+          changes: auditChanges(fix, ctx, { review_status: ['approved', 'rejected'] }),
+          note: `${NOTE} Out-of-date parent edge closed (${fix.row}).`,
+        },
+      ]);
+      return true;
+    },
+
+    async activateBrand(brand, fix, ctx) {
+      const { data, error } = await db
+        .from('brands')
+        .update({ status: 'active' })
+        .eq('id', brand.id)
+        .eq('status', 'defunct')
+        .select('id');
+      if (error) throw fail(error);
+      if (!data?.[0]) return false;
+      await writeAudit(db, [
+        {
+          table_name: 'brands',
+          row_id: brand.id,
+          action: 'update',
+          changes: auditChanges(fix, ctx, { status: ['defunct', 'active'] }),
+          note: `${NOTE} Brand reactivated: the defunct same-name business is not this brand (${fix.row}).`,
         },
       ]);
       return true;

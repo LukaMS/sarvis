@@ -414,6 +414,12 @@ Root dev dependencies only. The workspaces have no runtime dependencies yet.
 - **Sample:** the driver stops fetching once `fetched ≥ N` and trims the last page to N.
 
 
+## D-112 A same-name owner that is another business is closed, and the brand takes its real maker — Accepted (P4.43)
+- **Rule:** when a brand's approved owner only shares its name (POM the Czech firm, Simply the Israeli firm, Ocean Prime the steakhouse), the edge is set to `rejected`, never deleted. The brand gets the real maker when a source names one, and none otherwise (Ocean Prime). A brand a name-match marked `defunct` is set `active` when the live brand is another business, and a misleading alias (`JoyTunes`) is dropped and locked.
+- **Parent edges:** `closeParent` rejects an out-of-date company → parent edge (Eurazeo → Carambar & Co) before the seed adds the new one, because only one controlling parent may be approved.
+- **Known cost:** a brand-level owner applies to every product of the brand. Simply gives Coca-Cola's chain to 5 products that aren't Coke's; a product-level fix is not done.
+- **Not decided:** rows with no source (Mars Canada, Tilda) stay unchanged.
+
 ## D-111 The receipt gold set labels each line with a product address, and is scored without a split — Accepted (P4.20)
 - **Label:** `true_external_id` in `receipt_lines.csv`: the `products.external_id` of the true product (a barcode, or `generic:<slug>` for a loose item), or `none` when the catalog has no such product (`missing`, `unidentified`, `out_of_scope` lines). A `no_barcode` line's true product is its generic item (D-107). Branded products with the same name (a "Blueberries" of one grower) count as wrong, so the score shows how often the matcher prefers a branded same-name product over the generic one.
 - **Scoring:** the matcher reads the line as typed, with the banner (Fortinos), and the top candidate is accepted at a threshold. Right only if it is the true product; any accepted `none` line is a wrong match. Recall is over the 10 lines with a true product. 18 lines are too few to split (D-082), so the report is on all of them and nothing is tuned on it.

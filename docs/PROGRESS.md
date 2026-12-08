@@ -3,9 +3,23 @@
 
 Newest entry first.
 
-## Waiting on Luka
+## 2026-12-08 — P4.43 Same-name owners that are a different business (done)
 
-- **P4.43:** approve or edit rows P43-1 to P43-8 in the P4.43 section of `docs/catalog/BRAND_AUDIT.md` (POM → Bimbo Canada, Simply → Coca-Cola (5 of 14 products aren't Coke's), Ocean Prime owner closed with none, Carambar & Co → Ferrero, Halo Top → new Wells Enterprises → Ferrero, Justin's → new Forward Consumer Partners, Mars Canada, Tilda). Then I write `brand-fix-list.ts` and run `brand-fix`.
+**What changed**
+- The owner approved the clear rows of the P4.43 section in `docs/catalog/BRAND_AUDIT.md`: P43-1 POM, P43-2 Simply, P43-3 Ocean Prime, P43-4 Carambar & Co, P43-6 Halo Top, P43-7 Justin's. The doubt rows P43-5 (Mars Canada) and P43-8 (Tilda) stay unchanged.
+- `brand-fix-list.ts` (`brand-fix@1.1.0`): 2 new companies (Wells Enterprises, Forward Consumer Partners), 3 parent edges (Carambar & Co → Ferrero, Wells → Ferrero, Justin's → Forward Consumer Partners), 4 owner closes, 3 owner adds, 1 parent-edge close, the `JoyTunes` alias dropped from Simply and the `pom` brand reactivated (it was `defunct`, from the Czech firm).
+- Two fix kinds were missing and are added with tests: `closeParent` (rejects a wrong company → parent edge; runs before the seed so the one-controlling-parent index allows the new edge) and `activateBrand`. brand-seed now tolerates a parent edge whose child company it creates. D-112.
+
+**Verification (dev)**
+- Dry run read 15 items; the first real run inserted 8 and updated 7; the second run read 0.
+- As `anon`: POM → Bimbo Canada → Grupo Bimbo; Simply → The Coca-Cola Company; Ocean Prime has no owner; Halo Top Creamery → Wells Enterprises → Ferrero SpA; Justin's → Forward Consumer Partners (the pending Hormel edge is hidden); Terry's → Carambar & Co → Ferrero SpA.
+- `npm test` 1427 pass; typecheck and format:check clean. `npm run lint` has 1 error in the untracked scratch file `.screenshots/gen.cjs`, not in the repo.
+
+**For the owner:** Simply still gives Coca-Cola's chain to 5 products that aren't Coke's (rotini, meatballs, chicken, gummies and one more), and POM to 2 pomegranate products that are POM Wonderful's; both need a product-level fix, not done here (not in the plan yet).
+
+**Next:** P4.44 (drop the unused products name index; needs the owner present for the MCP confirmation), then P4.21.
+
+---
 
 ## 2026-12-08 — P4.20 Product gold set: receipt lines (done)
 
