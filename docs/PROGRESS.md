@@ -3,6 +3,28 @@
 
 Newest entry first.
 
+## Waiting on Luka
+
+- **P4.44 (drop `products_name_trgm_idx`):** the `supabase-dev` MCP cancelled the drop confirmation again on 2026-12-08 ("Nothing was run"), even with your Control Center confirmation. Please be at the interactive session and accept the prompt when I apply `supabase/migrations/20261208160512_drop_products_name_trgm_idx.sql`. The task stays paused (⏸ in PLAN) until then.
+
+---
+
+## 2026-12-08 — P4.44 Drop the unused products name index (paused, waiting on Luka)
+
+**What changed**
+- Migration `supabase/migrations/20261208160512_drop_products_name_trgm_idx.sql`: `drop index public.products_name_trgm_idx`. Not applied yet.
+- Checked before the drop: no current function or pipeline code reads `normalize_match_text(name)` on products. `active_products_named` and the matcher read `name_key` (`products_name_key_trgm_idx`), so the drop should not change behaviour.
+- PLAN P4.44 has a ⏸ line; the task is not ticked.
+
+**Verification (dev)**
+- Before the drop, `products_name_trgm_idx` is 7,806,976 bytes with 911 index scans recorded. Those scans predate the switch to `name_key`; nothing current uses the index. The index is still there.
+- `apply_migration` was cancelled by the client ("Nothing was run"). I did not run the drop through `execute_sql` to get around the confirmation.
+- Still to run after the drop: `pg_indexes` check, `check:takeover`, `check:off-delta` (after a full run), `match "LEAN GRND BEEF"`, and the index size in `pg_total_relation_size('products')`.
+
+**Next:** P4.44 once the drop is confirmed, then P4.21.
+
+---
+
 ## 2026-12-08 — P4.43 Same-name owners that are a different business (done)
 
 **What changed**
