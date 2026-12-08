@@ -24,6 +24,11 @@ import {
   createCategorizeTagsJob,
   supabaseCategorizeTagsDeps,
 } from './categorize-tags.ts';
+import {
+  CATEGORIZE_NAMES_JOB_NAME,
+  createCategorizeNamesJob,
+  supabaseCategorizeNamesDeps,
+} from './categorize-names.ts';
 import { FIXTURE_JOB_NAME, createFixtureJob, supabaseFixtureTable } from './fixture.ts';
 import {
   GENERIC_ITEMS_JOB_NAME,
@@ -47,6 +52,7 @@ const JOBS: Record<string, (db: ServiceClient) => Job<any, any>> = {
   [BRAND_CANDIDATES_JOB_NAME]: (db) => createBrandCandidatesJob(supabaseBrandCandidatesDeps(db)),
   [BRAND_FIX_JOB_NAME]: (db) => createBrandFixJob(supabaseBrandFixDeps(db)),
   [BRAND_SEED_JOB_NAME]: (db) => createBrandSeedJob(supabaseBrandSeedDeps(db)),
+  [CATEGORIZE_NAMES_JOB_NAME]: (db) => createCategorizeNamesJob(supabaseCategorizeNamesDeps(db)),
   [CATEGORIZE_TAGS_JOB_NAME]: (db) => createCategorizeTagsJob(supabaseCategorizeTagsDeps(db)),
   [FIXTURE_JOB_NAME]: (db) => createFixtureJob(supabaseFixtureTable(db)),
   [GENERIC_ITEMS_JOB_NAME]: (db) => createGenericItemsJob(supabaseGenericItemsDeps(db)),

@@ -49,7 +49,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 | M1 Product identity | UPC-E and EAN-8 rules, the writer fix that protects resolved columns, the OFF re-import of affected codes, the legacy takeover | P4.1, P4.2, P4.3, P4.4, P4.30, P4.31 (all done) |
 | M2 Sizes | the size/unit parser and unit price, applied to OFF | P4.5, P4.6 (done) |
 | M3 Derived jobs | a runner for work that reads our own tables instead of fetching | P4.7 (done) |
-| M4 Taxonomy | the Sarvis taxonomy, OFF tag mappings, then categories from names for products with no tags | P4.8, P4.9, P4.32 (done); P4.17 |
+| M4 Taxonomy | the Sarvis taxonomy, OFF tag mappings, then categories from names for products with no tags | P4.8, P4.9, P4.32, P4.17 (done) |
 | M5 Brands | brand keys, the private-label seed, brand rows from OFF strings, product → brand links | P4.11, P4.12, P4.13, P4.40 (done) |
 | M6 Brand → company | evidence from several sources per edge, resolver candidates, the brand gold set, calibration | P4.10, P4.14, P4.15, P4.16, P4.42 (done); P4.43 |
 | M7 Product matcher | candidate RPC plus scoring, the product gold set, calibration of the legacy tiers | P4.18, P4.19, P4.20, P4.21 |
@@ -87,23 +87,6 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 - **Out:** the review UI (Phase 5).
 - **Files:** `docs/catalog/BRAND_AUDIT.md`, `pipeline/src/jobs/brand-fix-list.ts`.
 - **Verification:** a second `brand-fix` run changes nothing; as `anon`, the chains read as proposed.
-
-### [ ] P4.17 Categories from product names
-- **Slice:** taxonomy.
-- **Goal:** cover the 58% of products OFF gives no category, without guessing.
-- **Deps:** P4.9, P4.13, P4.15.
-- **Timebox (review M-10, D-080):** one session. Apply the rules that reach 95%, report the coverage, and stop. The owner has approved a one-off AI classification for what's left (hard cap US$5), which runs in Phase 7 once the OpenRouter module exists and is measured on this task's gold sample.
-- **In:**
-  - A `categorize-names` job with free rules only: keyword rules on the name in English and French, then brand majority (a brand with ≥ 80% of its categorised products in one node).
-  - Each rule has its own `category_rule` code.
-  - A gold sample of ~200 uncategorised products, labelled and split as in P4.15. Rules that don't reach 95% aren't applied, so those products stay uncategorised.
-  - **If coverage stays low**, report the gap. The AI classifier is approved (D-080) and is a Phase 7 task.
-- **Out:** AI classification (Phase 7).
-- **Files:** `pipeline/src/jobs/categorize-names.ts`, `packages/core/src/category-rules.ts`, `docs/catalog/gold/category.csv`, tests.
-- **Verification:**
-  - `eval`: precision per rule on the test half.
-  - Share of all products with a category, before and after.
-  - A second run changes nothing. Budget check.
 
 ### [ ] P4.18 Product matcher
 - **Slice:** product-matcher.
@@ -393,7 +376,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
   - **Review one company per screen:** five categories with their citations side by side.
   - **Trust and legal:** a public method page, the date and sources on every rating, wording that separates cited fact from Sarvis's rating, and a contact route for a company to dispute one.
   - **Article links:** decide whether a link from an allow-listed publisher may appear without review when it carries no good or bad tag. One reviewer can't read every article.
-  - **AI category classification (owner-approved, D-080):** a one-off job over products that P4.17 left without a category. Hard cap US$5. Measured on P4.17's gold sample, and applied only if precision is at least 95%. It gets its own `category_rule` code.
+  - **AI category classification (owner-approved, D-080):** a one-off job over products that P4.17 left without a category. Hard cap US$5. Measured on P4.17's gold sample (`docs/catalog/gold/category.csv`), and applied only if precision is at least 95%. After P4.17, 50,428 active products (52.7%) have no category. It gets its own `category_rule` code.
   - If receipts are built before scoring, the module spike moves to the start of that work.
 - **Milestones:**
   - The single OpenRouter module (D-009): configurable model, zod-validated output, a token and cost log, a mock mode, a spend guard. **First task:** a spike proving the same module runs in a Deno edge function and in the Node pipeline.
@@ -645,6 +628,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P4.41 Audit the long-tail Wikidata matches that products now show
 - [x] P4.42 Approved owners that are the brand itself
 - [x] P4.28 Generic items for products with no barcode
+- [x] P4.17 Categories from product names
 
 ### Phase 6 — Scheduling and operations
 

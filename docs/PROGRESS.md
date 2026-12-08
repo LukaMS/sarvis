@@ -3,6 +3,25 @@
 
 Newest entry first.
 
+## 2026-12-08 — P4.17 Categories from product names (done)
+
+**What changed**
+- `packages/core/src/category-rules.ts`: ~290 keyword entries (English and French) with a tier, a slug and a rule code (10–26). `category-rules.calibration.ts` is generated: each entry runs on the 37,235 products OFF's tags categorised and is kept only at the level where 95% agree, else coarsened, moved to tier 2 or dropped (191 of 290 changed: 156 dropped, 34 coarsened, 2 demoted). D-108.
+- New job `categorize-names` (`pipeline/src/jobs/categorize-names.ts`, tests): sets a name-rule category on active, non-generic products with none; never touches tag (1), AI (50–59) or manual (90+) categories. A brand-majority rule (code 30) is built and off: 91.0% leave-one-out, under 95%.
+- `eval category` and `eval category-calibrate` (`pipeline/src/eval/category.ts`); gold set `docs/catalog/gold/category.csv`, 200 uncategorised products labelled by me (17 `unknown`), split as P4.15.
+
+**Verification (dev)**
+- Gold precision (calibrated): all 39/41 = 95.1% [84–99], tune 23/24, **test 16/17 = 94.1% [73–99]**. Before calibration: 129/156 = 82.7%. The two wrong rows left: "Honey & Mustard Flavored" (a snack, read as mustard) and "PC Caesar Dressing Salad Kit" (a produce kit, read as a dressing, said `condiments`). Test-half intervals are wide (17 rows), so the per-entry check against 37k tagged products is the main evidence: 97.3% agree, no entry under 95%.
+- Coverage: dry run read 8,060; real run updated 8,060; **second run fetched 0, updated 0**. Products with a category: 37,235 (38.9%) → **45,295 of 95,723 active (47.3%)**. Set by aisle: pantry 1,576, meat-seafood 1,640, health 1,083, bakery 1,020, beverages 785, frozen 636, snacks 563, condiments 448. 2,353 at aisle level, 3,202 at group, 2,505 at leaf.
+- Examples: Lean Ground Beef → `meat-seafood/beef`; Whole Wheat Bread → `bakery/bread`; Tea Biscuit → `snacks/cookies`; Enhanced Collagen Protein → `health/sports-nutrition/protein-powder`; Chocolate Chip Ice Cream Sandwich → `frozen/desserts`.
+- `npm test` 1370 pass; typecheck and format:check clean. `npm run lint` has 1 error in the untracked scratch file `.screenshots/gen.cjs`, not in the repo. Cost: none.
+
+**Coverage gap (owner decision already made, D-080):** 50,428 active products (52.7%) still have no category. Most names say no more than a flavour or an ingredient ("Honey", "Cheddar"), so keyword rules can't reach 95% on them. The Phase 7 AI classifier (cap US$5) takes them, measured on `category.csv`. The calibrated rules often stop at an aisle or group; leaves come from tags.
+
+**Next:** P4.43 🟡 (it stops for the owner's approval of the list).
+
+---
+
 ## 2026-12-08 — P4.28 Generic items for products with no barcode (done)
 
 **What changed**

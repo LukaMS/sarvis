@@ -17,7 +17,7 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
-import type { RunMode, RunTrigger } from '@sarvis/core';
+import { type RunMode, type RunTrigger, brandMajority } from '@sarvis/core';
 
 import { type ServiceClient, getServiceClient } from './db/client.ts';
 import { writerFor } from './db/writers/index.ts';
@@ -29,7 +29,19 @@ import {
   formatReport,
   loadBrandPredictions,
 } from './eval/brand-company.ts';
-import { parseBrandGold } from './eval/gold.ts';
+import {
+  brandAgreement,
+  brandCounts,
+  calibrateRules,
+  evaluateAgreement,
+  evaluateGold,
+  formatAgreement,
+  formatCalibration as formatCategoryCalibration,
+  formatGold,
+  loadGoldBrands,
+  loadTagCategorised,
+} from './eval/category.ts';
+import { parseBrandGold, parseCategoryGold } from './eval/gold.ts';
 import { exportOdbl } from './exports/odbl.ts';
 import { cleanupRaw, describePlan, kb } from './raw/cleanup.ts';
 import { ConfigurationError, classifyError } from './errors.ts';
@@ -66,7 +78,8 @@ export const USAGE = `Usage: npm run pipeline -- run <source> [--sample N] [--dr
                their rows. With --dry-run, list what would go and delete nothing.
 
   eval <set>   Score the matcher's current output against a gold set in docs/catalog/gold
-               (read-only): per tier and threshold, tune and test halves. Sets: brand_company.`;
+               (read-only): per tier and threshold, tune and test halves. Sets: brand_company,
+               category (the name rules, P4.17).`;
 
 export type CliCommand =
   | { command: 'help' }
@@ -109,9 +122,13 @@ export function parseCliArgs(argv: string[]): CliCommand {
     return { command: 'export', target: 'odbl' };
   }
   if (command === 'eval') {
-    if (sourceKey !== 'brand_company') {
+    if (
+      sourceKey !== 'brand_company' &&
+      sourceKey !== 'category' &&
+      sourceKey !== 'category-calibrate'
+    ) {
       throw new ConfigurationError(
-        `Unknown gold set: ${sourceKey ?? '(none)'}. Sets: brand_company.`,
+        `Unknown gold set: ${sourceKey ?? '(none)'}. Sets: brand_company, category, category-calibrate.`,
       );
     }
     if (extra.length > 0) throw new ConfigurationError(`Unexpected arguments: ${extra.join(' ')}`);
@@ -319,6 +336,55 @@ export async function main(argv: string[], log: Logger = rootLogger): Promise<nu
     } catch (err) {
       const c = classifyError(err);
       log.error('ODbL export failed', { errorType: c.type, err });
+      return 1;
+    }
+  }
+
+  if (cmd.command === 'eval' && cmd.set === 'category-calibrate') {
+    try {
+      const { calibration, passes } = calibrateRules(await loadTagCategorised(getServiceClient()));
+      process.stderr.write(
+        `calibrated in ${passes + 1} passes: ${Object.keys(calibration).length} entries changed\n`,
+      );
+      process.stdout.write(formatCategoryCalibration(calibration));
+      return 0;
+    } catch (err) {
+      const c = classifyError(err);
+      log.error('eval failed', { errorType: c.type, err });
+      return 1;
+    }
+  }
+
+  if (cmd.command === 'eval' && cmd.set === 'category') {
+    try {
+      const gold = parseCategoryGold(
+        readFileSync(new URL('../../docs/catalog/gold/category.csv', import.meta.url), 'utf8'),
+      );
+      const db = getServiceClient();
+      const tagged = await loadTagCategorised(db);
+      const counts = brandCounts(tagged);
+      const brandIds = await loadGoldBrands(
+        db,
+        gold.map((g) => g.externalId),
+      );
+      const brandOf = (row: { externalId: string }) => {
+        const id = brandIds.get(row.externalId);
+        return id ? brandMajority(counts.get(id) ?? new Map()) : null;
+      };
+      const out = (['tune', 'test', 'all'] as const).map((s) =>
+        formatGold(evaluateGold(gold, s, brandOf)),
+      );
+      out.push(formatAgreement(evaluateAgreement(tagged)));
+      const b = brandAgreement(tagged, counts);
+      out.push(
+        `brand rule on tag-categorised products (leave one out): ${b.correct}/${b.fired} ` +
+          `(${b.fired ? ((b.correct / b.fired) * 100).toFixed(1) : '-'}%)`,
+      );
+      process.stdout.write(`\n${out.join('\n\n')}\n\n`);
+      return 0;
+    } catch (err) {
+      const c = classifyError(err);
+      log.error('eval failed', { errorType: c.type, err });
       return 1;
     }
   }

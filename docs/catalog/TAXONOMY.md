@@ -54,9 +54,12 @@ One `smallint` per product records which rule set `category_id`, in place of a `
 | Code | Rule | Task |
 |---|---|---|
 | 1 | OFF tags, by the pick rule above | P4.9 |
-| 10–49 | Name rules (one code per rule) | P4.17 |
+| 10–26 | Name rules, one code per aisle family (10 meat and seafood, 11 sausages and deli, 12 dairy, 13 bakery, 14 pasta and rice, 15 canned, 16 baking, oils and spices, 17 condiments, 18 breakfast, 19 snacks, 20 candy, 21 frozen, 22 prepared meals, 23 beverages, 24 health, 25 produce, 26 household and personal care); 27–49 spare | P4.17 |
+| 30 | Brand majority (built, off: 91% agreement, D-108) | P4.17 |
 | 50–59 | AI classification | Phase 7 |
 | 90 | Manual (admin) | Phase 5 |
+
+The `categorize-names` job (P4.17, D-108) sets a name-rule category on active products with none, and replaces only its own codes. On 2026-12-08 it set 8,060 products, so 45,295 of 95,723 active products (47.3%) have a category (was 38.9%). Rules are in `packages/core/src/category-rules.ts` and calibrated against OFF's tags (`eval category-calibrate`); `eval category` prints precision on the gold set and agreement with the tags.
 
 The `categorize-tags` job (rule 1, D-093) replaces a name or AI rule when tags map, never a manual one, and clears its own rule when the tags stop mapping. On 2026-11-11 it set 37,235 OFF products (run `1e373c9d`, after sample `e132ebe3`).
 

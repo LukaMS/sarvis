@@ -6,6 +6,7 @@ Hand-labelled data for measuring the catalog and the matchers. The repo is publi
 |---|---|---|
 | `receipt_lines.csv` | 18 item lines from 2 of the owner's receipts, with a coverage label and the catalog product when there is one | P4.24 (coverage), P4.20 (true products) |
 | `brand_company.csv` | 106 brand → company pairs: 45 approved chains, 35 pending candidates, 26 brands with no candidate | P4.15 (P4.16 tunes on it) |
+| `category.csv` | 200 uncategorised products (a fixed random draw, 2026-12-08) with the category a person would file each under; 17 are `unknown` | P4.17 (P7 AI classifier reuses it) |
 | `coverage_probe.md` | the P4.24 method, results and misses | P4.24 |
 
 ## `receipt_lines.csv`
@@ -23,3 +24,11 @@ Hand-labelled data for measuring the catalog and the matchers. The repo is publi
 - **Evidence:** Claude labelled the rows from memory and wrote the URL from memory; **no page was fetched**. A blank URL has a reason in `note`. The owner spot-checks 15 rows (PROGRESS).
 - **Scoring:** `npm run pipeline -- eval brand_company` reads the matcher's current output (the approved owner edge, else the best pending candidate) and prints precision per tier and threshold, recall, Wilson intervals, and the wrong pairs for the tune half, the test half and all rows.
 - **Adding rows:** append with the next `pair_id`. The sample was drawn on 2026-12-07 with `order by -ln(random())/products` for `approved` and `row_number() over (partition by tier order by random())` for the rest.
+
+## `category.csv`
+
+- **Columns:** `pair_id`, `external_id` (the product's barcode), `name`, `truth` (a category slug at the depth the labeller was sure of, or `unknown`, left out of every metric), `note`.
+- **Sample:** `order by md5(id::text) limit 200` over active, non-generic products with no category on 2026-12-08, before any name rule ran. Public product names and barcodes only.
+- **Labels:** Claude's reading of each name (and brand), no page fetched. A rule is right when its slug and the truth lie on one path (equal, or one an ancestor of the other).
+- **Split:** `sha1(pair_id)`, as `brand_company.csv`.
+- **Scoring:** `npm run pipeline -- eval category` prints precision per rule code for the tune half, the test half and all rows, the wrong rows, and agreement with the 37k tag-categorised products. `eval category-calibrate` prints the calibration file.

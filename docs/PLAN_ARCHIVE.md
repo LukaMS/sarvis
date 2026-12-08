@@ -1739,6 +1739,25 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
   - A second run changes nothing.
 - **Result:** no tier qualified under D-105's rule, so nothing was auto-accepted; 324 queue rows (46 `match_candidate`, 278 `brand`).
 
+### P4.17 Categories from product names
+- **Slice:** taxonomy.
+- **Goal:** cover the 58% of products OFF gives no category, without guessing.
+- **Deps:** P4.9, P4.13, P4.15.
+- **Timebox (review M-10, D-080):** one session. Apply the rules that reach 95%, report the coverage, and stop. The owner has approved a one-off AI classification for what's left (hard cap US$5), which runs in Phase 7 once the OpenRouter module exists and is measured on this task's gold sample.
+- **In:**
+  - A `categorize-names` job with free rules only: keyword rules on the name in English and French, then brand majority (a brand with ≥ 80% of its categorised products in one node).
+  - Each rule has its own `category_rule` code.
+  - A gold sample of ~200 uncategorised products, labelled and split as in P4.15. Rules that don't reach 95% aren't applied, so those products stay uncategorised.
+  - **If coverage stays low**, report the gap. The AI classifier is approved (D-080) and is a Phase 7 task.
+- **Out:** AI classification (Phase 7).
+- **Files:** `pipeline/src/jobs/categorize-names.ts`, `packages/core/src/category-rules.ts`, `docs/catalog/gold/category.csv`, tests.
+- **Verification:**
+  - `eval`: precision per rule on the test half.
+  - Share of all products with a category, before and after.
+  - A second run changes nothing. Budget check.
+- ✅ 2026-12-08: `categorize-names` job (rules 10–26, D-108): 8,060 products set, coverage 38.9% → 47.3% of 95,723 active products. Entries are calibrated against OFF's tags (≥ 95% agreement, else coarsened or dropped); gold set `category.csv` (200 rows). Brand-majority rule built but off (91%). The 50,428 products left go to the Phase 7 AI classifier.
+
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P4.35 Brand audit: the 11 flagged brands

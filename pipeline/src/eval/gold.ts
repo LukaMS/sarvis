@@ -126,3 +126,40 @@ export function wilson(k: number, n: number, z = 1.96): Interval {
   const half = (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / d;
   return { lo: Math.max(0, centre - half), hi: Math.min(1, centre + half) };
 }
+
+export interface CategoryGoldRow {
+  pairId: string;
+  externalId: string;
+  name: string;
+  /** The category slug a person would file it under, at the depth they're sure of; null: unknown. */
+  truth: string | null;
+  note: string;
+  split: Split;
+}
+
+const CATEGORY_COLUMNS = ['pair_id', 'external_id', 'name', 'truth', 'note'];
+
+/** Parses `category.csv`. Throws on a missing column, a duplicate id or an empty truth. */
+export function parseCategoryGold(text: string): CategoryGoldRow[] {
+  const [head, ...body] = parseCsv(text);
+  if (!head || CATEGORY_COLUMNS.some((c, i) => head[i] !== c)) {
+    throw new Error(`gold CSV header must be: ${CATEGORY_COLUMNS.join(',')}`);
+  }
+  const seen = new Set<string>();
+  return body.map((f, n) => {
+    const [pairId = '', externalId = '', name = '', truth = '', note = ''] = f;
+    const where = `row ${n + 2} (${pairId})`;
+    if (f.length !== CATEGORY_COLUMNS.length) throw new Error(`${where}: ${f.length} fields`);
+    if (seen.has(pairId)) throw new Error(`${where}: duplicate pair_id`);
+    seen.add(pairId);
+    if (!truth) throw new Error(`${where}: empty truth`);
+    return {
+      pairId,
+      externalId,
+      name,
+      truth: truth === 'unknown' ? null : truth,
+      note,
+      split: splitOf(pairId),
+    };
+  });
+}
