@@ -3,6 +3,23 @@
 
 Newest entry first.
 
+## 2026-12-08 — P4.28 Generic items for products with no barcode (done)
+
+**What changed**
+- Migration `20261208145737_generic_items`: `products.is_generic`, `name_fr`, `aliases`, and the check `products_generic_shape` (no GTIN, no brand, a category). Types regenerated.
+- New job `generic-items` (`pipeline/src/jobs/generic-items.ts`, list in `generic-items-list.ts`, 10 tests): 189 items, at least one in each of the 84 sold-loose leaves, each with an English name, a French name and receipt aliases. Written under `sarvis-derived`, approved as reference data. D-107, `docs/catalog/GENERIC_ITEMS.md`.
+
+**Verification (dev)**
+- Dry run read 189; real run inserted 189; second run read 0. After adding a missing alias, a run updated 1 and the next read 0.
+- Count by aisle (as `anon`): produce 88, meat-seafood 41, bakery 23, deli 15, snacks 14, pantry 8.
+- 7 examples read as `anon` (Bananas / Bananes, Chicken breast, Ground beef, Baguette, Almonds bulk, Salmon fillet, Cheesecake): no GTIN, no brand, and `product_ownership_chain` gives no brand and no owner.
+- P4.24's receipt set: 4 of its 5 no-barcode lines (BEANS FRENCH, BLUEBERRIES 12OZ, SOURDOUGH LOAF, BANANA) match a generic item by name or alias. ZIGGY'S RST BF needs abbreviation handling (P4.18).
+- Advisors: only the existing leaked-password warning. `npm test` 1345 pass; typecheck and format:check clean. `npm run lint` has 1 error in the untracked scratch file `.screenshots/gen.cjs`, not in the repo.
+
+**Next:** P4.43 🟡 (same-name owners that are a different business; stops for the owner's approval of the list).
+
+---
+
 ## 2026-12-08 — P4.42 Approved owners that are the brand itself (done)
 
 **What changed**

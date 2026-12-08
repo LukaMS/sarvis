@@ -1913,3 +1913,23 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** `docs/catalog/BRAND_AUDIT.md`, `pipeline/src/jobs/brand-fix-list.ts`.
 - **Verification:** the gold-set rows bc-019, bc-030, bc-033, bc-037, bc-044 are right under `npm run pipeline -- eval brand_company`. A second `brand-fix` run changes nothing.
 - ✅ 2026-12-08: owner approved the 18 clear rows; `brand-fix` wrote them; gold rows right under the eval (D-106).
+
+### P4.28 Generic items for products with no barcode
+- **Slice:** taxonomy.
+- **Origin:** the 2026-11-10 review (`docs/REVIEW.md`, D-080).
+- **Goal:** a receipt line for bananas or chicken breast matches something and counts in spending (review H-5). OFF holds almost none of these, and nothing else in the plan models them.
+- **Deps:** P4.8, P4.24.
+- **In:**
+  - `products.is_generic` boolean, default false. A generic item has no GTIN and no brand, an `external_id` under the `sarvis-derived` source, and a leaf category.
+  - A seed of about 150 to 300 items, built from the taxonomy leaves P4.8 marked for produce, meat, seafood, bakery, deli and bulk, and from the StatCan product list.
+  - Each has an English and a French name, plus common receipt spellings as aliases for the matcher (P4.18).
+  - Generic items never show an owner or a grade. The app labels them "fresh item, no brand" (Phase 8).
+  - Provenance: `method = derived` and the seed file's version. Approved automatically, as reference data like the taxonomy.
+- **Out:** PLU code lists (check the IFPS terms first; a separate task if wanted). Prices.
+- **Files:** a new migration, `docs/catalog/GENERIC_ITEMS.md`, `pipeline/src/jobs/generic-items.ts`, tests, `packages/core/src/db/database.types.ts`, `docs/catalog/DATA_MODEL.md`.
+- **Verification:**
+  - Count by top-level category, and 10 examples.
+  - If P4.24 has run: the share of its no-barcode lines that now have a generic item.
+  - As `anon`, a generic item reads with no brand and no owner. A second run changes nothing. Advisors are clean.
+- ✅ 2026-12-08: `products.is_generic`, `name_fr` and `aliases` (migration `20261208145737`); `generic-items` job seeded 189 items in the sold-loose leaves (D-107). 4 of the 5 no-barcode lines in the P4.24 receipt set have a generic item by name or alias; the 5th (ZIGGY'S RST BF) needs abbreviation handling in P4.18.
+

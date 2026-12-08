@@ -2975,6 +2975,7 @@ export type Database = {
       }
       products: {
         Row: {
+          aliases: string[]
           brand_id: string | null
           brand_text: string | null
           category_id: string | null
@@ -2989,12 +2990,14 @@ export type Database = {
           id: string
           image_key: string | null
           ingestion_run_id: string | null
+          is_generic: boolean
           label_codes: number[]
           locked_fields: string[]
           merged_into_id: string | null
           method: string
           method_version: string
           name: string
+          name_fr: string | null
           net_quantity: number | null
           net_unit: string | null
           pack_count: number | null
@@ -3012,6 +3015,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          aliases?: string[]
           brand_id?: string | null
           brand_text?: string | null
           category_id?: string | null
@@ -3026,12 +3030,14 @@ export type Database = {
           id?: string
           image_key?: string | null
           ingestion_run_id?: string | null
+          is_generic?: boolean
           label_codes?: number[]
           locked_fields?: string[]
           merged_into_id?: string | null
           method: string
           method_version: string
           name: string
+          name_fr?: string | null
           net_quantity?: number | null
           net_unit?: string | null
           pack_count?: number | null
@@ -3048,6 +3054,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          aliases?: string[]
           brand_id?: string | null
           brand_text?: string | null
           category_id?: string | null
@@ -3062,12 +3069,14 @@ export type Database = {
           id?: string
           image_key?: string | null
           ingestion_run_id?: string | null
+          is_generic?: boolean
           label_codes?: number[]
           locked_fields?: string[]
           merged_into_id?: string | null
           method?: string
           method_version?: string
           name?: string
+          name_fr?: string | null
           net_quantity?: number | null
           net_unit?: string | null
           pack_count?: number | null

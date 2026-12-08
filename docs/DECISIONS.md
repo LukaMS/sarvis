@@ -413,6 +413,13 @@ Root dev dependencies only. The workspaces have no runtime dependencies yet.
 - **Politeness:** 500 ms by default between steps, jittered up to 1.5×, on top of the HTTP client's 1 req/s. A source or the caller can change it, and the wait is cancellable.
 - **Sample:** the driver stops fetching once `fetched ≥ N` and trims the last page to N.
 
+
+## D-107 Generic items are products with `is_generic`, seeded from a list — Accepted (P4.28)
+- **Shape:** `products.is_generic` (default false), `name_fr` and `aliases text[]` (migration `20261208145737`). The check `products_generic_shape` requires a generic item to have no GTIN, no brand and no `brand_text`, and a category. Aliases are receipt spellings the matcher (P4.18) reads as extra names. They sit on the product, not in `product_identifiers`, because they are text spellings, not codes.
+- **Source and key:** rows are `(sarvis-derived, generic:<key>)`, `method = derived`, `method_version = generic-items@<list version>`, approved on insert (`decision_method = auto`, reference data like the taxonomy), `category_rule = 90`. A row an admin rejected, merged or left unapproved, and any `locked_fields` column, is never rewritten.
+- **List:** `pipeline/src/jobs/generic-items-list.ts`, 189 items, at least one in each of the 84 sold-loose leaves. Unit tests keep each item in a sold-loose leaf and no spelling shared by two items. Names follow the leaf names and the StatCan product list. No PLU codes (the IFPS terms are unchecked) and no prices.
+- **Not done here:** abbreviation handling (`RST BF`) is the matcher's job (P4.18).
+
 ## D-106 A brand-level owner counts as right when the chain above it is — Accepted (P4.42)
 - **Eval:** a proposal whose company has the brand's own key (e.g. `knorr` for Knorr) is right when a company above it on its approved controlling chain (`company_ultimate_parent.path`) is in the gold row's `truth`, because users see that chain. Gold row bc-037 gained `general-mills-us`.
 - **Data:** 18 brand-level companies got their real owner (15 parent edges, 2 re-points that close the restaurant edge as `rejected`, 1 new company `asr-group`). 11 doubt rows stay unchanged; the same-name-different-business cases are P4.43.

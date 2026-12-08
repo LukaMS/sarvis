@@ -54,7 +54,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 | M6 Brand → company | evidence from several sources per edge, resolver candidates, the brand gold set, calibration | P4.10, P4.14, P4.15, P4.16, P4.42 (done); P4.43 |
 | M7 Product matcher | candidate RPC plus scoring, the product gold set, calibration of the legacy tiers | P4.18, P4.19, P4.20, P4.21 |
 | M8 Price sanity | `price_sanity_bounds` from StatCan and observed prices, wired into validation | P4.22 |
-| M9 Coverage and data fixes (review) | the coverage probe, the audit of approved Wikidata matches, the lone-foreign-candidate rule, corporate top parents, Wikidata families, generic items, the banner seed | P4.24, P4.27, P4.29 (done); P4.34 to P4.39, P4.25, P4.26, P4.33 (done); P4.28 |
+| M9 Coverage and data fixes (review) | the coverage probe, the audit of approved Wikidata matches, the lone-foreign-candidate rule, corporate top parents, Wikidata families, generic items, the banner seed | P4.24, P4.27, P4.29 (done); P4.34 to P4.39, P4.25, P4.26, P4.33, P4.28 (done) |
 | M10 Operations pulled forward (review) | pipeline hardening, the scheduled OFF refresh and keep-alive, dev-database checks in CI, raw retention | P2.24, P6.1, P6.2, P6.3 (all done) |
 | Exit criteria | | P4.23 |
 
@@ -87,24 +87,6 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 - **Out:** the review UI (Phase 5).
 - **Files:** `docs/catalog/BRAND_AUDIT.md`, `pipeline/src/jobs/brand-fix-list.ts`.
 - **Verification:** a second `brand-fix` run changes nothing; as `anon`, the chains read as proposed.
-
-### [ ] P4.28 Generic items for products with no barcode
-- **Slice:** taxonomy.
-- **Origin:** the 2026-11-10 review (`docs/REVIEW.md`, D-080).
-- **Goal:** a receipt line for bananas or chicken breast matches something and counts in spending (review H-5). OFF holds almost none of these, and nothing else in the plan models them.
-- **Deps:** P4.8, P4.24.
-- **In:**
-  - `products.is_generic` boolean, default false. A generic item has no GTIN and no brand, an `external_id` under the `sarvis-derived` source, and a leaf category.
-  - A seed of about 150 to 300 items, built from the taxonomy leaves P4.8 marked for produce, meat, seafood, bakery, deli and bulk, and from the StatCan product list.
-  - Each has an English and a French name, plus common receipt spellings as aliases for the matcher (P4.18).
-  - Generic items never show an owner or a grade. The app labels them "fresh item, no brand" (Phase 8).
-  - Provenance: `method = derived` and the seed file's version. Approved automatically, as reference data like the taxonomy.
-- **Out:** PLU code lists (check the IFPS terms first; a separate task if wanted). Prices.
-- **Files:** a new migration, `docs/catalog/GENERIC_ITEMS.md`, `pipeline/src/jobs/generic-items.ts`, tests, `packages/core/src/db/database.types.ts`, `docs/catalog/DATA_MODEL.md`.
-- **Verification:**
-  - Count by top-level category, and 10 examples.
-  - If P4.24 has run: the share of its no-barcode lines that now have a generic item.
-  - As `anon`, a generic item reads with no brand and no owner. A second run changes nothing. Advisors are clean.
 
 ### [ ] P4.17 Categories from product names
 - **Slice:** taxonomy.
@@ -662,6 +644,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P4.16 Calibrate and apply brand links
 - [x] P4.41 Audit the long-tail Wikidata matches that products now show
 - [x] P4.42 Approved owners that are the brand itself
+- [x] P4.28 Generic items for products with no barcode
 
 ### Phase 6 — Scheduling and operations
 

@@ -270,6 +270,9 @@ bigint id · `brand_ownership_id` null · `company_ownership_id` null (exactly o
 | `brand_text` | text null | The raw brand string from the source, kept for the resolver and for review. |
 | `category_id` | uuid null → `categories` | |
 | `category_rule` | smallint null | Which rule set `category_id` (TAXONOMY.md §4): 1 = OFF tags, 10–49 = name rules, 50–59 = AI, 90 = manual. Null when there is no category; a check requires a category when it is set (D-090). |
+| `is_generic` | boolean | A generic item (bananas, chicken breast, P4.28, D-107): no GTIN, no brand, no owner, a leaf category (check `products_generic_shape`). Seeded under `sarvis-derived`, external id `generic:<key>`. |
+| `name_fr` | text null | French name (generic items). |
+| `aliases` | text[] | Receipt spellings of a generic item, lower-case; empty elsewhere. The matcher reads them as extra names. |
 | `quantity_text` | text null | Source string, e.g. "12 x 355 mL". |
 | `net_quantity` | numeric(12,3) null | Normalized pack total in the base unit ("12 x 355 mL" → 4260). |
 | `net_unit` | text null | `g`, `ml` or `ct` (P4 parser, D-087). |

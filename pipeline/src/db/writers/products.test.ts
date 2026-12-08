@@ -125,6 +125,9 @@ describe('legacy takeover (P4.4)', () => {
     description: 'patch',
     source_modified_at: 'patch',
     content_hash: 'patch',
+    is_generic: 'kept',
+    name_fr: 'kept',
+    aliases: 'kept',
   };
 
   const payload = {
