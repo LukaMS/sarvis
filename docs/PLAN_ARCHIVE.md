@@ -1827,6 +1827,28 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Verification:** `npm run check:takeover --workspace @sarvis/pipeline` passes.
 - ✅ 2026-12-08: a taken-over product may carry an OFF-derived brand from `link-brands`; the test now checks the brand's source and method are not legacy-import instead of `brand_id` null. Data unchanged; `check:takeover` passes (3 tests).
 
+### P4.44 Drop the unused products name index
+- **Slice:** schema.
+- **Origin:** found in P4.18.
+- **Goal:** free ~7.5 MB of the 500 MB free tier. `products_name_trgm_idx` (trigram on `normalize_match_text(name)`) is unused since `products_name_key_trgm_idx` replaced it (D-109).
+- **Deps:** P4.18.
+- **In:** a migration `drop index public.products_name_trgm_idx`. 🟡 The `supabase-dev` MCP asks for confirmation before a drop, and the unattended runs cancel it, so run this one with the owner present.
+  - ✅ Owner decision (2026-12-08, Control Center): I confirm
+  - ✅ 2026-12-08: applied to dev through `apply_migration` with the owner present. `pg_indexes` no longer lists it; `match "LEAN GRND BEEF"` works; `products` total is 62 MB. Two other verification checks fail for data reasons, not this index: see P4.45 and P4.46. The task stays open until they pass.
+- **Out:** the brands and companies name indexes (the brand resolver reads them).
+- **Files:** a new migration.
+- **Verification:** `pg_indexes` no longer lists it; `check:takeover`, `check:off-delta` (after a full run) and `npm run pipeline -- match "LEAN GRND BEEF"` still work; the index size is gone from `pg_total_relation_size('products')`.
+- ✅ 2026-12-08: after P4.45 and P4.46, `check:takeover` and `check:off-delta` pass; the task is done.
+
+### P4.46 Fix the OFF delta replay for an active bad-code row
+- **Slice:** pipeline.
+- **Origin:** found in P4.44 (`check:off-delta` failed on 2026-12-08).
+- **Goal:** `check:off-delta` passes. The replay drops bad-code GTIN `0060383111142` from a delta file, but the dev database has it `active`. The D-086 rule says a dropped row must not be active, so either the rule is wrong for this code or the row is stale.
+- **In:** find out how the active row got there (which run wrote it), then fix the rule or the data through the normal pipeline. Do not hand-edit the row.
+- **Files:** `pipeline/src/sources/off/delta-replay.devdb.ts`, the delta path in `pipeline/src/sources/off/`.
+- **Verification:** `npm run check:off-delta --workspace @sarvis/pipeline` passes after a full run.
+- ✅ 2026-12-08: no code fault. The 11-11 full run rightly kept the bad-code row (its valid-code twin only arrived in the 12-02 delta): the D-086 known limit. A new full run (`5aa5ab7e`) discontinued 14 rows including it, and `check:off-delta` passes.
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P4.35 Brand audit: the 11 flagged brands

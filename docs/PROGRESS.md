@@ -3,9 +3,13 @@
 
 Newest entry first.
 
-## Waiting on Luka
+## 2026-12-08 — P4.46 Fix the OFF delta replay for an active bad-code row (done; P4.44 closed)
 
-- **P4.46:** `check:off-delta` fails for P4.44 for a data reason (see the P4.44 entry below); it may need your decision on whether the rule or the row is wrong.
+**What changed:** no code. Cause: the 2026-11-11 full run rightly kept no-GTIN row `0060383111142` (PC Broccoli & Cheddar Soup); its valid-code twin `0060383111427` arrived only in the 12-02 delta. That is the D-086 known limit, fixed by the next full run. I ran `npm run pipeline -- run off --mode full` (run `5aa5ab7e`: 96,211 fetched, 473 inserted, 736 updated, 14 discontinued, 0 errors).
+
+**Verification:** `check:off-delta` passes (it failed before the run). `check:takeover` passed in P4.45, so P4.44's verification is complete and it is closed too.
+
+**Next:** P4.21.
 
 ---
 
