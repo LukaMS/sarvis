@@ -1818,6 +1818,15 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Verification:** a second `brand-fix` run changes nothing; as `anon`, the chains read as proposed.
 - ✅ 2026-12-08: the owner approved the clear rows P43-1 to P43-4, P43-6 and P43-7; the doubt rows P43-5 (Mars Canada) and P43-8 (Tilda) stay unchanged. `brand-fix@1.1.0` wrote them: POM → Bimbo Canada → Grupo Bimbo (brand reactivated), Simply → Coca-Cola (alias `JoyTunes` dropped), Ocean Prime with no owner, Carambar & Co → Ferrero (Eurazeo edge rejected), Halo Top → Wells Enterprises → Ferrero, Justin's → Forward Consumer Partners. D-112.
 
+### P4.45 Fix the stale legacy takeover test
+- **Slice:** schema.
+- **Origin:** found in P4.44 (`check:takeover` failed on 2026-12-08).
+- **Goal:** `check:takeover` passes again. The test expects `brand_id` null on the 3 taken-over OFF products. Since `link-brands` ran, OFF products get `brand_id`: GTIN `00018627…` (Kashi, `kashi-solana-beach-california`) is one of them, and its brand was created 2026-12-07 by that job, not by the index drop.
+- **In:** decide whether a taken-over product may carry an OFF-derived brand. If yes, change the assertion to check the brand is OFF's (`method` of the brand link) and not legacy. Do not change the data.
+- **Files:** `pipeline/src/db/takeover.devdb.ts`.
+- **Verification:** `npm run check:takeover --workspace @sarvis/pipeline` passes.
+- ✅ 2026-12-08: a taken-over product may carry an OFF-derived brand from `link-brands`; the test now checks the brand's source and method are not legacy-import instead of `brand_id` null. Data unchanged; `check:takeover` passes (3 tests).
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P4.35 Brand audit: the 11 flagged brands

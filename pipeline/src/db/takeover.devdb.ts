@@ -30,7 +30,7 @@ describe.skipIf(!enabled)('legacy takeover (P4.4)', () => {
   };
 
   it('anon reads each taken-over product with OFF values and nothing legacy', async () => {
-    const off = await sourceId('off');
+    const [off, legacy] = [await sourceId('off'), await sourceId('legacy-import')];
     const { data, error } = await anon
       .from('products')
       .select(
@@ -45,7 +45,17 @@ describe.skipIf(!enabled)('legacy takeover (P4.4)', () => {
       expect(p.method_version).toMatch(/^off@/);
       expect(p.external_id).toBe(p.gtin?.replace(/^0/, ''));
       expect(p.description).toBeNull();
-      expect(p.brand_id).toBeNull();
+      // link-brands may give it a brand from OFF's brand string (P4.45); it must not be legacy's.
+      if (p.brand_id) {
+        const { data: brand, error: brandError } = await db
+          .from('brands')
+          .select('source_id, method')
+          .eq('id', p.brand_id)
+          .single();
+        if (brandError) throw brandError;
+        expect(brand.source_id, `brand of ${p.gtin}`).not.toBe(legacy);
+        expect(brand.method, `brand of ${p.gtin}`).not.toBe('legacy-import');
+      }
     }
     const ids = data.map((p) => p.id);
     for (const table of ['product_features', 'transparency_steps', 'certifications'] as const) {

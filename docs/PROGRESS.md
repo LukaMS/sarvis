@@ -5,11 +5,39 @@ Newest entry first.
 
 ## Waiting on Luka
 
-- **P4.44 (drop `products_name_trgm_idx`):** the `supabase-dev` MCP cancelled the drop confirmation again on 2026-12-08 ("Nothing was run"), even with your Control Center confirmation. Please be at the interactive session and accept the prompt when I apply `supabase/migrations/20261208160512_drop_products_name_trgm_idx.sql`. The task stays paused (⏸ in PLAN) until then.
+- **P4.46:** `check:off-delta` fails for P4.44 for a data reason (see the P4.44 entry below); it may need your decision on whether the rule or the row is wrong.
 
 ---
 
-## 2026-12-08 — P4.44 Drop the unused products name index (paused, waiting on Luka)
+## 2026-12-08 — P4.45 Fix the stale legacy takeover test (done)
+
+**What changed**
+- `pipeline/src/db/takeover.devdb.ts`: a taken-over product may carry an OFF-derived brand from `link-brands`. The test now checks that brand's `source_id` and `method` are not legacy-import, instead of `brand_id` null. No data changed.
+
+**Verification:** `npm run check:takeover --workspace @sarvis/pipeline`: 3 passed.
+
+**Next:** P4.46 (may need your call on rule vs row), then P4.44 can be closed, then P4.21.
+
+---
+
+## 2026-12-08 — P4.44 Drop the unused products name index (applied, open: verification partly fails)
+
+**What changed**
+- Applied `drop_products_name_trgm_idx` to dev with the owner present, through `apply_migration`. The migration file `supabase/migrations/20261208160512_drop_products_name_trgm_idx.sql` is unchanged.
+
+**Verification (dev)**
+- `pg_indexes` on `products` no longer lists `products_name_trgm_idx`; `products_name_key_trgm_idx` remains.
+- `pg_total_relation_size('public.products')` = 62 MB; database = 119 MB. Did not measure the index size before/after separately.
+- `npm run pipeline -- match "LEAN GRND BEEF"`: works (5 `name_exact` hits at 0.980, 5.2 s round trip).
+- `check:takeover`: **fails**, 1 test. It asserts `brand_id` is null on the 3 taken-over OFF products. One of them (GTIN `00018627…`, Kashi) has a brand from `link-brands`, created 2026-12-07, before the drop. The drop cannot set a column. → P4.45.
+- `check:off-delta`: **fails**. The replay drops bad-code GTIN `0060383111142` from a delta file, and the dev database has that code `active`. Not checked whether the drop affects this; the replay reads statuses, not indexes. → P4.46.
+- Not run: the full-run precondition for `check:off-delta` (ran against the existing completed runs).
+
+**Next:** P4.45 and P4.46 (new), then P4.44 can be ticked once both checks pass. Then P4.21.
+
+---
+
+## 2026-12-08 — P4.44 Drop the unused products name index (paused, waiting on Luka) — superseded
 
 **What changed**
 - Migration `supabase/migrations/20261208160512_drop_products_name_trgm_idx.sql`: `drop index public.products_name_trgm_idx`. Not applied yet.
