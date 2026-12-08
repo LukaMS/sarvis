@@ -3,6 +3,10 @@
 
 Newest entry first.
 
+## Waiting on Luka
+
+- **P4.43:** approve or edit rows P43-1 to P43-8 in the P4.43 section of `docs/catalog/BRAND_AUDIT.md` (POM → Bimbo Canada, Simply → Coca-Cola (5 of 14 products aren't Coke's), Ocean Prime owner closed with none, Carambar & Co → Ferrero, Halo Top → new Wells Enterprises → Ferrero, Justin's → new Forward Consumer Partners, Mars Canada, Tilda). Then I write `brand-fix-list.ts` and run `brand-fix`.
+
 ## 2026-12-08 — P4.20 Product gold set: receipt lines (done)
 
 **What changed**

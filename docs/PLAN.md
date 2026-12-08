@@ -78,7 +78,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 - **Bulk updates:** use batches small enough not to time out. Report dead tuples and table size afterwards, and vacuum if needed.
 - **Verification (all tasks):** `npm run typecheck`, `lint` and `test` pass. Data tasks run on a sample first, then report row counts, 5 example records and validation failures in PROGRESS. Bulk-write tasks add the budget check: `pg_total_relation_size` for the tables written, `pg_database_size` and `raw` bucket bytes, compared with BUDGET §3 and §5, in PROGRESS and in a BUDGET "Actuals" line. Anything over its estimate by more than 20% becomes a PLAN task.
 
-### [ ] P4.43 Same-name owners that are a different business
+### [~] P4.43 Same-name owners that are a different business
 - **Slice:** brand-resolver.
 - **Origin:** found in P4.42.
 - **Goal:** a brand whose approved owner has its name but is another business ends at the real maker. Known: Simply (14 products, `simply`, an Israeli firm; the juices are Coca-Cola's), POM (43, `pom`, a defunct Czech firm; POM Wonderful is The Wonderful Company), Ocean Prime (12, a steakhouse chain). Also Carambar & Co's parent in the catalog (Eurazeo) is out of date (Ferrero since 2025).
@@ -87,6 +87,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 - **Out:** the review UI (Phase 5).
 - **Files:** `docs/catalog/BRAND_AUDIT.md`, `pipeline/src/jobs/brand-fix-list.ts`.
 - **Verification:** a second `brand-fix` run changes nothing; as `anon`, the chains read as proposed.
+- ⏸ Proposal written (section "P4.43" of BRAND_AUDIT.md, rows P43-1 to P43-8). Waiting on Luka to approve or edit the rows. Left: add the approved rows to `brand-fix-list.ts`, run `brand-fix` twice, check as `anon`, archive.
 
 ### [ ] P4.44 Drop the unused products name index
 - **Slice:** schema.
