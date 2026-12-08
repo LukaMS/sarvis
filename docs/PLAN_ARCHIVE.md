@@ -1900,3 +1900,16 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** `docs/catalog/BRAND_AUDIT.md` or a new list, `pipeline/src/jobs/brand-fix-list.ts`.
 - **Verification:** as `anon`, each corrected string resolves to the right owner or to none. A second `link-brands` run changes nothing.
 - ✅ 2026-12-08: answered by the owner in the Control Center: Approve (see docs/PROGRESS.md, "Waiting on Luka") (Was paused: The list is written (docs/catalog/BRAND_AUDIT.md, section P4.41: 64 clear rows to ignore, 10 doubtful rows left unchanged). Waiting for the owner to approve or edit it. Then: add the approved keys to IGNORED_KEYS, run link-brands and check as anon.)
+
+### P4.42 🟡 Approved owners that are the brand itself
+- **Slice:** brand-resolver.
+- **Origin:** found in P4.15.
+- **Goal:** an approved chain ends at the organisation that owns the brand, not at a company row that is the brand under another name (`minute-maid` for Minute Maid, `knorr`, `stouffers`, `pillsbury-company`, `paqui`, and the candidate `pearl-milling-company`). In the P4.15 gold set, 5 of 42 approved chains are of this kind, 6 with the candidate.
+- **Deps:** P4.15.
+- **In:**
+  - List every approved edge whose company is a brand-level row (same name as the brand, and another approved company owns it per Wikidata or the legacy list). Propose a fix per row in the P4.25 format: add the parent edge from the brand-level company to its real owner (D-100 `addParent`), or re-point the brand's edge.
+  - **🟡 The owner approves the list**, then `brand-fix` writes it.
+- **Out:** the review UI (Phase 5).
+- **Files:** `docs/catalog/BRAND_AUDIT.md`, `pipeline/src/jobs/brand-fix-list.ts`.
+- **Verification:** the gold-set rows bc-019, bc-030, bc-033, bc-037, bc-044 are right under `npm run pipeline -- eval brand_company`. A second `brand-fix` run changes nothing.
+- ✅ 2026-12-08: owner approved the 18 clear rows; `brand-fix` wrote them; gold rows right under the eval (D-106).

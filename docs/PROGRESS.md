@@ -3,6 +3,22 @@
 
 Newest entry first.
 
+## 2026-12-08 — P4.42 Approved owners that are the brand itself (done)
+
+**What changed**
+- Owner approved the 18 clear rows (Control Center, 2026-12-08). `brand-fix-list.ts`: 16 parent edges (incl. Pearl Milling → PepsiCo), new company `asr-group`, 2 re-points (Rao's → Campbell's, Marie Callender's → ConAgra; restaurant edges `rejected`). 232 products now end at a real owner. The 11 doubt rows are unchanged.
+- The 5 gold rows were already right in the data (parent edges existed); the eval read only the first hop. `eval brand_company` now follows `company_ultimate_parent` for brand-level owners (D-106); bc-037 truth gained `general-mills-us`.
+- New task P4.43 (same-name owners that are a different business: Simply, POM, Ocean Prime; Carambar's parent).
+
+**Verification (dev)**
+- `brand-fix` dry run 21 seeds; real run inserted 19, updated 2; second run read 0.
+- Eval, all rows: approved chains 40/42 strings right (was 35/42), 18,115/18,138 products. bc-019, 030, 033, 037, 044 no longer in the wrong list. Remaining wrong approved: Indomie, Celsius Network (both P4.41-type).
+- `npm test` 1335 pass; typecheck and format:check clean.
+
+**Next:** P4.28 (or P4.43 🟡).
+
+---
+
 ## 2026-12-08 — P4.41 Audit the long-tail Wikidata matches (done)
 
 **What changed**

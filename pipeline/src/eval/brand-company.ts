@@ -1,6 +1,9 @@
 // Scores a brand → company matcher against the gold set (P4.15). A matcher gives, per brand, its
 // best proposed company with a tier and a score. A proposal is right when its company is in the
-// row's `truth`. Pure; the database read is `loadBrandPredictions`.
+// row's `truth`, or when the company is the brand under another name and a company above it on
+// its controlling chain is (P4.42, D-106). Pure; the database read is `loadBrandPredictions`.
+import { brandKeyRaw } from '@sarvis/core';
+
 import type { ServiceClient } from '../db/client.ts';
 import { DatabaseError } from '../errors.ts';
 import { type BrandGoldRow, type Interval, type Split, wilson } from './gold.ts';
@@ -11,6 +14,12 @@ export interface Prediction {
   /** `approved` for an edge users see, else the candidate's `match_method`. */
   tier: string;
   score: number;
+  /**
+   * Set when the company is the brand itself under another name (same brand key, e.g. company
+   * `knorr` for brand Knorr): the companies above it on its approved controlling chain, nearest
+   * first. Users see that chain, so the proposal is right when one of these is in `truth`.
+   */
+  above?: string[];
 }
 
 export interface Counts {
@@ -73,7 +82,8 @@ export function evaluateBrands(
   const rows = gold.filter((r) => split === 'all' || r.split === split);
   const labelled = rows.filter((r) => r.kind !== 'unknown');
   const positives = labelled.filter((r) => r.kind === 'company');
-  const isRight = (r: BrandGoldRow, p: Prediction) => r.truth.includes(p.companySlug);
+  const isRight = (r: BrandGoldRow, p: Prediction) =>
+    r.truth.includes(p.companySlug) || (p.above ?? []).some((s) => r.truth.includes(s));
 
   const tierNames = [...new Set(predictions.map((p) => p.tier))].sort();
   const tiers: TierRow[] = [];
@@ -196,7 +206,8 @@ export function formatReport(r: EvalReport): string {
 
 /**
  * Reads the matcher's current output for the given brand slugs: the approved current owner edge if
- * there is one (tier `approved`), else the best pending `brand_company` candidate.
+ * there is one (tier `approved`), else the best pending `brand_company` candidate. A company with
+ * the brand's own key gets `above` from `company_ultimate_parent.path`.
  */
 export async function loadBrandPredictions(
   db: ServiceClient,
@@ -204,35 +215,20 @@ export async function loadBrandPredictions(
 ): Promise<Prediction[]> {
   const { data: brands, error: bErr } = await db
     .from('brands')
-    .select('id, slug')
+    .select('id, slug, name')
     .in('slug', brandSlugs);
   if (bErr) throw new DatabaseError(`eval: reading brands: ${bErr.message}`);
-  const idToSlug = new Map((brands ?? []).map((b) => [b.id, b.slug]));
-  const ids = [...idToSlug.keys()];
-  const predictions = new Map<string, Prediction>();
+  const brandById = new Map((brands ?? []).map((b) => [b.id, b]));
+  const ids = [...brandById.keys()];
+  const predictions = new Map<string, Prediction & { companyId: string }>();
 
   const { data: owners, error: oErr } = await db
     .from('brand_ownership')
-    .select('brand_id, companies(slug)')
+    .select('brand_id, company_id')
     .in('brand_id', ids)
     .is('valid_to', null)
     .eq('review_status', 'approved');
   if (oErr) throw new DatabaseError(`eval: reading owners: ${oErr.message}`);
-  for (const o of (owners ?? []) as unknown as {
-    brand_id: string;
-    companies: { slug: string } | null;
-  }[]) {
-    const slug = idToSlug.get(o.brand_id);
-    if (slug && o.companies) {
-      predictions.set(slug, {
-        brandSlug: slug,
-        companySlug: o.companies.slug,
-        tier: 'approved',
-        score: 1,
-      });
-    }
-  }
-
   const { data: cands, error: cErr } = await db
     .from('match_candidates')
     .select('subject_id, candidate_id, score, match_method')
@@ -241,25 +237,69 @@ export async function loadBrandPredictions(
     .in('subject_id', ids)
     .order('score', { ascending: false });
   if (cErr) throw new DatabaseError(`eval: reading candidates: ${cErr.message}`);
-  const companyIds = [...new Set((cands ?? []).map((c) => c.candidate_id))];
-  const { data: companies, error: coErr } = await db
-    .from('companies')
-    .select('id, slug')
-    .in('id', companyIds);
-  if (coErr) throw new DatabaseError(`eval: reading companies: ${coErr.message}`);
-  const companySlug = new Map((companies ?? []).map((c) => [c.id, c.slug]));
+
+  const companies = await loadCompanies(db, [
+    ...new Set([
+      ...(owners ?? []).map((o) => o.company_id),
+      ...(cands ?? []).map((c) => c.candidate_id),
+    ]),
+  ]);
+  for (const o of owners ?? []) {
+    const brand = brandById.get(o.brand_id);
+    const company = companies.get(o.company_id);
+    if (brand && company) {
+      predictions.set(brand.slug, {
+        brandSlug: brand.slug,
+        companySlug: company.slug,
+        companyId: o.company_id,
+        tier: 'approved',
+        score: 1,
+      });
+    }
+  }
   for (const c of cands ?? []) {
-    const slug = idToSlug.get(c.subject_id);
-    const company = companySlug.get(c.candidate_id);
-    if (!slug || !company || predictions.has(slug)) continue;
-    predictions.set(slug, {
-      brandSlug: slug,
-      companySlug: company,
+    const brand = brandById.get(c.subject_id);
+    const company = companies.get(c.candidate_id);
+    if (!brand || !company || predictions.has(brand.slug)) continue;
+    predictions.set(brand.slug, {
+      brandSlug: brand.slug,
+      companySlug: company.slug,
+      companyId: c.candidate_id,
       tier: c.match_method,
       score: Number(c.score),
     });
   }
-  return [...predictions.values()];
+
+  // The brand under another name: walk up its controlling chain.
+  const nameOf = new Map((brands ?? []).map((b) => [b.slug, b.name]));
+  const brandLevel = [...predictions.values()].filter((p) => {
+    const key = brandKeyRaw(nameOf.get(p.brandSlug) ?? '');
+    return key !== '' && key === brandKeyRaw(companies.get(p.companyId)?.name ?? '');
+  });
+  if (brandLevel.length > 0) {
+    const { data: paths, error: pErr } = await db
+      .from('company_ultimate_parent')
+      .select('company_id, path')
+      .in('company_id', [...new Set(brandLevel.map((p) => p.companyId))]);
+    if (pErr) throw new DatabaseError(`eval: reading chains: ${pErr.message}`);
+    const pathOf = new Map((paths ?? []).map((r) => [r.company_id, (r.path ?? []).slice(1)]));
+    const slugs = await loadCompanies(db, [...new Set([...pathOf.values()].flat())]);
+    for (const p of brandLevel) {
+      const above = (pathOf.get(p.companyId) ?? []).flatMap((id) => slugs.get(id)?.slug ?? []);
+      if (above.length > 0) p.above = above;
+    }
+  }
+  return [...predictions.values()].map(({ companyId: _, ...p }) => p);
+}
+
+async function loadCompanies(
+  db: ServiceClient,
+  ids: string[],
+): Promise<Map<string, { slug: string; name: string }>> {
+  if (ids.length === 0) return new Map();
+  const { data, error } = await db.from('companies').select('id, slug, name').in('id', ids);
+  if (error) throw new DatabaseError(`eval: reading companies: ${error.message}`);
+  return new Map((data ?? []).map((c) => [c.id, { slug: c.slug, name: c.name }]));
 }
 
 // ---------------------------------------------------------------------------------------------

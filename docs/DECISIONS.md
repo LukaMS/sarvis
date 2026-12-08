@@ -413,6 +413,10 @@ Root dev dependencies only. The workspaces have no runtime dependencies yet.
 - **Politeness:** 500 ms by default between steps, jittered up to 1.5×, on top of the HTTP client's 1 req/s. A source or the caller can change it, and the wait is cancellable.
 - **Sample:** the driver stops fetching once `fetched ≥ N` and trims the last page to N.
 
+## D-106 A brand-level owner counts as right when the chain above it is — Accepted (P4.42)
+- **Eval:** a proposal whose company has the brand's own key (e.g. `knorr` for Knorr) is right when a company above it on its approved controlling chain (`company_ultimate_parent.path`) is in the gold row's `truth`, because users see that chain. Gold row bc-037 gained `general-mills-us`.
+- **Data:** 18 brand-level companies got their real owner (15 parent edges, 2 re-points that close the restaurant edge as `rejected`, 1 new company `asr-group`). 11 doubt rows stay unchanged; the same-name-different-business cases are P4.43.
+
 ## D-105 Brand links: thresholds need 5+ clean tune-half proposals, and none qualify yet — Accepted (P4.16)
 - **Calibration rule (`calibrate` in `pipeline/src/eval/brand-company.ts`, printed by `eval brand_company`):** a candidate tier is picked at the lowest threshold where the **tune** half has at least 5 proposals and precision ≥ 95%. The picks apply only when, pooled, the **test** half also reaches 95%. Otherwise nothing is auto-accepted. `approved` chains are not a tier.
 - **Result on the P4.15 gold set:** no tier has 5 tune-half proposals (alias_exact 0, name_exact 3, text-company 3, trigram 3, name-prefix 2), so `AUTO_ACCEPT_THRESHOLDS` in `apply-brand-links.ts` is empty and nothing is auto-accepted. Without the 5-row minimum, the tiers clean on the tune half (name_exact, text-company, trigram ≥0.5) would score 5 of 10 on the test half: the minimum is what keeps a 3-for-3 tier from shipping.

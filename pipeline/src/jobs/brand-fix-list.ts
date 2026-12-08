@@ -238,6 +238,17 @@ export const FIX_COMPANIES: readonly CompanySeed[] = [
     wikipedia_title: 'The Wonderful Company',
     citation: 'https://www.wonderful.com/who-we-are/',
   },
+  {
+    slug: 'asr-group',
+    name: 'ASR Group',
+    legal_name: 'American Sugar Refining, Inc.',
+    kind: 'company',
+    ownership_type: 'private',
+    country: 'US',
+    headquarters: 'West Palm Beach, Florida',
+    wikipedia_title: 'ASR Group',
+    citation: `${WP}Redpath_Sugar`,
+  },
 ];
 
 const brand = (slug: string, name: string, owner: string, citation: string): BrandSeed => ({
@@ -297,6 +308,23 @@ export const FIX_PARENTS: readonly ParentEdgeSeed[] = [
   ),
   parent('verka', 'milkfed-punjab', `${WP}Verka`),
   parent('cavendish-farms', 'jd-irving', `${WP}Cavendish_Farms`),
+  // P4.42, approved by the owner 2026-12-08: the brand-level company gets its real owner.
+  parent('dr-oetker', 'dr-august-oetker-kg', `${WP}Dr._Oetker`),
+  parent('jelly-belly', 'ferrara-candy-company', `${WP}Jelly_Belly_Candy_Company`),
+  parent('primal-kitchen', 'kraft-heinz-2', `${WP}Primal_Kitchen`),
+  parent('ryvita', 'associated-british-foods', `${WP}Ryvita`),
+  parent('the-keg', 'fairfax-financial', `${WP}The_Keg`),
+  parent('terrys', 'carambar-and-co', `${WP}Terry%27s`),
+  parent('redpath', 'asr-group', `${WP}Redpath_Sugar`),
+  parent('pearl-milling-company', 'pepsico-2', `${WP}Pearl_Milling_Company`),
+  parent('dorset-cereals', 'associated-british-foods', `${WP}Dorset_Cereals`),
+  parent('tasty-bite', 'mars-incorporated', `${WP}Tasty_Bite`),
+  parent('lea-and-perrins', 'h-j-heinz-company', `${WP}Lea_%26_Perrins`),
+  parent('celestial-seasonings', 'hain-celestial-group', `${WP}Celestial_Seasonings`),
+  parent('peroni-brewery', 'asahi-breweries', `${WP}Birra_Peroni`),
+  parent('arbys', 'inspire-brands', `${WP}Arby%27s`),
+  parent('keebler-company', 'ferrero-spa', `${WP}Keebler_Company`),
+  parent('oscar-mayer', 'kraft-heinz-2', `${WP}Oscar_Mayer`),
 ];
 
 const close = (brandSlug: string, owner: string, row: string, citation: string): BrandFix => ({
@@ -408,6 +436,21 @@ export const FIXES: readonly BrandFix[] = [
   add('breyers', 'the-magnum-ice-cream-company', '#123 Breyers', `${WP}Breyers`),
   close('pvl', 'pvl', '#127 PVL', 'https://ca.pvl.com/'),
   add('pvl', 'pure-vita-labs', '#127 PVL', 'https://ca.pvl.com/'),
+  // P4.42, approved by the owner 2026-12-08: the company row is a restaurant, not the grocery brand.
+  close('raos', 'raos', "#P42-7 Rao's", `${WP}Sovos_Brands`),
+  add('raos', 'campbells', "#P42-7 Rao's", `${WP}Sovos_Brands`),
+  close(
+    'marie-callenders',
+    'marie-callenders',
+    "#P42-8 Marie Callender's",
+    `${WP}Marie_Callender%27s`,
+  ),
+  add(
+    'marie-callenders',
+    'conagra-brands-inc',
+    "#P42-8 Marie Callender's",
+    `${WP}Marie_Callender%27s`,
+  ),
   // Rows 131 to 255 (P4.25a-3). No write: 147 POM (brand is defunct), 152 Lipton, 158 Hostess,
   // 221 Bertolli, 234 Special K, 242 Kellogs, 254 Taco Bell (split, P4.13), 203 LOOP Mission,
   // 215 Built (until the Hershey deal closes), 223 Haiku (no source names a maker).

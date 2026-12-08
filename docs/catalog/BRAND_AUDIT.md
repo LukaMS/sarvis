@@ -360,3 +360,50 @@ Generated 2026-12-07 from the dev database with `pipeline/src/jobs/brand-audit-l
 | 72 | Camp | 5 | `camp` | The Camp (`the-camp`) | the-camp | doubt | A UK firm; Camp coffee is Paxton & Whitfield. | https://www.wikidata.org/wiki/Q83558925 |
 | 73 | Taj Mahal | 7 | `tajmahal` | Taj Mahal (`taj-mahal`) | taj-mahal | doubt | A Spanish firm; Taj Mahal is also an Indian tea or rice. | https://www.wikidata.org/wiki/Q110820773 |
 | 74 | Giant | 2 | `giant` | Giant Food (`giant-food`) | giant-food | doubt | A US grocery chain; not sold in Canada. | https://www.wikidata.org/wiki/Q5558336 |
+
+# Owners that are the brand itself (P4.42), proposed, not approved
+
+Generated 2026-12-08 from the dev database (read-only queries). **Scope:** approved current brand → company edges whose company has the brand's own name (same key after dropping "the" and legal forms): **1,232 edges**. 317 of them already have an approved parent edge to the real owner, so the chain users see ends at the owner (Knorr → Knorr → Unilever). That includes all five P4.15 gold rows: `minute-maid` → The Coca-Cola Company, `stouffers` → Nestlé, `knorr` → Unilever, `pillsbury-company` → General Mills, `paqui` → Hershey. Those are right in the data; the eval read only the first hop.
+
+**What was read.** (a) The 19 brand-level companies whose only parent edges are pending (Wikidata or SEC EDGAR). (b) The legacy list (`docs/legacy/data/brands.json`, 49 brands): Oscar Mayer and Lipton are the only brand-level owners whose top parent disagrees with it. (c) Every other brand-level owner with no parent on 8+ products (about 130), read by name; owners I knew of were checked on the page in the Source column. **Not read:** about 770 brand-level owners on fewer than 8 products with no parent signal.
+
+**What I propose.**
+- **Fix kinds.** *Parent:* add an approved edge from the brand-level company to its owner (`FIX_PARENTS`, as P4.25 did for Lay's and Häagen-Dazs). *Re-point:* the company row is a different business (a restaurant), so the brand's edge is closed (`rejected`) and a new one added to the grocery brand's owner. *New company:* `asr-group` (ASR Group, US, private, West Palm Beach, Florida).
+- **The eval (D-106).** `npm run pipeline -- eval brand_company` counts a proposal as right when its company is the brand under another name and a company above it on the approved chain is the truth, because that's the chain users see. Gold row bc-037's truth gains `general-mills-us` (the approved General Mills row; `general-mills` is a pending legacy duplicate).
+- Rows marked **doubt** stay unchanged unless you say otherwise.
+
+**Counts:** 18 clear rows (232 products), 11 doubt rows. Products whose chain ends at the brand itself (or a restaurant) today, among the clear rows: 223 (Pearl Milling's 9 have no approved owner yet; the fix makes its pending candidate right).
+
+| # | Brand (slug) | Products | Owner now | Fix | Tier | Why | Source URL |
+|---|---|---:|---|---|---|---|---|
+| P42-1 | Dr. Oetker (`dr-oetker-2`) | 65 | `dr-oetker` | parent → `dr-august-oetker-kg` | clear | Dr. Oetker is a wholly owned part of the Oetker Group. | https://en.wikipedia.org/wiki/Dr._Oetker |
+| P42-2 | Jelly Belly (`jelly-belly`) | 32 | `jelly-belly` | parent → `ferrara-candy-company` | clear | Ferrara (Ferrero) bought Jelly Belly in 2023. | https://en.wikipedia.org/wiki/Jelly_Belly_Candy_Company |
+| P42-3 | Primal Kitchen (`primal-kitchen`) | 18 | `primal-kitchen` | parent → `kraft-heinz-2` | clear | Kraft Heinz bought it in 2018. | https://en.wikipedia.org/wiki/Primal_Kitchen |
+| P42-4 | Ryvita (`ryvita`) | 16 | `ryvita` | parent → `associated-british-foods` | clear | ABF, through Jordans Dorset Ryvita. | https://en.wikipedia.org/wiki/Ryvita |
+| P42-5 | The Keg (`the-keg`) | 15 | `the-keg` | parent → `fairfax-financial` | clear | Spun off from Recipe Unlimited in Sept 2025, still part of Fairfax. The pending Wikidata edge to Recipe is out of date. | https://en.wikipedia.org/wiki/The_Keg |
+| P42-6 | Terry's (`terrys`) | 13 | `terrys` | parent → `carambar-and-co` | clear | Carambar & Co since 2016 (not Mondelez). Carambar's own parent in the catalog (Eurazeo) is out of date; Ferrero since 2025 (P4.43). | https://en.wikipedia.org/wiki/Terry%27s |
+| P42-7 | Rao's (`raos`) | 13 | `raos` (the restaurant) | re-point → `campbells` | clear | Rao's Homemade sauces came with Campbell's purchase of Sovos Brands (2023–24); the `raos` row is the New York restaurant. | https://en.wikipedia.org/wiki/Sovos_Brands |
+| P42-8 | Marie Callender's (`marie-callenders`) | 12 | `marie-callenders` (the restaurants) | re-point → `conagra-brands-inc` | clear | ConAgra owns the grocery brand (licences 1994, brand 2011); the restaurants are Elite Restaurant Group. | https://en.wikipedia.org/wiki/Marie_Callender%27s |
+| P42-9 | Redpath (`redpath`) | 11 | `redpath` | new company `asr-group`; parent → `asr-group` | clear | American Sugar Refining (ASR Group) since 2007. | https://en.wikipedia.org/wiki/Redpath_Sugar |
+| P42-10 | Pearl Milling Company (`pearl-milling-company`) | 9 | none (pending candidate `pearl-milling-company`) | parent `pearl-milling-company` → `pepsico-2` | clear | Owner PepsiCo since 2001 (Quaker's renamed Aunt Jemima). | https://en.wikipedia.org/wiki/Pearl_Milling_Company |
+| P42-11 | Dorset Cereals (`dorset-cereals`) | 9 | `dorset-cereals` | parent → `associated-british-foods` | clear | ABF (ABF Grain Products). | https://en.wikipedia.org/wiki/Dorset_Cereals |
+| P42-12 | Tasty Bite (`tasty-bite`) | 8 | `tasty-bite` | parent → `mars-incorporated` | clear | Mars took a majority stake in 2017. | https://en.wikipedia.org/wiki/Tasty_Bite |
+| P42-13 | Lea & Perrins (`lea-and-perrins`) | 3 | `lea-and-perrins` | parent → `h-j-heinz-company` | clear | Heinz since 2005 (now Kraft Heinz; `h-j-heinz-company` already leads there). | https://en.wikipedia.org/wiki/Lea_%26_Perrins |
+| P42-14 | Celestial Seasonings (`celestial-seasonings`) | 3 | `celestial-seasonings` | parent → `hain-celestial-group` | clear | Hain Celestial since 2000. | https://en.wikipedia.org/wiki/Celestial_Seasonings |
+| P42-15 | Peroni Brewery (`peroni-brewery`) | 2 | `peroni-brewery` | parent → `asahi-breweries` | clear | Asahi since 2016. | https://en.wikipedia.org/wiki/Birra_Peroni |
+| P42-16 | Arby's (`arbys`) | 1 | `arbys` | parent → `inspire-brands` | clear | Inspire Brands (Roark Capital). | https://en.wikipedia.org/wiki/Arby%27s |
+| P42-17 | Keebler Company (`keebler-company`) | 1 | `keebler-company` | parent → `ferrero-spa` | clear | Ferrero since 2019; the pending SEC edge to Kellanova is out of date. | https://en.wikipedia.org/wiki/Keebler_Company |
+| P42-18 | Oscar Mayer (`oscar-mayer-2`) | 1 | `oscar-mayer` | parent → `kraft-heinz-2` | clear | Kraft Heinz (legacy list agrees). | https://en.wikipedia.org/wiki/Oscar_Mayer |
+| P42-19 | Kellogg's (`kelloggs`) | 271 | `kelloggs` | none | doubt | Split between WK Kellogg Co (Ferrero) and Kellanova (Mars); audit row #19 leaves it to a category rule. | https://www.ferrero.com/us/en/news-stories/news/ferrero-completes-acquisition-of-wk-kellogg-co |
+| P42-20 | Lipton (`lipton-2`) | 40 | `lipton` | none | doubt | Split: tea bags are Lipton Teas and Infusions (CVC, 2022), iced tea is the PepsiCo–Unilever joint venture, and North American soup mixes stayed with Unilever. Needs a per-category rule like Kellogg's. | https://en.wikipedia.org/wiki/Lipton |
+| P42-21 | 7-Eleven (`7-eleven`) | 35 | `7-eleven` | none | doubt | Seven & i owns it, but announced a spin-off of the US stores by the end of 2026; I couldn't confirm the current state. | https://en.wikipedia.org/wiki/7-Eleven |
+| P42-22 | Tilda (`tilda`) | 19 | `tilda` | none | doubt | Ebro Foods from memory; no page found. | - |
+| P42-23 | Halo Top Creamery (`halo-top-creamery`) | 10 | `halo-top-creamery` | none | doubt | Wells Enterprises (2019), which Ferrero bought; no `wells-enterprises` row, and the Ferrero link is only in a navbox. | https://en.wikipedia.org/wiki/Halo_Top_Creamery |
+| P42-24 | Mars Canada (`mars-canada`) | 10 | `mars-canada` | none | doubt | Surely Mars, Incorporated's Canadian arm, but the Mars page doesn't name it. | https://en.wikipedia.org/wiki/Mars_Inc. |
+| P42-25 | Justin's (`justins`) | 5 | `justins` | none | doubt | Hormel sold 51% to Forward Consumer Partners in 2025 (no company row); the pending SEC edge to Hormel is the minority holder now. | https://en.wikipedia.org/wiki/Justin%27s |
+| P42-26 | Kraft Heinz (`kraft-heinz`) | 5 | `kraft-heinz-2` | none | doubt | The pending Wikidata parents (Berkshire Hathaway) are a shareholder, not an owner. | - |
+| P42-27 | Findus (`findus`) | 1 | `findus` | none | doubt | Owner differs by country (Nomad Foods, Nestlé in Switzerland). | - |
+| P42-28 | Too Faced (`too-faced`) | 1 | `too-faced` | none | doubt | Cosmetics, not food; page not found. | - |
+| P42-29 | Casa Bonita, Milk Bar, Epik, Nefis, Inwi, Siemens Enterprise Communications | 9 | themselves | none | doubt | Restaurants, people, a registrar, a telecom: pending parents are people or wrong (Nefis → Soviet Union). | - |
+
+**Found on the way (P4.43):** three brands whose same-name owner is a different business, not the brand itself: Simply (14 products, `simply`, an Israeli firm; the juices are Coca-Cola's), POM (43, `pom`, a defunct Czech firm; POM Wonderful is The Wonderful Company), Ocean Prime (12, a steakhouse chain). Plus Carambar & Co's out-of-date parent.
