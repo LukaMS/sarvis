@@ -1886,3 +1886,17 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Verification:**
   - Counts per tier, brands with no candidate, and run time at full size.
   - 5 examples per tier. A second run changes nothing. Budget check.
+
+### P4.41 🟡 Audit the long-tail Wikidata matches that products now show
+- **Slice:** brand-resolver.
+- **Origin:** found in P4.13.
+- **Goal:** the wrong Wikidata matches that products now link to are fixed before users see them. P4.25 audited the strings with 20+ products as they stood then; most of these are smaller.
+- **Deps:** P4.15.
+- **In:**
+  - P4.13 linked products through approved Wikidata names and aliases. In the long tail, some of those matches are not food brands at all. Seen in the P4.13 dry run: Tyson → Tyson Hotel, Kettle → Kettle Consulting, Samyang → Samyang Optics, Stash → Stash Financial, Celsius → Celsius Network, Wonderful → Wonderful Systems, Walkers → Walker Scott, Nutri → Nutri-Score, Big Daddy and Cloud 9 → OYO hotels, KFI → a futsal league, ANS → Applied Nano Surfaces. Of the 50 biggest alias links, about 15 were wrong.
+  - Use P4.15's precision on the already-approved chains to size the problem. List the approved Wikidata brands that products link to, whose item isn't a food, drink, grocery or consumer-goods brand or company. Propose a fix per row in the P4.25 format: close the edge, or add the key to `IGNORED_KEYS` so that link-brands gives the key its own brand.
+  - **🟡 The owner approves the list**, then `brand-fix` writes it and `link-brands` re-links.
+- **Out:** the review UI (Phase 5).
+- **Files:** `docs/catalog/BRAND_AUDIT.md` or a new list, `pipeline/src/jobs/brand-fix-list.ts`.
+- **Verification:** as `anon`, each corrected string resolves to the right owner or to none. A second `link-brands` run changes nothing.
+- ✅ 2026-12-08: answered by the owner in the Control Center: Approve (see docs/PROGRESS.md, "Waiting on Luka") (Was paused: The list is written (docs/catalog/BRAND_AUDIT.md, section P4.41: 64 clear rows to ignore, 10 doubtful rows left unchanged). Waiting for the owner to approve or edit it. Then: add the approved keys to IGNORED_KEYS, run link-brands and check as anon.)

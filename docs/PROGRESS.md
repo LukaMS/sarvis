@@ -1,12 +1,22 @@
 # Progress log
 
-## Waiting on Luka
-
-**P4.41: approve the long-tail Wikidata corrections.** `docs/catalog/BRAND_AUDIT.md`, section "Long-tail Wikidata matches (P4.41)": 74 rows, 397 products. 64 **clear** rows (the match is a hotel, bank, ship, consultancy…, e.g. Tyson → Tyson Hotel, Samyang → Samyang Optics, Celsius → Celsius Network, Kettle → Kettle Consulting, KFI → a futsal league) would be added to `IGNORED_KEYS`; 10 **doubt** rows stay unchanged.
-- Options: (a) approve as listed; (b) strike or move rows; (c) also have me read the 894 unread 1 to 4 product name-match strings (1,516 products).
-- Recommendation: (a), the rows are low risk (the key only loses a wrong match). Reply with changes, or "approved".
 
 Newest entry first.
+
+## 2026-12-08 — P4.41 Audit the long-tail Wikidata matches (done)
+
+**What changed**
+- The owner approved the list (Control Center, 2026-12-08). The 62 rows tiered **clear** in `BRAND_AUDIT.md` (the doc's text says 64 clear and 10 doubt, but its table has 62 and 12; I wrote the 62 marked clear) are now in `IGNORED_KEYS` (`pipeline/src/jobs/brand-fix-list.ts`). The 12 **doubt** rows are unchanged.
+- Ran `link-brands`: 228 products re-linked (5 by name, 223 to 53 new brands with no owner). Fewer than the ~397 listed because some were already unlinked.
+
+**Verification (dev)**
+- Second `link-brands` run: fetched 0, updated 0. `brand-candidates` read 61 brands (59 new candidate rows for the new brands); `apply-brand-links` 0.
+- As `anon`: Kettle products read brand Kettle with no owner (was Kettle Consulting).
+- `npm test` 1335 pass; typecheck and format:check clean. `npm run lint` has 1 error in the untracked scratch file `.screenshots/gen.cjs`, not in the repo.
+
+**Next:** P4.42 🟡.
+
+---
 
 ## 2026-12-07 — P4.16 Calibrate and apply brand links (done)
 

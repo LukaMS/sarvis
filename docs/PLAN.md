@@ -54,7 +54,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 | M6 Brand → company | evidence from several sources per edge, resolver candidates, the brand gold set, calibration | P4.10, P4.14, P4.15, P4.16 (done); P4.42 |
 | M7 Product matcher | candidate RPC plus scoring, the product gold set, calibration of the legacy tiers | P4.18, P4.19, P4.20, P4.21 |
 | M8 Price sanity | `price_sanity_bounds` from StatCan and observed prices, wired into validation | P4.22 |
-| M9 Coverage and data fixes (review) | the coverage probe, the audit of approved Wikidata matches, the lone-foreign-candidate rule, corporate top parents, Wikidata families, generic items, the banner seed | P4.24, P4.27, P4.29 (done); P4.34 to P4.39, P4.25, P4.26, P4.33 (done); P4.41, P4.28 |
+| M9 Coverage and data fixes (review) | the coverage probe, the audit of approved Wikidata matches, the lone-foreign-candidate rule, corporate top parents, Wikidata families, generic items, the banner seed | P4.24, P4.27, P4.29 (done); P4.34 to P4.39, P4.25, P4.26, P4.33 (done); P4.28 |
 | M10 Operations pulled forward (review) | pipeline hardening, the scheduled OFF refresh and keep-alive, dev-database checks in CI, raw retention | P2.24, P6.1, P6.2, P6.3 (all done) |
 | Exit criteria | | P4.23 |
 
@@ -77,23 +77,6 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 - **Gold sets are real data.** Pairs are sampled from the catalog, not invented. Each label has an evidence URL or a stated reason. Thresholds are tuned on one half and precision is reported on the other, with a confidence interval, because a sample this size is noisy.
 - **Bulk updates:** use batches small enough not to time out. Report dead tuples and table size afterwards, and vacuum if needed.
 - **Verification (all tasks):** `npm run typecheck`, `lint` and `test` pass. Data tasks run on a sample first, then report row counts, 5 example records and validation failures in PROGRESS. Bulk-write tasks add the budget check: `pg_total_relation_size` for the tables written, `pg_database_size` and `raw` bucket bytes, compared with BUDGET §3 and §5, in PROGRESS and in a BUDGET "Actuals" line. Anything over its estimate by more than 20% becomes a PLAN task.
-
-**Waiting on the owner in this phase:**
-- **P4.41:** a list of long-tail Wikidata corrections for the owner to approve, after P4.15 has measured how many there are.
-
-### [~] P4.41 🟡 Audit the long-tail Wikidata matches that products now show
-- **Slice:** brand-resolver.
-- **Origin:** found in P4.13.
-- **Goal:** the wrong Wikidata matches that products now link to are fixed before users see them. P4.25 audited the strings with 20+ products as they stood then; most of these are smaller.
-- **Deps:** P4.15.
-- **In:**
-  - P4.13 linked products through approved Wikidata names and aliases. In the long tail, some of those matches are not food brands at all. Seen in the P4.13 dry run: Tyson → Tyson Hotel, Kettle → Kettle Consulting, Samyang → Samyang Optics, Stash → Stash Financial, Celsius → Celsius Network, Wonderful → Wonderful Systems, Walkers → Walker Scott, Nutri → Nutri-Score, Big Daddy and Cloud 9 → OYO hotels, KFI → a futsal league, ANS → Applied Nano Surfaces. Of the 50 biggest alias links, about 15 were wrong.
-  - Use P4.15's precision on the already-approved chains to size the problem. List the approved Wikidata brands that products link to, whose item isn't a food, drink, grocery or consumer-goods brand or company. Propose a fix per row in the P4.25 format: close the edge, or add the key to `IGNORED_KEYS` so that link-brands gives the key its own brand.
-  - **🟡 The owner approves the list**, then `brand-fix` writes it and `link-brands` re-links.
-- **Out:** the review UI (Phase 5).
-- **Files:** `docs/catalog/BRAND_AUDIT.md` or a new list, `pipeline/src/jobs/brand-fix-list.ts`.
-- **Verification:** as `anon`, each corrected string resolves to the right owner or to none. A second `link-brands` run changes nothing.
-- ⏸ The list is written (`docs/catalog/BRAND_AUDIT.md`, section P4.41: 64 clear rows to ignore, 10 doubtful rows left unchanged). Waiting for the owner to approve or edit it. Then: add the approved keys to `IGNORED_KEYS`, run `link-brands` and check as `anon`.
 
 ### [ ] P4.42 🟡 Approved owners that are the brand itself
 - **Slice:** brand-resolver.
@@ -679,6 +662,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P4.14 Brand → company candidates
 - [x] P4.15 Gold-set harness and the brand gold set
 - [x] P4.16 Calibrate and apply brand links
+- [x] P4.41 Audit the long-tail Wikidata matches that products now show
 
 ### Phase 6 — Scheduling and operations
 
