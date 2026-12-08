@@ -1791,6 +1791,22 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
   - Every row has a label and evidence, and the balance of positives and negatives is reported.
 - ✅ 2026-12-08: `docs/catalog/gold/product_catalog.csv`, 98 pairs (39 same, 59 different) in five strata, and `eval product_catalog`. The starting tiers accept no wrong merge at ≥ 0.85 and find 56% of the duplicates there; labels are Claude's reading of catalog text, not OFF pages (D-110).
 
+### P4.20 Product gold set: receipt lines
+- **Slice:** gold-set.
+- **Goal:** the owner's real receipt lines labelled with their true product (18 lines; there were meant to be ~100, D-082).
+- **Deps:** P4.18, P4.24.
+- **In:**
+  - **The lines are in** `docs/catalog/gold/receipt_lines.csv` from P4.24: 18 lines from 2 receipts, 15 identified. The owner has no more receipts (D-082), so the task runs on these and doesn't wait. Lines added later (Phase 8 receipt scans by the owner) are appended under the same rules. This task adds the true product for each line and runs the matcher on them.
+  - `docs/catalog/gold/receipt_lines.csv` holds **only the line text**, the banner name and the label. The repo is public, so each line is checked by hand for card digits, loyalty numbers, names and addresses. No store location, date, totals or images are committed.
+  - A line with no true match in the catalog is labelled `none`. That's useful in itself: it measures how much of what people buy the catalog covers.
+- **Out:** receipt OCR (Phase 8). Lines are matched as typed.
+- **Files:** `docs/catalog/gold/receipt_lines.csv`, `docs/catalog/gold/README.md`.
+- **Verification:**
+  - A scan for long digit runs and the owner's name and email finds nothing.
+  - `eval` runs with the starting tiers, and the table goes in PROGRESS.
+  - The share of lines labelled `none` is reported.
+- ✅ 2026-12-08: `receipt_lines.csv` gains `true_external_id` (10 of 18 lines have a true product, 8 are `none`); `eval receipt_lines` reports precision and recall by threshold with no tuning. D-111.
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P4.35 Brand audit: the 11 flagged brands

@@ -52,7 +52,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 | M4 Taxonomy | the Sarvis taxonomy, OFF tag mappings, then categories from names for products with no tags | P4.8, P4.9, P4.32, P4.17 (done) |
 | M5 Brands | brand keys, the private-label seed, brand rows from OFF strings, product → brand links | P4.11, P4.12, P4.13, P4.40 (done) |
 | M6 Brand → company | evidence from several sources per edge, resolver candidates, the brand gold set, calibration | P4.10, P4.14, P4.15, P4.16, P4.42 (done); P4.43 |
-| M7 Product matcher | candidate RPC plus scoring, the product gold set, calibration of the legacy tiers | P4.18, P4.19 (done); P4.20, P4.21, P4.44 |
+| M7 Product matcher | candidate RPC plus scoring, the product gold set, calibration of the legacy tiers | P4.18, P4.19, P4.20 (done); P4.21, P4.44 |
 | M8 Price sanity | `price_sanity_bounds` from StatCan and observed prices, wired into validation | P4.22 |
 | M9 Coverage and data fixes (review) | the coverage probe, the audit of approved Wikidata matches, the lone-foreign-candidate rule, corporate top parents, Wikidata families, generic items, the banner seed | P4.24, P4.27, P4.29 (done); P4.34 to P4.39, P4.25, P4.26, P4.33, P4.28 (done) |
 | M10 Operations pulled forward (review) | pipeline hardening, the scheduled OFF refresh and keep-alive, dev-database checks in CI, raw retention | P2.24, P6.1, P6.2, P6.3 (all done) |
@@ -97,21 +97,6 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 - **Out:** the brands and companies name indexes (the brand resolver reads them).
 - **Files:** a new migration.
 - **Verification:** `pg_indexes` no longer lists it; `check:takeover`, `check:off-delta` (after a full run) and `npm run pipeline -- match "LEAN GRND BEEF"` still work; the index size is gone from `pg_total_relation_size('products')`.
-
-### [ ] P4.20 Product gold set: receipt lines
-- **Slice:** gold-set.
-- **Goal:** the owner's real receipt lines labelled with their true product (18 lines; there were meant to be ~100, D-082).
-- **Deps:** P4.18, P4.24.
-- **In:**
-  - **The lines are in** `docs/catalog/gold/receipt_lines.csv` from P4.24: 18 lines from 2 receipts, 15 identified. The owner has no more receipts (D-082), so the task runs on these and doesn't wait. Lines added later (Phase 8 receipt scans by the owner) are appended under the same rules. This task adds the true product for each line and runs the matcher on them.
-  - `docs/catalog/gold/receipt_lines.csv` holds **only the line text**, the banner name and the label. The repo is public, so each line is checked by hand for card digits, loyalty numbers, names and addresses. No store location, date, totals or images are committed.
-  - A line with no true match in the catalog is labelled `none`. That's useful in itself: it measures how much of what people buy the catalog covers.
-- **Out:** receipt OCR (Phase 8). Lines are matched as typed.
-- **Files:** `docs/catalog/gold/receipt_lines.csv`, `docs/catalog/gold/README.md`.
-- **Verification:**
-  - A scan for long digit runs and the owner's name and email finds nothing.
-  - `eval` runs with the starting tiers, and the table goes in PROGRESS.
-  - The share of lines labelled `none` is reported.
 
 ### [ ] P4.21 Calibrate the product matcher
 - **Slice:** product-matcher.
@@ -610,6 +595,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P4.17 Categories from product names
 - [x] P4.18 Product matcher
 - [x] P4.19 Product gold set: catalog pairs
+- [x] P4.20 Product gold set: receipt lines
 
 ### Phase 6 — Scheduling and operations
 

@@ -4,7 +4,7 @@ Hand-labelled data for measuring the catalog and the matchers. The repo is publi
 
 | File | What it holds | Task |
 |---|---|---|
-| `receipt_lines.csv` | 18 item lines from 2 of the owner's receipts, with a coverage label and the catalog product when there is one | P4.24 (coverage), P4.20 (true products) |
+| `receipt_lines.csv` | 18 item lines from 2 of the owner's receipts, with a coverage label and the true catalog product (or `none`) | P4.24 (coverage), P4.20 (true products) |
 | `brand_company.csv` | 106 brand → company pairs: 45 approved chains, 35 pending candidates, 26 brands with no candidate | P4.15 (P4.16 tunes on it) |
 | `category.csv` | 200 uncategorised products (a fixed random draw, 2026-12-08) with the category a person would file each under; 17 are `unknown` | P4.17 (P7 AI classifier reuses it) |
 | `product_catalog.csv` | 98 labelled product pairs from the catalog (39 same, 59 different) | P4.19 (P4.21 tunes on it) |
@@ -12,9 +12,11 @@ Hand-labelled data for measuring the catalog and the matchers. The repo is publi
 
 ## `receipt_lines.csv`
 
-- **Columns:** `line_id` (receipt + line number, not tied to any date or store location), `banner`, `line_text`, `coverage` (`in_catalog`, `missing`, `no_barcode`, `unidentified`, `out_of_scope`; see `coverage_probe.md`), `catalog_match` (the product's name in the catalog, for `in_catalog`), `note`.
+- **Columns:** `line_id` (receipt + line number, not tied to any date or store location), `banner`, `line_text`, `coverage` (`in_catalog`, `missing`, `no_barcode`, `unidentified`, `out_of_scope`; see `coverage_probe.md`), `catalog_match` (the product's name in the catalog, for `in_catalog`), `true_external_id` (the true product's `products.external_id`: a barcode without its first zero, `generic:<slug>` for a loose item; `none` when the catalog has none), `note`.
 - **Source:** the owner's own receipts, read from the legacy app's `receipt_items` with the owner's OK (D-082). The line text is the legacy app's reading of the printed line.
 - **Privacy rules (P4.20):** only the line text, the banner and the labels. No store location, date, totals, prices, card or loyalty digits, names or images. Each line is checked by hand, and a scan for digit runs of 6 or more and for the owner's name and email must find nothing before a commit.
+- **Labels (P4.20):** 10 lines have a true product (5 `in_catalog`, 5 `no_barcode` → a generic item), 8 are `none`. A line with several plausible products (r1-12, flavour not on the line) is labelled with the one the owner named. Branded products with the same name as a loose item are not the true product.
+- **Scoring:** `npm run pipeline -- eval receipt_lines` (D-111): the matcher on each line with its banner, precision and recall by threshold, the share labelled `none`, and one row per line. No split, no tuning.
 - **Adding lines:** append with the next `line_id`, run the scan, and say in PROGRESS where the lines came from.
 
 ## `brand_company.csv`

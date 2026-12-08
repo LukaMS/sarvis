@@ -232,3 +232,57 @@ export function parseProductGold(text: string): ProductPairRow[] {
     };
   });
 }
+
+export interface ReceiptGoldRow {
+  lineId: string;
+  banner: string;
+  lineText: string;
+  coverage: string;
+  /** `products.external_id` of the true product, or null when the catalog has none (`none`). */
+  trueExternalId: string | null;
+  note: string;
+}
+
+const RECEIPT_COLUMNS = [
+  'line_id',
+  'banner',
+  'line_text',
+  'coverage',
+  'catalog_match',
+  'true_external_id',
+  'note',
+];
+
+const COVERAGES = new Set(['in_catalog', 'missing', 'no_barcode', 'unidentified', 'out_of_scope']);
+
+/** Parses `receipt_lines.csv` (P4.20). Throws on a bad header, coverage, duplicate id or a label that disagrees with coverage. */
+export function parseReceiptGold(text: string): ReceiptGoldRow[] {
+  const [head, ...body] = parseCsv(text);
+  if (!head || RECEIPT_COLUMNS.some((c, i) => head[i] !== c)) {
+    throw new Error(`gold CSV header must be: ${RECEIPT_COLUMNS.join(',')}`);
+  }
+  const seen = new Set<string>();
+  return body.map((f, n) => {
+    const where = `row ${n + 2} (${f[0]})`;
+    if (f.length !== RECEIPT_COLUMNS.length) throw new Error(`${where}: ${f.length} fields`);
+    const [lineId = '', banner = '', lineText = '', coverage = '', , truth = '', note = ''] = f;
+    if (seen.has(lineId)) throw new Error(`${where}: duplicate line_id`);
+    seen.add(lineId);
+    if (!COVERAGES.has(coverage)) throw new Error(`${where}: coverage "${coverage}"`);
+    if (!truth) throw new Error(`${where}: true_external_id is empty (use "none")`);
+    if (coverage === 'in_catalog' && truth === 'none') {
+      throw new Error(`${where}: in_catalog needs a true product`);
+    }
+    if ((coverage === 'missing' || coverage === 'out_of_scope') && truth !== 'none') {
+      throw new Error(`${where}: ${coverage} can't have a true product`);
+    }
+    return {
+      lineId,
+      banner,
+      lineText,
+      coverage,
+      trueExternalId: truth === 'none' ? null : truth,
+      note,
+    };
+  });
+}

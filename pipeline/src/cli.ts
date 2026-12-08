@@ -42,7 +42,18 @@ import {
   loadGoldBrands,
   loadTagCategorised,
 } from './eval/category.ts';
-import { parseBrandGold, parseCategoryGold, parseProductGold } from './eval/gold.ts';
+import {
+  parseBrandGold,
+  parseCategoryGold,
+  parseProductGold,
+  parseReceiptGold,
+} from './eval/gold.ts';
+import {
+  evaluateReceipts,
+  formatReceiptLines,
+  formatReceiptReport,
+  scoreReceiptLines,
+} from './eval/receipt-lines.ts';
 import {
   evaluatePairs,
   formatPairErrors,
@@ -88,7 +99,8 @@ export const USAGE = `Usage: npm run pipeline -- run <source> [--sample N] [--dr
 
   eval <set>   Score the matcher's current output against a gold set in docs/catalog/gold
                (read-only): per tier and threshold, tune and test halves. Sets: brand_company,
-               category (the name rules, P4.17), product_catalog (the product matcher on catalog pairs, P4.19).
+               category (the name rules, P4.17), product_catalog (the product matcher on catalog pairs, P4.19),
+               receipt_lines (the matcher on the owner's receipt lines, P4.20).
 
   match <line>...  Run the product matcher on each line (receipt or search text) against
                the dev catalog and print the ranked products, scores and reasons (read-only).
@@ -152,10 +164,11 @@ ${USAGE}`);
       sourceKey !== 'brand_company' &&
       sourceKey !== 'category' &&
       sourceKey !== 'category-calibrate' &&
-      sourceKey !== 'product_catalog'
+      sourceKey !== 'product_catalog' &&
+      sourceKey !== 'receipt_lines'
     ) {
       throw new ConfigurationError(
-        `Unknown gold set: ${sourceKey ?? '(none)'}. Sets: brand_company, category, category-calibrate, product_catalog.`,
+        `Unknown gold set: ${sourceKey ?? '(none)'}. Sets: brand_company, category, category-calibrate, product_catalog, receipt_lines.`,
       );
     }
     if (extra.length > 0) throw new ConfigurationError(`Unexpected arguments: ${extra.join(' ')}`);
@@ -416,6 +429,22 @@ ${formatMatches(results)}
         formatPairReport(evaluatePairs(results, s)),
       );
       out.push(formatPairErrors(results, 0.9));
+      process.stdout.write(`\n${out.join('\n\n')}\n\n`);
+      return 0;
+    } catch (err) {
+      const c = classifyError(err);
+      log.error('eval failed', { errorType: c.type, err });
+      return 1;
+    }
+  }
+
+  if (cmd.command === 'eval' && cmd.set === 'receipt_lines') {
+    try {
+      const gold = parseReceiptGold(
+        readFileSync(new URL('../../docs/catalog/gold/receipt_lines.csv', import.meta.url), 'utf8'),
+      );
+      const results = await scoreReceiptLines(getServiceClient(), gold);
+      const out = [formatReceiptReport(evaluateReceipts(results)), formatReceiptLines(results)];
       process.stdout.write(`\n${out.join('\n\n')}\n\n`);
       return 0;
     } catch (err) {

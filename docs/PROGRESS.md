@@ -3,6 +3,33 @@
 
 Newest entry first.
 
+## 2026-12-08 — P4.20 Product gold set: receipt lines (done)
+
+**What changed**
+- `docs/catalog/gold/receipt_lines.csv`: new column `true_external_id` for each of the 18 lines: the true product's address (5 barcoded, 5 generic items for the no-barcode lines) or `none` (8 lines). README section, D-111.
+- `npm run --silent pipeline -- eval receipt_lines` (`pipeline/src/eval/receipt-lines.ts`, `parseReceiptGold` in `gold.ts`, 5 tests): the matcher on each line with its banner (Fortinos), precision and recall by threshold, per-line detail. No split, nothing tuned (D-082).
+
+**Verification (dev), starting tiers (product-matcher@0.1.0)**
+- Lines labelled `none`: **8 of 18 (44.4%)**: 3 missing from the catalog, 3 unidentified, 2 non-food.
+- Of the 10 lines with a true product: top candidate right for 5 (Classico Bolognese, Unico Scoobi Doo, Nature Valley Granola Protein, PC Organic Arugula, French beans generic).
+
+| threshold | accepted | right | wrong | precision | recall (of 10) |
+|---|---|---|---|---|---|
+| ≥ 0.50 | 14 | 5 | 9 | 35.7% [16–61] | 50% |
+| ≥ 0.70 | 11 | 5 | 6 | 45.5% [21–72] | 50% |
+| ≥ 0.80 | 8 | 3 | 5 | 37.5% [14–69] | 30% |
+| ≥ 0.85 to 0.95 | 7 | 2 | 5 | 28.6% [8–64] | 20% |
+
+- Why the high tiers are wrong: loose items (Banana, Blueberries, Sourdough Loaf) tie at 0.98 with a branded same-name product that outranks the generic item; brand + name exact accepts No Name basil leaves (the catalog has other basil leaves); "PROTEIN DRINK" matches a Splash drink. Misses: SIGGI YOG RAS (true product rank 32), ZIGGY'S RST BF (generic roast beef rank 12). **Receipt matches need user confirmation** (input to P4.21 and Phase 8); P4.21 should look at generic-vs-branded ties first.
+- Privacy: no digit run of 6+ in line text or notes, no owner name or email in the file (the long digits are public product barcodes in `true_external_id`).
+- `npm test` 1424 pass; typecheck and format:check clean.
+
+**For the owner:** r1-02 (siggi's raspberry, "2" may be a fat %) and r1-12 (Nature Valley: flavour not on the line, labelled the plain Granola Protein) are the uncertain labels.
+
+**Next:** P4.21 (calibrate the product matcher) is next after P4.43 🟡, P4.44 (open earlier in the plan).
+
+---
+
 ## 2026-12-08 — P4.19 Product gold set: catalog pairs (done)
 
 **What changed**
