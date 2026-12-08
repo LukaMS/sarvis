@@ -52,7 +52,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 | M4 Taxonomy | the Sarvis taxonomy, OFF tag mappings, then categories from names for products with no tags | P4.8, P4.9, P4.32, P4.17 (done) |
 | M5 Brands | brand keys, the private-label seed, brand rows from OFF strings, product → brand links | P4.11, P4.12, P4.13, P4.40 (done) |
 | M6 Brand → company | evidence from several sources per edge, resolver candidates, the brand gold set, calibration | P4.10, P4.14, P4.15, P4.16, P4.42, P4.43 (done) |
-| M7 Product matcher | candidate RPC plus scoring, the product gold set, calibration of the legacy tiers | P4.18, P4.19, P4.20 (done); P4.21, P4.44 |
+| M7 Product matcher | candidate RPC plus scoring, the product gold set, calibration of the legacy tiers | P4.18, P4.19, P4.20, P4.21, P4.44 (all done) |
 | M8 Price sanity | `price_sanity_bounds` from StatCan and observed prices, wired into validation | P4.22 |
 | M9 Coverage and data fixes (review) | the coverage probe, the audit of approved Wikidata matches, the lone-foreign-candidate rule, corporate top parents, Wikidata families, generic items, the banner seed | P4.24, P4.27, P4.29 (done); P4.34 to P4.39, P4.25, P4.26, P4.33, P4.28 (done) |
 | M10 Operations pulled forward (review) | pipeline hardening, the scheduled OFF refresh and keep-alive, dev-database checks in CI, raw retention | P2.24, P6.1, P6.2, P6.3 (all done) |
@@ -77,21 +77,6 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 - **Gold sets are real data.** Pairs are sampled from the catalog, not invented. Each label has an evidence URL or a stated reason. Thresholds are tuned on one half and precision is reported on the other, with a confidence interval, because a sample this size is noisy.
 - **Bulk updates:** use batches small enough not to time out. Report dead tuples and table size afterwards, and vacuum if needed.
 - **Verification (all tasks):** `npm run typecheck`, `lint` and `test` pass. Data tasks run on a sample first, then report row counts, 5 example records and validation failures in PROGRESS. Bulk-write tasks add the budget check: `pg_total_relation_size` for the tables written, `pg_database_size` and `raw` bucket bytes, compared with BUDGET §3 and §5, in PROGRESS and in a BUDGET "Actuals" line. Anything over its estimate by more than 20% becomes a PLAN task.
-
-### [ ] P4.21 Calibrate the product matcher
-- **Slice:** product-matcher.
-- **Goal:** tier scores and thresholds that come from data, replacing the legacy hand-picked values.
-- **Deps:** P4.19, P4.20.
-- **In:**
-  - Tune tier scores and the auto-accept threshold on the tune half of the catalog set. Report catalog pairs and receipt lines separately, because receipts will be worse and need their own threshold.
-  - **The receipt set is too small to split** (15 identified lines, D-082). Report the matcher's result on all of it, with no tuning on it. Receipt matches need user confirmation until the set holds about 100 lines.
-  - Record the thresholds in core and in DECISIONS, with a `match_method_version` bump.
-  - If receipt lines can't reach 95% at a useful recall, say so. Every receipt match then needs user confirmation, which is an input to Phase 8's UX.
-- **Out:** Phase 8 wiring.
-- **Files:** `packages/core/src/match/product.ts`, tests, `docs/DECISIONS.md`.
-- **Verification:**
-  - `eval` on the catalog test half: auto-accept precision ≥ 95%, or the shortfall reported plainly. `eval` on all the receipt lines, reported as a small sample.
-  - Recall at that threshold, and the wrong pairs by name.
 
 ### [ ] P4.22 Price sanity bounds
 - **Slice:** price-sanity.
@@ -580,6 +565,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P4.18 Product matcher
 - [x] P4.19 Product gold set: catalog pairs
 - [x] P4.20 Product gold set: receipt lines
+- [x] P4.21 Calibrate the product matcher
 
 ### Phase 6 — Scheduling and operations
 

@@ -1849,6 +1849,22 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Verification:** `npm run check:off-delta --workspace @sarvis/pipeline` passes after a full run.
 - ✅ 2026-12-08: no code fault. The 11-11 full run rightly kept the bad-code row (its valid-code twin only arrived in the 12-02 delta): the D-086 known limit. A new full run (`5aa5ab7e`) discontinued 14 rows including it, and `check:off-delta` passes.
 
+### P4.21 Calibrate the product matcher
+- **Slice:** product-matcher.
+- **Goal:** tier scores and thresholds that come from data, replacing the legacy hand-picked values.
+- **Deps:** P4.19, P4.20.
+- **In:**
+  - Tune tier scores and the auto-accept threshold on the tune half of the catalog set. Report catalog pairs and receipt lines separately, because receipts will be worse and need their own threshold.
+  - **The receipt set is too small to split** (15 identified lines, D-082). Report the matcher's result on all of it, with no tuning on it. Receipt matches need user confirmation until the set holds about 100 lines.
+  - Record the thresholds in core and in DECISIONS, with a `match_method_version` bump.
+  - If receipt lines can't reach 95% at a useful recall, say so. Every receipt match then needs user confirmation, which is an input to Phase 8's UX.
+- **Out:** Phase 8 wiring.
+- **Files:** `packages/core/src/match/product.ts`, tests, `docs/DECISIONS.md`.
+- **Verification:**
+  - `eval` on the catalog test half: auto-accept precision ≥ 95%, or the shortfall reported plainly. `eval` on all the receipt lines, reported as a small sample.
+  - Recall at that threshold, and the wrong pairs by name.
+- ✅ 2026-12-08: `product-matcher@0.2.0` (D-113). Catalog auto-accept 0.90: test half 6 of 6 right (precision 100%, Wilson 61–100%), recall 37.5%; tune half 18 of 18, recall 78.3%. Receipt lines: 29–46% precision at every threshold, so no receipt auto-accept (`PRODUCT_AUTO_ACCEPT.receipt = null`).
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P4.35 Brand audit: the 11 flagged brands

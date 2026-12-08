@@ -83,7 +83,7 @@ export async function scorePairs(
   });
 }
 
-export const THRESHOLDS = [0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95] as const;
+export const THRESHOLDS = [0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.93, 0.95] as const;
 
 export interface ThresholdRow {
   threshold: number;
@@ -104,6 +104,17 @@ export interface PairReport {
   negatives: number;
   rows: ThresholdRow[];
   byStratum: { stratum: string; n: number; same: number; meanScore: number }[];
+  /** B's tier: how many same and different pairs it covers, and their score ranges. */
+  byTier: TierRow[];
+}
+
+export interface TierRow {
+  tier: string;
+  same: number;
+  different: number;
+  /** Highest score a `different` pair got in this tier (the score a threshold must clear). */
+  maxDifferent: number | null;
+  minSame: number | null;
 }
 
 export function evaluatePairs(results: readonly PairResult[], split: Split | 'all'): PairReport {
@@ -133,7 +144,20 @@ export function evaluatePairs(results: readonly PairResult[], split: Split | 'al
       meanScore: s.reduce((t, r) => t + r.score, 0) / s.length,
     };
   });
-  return { split, positives, negatives: rs.length - positives, rows, byStratum };
+  const tiers = [...new Set(rs.map((r) => r.tier ?? '(not returned)'))].sort();
+  const byTier = tiers.map((tier) => {
+    const t = rs.filter((r) => (r.tier ?? '(not returned)') === tier);
+    const same = t.filter((r) => r.row.label === 'same').map((r) => r.score);
+    const diff = t.filter((r) => r.row.label === 'different').map((r) => r.score);
+    return {
+      tier,
+      same: same.length,
+      different: diff.length,
+      maxDifferent: diff.length ? Math.max(...diff) : null,
+      minSame: same.length ? Math.min(...same) : null,
+    };
+  });
+  return { split, positives, negatives: rs.length - positives, rows, byStratum, byTier };
 }
 
 const pct = (x: number | null) => (x == null ? '-' : `${(x * 100).toFixed(1)}%`);
@@ -153,6 +177,13 @@ export function formatPairReport(r: PairReport): string {
     '| stratum | pairs | same | mean score for B |',
     '|---|---|---|---|',
     ...r.byStratum.map((s) => `| ${s.stratum} | ${s.n} | ${s.same} | ${s.meanScore.toFixed(2)} |`),
+    '',
+    '| tier of B | same | different | lowest same score | highest different score |',
+    '|---|---|---|---|---|',
+    ...r.byTier.map(
+      (t) =>
+        `| ${t.tier} | ${t.same} | ${t.different} | ${t.minSame?.toFixed(3) ?? '-'} | ${t.maxDifferent?.toFixed(3) ?? '-'} |`,
+    ),
   ];
   return head.join('\n');
 }

@@ -7,8 +7,7 @@
 // expanded) and scores the candidates after it. Pure apart from `matchProductLines`, which takes
 // the RPC as a callback.
 //
-// Tiers, best one wins (starting values are the legacy match_receipt_items confidences; P4.21
-// calibrates them on the gold sets):
+// Tiers, best one wins (calibrated in P4.21 on the catalog gold set's tune half, D-113):
 //
 //   rule:listing-exact      1.00  the banner already has this exact line linked to the product
 //   gtin_exact              0.99  a code on the line is the product's GTIN (0.97 when the line's
@@ -16,15 +15,21 @@
 //   name_exact / alias_exact 0.98 the cleaned line equals the product's name (alias_exact: a
 //                                 generic item's French name or receipt alias)
 //   rule:brand-name-exact   0.95  the line equals brand + name, for any spelling of the brand
-//   trigram                 0.90 × fuzzy, where fuzzy is the best of: name similarity, brand +
+//   rule:words-exact        0.93  the same words as the name or brand + name in another order,
+//                                 ignoring a plural s and a split word ("ultra filtered")
+//   trigram                 0.85 × fuzzy, where fuzzy is the best of: name similarity, brand +
 //                                 name similarity, a generic alias's similarity, and the mean of
 //                                 similarity and word similarity (the line found inside a longer
 //                                 name). Legacy took word similarity alone, which ties every name
 //                                 that contains the word ("banana" = "Banana Bread Mix").
 //
-// Size, through parseSize, adjusts every tier but the listing and GTIN ones: +0.02 when the line's
-// size and the product's agree (within 3%), −0.15 when they differ. A branded product outranks a
-// generic item at the same score.
+// Size, through parseSize, adjusts every tier but the listing and GTIN ones: −0.30 when the line's
+// size and the product's differ (by more than 3%), which takes any text tier under the auto-accept
+// threshold. Agreeing sizes add nothing to the score (on the gold set they don't tell a duplicate
+// from a variant) and only break ties. A branded product outranks a generic item at the same score.
+//
+// Auto-accept (PRODUCT_AUTO_ACCEPT): catalog merges at 0.90, above the trigram ceiling, so only an
+// exact tier with no size conflict merges. Receipt lines: never; the user confirms every one.
 import { gtinIsValid, gtinNormalize } from '../gtin.ts';
 import { normalizeMatchText } from '../text.ts';
 import { parseSize, type NetUnit, type SizeParse } from '../units.ts';
@@ -35,10 +40,16 @@ import {
   type Expansion,
 } from './abbreviations.ts';
 
-export const PRODUCT_MATCH_VERSION = 'product-matcher@0.1.0';
+export const PRODUCT_MATCH_VERSION = 'product-matcher@0.2.0';
 
 export type ProductMatchTier =
-  'listing_exact' | 'gtin_exact' | 'name_exact' | 'alias_exact' | 'brand_name_exact' | 'trigram';
+  | 'listing_exact'
+  | 'gtin_exact'
+  | 'name_exact'
+  | 'alias_exact'
+  | 'brand_name_exact'
+  | 'words_exact'
+  | 'trigram';
 
 /** match_candidates.match_method per tier (the table's check allows these). */
 export const TIER_METHOD: Record<ProductMatchTier, string> = {
@@ -47,10 +58,15 @@ export const TIER_METHOD: Record<ProductMatchTier, string> = {
   name_exact: 'name_exact',
   alias_exact: 'alias_exact',
   brand_name_exact: 'rule:brand-name-exact',
+  words_exact: 'rule:words-exact',
   trigram: 'trigram',
 };
 
-/** Starting scores: the legacy tier values (CATALOG_REVIEW §5). Uncalibrated until P4.21. */
+/**
+ * Tier scores, calibrated in P4.21 (D-113). The listing, GTIN and exact-name values are the legacy
+ * ones (no gold pair separates them). words_exact, the trigram factor and the size terms come from
+ * the catalog gold set's tune half.
+ */
 export const TIER_SCORES = {
   listing_exact: 1.0,
   gtin_exact: 0.99,
@@ -58,10 +74,21 @@ export const TIER_SCORES = {
   name_exact: 0.98,
   alias_exact: 0.98,
   brand_name_exact: 0.95,
-  trigram_factor: 0.9,
-  size_agree: 0.02,
-  size_differ: -0.15,
+  words_exact: 0.93,
+  trigram_factor: 0.85,
+  size_agree: 0,
+  size_differ: -0.3,
 } as const;
+
+/**
+ * Auto-accept thresholds (P4.21, D-113). `catalog`: a catalog product merged with another, or a
+ * store listing linked without review. `receipt`: null, because no threshold reached 95% precision
+ * on the receipt gold set (D-111), so every receipt match waits for the user's confirmation.
+ */
+export const PRODUCT_AUTO_ACCEPT: { catalog: number; receipt: number | null } = {
+  catalog: 0.9,
+  receipt: null,
+};
 
 /** Relative difference under which two sizes agree. */
 export const SIZE_TOLERANCE = 0.03;
@@ -95,6 +122,21 @@ export function matchKey(text: string): string {
   return normalizeMatchText(text.replace(/['’`]/g, ''))
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
+}
+
+/**
+ * The words of a match key in a fixed order, each once, with a plural s dropped from words of 4+
+ * letters: "Original Rice Cakes" and "rice cakes original" give the same key.
+ */
+export function wordsKey(key: string): string {
+  const words = key.split(' ').filter((w) => w !== '');
+  return [...new Set(words.map((w) => (w.length >= 4 ? w.replace(/s$/, '') : w)))].sort().join(' ');
+}
+
+/** Whether two match keys hold the same words: in another order, or with a word split in two. */
+export function sameWords(a: string, b: string): boolean {
+  if (a === '' || b === '') return false;
+  return wordsKey(a) === wordsKey(b) || a.replace(/ /g, '') === b.replace(/ /g, '');
 }
 
 const SIZE_UNIT = '(?:kg|g|gr|mg|l|ml|cl|lb|lbs|oz|fl ?oz|pk|ct)';
@@ -343,6 +385,17 @@ export function scoreProductMatch(line: PreparedLine, c: ProductCandidate): Prod
       });
       textTier = true;
     }
+    const words = [c.name, ...brandSpellings(c).map((b) => `${b} ${c.name}`)].find((t) =>
+      sameWords(matchKey(t), text),
+    );
+    if (words !== undefined) {
+      hits.push({
+        tier: 'words_exact',
+        score: TIER_SCORES.words_exact,
+        reason: `The line has the same words as "${words}" in another order.`,
+      });
+      textTier = true;
+    }
     const parts = {
       name: c.simName,
       brandName: c.simBrandName,
@@ -408,9 +461,11 @@ export function scoreProductMatch(line: PreparedLine, c: ProductCandidate): Prod
   };
 }
 
+const SIZE_RANK: Record<SizeAgreement, number> = { agree: 0, unknown: 1, differ: 2 };
+
 /**
- * Score and order the candidates of one line: score, then a branded product before a generic
- * item, then name similarity, then id (stable).
+ * Score and order the candidates of one line: score, then agreeing size, then a branded product
+ * before a generic item, then name similarity, then id (stable).
  */
 export function rankProductMatches(
   line: PreparedLine,
@@ -423,6 +478,7 @@ export function rankProductMatches(
     .sort(
       (a, b) =>
         b.score - a.score ||
+        SIZE_RANK[a.features.size as SizeAgreement] - SIZE_RANK[b.features.size as SizeAgreement] ||
         Number(a.isGeneric) - Number(b.isGeneric) ||
         b.candidate.simName - a.candidate.simName ||
         (a.productId < b.productId ? -1 : a.productId > b.productId ? 1 : 0),

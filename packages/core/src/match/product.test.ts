@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { gtinNormalize } from '../gtin.ts';
 import { RECEIPT_ABBREVIATIONS, expandAbbreviations } from './abbreviations.ts';
 import {
+  PRODUCT_AUTO_ACCEPT,
   PRODUCT_MATCH_VERSION,
   TIER_SCORES as T,
   type ProductCandidate,
@@ -14,8 +15,10 @@ import {
   matchProductLines,
   prepareLine,
   rankProductMatches,
+  sameWords,
   scoreProductMatch,
   sizeAgreement,
+  wordsKey,
 } from './product.ts';
 
 const cand = (name: string, over: Partial<ProductCandidate> = {}): ProductCandidate => ({
@@ -216,13 +219,35 @@ describe('scoreProductMatch tiers', () => {
     );
   });
 
-  it('trigram: the best similarity, × 0.9', () => {
+  it('words exact: the same words in another order, through brand + name', () => {
+    const c = cand('Original Rice Cakes', { brandName: 'Great Value', simBrandName: 0.9 });
+    const m = scoreProductMatch(prepareLine('great value rice cakes original'), c);
+    expect(m).toMatchObject({
+      tier: 'words_exact',
+      score: T.words_exact,
+      method: 'rule:words-exact',
+    });
+    expect(m?.reason).toContain('Great Value Original Rice Cakes');
+  });
+
+  it('words exact: a plural s and a split word', () => {
+    expect(sameWords('maille cornichons aigre doux', 'maille cornichons aigres doux')).toBe(true);
+    expect(
+      sameWords('dairyland ultra filtered skim milk', 'dairyland ultrafiltered skim milk'),
+    ).toBe(true);
+    expect(wordsKey('pepsi pepsi zero')).toBe('pepsi zero');
+    expect(sameWords('lean ground beef', 'extra lean ground beef')).toBe(false);
+    expect(sameWords('hot salsa', 'mild salsa')).toBe(false);
+    expect(sameWords('', '')).toBe(false);
+  });
+
+  it('trigram: the best similarity, × the trigram factor', () => {
     const m = scoreProductMatch(
       prepareLine('classico bolognese'),
       cand('Classico Bolognese Sauce', { simName: 0.7, wordSimName: 1 }),
     );
     expect(m).toMatchObject({ tier: 'trigram', method: 'trigram' });
-    expect(m?.score).toBeCloseTo(0.9 * 0.85, 3);
+    expect(m?.score).toBeCloseTo(T.trigram_factor * 0.85, 3);
     expect(m?.reason).toContain('inName');
   });
 
@@ -251,13 +276,29 @@ describe('scoreProductMatch tiers', () => {
       }),
     );
     expect(m).toMatchObject({ tier: 'trigram' });
-    expect(m?.score).toBeCloseTo(0.9 * 0.75, 3);
+    expect(m?.score).toBeCloseTo(T.trigram_factor * 0.75, 2);
     expect(m?.reason).toContain('inBrandName');
     expect(m?.features.channels).toEqual(['brand']);
   });
 
   it('null when nothing ties the line to the candidate', () => {
     expect(scoreProductMatch(prepareLine('banana'), cand('Milk'))).toBeNull();
+  });
+
+  it('the trigram tier stays under the catalog auto-accept threshold', () => {
+    const m = scoreProductMatch(
+      prepareLine('fruity moose gummies'),
+      cand('Moose Fruity Gummy Mix', { simName: 1, wordSimName: 1 }),
+    );
+    expect(m?.tier).toBe('trigram');
+    expect(m!.score).toBeLessThan(PRODUCT_AUTO_ACCEPT.catalog);
+    expect(PRODUCT_AUTO_ACCEPT.receipt).toBeNull();
+  });
+
+  it('a size conflict takes every text tier under the auto-accept threshold', () => {
+    expect(T.name_exact + T.size_differ).toBeLessThan(PRODUCT_AUTO_ACCEPT.catalog);
+    expect(T.words_exact).toBeGreaterThanOrEqual(PRODUCT_AUTO_ACCEPT.catalog);
+    expect(T.brand_name_exact).toBeGreaterThanOrEqual(PRODUCT_AUTO_ACCEPT.catalog);
   });
 
   it('size agreement raises and disagreement lowers the text tiers', () => {
@@ -296,6 +337,19 @@ describe('rankProductMatches', () => {
     const other = cand('Extra Lean Ground Beef', { simName: 0.8, wordSimName: 1 });
     const ranked = rankProductMatches(line, [generic, other, branded]);
     expect(ranked.map((m) => m.productId)).toEqual(['z-branded', 'a-generic', other.productId]);
+  });
+
+  it('at the same score, an agreeing size ranks first and a differing one last', () => {
+    const line = prepareLine('buttermilk 1 L');
+    const sized = (id: string, q: number | null) =>
+      cand('Buttermilk', {
+        productId: id,
+        simName: 1,
+        netQuantity: q,
+        netUnit: q == null ? null : 'ml',
+      });
+    const ranked = rankProductMatches(line, [sized('b-none', null), sized('a-agree', 1000)]);
+    expect(ranked.map((m) => m.productId)).toEqual(['a-agree', 'b-none']);
   });
 
   it('applies the limit and drops unscored candidates', () => {
@@ -354,7 +408,10 @@ describe('matchProductLines', () => {
         banner_id: 'b1',
       },
     ]);
-    expect(out[0]!.matches[0]).toMatchObject({ tier: 'name_exact', score: 1 });
+    expect(out[0]!.matches[0]).toMatchObject({
+      tier: 'name_exact',
+      score: T.name_exact + T.size_agree,
+    });
     expect(out[1]!.matches).toEqual([]);
   });
 

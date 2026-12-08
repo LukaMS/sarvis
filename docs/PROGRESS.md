@@ -3,6 +3,25 @@
 
 Newest entry first.
 
+## 2026-12-08 — P4.21 Calibrate the product matcher (done)
+
+**What changed**
+- `packages/core/src/match/product.ts` → `product-matcher@0.2.0` (D-113): trigram factor 0.90 → 0.85; size conflict −0.15 → −0.30; size agreement +0.02 → 0 (now a ranking tie-break); new tier `rule:words-exact` 0.93 (same words in another order, plural s or split word ignored). New `PRODUCT_AUTO_ACCEPT = { catalog: 0.9, receipt: null }`. No migration: `rule:` methods already pass the `match_candidates` check.
+- `eval product_catalog` also prints each tier's score range and lists the misses at `PRODUCT_AUTO_ACCEPT.catalog`; 0.93 added to the threshold grid.
+
+**Verification (dev)**
+- `eval product_catalog`, **test half** (not tuned on): at ≥ 0.90, 6 accepted, 6 right, precision 100% [Wilson 61–100], recall 37.5% (6/16), unchanged from 0.1.0. Tune half 18/18, recall 78.3% (was 69.6%). All 98 rows: 24/24, recall 61.5% (was 56.4%). 0 wrong merges at 0.90.
+- Wrong pairs: none. Missed duplicates at 0.90 (15), e.g. pc-068 "Waterbridge Monty Moose Fruity Gummies" → "Moose Gummies" 0.614, pc-074 "Fairlife 1% M.F. Ultrafiltered…" → "1% Ultra filtered Partly Skimmed Milk" 0.744, pc-098 "Sobeys Extra Lean Ground Beef" → "Xtra Lean Ground Beef" (not returned), pc-085 "Green Giant California mix" → "Mélange californien" 0.525, pc-063 "Great Value Potato and cheddar perogies" → "Perogies" (not returned).
+- `eval receipt_lines` (18 lines, a small sample, not tuned on): precision 28.6–45.5% at every threshold; at ≥ 0.90 7 accepted, 2 right, recall 20%. Wrong top picks: Blueberries [Top Crop], Sourdough Loaf [Real Canadian Superstore], Banana [PC] over the generic items; Basil Leaves [No Name]; Protein Drink [Splash]. **Receipt lines can't reach 95% at a useful recall: every receipt match needs the user's confirmation (Phase 8 input).**
+- words-exact risk check on dev: a random 60 of 775 same-brand groups with the same word set in another order were each one item.
+- `npm test` 1430 pass; typecheck and format:check clean. `npm run lint` has 1 error, still only in the untracked scratch file `.screenshots/gen.cjs`.
+
+**For the owner:** the receipt top picks prefer a branded product with a loose item's exact name over the generic item (D-109 tie rule). I left it alone so the receipt set stays untuned; Phase 8 (P8.0) is where to revisit it with more lines.
+
+**Next:** P4.22.
+
+---
+
 ## 2026-12-08 — P4.46 Fix the OFF delta replay for an active bad-code row (done; P4.44 closed)
 
 **What changed:** no code. Cause: the 2026-11-11 full run rightly kept no-GTIN row `0060383111142` (PC Broccoli & Cheddar Soup); its valid-code twin `0060383111427` arrived only in the 12-02 delta. That is the D-086 known limit, fixed by the next full run. I ran `npm run pipeline -- run off --mode full` (run `5aa5ab7e`: 96,211 fetched, 473 inserted, 736 updated, 14 discontinued, 0 errors).

@@ -18,7 +18,7 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
-import { type RunMode, type RunTrigger, brandMajority } from '@sarvis/core';
+import { PRODUCT_AUTO_ACCEPT, type RunMode, type RunTrigger, brandMajority } from '@sarvis/core';
 
 import { type ServiceClient, getServiceClient } from './db/client.ts';
 import { writerFor } from './db/writers/index.ts';
@@ -428,7 +428,7 @@ ${formatMatches(results)}
       const out = (['tune', 'test', 'all'] as const).map((s) =>
         formatPairReport(evaluatePairs(results, s)),
       );
-      out.push(formatPairErrors(results, 0.9));
+      out.push(formatPairErrors(results, PRODUCT_AUTO_ACCEPT.catalog));
       process.stdout.write(`\n${out.join('\n\n')}\n\n`);
       return 0;
     } catch (err) {
