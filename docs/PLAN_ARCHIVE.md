@@ -1777,6 +1777,20 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
   - RLS check: the RPC returns only what the caller may see.
 - ✅ 2026-12-08: `match_product_candidates` (GTIN, listing, name `%`/`%>` on the new stored `products.name_key`, brand via `brands.match_key`, generic channels), `record_listing_match`, `scoreProductMatch` and the abbreviation table in `packages/core/src/match/`, `npm run pipeline -- match`. ~93 ms a line in SQL for 30 lines, ~100 ms a line warm with the round trip. D-109.
 
+### P4.19 Product gold set: catalog pairs
+- **Slice:** gold-set.
+- **Goal:** ~100 labelled pairs from real catalog text.
+- **Deps:** P4.15, P4.18.
+- **In:**
+  - `docs/catalog/gold/product_catalog.csv`: OFF near-duplicates and hard negatives (same brand and line, different size or flavour), sampled from trigram neighbours and stratified by score. Includes products with `gtin` null. Pairs sharing a GTIN through `product_sources` are easy positives, so they're capped at 10%.
+  - Labels from OFF's pages and photos, with the URL per row. 15 rows for the owner to spot-check.
+- **Out:** calibration (P4.21).
+- **Files:** `docs/catalog/gold/product_catalog.csv`, `docs/catalog/gold/README.md`.
+- **Verification:**
+  - `eval` runs with the starting tiers, and the table goes in PROGRESS.
+  - Every row has a label and evidence, and the balance of positives and negatives is reported.
+- ✅ 2026-12-08: `docs/catalog/gold/product_catalog.csv`, 98 pairs (39 same, 59 different) in five strata, and `eval product_catalog`. The starting tiers accept no wrong merge at ≥ 0.85 and find 56% of the duplicates there; labels are Claude's reading of catalog text, not OFF pages (D-110).
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P4.35 Brand audit: the 11 flagged brands

@@ -7,6 +7,7 @@ Hand-labelled data for measuring the catalog and the matchers. The repo is publi
 | `receipt_lines.csv` | 18 item lines from 2 of the owner's receipts, with a coverage label and the catalog product when there is one | P4.24 (coverage), P4.20 (true products) |
 | `brand_company.csv` | 106 brand → company pairs: 45 approved chains, 35 pending candidates, 26 brands with no candidate | P4.15 (P4.16 tunes on it) |
 | `category.csv` | 200 uncategorised products (a fixed random draw, 2026-12-08) with the category a person would file each under; 17 are `unknown` | P4.17 (P7 AI classifier reuses it) |
+| `product_catalog.csv` | 98 labelled product pairs from the catalog (39 same, 59 different) | P4.19 (P4.21 tunes on it) |
 | `coverage_probe.md` | the P4.24 method, results and misses | P4.24 |
 
 ## `receipt_lines.csv`
@@ -32,3 +33,12 @@ Hand-labelled data for measuring the catalog and the matchers. The repo is publi
 - **Labels:** Claude's reading of each name (and brand), no page fetched. A rule is right when its slug and the truth lie on one path (equal, or one an ancestor of the other).
 - **Split:** `sha1(pair_id)`, as `brand_company.csv`.
 - **Scoring:** `npm run pipeline -- eval category` prints precision per rule code for the tune half, the test half and all rows, the wrong rows, and agreement with the 37k tag-categorised products. `eval category-calibrate` prints the calibration file.
+
+## `product_catalog.csv`
+
+- **Columns:** `pair_id`, `stratum`, `brand`, `a_external_id`, `a_name`, `a_quantity`, `b_external_id`, `b_name`, `b_quantity`, `label` (`same`: one product; `different`: two products, including the same item in another size or flavour), `evidence_url`, `note`. `external_id` is the key in `products` (the barcode without its first zero, a shorter code for EAN-8, an in-store code for no-GTIN rows).
+- **Strata:** `size_differs` (26: same brand and name, sizes that disagree by more than 3%), `variant_differs` (33: same brand, a different flavour or variant), `gtin_prefix_variant` (32: two rows whose barcodes share the last 9 digits, which is how OFF stores the same item under a mistyped prefix), `no_gtin_twin` (6: a no-GTIN row and its barcoded twin, the P3 duplicate rule), `spelling_variant` (1). Rows with a no-GTIN product: 7.
+- **Source and labels:** pairs were drawn from active OFF products of one brand, by trigram similarity of the stored name key (`order by md5(id)`, 2026-12-08). Claude labelled each from the two rows' names, sizes and codes. **No OFF page or photo was fetched**; `evidence_url` is the product's OFF page address, not a page that was read. Pairs the text could not settle (the same name and no size on both sides, with different barcodes) were left out, not guessed. Pairs sharing a GTIN were not sampled: the writers hold one row per GTIN, so none exist.
+- **Limits:** a `gtin_prefix_variant` label rests on the matching code body and a compatible name; a `no_gtin_twin` label on the same brand and name with no size on either side. The owner spot-checks 15 rows (PROGRESS).
+- **Split:** `sha1(pair_id)`, as the other sets.
+- **Scoring:** `npm run pipeline -- eval product_catalog` runs the matcher on A's line (brand, name, size) and reads the score it gives B (0 when B isn't a candidate). B is accepted at a threshold when its score reaches it: precision, recall and Wilson intervals for the tune half, the test half and all rows, the mean score per stratum, and the pairs wrong at 0.90.

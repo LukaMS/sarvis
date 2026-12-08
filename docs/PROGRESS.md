@@ -3,6 +3,26 @@
 
 Newest entry first.
 
+## 2026-12-08 — P4.19 Product gold set: catalog pairs (done)
+
+**What changed**
+- `docs/catalog/gold/product_catalog.csv`: 98 labelled pairs (39 same, 59 different) across five strata, 7 with a no-GTIN product, each with an OFF address and a note. README section added. D-110.
+- `npm run pipeline -- eval product_catalog` (`pipeline/src/eval/product-catalog.ts`, `parseProductGold` in `gold.ts`, 5 tests): the matcher reads A's line and the score it gives B decides.
+
+**Verification (dev), starting tiers (product-matcher@0.1.0)**
+- All 98 pairs: at ≥ 0.85 and ≥ 0.90, 22 accepted, all right (precision 100% [85–100]), recall 56.4% [41–71]. At ≥ 0.80: 43 accepted, 20 wrong merges (precision 53.5%). At ≥ 0.50: recall 92%, precision 42%.
+- Tune half (54 pairs): 0.85 → 16/16, recall 69.6%. Test half (44 pairs): 0.85 → 6/6, recall 37.5%. Test-half intervals are wide.
+- Mean score of B by stratum: no_gtin_twin 0.95, gtin_prefix_variant 0.77, size_differs 0.77, variant_differs 0.56. Size-differing pairs score high when the line has no size to compare, which is why 0.80 merges them; P4.21 should look at this first.
+- Missed duplicates at 0.90 (17): mostly spelling or word-order variants of the same product that rank 2nd to 6th (Maille cornichons 0.81, Fairlife 0.79) and 3 with no candidate (perogies; "LITTLE YELLOWS"; "Xtra" vs "Extra").
+- Balance: 39.8% positives. Not done: labels from OFF's photos (none fetched, D-110), and pairs sharing a GTIN (none exist).
+- `npm test` 1420 pass; typecheck and format:check clean. `npm run lint` has 1 error in the untracked scratch file `.screenshots/gen.cjs`, not in the repo.
+
+**For the owner: spot-check 15 rows** of `product_catalog.csv`: pc-063, 064, 065, 068, 076, 085, 087, 089 (barcode-twin labels with different names) and pc-092 to 098 (no-GTIN twins and the spelling variant). Say if any is wrong; the eval reads the file as it is.
+
+**Next:** P4.20 (receipt lines).
+
+---
+
 ## 2026-12-08 — P4.18 Product matcher (done)
 
 **What changed**

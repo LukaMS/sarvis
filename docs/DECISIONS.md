@@ -414,6 +414,12 @@ Root dev dependencies only. The workspaces have no runtime dependencies yet.
 - **Sample:** the driver stops fetching once `fetched ≥ N` and trims the last page to N.
 
 
+## D-110 The product gold set labels pairs from catalog text, and the matcher is scored on B's score — Accepted (P4.19)
+- **Shape:** a pair is a query product A and a product B, labelled `same` or `different`. The matcher reads A's line (brand, name, size) and the score it gives B is the pair's score; B acceptance at a threshold is a merge. This measures the failure that matters for a catalog: merging two products that differ in size or flavour, and missing a duplicate under another spelling.
+- **Labels:** from names, sizes and barcodes, not OFF pages or photos (none fetched; an OFF page needs one request a pair and shows the same fields). Pairs the text can't settle are left out. The plan's wish for labels "from OFF's photos" is not met; the owner's 15-row spot-check covers the weakest strata.
+- **Positives:** 39 of 98, from barcodes whose last 9 digits agree (OFF's mistyped prefixes) and from no-GTIN rows with a barcoded twin. Pairs sharing a GTIN through `product_sources` don't exist (one row per GTIN), so the 10% cap is moot.
+- **Starting-tier result:** no wrong merge at ≥ 0.85; at 0.80 and below, 20 of 43 accepted are wrong, almost all variants and sizes the line didn't carry. Recall of duplicates 56% at 0.85. P4.21 tunes on the tune half.
+
 ## D-109 Product matcher: SQL finds candidates, TypeScript scores them — Accepted (P4.18)
 - **Split:** `match_product_candidates(lines jsonb, banner_id, …)` (up to 100 lines a call, `security invoker`, so RLS hides unapproved products from `anon`) returns candidates per line with their trigram similarities. `packages/core/src/match/product.ts` prepares the lines before the call (flag tokens such as `MRJ`, sizes and GTINs out, abbreviations expanded) and scores after it. Scoring in TS keeps the tiers unit-tested and lets P4.21 recalibrate without a migration.
 - **Channels:** GTIN (`gtin = any`), banner listing (`store_listings.listing_key`, which replaces legacy `product_aliases`), name (`%` similarity and `%>` word similarity on `products.name_key`), brand (the line's first 1–3 words, and their possessive, equal to `brands.match_key`, then that brand's products by similarity), and generic items (name, French name and aliases).

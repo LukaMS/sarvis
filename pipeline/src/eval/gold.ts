@@ -163,3 +163,72 @@ export function parseCategoryGold(text: string): CategoryGoldRow[] {
     };
   });
 }
+
+export type PairLabel = 'same' | 'different';
+
+export interface ProductPairRow {
+  pairId: string;
+  stratum: string;
+  brand: string;
+  /** The query side: its name (and size) is the line the matcher reads. */
+  aExternalId: string;
+  aName: string;
+  aQuantity: string;
+  /** The side the matcher should find (`same`) or not accept (`different`). */
+  bExternalId: string;
+  bName: string;
+  bQuantity: string;
+  label: PairLabel;
+  evidenceUrl: string;
+  note: string;
+  split: Split;
+}
+
+const PRODUCT_COLUMNS = [
+  'pair_id',
+  'stratum',
+  'brand',
+  'a_external_id',
+  'a_name',
+  'a_quantity',
+  'b_external_id',
+  'b_name',
+  'b_quantity',
+  'label',
+  'evidence_url',
+  'note',
+];
+
+/** Parses `product_catalog.csv`. Throws on a missing column, a bad label, or a duplicate id. */
+export function parseProductGold(text: string): ProductPairRow[] {
+  const [head, ...body] = parseCsv(text);
+  if (!head || PRODUCT_COLUMNS.some((c, i) => head[i] !== c)) {
+    throw new Error(`gold CSV header must be: ${PRODUCT_COLUMNS.join(',')}`);
+  }
+  const seen = new Set<string>();
+  return body.map((f, n) => {
+    const where = `row ${n + 2} (${f[0]})`;
+    if (f.length !== PRODUCT_COLUMNS.length) throw new Error(`${where}: ${f.length} fields`);
+    const [pairId = '', stratum = '', brand = '', a = '', aName = '', aQty = ''] = f;
+    const [b = '', bName = '', bQty = '', label = '', evidenceUrl = '', note = ''] = f.slice(6);
+    if (seen.has(pairId)) throw new Error(`${where}: duplicate pair_id`);
+    seen.add(pairId);
+    if (label !== 'same' && label !== 'different') throw new Error(`${where}: label "${label}"`);
+    if (!evidenceUrl && !note) throw new Error(`${where}: a row needs an evidence URL or a note`);
+    return {
+      pairId,
+      stratum,
+      brand,
+      aExternalId: a,
+      aName,
+      aQuantity: aQty,
+      bExternalId: b,
+      bName,
+      bQuantity: bQty,
+      label,
+      evidenceUrl,
+      note,
+      split: splitOf(pairId),
+    };
+  });
+}

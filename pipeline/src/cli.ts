@@ -42,7 +42,13 @@ import {
   loadGoldBrands,
   loadTagCategorised,
 } from './eval/category.ts';
-import { parseBrandGold, parseCategoryGold } from './eval/gold.ts';
+import { parseBrandGold, parseCategoryGold, parseProductGold } from './eval/gold.ts';
+import {
+  evaluatePairs,
+  formatPairErrors,
+  formatPairReport,
+  scorePairs,
+} from './eval/product-catalog.ts';
 import { bannerIdForSlug, formatMatches, matchLines } from './eval/product.ts';
 import { exportOdbl } from './exports/odbl.ts';
 import { cleanupRaw, describePlan, kb } from './raw/cleanup.ts';
@@ -82,7 +88,7 @@ export const USAGE = `Usage: npm run pipeline -- run <source> [--sample N] [--dr
 
   eval <set>   Score the matcher's current output against a gold set in docs/catalog/gold
                (read-only): per tier and threshold, tune and test halves. Sets: brand_company,
-               category (the name rules, P4.17).
+               category (the name rules, P4.17), product_catalog (the product matcher on catalog pairs, P4.19).
 
   match <line>...  Run the product matcher on each line (receipt or search text) against
                the dev catalog and print the ranked products, scores and reasons (read-only).
@@ -145,10 +151,11 @@ ${USAGE}`);
     if (
       sourceKey !== 'brand_company' &&
       sourceKey !== 'category' &&
-      sourceKey !== 'category-calibrate'
+      sourceKey !== 'category-calibrate' &&
+      sourceKey !== 'product_catalog'
     ) {
       throw new ConfigurationError(
-        `Unknown gold set: ${sourceKey ?? '(none)'}. Sets: brand_company, category, category-calibrate.`,
+        `Unknown gold set: ${sourceKey ?? '(none)'}. Sets: brand_company, category, category-calibrate, product_catalog.`,
       );
     }
     if (extra.length > 0) throw new ConfigurationError(`Unexpected arguments: ${extra.join(' ')}`);
@@ -388,6 +395,28 @@ ${formatMatches(results)}
         `calibrated in ${passes + 1} passes: ${Object.keys(calibration).length} entries changed\n`,
       );
       process.stdout.write(formatCategoryCalibration(calibration));
+      return 0;
+    } catch (err) {
+      const c = classifyError(err);
+      log.error('eval failed', { errorType: c.type, err });
+      return 1;
+    }
+  }
+
+  if (cmd.command === 'eval' && cmd.set === 'product_catalog') {
+    try {
+      const gold = parseProductGold(
+        readFileSync(
+          new URL('../../docs/catalog/gold/product_catalog.csv', import.meta.url),
+          'utf8',
+        ),
+      );
+      const results = await scorePairs(getServiceClient(), gold);
+      const out = (['tune', 'test', 'all'] as const).map((s) =>
+        formatPairReport(evaluatePairs(results, s)),
+      );
+      out.push(formatPairErrors(results, 0.9));
+      process.stdout.write(`\n${out.join('\n\n')}\n\n`);
       return 0;
     } catch (err) {
       const c = classifyError(err);
