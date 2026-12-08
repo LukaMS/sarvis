@@ -414,6 +414,12 @@ Root dev dependencies only. The workspaces have no runtime dependencies yet.
 - **Sample:** the driver stops fetching once `fetched ≥ N` and trims the last page to N.
 
 
+## D-115 Phase 4 closes with two exit lines short, by the owner's choice — Accepted by owner (2026-12-08, P4.23)
+- **Short line 1, gold-set size:** brand → company has 106 pairs (target ~100). The product side has 98 catalog pairs and 18 receipt lines, 116 against ~200, because the receipt set was planned as ~100 of the owner's lines (D-077) and only 2 receipts were available (D-082).
+- **Short line 2, ≥ 95% auto-accept precision:** no number contradicts it, but none is large enough to prove it. Product catalog merges at 0.90: 6/6 on the test half (Wilson 61–100%). Brand links: nothing is auto-accepted (D-105). Approved chains users see: 40/42 (95%, 84–99%). Category name rules, which apply automatically: 16/17 on the test half (94.1%), 39/41 on all rows (95.1%), and 97.3% agreement with OFF's tags on 6,782 products.
+- **Why accepting is safe now:** the 0.90 product threshold drives nothing live (no merges, no listings), and receipt matches already need the user's confirmation (D-113). The sets grow in Phase 8 (P8.0), where real listings and more receipts exist, before any listing or receipt match is accepted without the user.
+- **Not accepted as a gap:** the wrong Indomie owner (a distributor, 7 products) is a fix, P4.47.
+
 ## D-114 Price sanity bounds: unit-price ranges from StatCan and observed prices, wide, and read per product — Accepted (P4.22)
 - **Table and job:** `price_sanity_bounds` (one row per category × `g`/`ml`/`ct`), built by the `price-bounds` job (`pipeline/src/jobs/price-bounds.ts`, v1.0.0). Items are the bounds that are new or differ from the stored row, so a re-run reads 0. A `manual` row is never rewritten; rows no longer derived are left alone.
 - **StatCan input:** every `reference_prices` row, as a unit price from its `unit` text (`parseSize`, plus `per kilogram` = 1000 g, `unit` = 1 ct, `1 dozen` = 12 ct). Rows get their category from the taxonomy's StatCan mappings (`category_slug` set in the StatCan map). The writer sends `category_id` only when it resolved one, so a re-run can't erase it (the P4.2 bug, D-079).

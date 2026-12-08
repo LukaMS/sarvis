@@ -571,6 +571,27 @@ The P3.19 widths, split by column. Rows are the same 75 runs as P3.19.
 | Whole database | 392 MB | **139 MB** |
 | `raw` bucket | 1 GB | 22.0 MB (the job stores no raw files) |
 
+### Actuals: Phase 4 exit (P4.23, 2026-12-08, dev project)
+
+Measured with `pg_total_relation_size`, `pg_database_size` and `storage.objects` after every derived job had run twice. Bytes are decimal MB.
+
+| Measure | Actual | Budget |
+|---|---:|---:|
+| Whole DB (`pg_database_size`) | 128.8 MB | warn 330 MB (reserve lever 1), alarm 400 MB |
+| `public` tables | 105.2 MB | warn 320 MB, limit 350 MB |
+| Storage, `raw` | 26.9 MB, 3,625 objects | §5 ≈ 285 MB in all |
+| Storage total | 34.4 MB | warn 700 MB, alarm 800 MB |
+
+| Table | Rows | MB | B/row now / §3 | Note |
+|---|---:|---:|---:|---|
+| `products` | 96,410 | 69.6 | 725 / 724 | ✅ on estimate (the expression trigram went in P4.44; the stored `name_key` trigram replaced it). 16,973 dead tuples (18%) after the jobs' updates; autovacuum's |
+| `reference_prices` | 25,960 | 10.9 | 420 / 373 | +13%, within 20% |
+| `brands` | 18,089 | 10.2 | 563 / 567 | ✅ |
+| `raw_objects` | 4,285 | 2.7 | 623 / 636 | ✅ |
+| `brand_ownership`, `match_candidates`, `review_queue`, `category_mappings`, `price_sanity_bounds` | 1,740 / 1,300 / 615 / 1,457 / 162 | 1.2 / 1.1 / 0.4 / 1.3 / 0.1 | — | small tables: the per-row figure is mostly fixed pages |
+
+**§1 re-added:** no table with enough rows to measure is more than 20% over its §3 width, so §1 stands: catalog ≈ 331 MB and whole DB ≈ 422 MB at target coverage. Today's 128.8 MB is 31% of that. The tables still far below their §3 rows (`store_listings`, prices, scores, documents, users) are where the rest of the estimate lives.
+
 ## 6. Thresholds and alarms (Phase 6 budget monitor)
 
 | Metric | Measure | Warn | Critical / action |

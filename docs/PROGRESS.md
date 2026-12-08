@@ -3,6 +3,57 @@
 
 Newest entry first.
 
+## 2026-12-08 — P4.23 Phase 4 exit check (done; Phase 4 closed with two gaps the owner accepted, D-115)
+
+**Exit lines**
+| Line | Result | Pass |
+|---|---|---|
+| Gold sets ~200 product pairs, ~100 brand → company | brand 106; product 98 catalog pairs + 18 receipt lines = 116 | ✗ product side, owner accepted |
+| Auto-accept precision ≥ 95% | product merge at 0.90: test half 6/6 (100%, CI 61–100); brands: nothing auto-accepted (D-105); category name rules test half 16/17 (94.1%, 73–99), all 39/41 (95.1%) | not provable on these samples, owner accepted |
+| Below threshold hidden | as `anon`: 0 rows not approved and 0 `legacy-import` rows in every readable table (96,362 products, 18,020 brands, 1,730 companies, 1,645 brand and 599 company edges); `match_candidates` and `review_queue` not readable; 10 pending products hidden | ✓ |
+| 20+ brands queued, long tail not | 548 brands on 20+ products: 224 owned, 324 queued, 0 neither; 0 long-tail brands queued | ✓ |
+| Audit, chains, banners, generic items, basket report (D-080) | audit P4.34–P4.39 done; 1,701 top parents: 1,681 company, 11 cooperative, 7 nonprofit, 2 government, 0 people; 40 banners, 76 of 104 stores linked; 189 generic items; basket below | ✓ |
+
+**Evals (after the jobs, on a quiet DB; the first attempt of the two matcher evals timed out while the jobs ran)**
+- `eval brand_company`: approved chains 40/42 (95%, CI 84–99), by product 18,115/18,138; the 2 wrong: bc-004 Indomie → Wicaksana Overseas International (a distributor, 7 products → **P4.47**), bc-009 brand `celsius-network` → the crypto lender (0 products). Candidate tiers: no tune-half tier has 5 proposals, so thresholds stay empty. Recall at ≥ 0.9: 76% (52/68).
+- `eval product_catalog`: at 0.90, tune 18/18 (recall 78.3%), test 6/6 (recall 37.5%), all 24/24 (recall 61.5%); 0 wrong merges; 15 missed duplicates, as in P4.21.
+- `eval receipt_lines`: top pick right on 5 of 18 lines (5 of the 10 with a true product); at ≥ 0.90 7 accepted, 2 right (28.6%, CI 8–64). Same as P4.21.
+- `eval category`: as above; OFF-tag agreement 6,596/6,782 (97.3%); one entry under 95% (`snacks/bars` 94.9%, 117 products); the brand rule stays off (90.9% leave-one-out).
+
+**Catalog coverage** (96,362 active approved products; start of phase: 90,672 products, 11 with a brand, 0 with a category, no parsed sizes and 20,476 with a quantity string)
+| Measure | Products | Share |
+|---|---:|---:|
+| brand | 83,652 | 86.8% |
+| owner chain (approved current owner edge) | 35,893 | 37.2% |
+| category / leaf category | 48,531 / 30,334 | 50.4% / 31.5% |
+| size (`ok`) | 20,571 | 21.3% |
+| leaf category + size (Phase 9) | 11,210 | 11.6% |
+| leaf category + owner (the alternatives pool) | 9,416 | 9.8% |
+| leaf category + size + owner | 4,380 | 4.5% |
+
+**Basket coverage**
+- P4.24 (18 Fortinos lines): 5 of 8 barcoded food lines in the catalog (63%); the 5 no-barcode lines now all have a generic item, so 10 of the 13 identified food lines have a true product (77%).
+- The matcher's top pick is right on 5 of those 10.
+- Prices: 528 observations on 424 products, 462 store × product pairs, 82 stores; 281 priced products have a leaf category and a size. 162 price bounds. 0 approved company scores.
+- **What Phase 9 can offer on this data:** same-category alternatives whose owner is known, for about 10% of products (4.5% if size must match), with no ethical ranking until Phase 7 publishes scores. It can't compare store prices, because only a few hundred products are priced; only StatCan's category averages exist at scale. Receipts (Phase 8) are the price source that changes this.
+
+**Every job twice** (dev): run 1 then run 2 inserted / updated: banner-seed 0/0 then 0/0; brand-seed 0/0, 0/0; brand-fix 0/0, 0/0; generic-items 0/0, 0/0; categorize-tags 0/3,805 (after P4.46's full OFF run), then 0/0; categorize-names 0/11, 0/0; link-brands 24/167, 0/0; brand-candidates 4/152, 0/0; apply-brand-links 1/0 (one queue row), 0/0; price-bounds 0/0, 0/0; fixture 0/0, 0/0. All exit 0.
+
+**Advisors:** security: 1 WARN, leaked-password protection off (owner action in P1.19). Performance: 24 INFO unused indexes, nearly all on tables still empty (`store_listings`, scores, AI calls); `brands_name_trgm_idx` is the only one on a full table. No task added yet.
+
+**Budget (BUDGET "Actuals: Phase 4 exit")**
+- DB 128.8 MB (`public` 105.2 MB); `raw` 26.9 MB in 3,625 objects; storage 34.4 MB.
+- No table is more than 20% over its §3 width (`reference_prices` +13%), so §1 stands at about 422 MB at target.
+- `products` has 16,973 dead tuples (18%) after the jobs' updates; I left them to autovacuum.
+
+**Checks:** typecheck clean; `npm test` 1444 pass. `npm run lint` has 1 error, still only in the untracked scratch file `.screenshots/gen.cjs`. Latest CI before this commit: CI and Dev DB checks green on P4.22; Pipeline OFF green at 21:26 UTC.
+
+**Owner decision (D-115):** you accepted both gaps and closed Phase 4. Growing the product and receipt gold sets moved to P8.0, before any listing or receipt match is accepted without the user.
+
+**Next:** P4.47 (Indomie's owner; needs your approval of the fix), then P1.18.
+
+---
+
 ## 2026-12-08 — P4.22 Price sanity bounds (done)
 
 **What changed**

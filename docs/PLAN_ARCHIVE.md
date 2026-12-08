@@ -1882,6 +1882,21 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
   - Coverage: the share of categories and of priced products with a bound.
 - ✅ 2026-12-08: StatCan rows now carry `category_slug` from the taxonomy and the writer keeps a stored `category_id` (25,520 rows set; a re-run updates 0). `price-bounds` job wrote 162 bounds (161 StatCan, 1 observed); the run driver hands them to `validateBatch` for price observations (D-114). Open Prices re-run: 0 `price_sanity` failures after widening the margins on the 9 real prices the first margins rejected. 399 of 421 categories and 302 of 424 priced products have a bound.
 
+### P4.23 Phase 4 exit check
+- **Slice:** release-check.
+- **Goal:** prove the exit criteria.
+- **Deps:** every Phase 4 task.
+- **In:**
+  - `eval` on every gold set, and each exit line with its number.
+  - Catalog coverage: the share of products with a brand, an owner chain, a category and a size, compared with the start of the phase. Add how many have both a leaf category and a size, since Phase 9 needs both.
+  - **Basket coverage (review C-1, C-2):** the P4.24 numbers; the share of receipt gold lines the matcher gets right; the share of products with a leaf category and an owner (the pool alternatives can draw from); the count of products with any price, and of store × product pairs with one. State plainly what Phase 9 can and can't offer on this data.
+  - Every job run twice, with no changes on the second run.
+  - A visibility check as `anon` (nothing pending or legacy), advisors, BUDGET §1 re-added against the measured DB size, and the latest CI run.
+- **Out:** fixing what it finds. Each gap becomes a task.
+- **Files:** `docs/PLAN.md`, `docs/PROGRESS.md`, `docs/catalog/BUDGET.md`.
+- **Verification:** every item above is in PROGRESS with its number. Failures are reported as they are, and the phase closes only when the exit lines pass or the owner accepts the gap.
+- ✅ 2026-12-08: every eval, coverage, basket, twice-run, `anon`, advisor, budget and CI number is in PROGRESS. Two exit lines short: the product gold sets (116 of ~200) and a ≥ 95% auto-accept precision too small a sample to prove. The owner accepted both and closed the phase (D-115); growing the sets moved to P8.0. The wrong Indomie owner became P4.47.
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P4.35 Brand audit: the 11 flagged brands

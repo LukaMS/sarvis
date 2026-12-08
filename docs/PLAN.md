@@ -56,7 +56,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 | M8 Price sanity | `price_sanity_bounds` from StatCan and observed prices, wired into validation | P4.22 (done) |
 | M9 Coverage and data fixes (review) | the coverage probe, the audit of approved Wikidata matches, the lone-foreign-candidate rule, corporate top parents, Wikidata families, generic items, the banner seed | P4.24, P4.27, P4.29 (done); P4.34 to P4.39, P4.25, P4.26, P4.33, P4.28 (done) |
 | M10 Operations pulled forward (review) | pipeline hardening, the scheduled OFF refresh and keep-alive, dev-database checks in CI, raw retention | P2.24, P6.1, P6.2, P6.3 (all done) |
-| Exit criteria | | P4.23 |
+| Exit criteria | the exit check (done; the owner accepted the gold-set gaps, D-115), then the fix it found | P4.23 (done), P4.47 |
 
 **Not in Phase 4:**
 - Admin UI for the review queue and match decisions: Phase 5. Phase 4 writes the queue rows and `match_candidates`.
@@ -78,19 +78,19 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 - **Bulk updates:** use batches small enough not to time out. Report dead tuples and table size afterwards, and vacuum if needed.
 - **Verification (all tasks):** `npm run typecheck`, `lint` and `test` pass. Data tasks run on a sample first, then report row counts, 5 example records and validation failures in PROGRESS. Bulk-write tasks add the budget check: `pg_total_relation_size` for the tables written, `pg_database_size` and `raw` bucket bytes, compared with BUDGET §3 and §5, in PROGRESS and in a BUDGET "Actuals" line. Anything over its estimate by more than 20% becomes a PLAN task.
 
-### [ ] P4.23 Phase 4 exit check
-- **Slice:** release-check.
-- **Goal:** prove the exit criteria.
-- **Deps:** every Phase 4 task.
+### [ ] P4.47 🟡 Indomie's owner is its distributor
+- **Slice:** brand-resolver.
+- **Origin:** found in P4.23 (gold rows bc-004 and bc-009 are the 2 wrong approved chains of 42).
+- **Goal:** Indomie's 7 products show Indofood's chain, not Wicaksana Overseas International, an Indonesian distributor that Wikidata (`wikidata@1.4.0`, auto) names as the owner.
+- **Deps:** P4.23.
 - **In:**
-  - `eval` on every gold set, and each exit line with its number.
-  - Catalog coverage: the share of products with a brand, an owner chain, a category and a size, compared with the start of the phase. Add how many have both a leaf category and a size, since Phase 9 needs both.
-  - **Basket coverage (review C-1, C-2):** the P4.24 numbers; the share of receipt gold lines the matcher gets right; the share of products with a leaf category and an owner (the pool alternatives can draw from); the count of products with any price, and of store × product pairs with one. State plainly what Phase 9 can and can't offer on this data.
-  - Every job run twice, with no changes on the second run.
-  - A visibility check as `anon` (nothing pending or legacy), advisors, BUDGET §1 re-added against the measured DB size, and the latest CI run.
-- **Out:** fixing what it finds. Each gap becomes a task.
-- **Files:** `docs/PLAN.md`, `docs/PROGRESS.md`, `docs/catalog/BUDGET.md`.
-- **Verification:** every item above is in PROGRESS with its number. Failures are reported as they are, and the phase closes only when the exit lines pass or the owner accepts the gap.
+  - Check the Indomie edge's Wikidata evidence and propose a fix in the P4.25 format: reject the Wicaksana edge (never delete it), and add the real owner (Indofood CBP Sukses Makmur, with its parent if a source names one) with a cited source.
+  - The brand `celsius-network` (0 active products) has the crypto lender Celsius Network as its owner; the gold row reads it as the Celsius energy drink. Say whether the brand should stay, be merged or be rejected.
+  - List any other approved `wikidata` owner edge on a brand with products whose company's name or description says distributor, importer or trading company.
+  - **🟡 The owner approves the list**, then `brand-fix` writes it.
+- **Out:** the review UI (Phase 5).
+- **Files:** `docs/catalog/BRAND_AUDIT.md`, `pipeline/src/jobs/brand-fix-list.ts`, `docs/catalog/gold/brand_company.csv` (only if a truth changes, with a reason).
+- **Verification:** `npm run pipeline -- eval brand_company`: bc-004 is no longer a wrong approved pair. A second `brand-fix` run changes nothing. As `anon`, an Indomie product reads the new chain.
 
 ---
 
@@ -315,6 +315,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
   - **Sign-up email:** Supabase's built-in email only reaches team addresses. Pick a mail provider with a free tier (owner decision) before real users can register.
   - **A `client_errors` table** fed by the error boundary, so crashes are visible with no new service.
   - **A data export** for the user's own history and receipts (PIPEDA access).
+- **Gold sets (P4.23, D-115):** the owner closed Phase 4 with the product gold sets under target. Before any listing or receipt match is accepted without the user, grow `product_catalog.csv` to about 200 pairs and `receipt_lines.csv` to about 100 lines (from the owner's receipts), then re-run `eval product_catalog` and `eval receipt_lines`.
 - **Milestones:** one task per screen or flow.
   - Home.
   - Search: catalog-wide, by product, brand or company.
@@ -551,6 +552,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P4.20 Product gold set: receipt lines
 - [x] P4.21 Calibrate the product matcher
 - [x] P4.22 Price sanity bounds
+- [x] P4.23 Phase 4 exit check
 
 ### Phase 6 — Scheduling and operations
 
