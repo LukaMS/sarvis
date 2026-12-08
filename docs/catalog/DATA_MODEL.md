@@ -240,9 +240,9 @@ Unique on `(parent_company_id, child_company_id, relation, coalesce(valid_from, 
 
 **`brands`**: RLS **public** (`review_status = 'approved'` and `status <> 'rejected'`).
 
-`id` uuid · `slug` unique · `name` · `aliases` text[] · `wikidata_qid` unique null · `website` · `logo_url` · `description` · `is_private_label` bool (e.g. President's Choice) · `status` · `merged_into_id` · `locked_fields` · +review · +prov.
+`id` uuid · `slug` unique · `name` · `aliases` text[] · `wikidata_qid` unique null · `website` · `logo_url` · `description` · `is_private_label` bool (e.g. President's Choice) · `status` · `merged_into_id` · `locked_fields` · `match_key` text, generated (the name with no accents or apostrophes, other punctuation a space: the product matcher's brand channel, D-109) · +review · +prov.
 
-Trigram GIN expression index on `normalize_match_text(name)`.
+Trigram GIN expression index on `normalize_match_text(name)`; btree on `match_key`.
 
 **`brand_ownership`**: brand → company. Ownership is its own mapping, never a product column (CLAUDE.md). RLS **public** (`approved` only).
 
@@ -289,7 +289,9 @@ bigint id · `brand_ownership_id` null · `company_ownership_id` null (exactly o
 | +review | | §1.5. OFF products that pass validation are auto-approved (D-050); legacy and AI ones never are. |
 | +prov | | |
 
-Indexes: `gtin` unique; `(source_id, external_id)` unique; `brand_id`; `category_id`; trigram GIN on `normalize_match_text(name)` (expression index; no stored normalized column).
+`name_key` text, generated: `normalize_match_text(name)`, stored for the matcher (P4.18, D-109).
+
+Indexes: `gtin` unique; `(source_id, external_id)` unique; `brand_id`; `category_id`; trigram GIN on `name_key` (`products_name_key_trgm_idx`). The older expression index on `normalize_match_text(name)` is unused and goes in P4.44.
 
 **`product_identifiers`**: secondary codes only. RLS **public**.
 

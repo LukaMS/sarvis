@@ -52,7 +52,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 | M4 Taxonomy | the Sarvis taxonomy, OFF tag mappings, then categories from names for products with no tags | P4.8, P4.9, P4.32, P4.17 (done) |
 | M5 Brands | brand keys, the private-label seed, brand rows from OFF strings, product → brand links | P4.11, P4.12, P4.13, P4.40 (done) |
 | M6 Brand → company | evidence from several sources per edge, resolver candidates, the brand gold set, calibration | P4.10, P4.14, P4.15, P4.16, P4.42 (done); P4.43 |
-| M7 Product matcher | candidate RPC plus scoring, the product gold set, calibration of the legacy tiers | P4.18, P4.19, P4.20, P4.21 |
+| M7 Product matcher | candidate RPC plus scoring, the product gold set, calibration of the legacy tiers | P4.18 (done); P4.19, P4.20, P4.21, P4.44 |
 | M8 Price sanity | `price_sanity_bounds` from StatCan and observed prices, wired into validation | P4.22 |
 | M9 Coverage and data fixes (review) | the coverage probe, the audit of approved Wikidata matches, the lone-foreign-candidate rule, corporate top parents, Wikidata families, generic items, the banner seed | P4.24, P4.27, P4.29 (done); P4.34 to P4.39, P4.25, P4.26, P4.33, P4.28 (done) |
 | M10 Operations pulled forward (review) | pipeline hardening, the scheduled OFF refresh and keep-alive, dev-database checks in CI, raw retention | P2.24, P6.1, P6.2, P6.3 (all done) |
@@ -88,23 +88,15 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 - **Files:** `docs/catalog/BRAND_AUDIT.md`, `pipeline/src/jobs/brand-fix-list.ts`.
 - **Verification:** a second `brand-fix` run changes nothing; as `anon`, the chains read as proposed.
 
-### [ ] P4.18 Product matcher
-- **Slice:** product-matcher.
-- **Goal:** text in, ranked products out, with a score and a reason.
-- **Deps:** P4.5, P4.13.
-- **In:**
-  - A SQL candidate RPC using `normalize_match_text` with the `%` operator on the existing trigram index. This fixes the legacy problem where no index applied (CATALOG_REVIEW §5).
-  - `scoreProductMatch()` in `packages/core/src/match/`, in order: GTIN exact, listing exact (banner + normalized text, which replaces legacy `product_aliases`), name exact, brand + name, fuzzy name/brand/size. Size agreement counts through `parseSize`. The legacy tier values are the starting scores.
-  - An abbreviation expander for receipt text (`BTRMLK`), table-driven and tested.
-  - Generic items (P4.28) are candidates too, through their aliases, so a no-barcode line can match at category level. A branded product outranks a generic item at the same score.
-  - A helper that writes a decision to `match_candidates` (`listing_product`), for Phase 8 to call.
-  - Latency target: under 200 ms per line at 95k products, because a receipt has ~30 lines.
-- **Out:** edge functions and the app. Choosing thresholds (P4.21).
-- **Files:** `packages/core/src/match/product.ts`, tests, a new migration, `packages/core/src/db/database.types.ts`.
-- **Verification:**
-  - Unit tests per tier. `explain analyze` shows the trigram index in use, and the timings go in PROGRESS.
-  - 10 example queries with results.
-  - RLS check: the RPC returns only what the caller may see.
+### [ ] P4.44 Drop the unused products name index
+- **Slice:** schema.
+- **Origin:** found in P4.18.
+- **Goal:** free ~7.5 MB of the 500 MB free tier. `products_name_trgm_idx` (trigram on `normalize_match_text(name)`) is unused since `products_name_key_trgm_idx` replaced it (D-109).
+- **Deps:** P4.18.
+- **In:** a migration `drop index public.products_name_trgm_idx`. 🟡 The `supabase-dev` MCP asks for confirmation before a drop, and the unattended runs cancel it, so run this one with the owner present.
+- **Out:** the brands and companies name indexes (the brand resolver reads them).
+- **Files:** a new migration.
+- **Verification:** `pg_indexes` no longer lists it; `check:takeover`, `check:off-delta` (after a full run) and `npm run pipeline -- match "LEAN GRND BEEF"` still work; the index size is gone from `pg_total_relation_size('products')`.
 
 ### [ ] P4.19 Product gold set: catalog pairs
 - **Slice:** gold-set.
@@ -629,6 +621,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P4.42 Approved owners that are the brand itself
 - [x] P4.28 Generic items for products with no barcode
 - [x] P4.17 Categories from product names
+- [x] P4.18 Product matcher
 
 ### Phase 6 — Scheduling and operations
 

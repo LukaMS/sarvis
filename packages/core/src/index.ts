@@ -5,7 +5,9 @@ export type { Database, Json, Tables, TablesInsert, TablesUpdate } from './db/da
 export * from './brand.ts';
 export * from './category-rules.ts';
 export * from './gtin.ts';
+export * from './match/abbreviations.ts';
 export * from './match/brand.ts';
+export * from './match/product.ts';
 export * from './price.ts';
 export * from './records/index.ts';
 export * from './runs.ts';

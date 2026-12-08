@@ -37,7 +37,24 @@ describe('parseCliArgs', () => {
     });
   });
 
+  it('parses match, with and without --banner', () => {
+    expect(parseCliArgs(['match', 'BTRMLK 1L MRJ', 'BANANA'])).toEqual({
+      command: 'match',
+      lines: ['BTRMLK 1L MRJ', 'BANANA'],
+      banner: null,
+    });
+    expect(parseCliArgs(['match', 'BANANA', '--banner', 'fortinos'])).toEqual({
+      command: 'match',
+      lines: ['BANANA'],
+      banner: 'fortinos',
+    });
+  });
+
   it.each([
+    [['match'], /at least one line/],
+    [['match', ' '], /at least one line/],
+    [['match', 'x', '--sample', '5'], /--banner only/],
+    [['run', 'fixture', '--banner', 'x'], /match only/],
     [['raw'], /Unknown raw command/],
     [['raw', 'purge'], /Unknown raw command/],
     [['raw', 'cleanup', 'x'], /Unexpected arguments/],

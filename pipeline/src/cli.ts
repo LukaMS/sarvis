@@ -5,6 +5,7 @@
 //   npm run pipeline -- export odbl
 //   npm run pipeline -- raw cleanup [--dry-run]
 //   npm run pipeline -- eval <set>
+//   npm run pipeline -- match <line>... [--banner <slug>]
 //
 // `--sample N` runs the first N records; `--dry-run` fetches, parses and validates but writes no
 // catalog rows or raw files (the run row and its events are still recorded). Without either, the
@@ -12,7 +13,7 @@
 // completed with errors, 1 failed or a bad command, 130 cancelled. `export odbl` publishes the
 // ODbL extract (P3.8): exit 0 or 1. `job` runs a derived job over our own tables (P4.7), with the
 // same exit codes as `run`. `raw cleanup` deletes the raw files past their retention (P6.3): exit 0
-// or 1.
+// or 1. `match` prints the product matcher's ranked results for each line (P4.18): exit 0 or 1.
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -42,6 +43,7 @@ import {
   loadTagCategorised,
 } from './eval/category.ts';
 import { parseBrandGold, parseCategoryGold } from './eval/gold.ts';
+import { bannerIdForSlug, formatMatches, matchLines } from './eval/product.ts';
 import { exportOdbl } from './exports/odbl.ts';
 import { cleanupRaw, describePlan, kb } from './raw/cleanup.ts';
 import { ConfigurationError, classifyError } from './errors.ts';
@@ -59,6 +61,7 @@ export const USAGE = `Usage: npm run pipeline -- run <source> [--sample N] [--dr
        npm run pipeline -- export odbl
        npm run pipeline -- raw cleanup [--dry-run]
        npm run pipeline -- eval <set>
+       npm run pipeline -- match <line>... [--banner <slug>]
 
   --sample N   Run the first N records only (mode sample).
   --dry-run    Fetch, parse and validate, but write no catalog rows or raw files.
@@ -79,13 +82,18 @@ export const USAGE = `Usage: npm run pipeline -- run <source> [--sample N] [--dr
 
   eval <set>   Score the matcher's current output against a gold set in docs/catalog/gold
                (read-only): per tier and threshold, tune and test halves. Sets: brand_company,
-               category (the name rules, P4.17).`;
+               category (the name rules, P4.17).
+
+  match <line>...  Run the product matcher on each line (receipt or search text) against
+               the dev catalog and print the ranked products, scores and reasons (read-only).
+               --banner <slug> also looks for the banner's linked listings.`;
 
 export type CliCommand =
   | { command: 'help' }
   | { command: 'export'; target: 'odbl' }
   | { command: 'raw-cleanup'; dryRun: boolean }
   | { command: 'eval'; set: string }
+  | { command: 'match'; lines: string[]; banner: string | null }
   | { command: 'run'; sourceKey: string; mode: RunMode | 'auto'; sampleSize: number | null }
   | { command: 'job'; name: string; mode: JobMode; sampleSize: number | null };
 
@@ -101,6 +109,7 @@ export function parseCliArgs(argv: string[]): CliCommand {
         sample: { type: 'string' },
         'dry-run': { type: 'boolean' },
         mode: { type: 'string' },
+        banner: { type: 'string' },
         help: { type: 'boolean', short: 'h' },
       },
     });
@@ -111,6 +120,17 @@ export function parseCliArgs(argv: string[]): CliCommand {
   if (values.help || positionals.length === 0) return { command: 'help' };
 
   const [command, sourceKey, ...extra] = positionals;
+  if (command === 'match') {
+    const lines = positionals.slice(1).filter((l) => l.trim() !== '');
+    if (lines.length === 0)
+      throw new ConfigurationError(`match needs at least one line.
+
+${USAGE}`);
+    const { banner, ...rest } = values;
+    if (Object.keys(rest).length > 0) throw new ConfigurationError('match takes --banner only.');
+    return { command: 'match', lines, banner: banner ?? null };
+  }
+  if (values.banner !== undefined) throw new ConfigurationError('--banner is for match only.');
   if (command === 'export') {
     if (sourceKey !== 'odbl') {
       throw new ConfigurationError(`Unknown export: ${sourceKey ?? '(none)'}. Exports: odbl.`);
@@ -336,6 +356,27 @@ export async function main(argv: string[], log: Logger = rootLogger): Promise<nu
     } catch (err) {
       const c = classifyError(err);
       log.error('ODbL export failed', { errorType: c.type, err });
+      return 1;
+    }
+  }
+
+  if (cmd.command === 'match') {
+    try {
+      const db = getServiceClient();
+      const bannerId = cmd.banner ? await bannerIdForSlug(db, cmd.banner) : null;
+      const { results, ms } = await matchLines(db, cmd.lines, { bannerId, limit: 5 });
+      process.stdout.write(`
+${formatMatches(results)}
+
+`);
+      process.stderr.write(
+        `${cmd.lines.length} line(s) in ${ms.toFixed(0)} ms (${(ms / cmd.lines.length).toFixed(0)} ms a line, round trip included)
+`,
+      );
+      return 0;
+    } catch (err) {
+      const c = classifyError(err);
+      log.error('match failed', { errorType: c.type, err });
       return 1;
     }
   }

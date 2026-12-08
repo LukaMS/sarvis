@@ -407,6 +407,7 @@ export type Database = {
           is_private_label: boolean
           locked_fields: string[]
           logo_url: string | null
+          match_key: string | null
           merged_into_id: string | null
           method: string
           method_version: string
@@ -435,6 +436,7 @@ export type Database = {
           is_private_label?: boolean
           locked_fields?: string[]
           logo_url?: string | null
+          match_key?: never
           merged_into_id?: string | null
           method: string
           method_version: string
@@ -462,6 +464,7 @@ export type Database = {
           is_private_label?: boolean
           locked_fields?: string[]
           logo_url?: string | null
+          match_key?: never
           merged_into_id?: string | null
           method?: string
           method_version?: string
@@ -2998,6 +3001,7 @@ export type Database = {
           method_version: string
           name: string
           name_fr: string | null
+          name_key: string | null
           net_quantity: number | null
           net_unit: string | null
           pack_count: number | null
@@ -3038,6 +3042,7 @@ export type Database = {
           method_version: string
           name: string
           name_fr?: string | null
+          name_key?: never
           net_quantity?: number | null
           net_unit?: string | null
           pack_count?: number | null
@@ -3077,6 +3082,7 @@ export type Database = {
           method_version?: string
           name?: string
           name_fr?: string | null
+          name_key?: never
           net_quantity?: number | null
           net_unit?: string | null
           pack_count?: number | null
@@ -4471,6 +4477,38 @@ export type Database = {
       gtin_is_valid: { Args: { value: string }; Returns: boolean }
       gtin_normalize: { Args: { value: string }; Returns: string }
       gtin_upce_to_upca: { Args: { value: string }; Returns: string }
+      match_product_candidates: {
+        Args: {
+          banner_id?: string
+          include_unreviewed?: boolean
+          lines: Json
+          max_per_channel?: number
+          min_similarity?: number
+          min_word_similarity?: number
+        }
+        Returns: {
+          aliases: string[]
+          brand_aliases: string[]
+          brand_name: string
+          category_id: string
+          channels: string[]
+          gtin: string
+          is_generic: boolean
+          name: string
+          name_fr: string
+          net_quantity: number
+          net_unit: string
+          ord: number
+          pack_count: number
+          product_id: string
+          quantity_text: string
+          sim_alias: number
+          sim_brand_name: number
+          sim_name: number
+          word_sim_brand_name: number
+          word_sim_name: number
+        }[]
+      }
       normalize_match_text: { Args: { value: string }; Returns: string }
       off_brand_strings: {
         Args: Record<PropertyKey, never>
@@ -4478,6 +4516,21 @@ export type Database = {
           brand: string
           products: number
         }[]
+      }
+      record_listing_match: {
+        Args: {
+          decision_method?: string
+          features?: Json
+          listing_id: string
+          match_method: string
+          match_method_version: string
+          product_id: string
+          reason: string
+          run_id?: string
+          score: number
+          status?: string
+        }
+        Returns: number
       }
       set_product_brands: {
         Args: { brand_ids: string[]; ids: string[] }

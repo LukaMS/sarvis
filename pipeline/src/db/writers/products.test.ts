@@ -128,6 +128,8 @@ describe('legacy takeover (P4.4)', () => {
     is_generic: 'kept',
     name_fr: 'kept',
     aliases: 'kept',
+    // Generated from name (P4.18); the database writes it.
+    name_key: 'kept',
   };
 
   const payload = {

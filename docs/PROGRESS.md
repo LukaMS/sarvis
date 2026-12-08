@@ -3,6 +3,27 @@
 
 Newest entry first.
 
+## 2026-12-08 — P4.18 Product matcher (done)
+
+**What changed**
+- Migrations `20261208153311_product_matcher`, `…153436_product_matcher_generic_once`, `…154103_record_listing_match_conflict`, `…154811_product_matcher_brand_channel` (all on dev). `products.name_key` (stored `normalize_match_text(name)`) with trigram index `products_name_key_trgm_idx`; `brands.match_key` (btree). `match_product_candidates(lines jsonb, banner_id, …)`: up to 100 lines a call, `security invoker`, channels GTIN, banner listing, name (`%` and `%>`), brand (first 1–3 words of the line = a brand key) and generic items. `record_listing_match` writes `listing_product` decisions (admins and service role only). `active_products_named` now reads `name_key`. Types regenerated.
+- `packages/core/src/match/product.ts`: `prepareLine` (flags such as `MRJ`, sizes, GTINs with a missing check digit added, abbreviations), `scoreProductMatch` (tiers in D-109, legacy starting values, size through `parseSize`), `rankProductMatches` (branded before generic at equal score), `matchProductLines`, `listingMatchArgs`. `abbreviations.ts`: ~200 whole-token receipt abbreviations. 34 matcher tests.
+- `npm run pipeline -- match <line>... [--banner <slug>]` (`pipeline/src/eval/product.ts`) prints ranked results; P4.19/P4.20 reuse the fetcher. D-109.
+
+**Verification (dev)**
+- Index: `explain analyze` of the name channel for "lean ground beef": Bitmap Index Scan on `products_name_key_trgm_idx`, 2,150 index rows, 1,430 after recheck, **28 ms**. Before the stored key (expression index): 1.4 s.
+- Latency: the RPC on 30 receipt-style lines, **2.78 s in SQL (93 ms a line)**; through the CLI and PostgREST, 102 ms a line warm (223 cold). Target < 200 ms a line.
+- Examples (top result): CLSO BOLOGNESE CA → Classico Bolognese sauce 0.724 (trigram); UNICO SCOOBI DOO → Unico Scoobi Doo Pasta 0.783; PC Organic ARUGULA → President's Choice Organic Arugula 0.950 (brand + name exact); GM NV PRTN GRAN → Nature Valley Granola Protein 0.844; BTRMLK 1L → Sealtest Buttermilk 1 l 1.000 (name exact + size); LEAN GRND BEEF → Lean Ground Beef 0.980; PC BROCCOLI CHEDDAR SOUP → PC Broccoli & Cheddar Soup 0.950; 0060383111427 → that soup by GTIN 0.990; BANANA → a branded "Banana" 0.980, the generic item below it; ZIGGY'S RST BF → Roast Beef (another brand) 0.550 (Ziggy's isn't a brand in the catalog). Miss: SIGGI YOG RAS → the brand channel finds siggi's 23 products, but the Raspberry one ranks below other yogurts (D-109 known gap, for P4.21).
+- RLS: as `anon` with `include_unreviewed = true`, the RPC returns no unapproved product (10 pending exist); `record_listing_match` as `authenticated` non-admin is refused by RLS; `anon` has no execute.
+- `npm test` 1416 pass; typecheck and format:check clean. `npm run lint` has 1 error in the untracked scratch file `.screenshots/gen.cjs`, not in the repo. Advisors: only the existing leaked-password warning. Size: `products` 69 MB, database 130 MB.
+- `check:off-delta` **fails**, not from this task: the no-GTIN row 0060383111142 (PC Broccoli & Cheddar Soup) is active from the 2026-11-11 full run, and a GTIN twin arrived in a 2026-12-02 delta, so the replay drops it. The check is valid only after a full run; `active_products_named` returns the same rows as the old expression (2 = 2, 0 keys differ). It should pass after the next full OFF run.
+
+**Follow-up:** P4.44 drops the unused `products_name_trgm_idx` (~7.5 MB). The MCP's confirmation for the drop was cancelled automatically twice, so it needs the owner present.
+
+**Next:** P4.43 🟡.
+
+---
+
 ## 2026-12-08 — P4.17 Categories from product names (done)
 
 **What changed**

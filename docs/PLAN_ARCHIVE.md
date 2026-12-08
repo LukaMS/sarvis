@@ -1758,6 +1758,25 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - ✅ 2026-12-08: `categorize-names` job (rules 10–26, D-108): 8,060 products set, coverage 38.9% → 47.3% of 95,723 active products. Entries are calibrated against OFF's tags (≥ 95% agreement, else coarsened or dropped); gold set `category.csv` (200 rows). Brand-majority rule built but off (91%). The 50,428 products left go to the Phase 7 AI classifier.
 
 
+### P4.18 Product matcher
+- **Slice:** product-matcher.
+- **Goal:** text in, ranked products out, with a score and a reason.
+- **Deps:** P4.5, P4.13.
+- **In:**
+  - A SQL candidate RPC using `normalize_match_text` with the `%` operator on the existing trigram index. This fixes the legacy problem where no index applied (CATALOG_REVIEW §5).
+  - `scoreProductMatch()` in `packages/core/src/match/`, in order: GTIN exact, listing exact (banner + normalized text, which replaces legacy `product_aliases`), name exact, brand + name, fuzzy name/brand/size. Size agreement counts through `parseSize`. The legacy tier values are the starting scores.
+  - An abbreviation expander for receipt text (`BTRMLK`), table-driven and tested.
+  - Generic items (P4.28) are candidates too, through their aliases, so a no-barcode line can match at category level. A branded product outranks a generic item at the same score.
+  - A helper that writes a decision to `match_candidates` (`listing_product`), for Phase 8 to call.
+  - Latency target: under 200 ms per line at 95k products, because a receipt has ~30 lines.
+- **Out:** edge functions and the app. Choosing thresholds (P4.21).
+- **Files:** `packages/core/src/match/product.ts`, tests, a new migration, `packages/core/src/db/database.types.ts`.
+- **Verification:**
+  - Unit tests per tier. `explain analyze` shows the trigram index in use, and the timings go in PROGRESS.
+  - 10 example queries with results.
+  - RLS check: the RPC returns only what the caller may see.
+- ✅ 2026-12-08: `match_product_candidates` (GTIN, listing, name `%`/`%>` on the new stored `products.name_key`, brand via `brands.match_key`, generic channels), `record_listing_match`, `scoreProductMatch` and the abbreviation table in `packages/core/src/match/`, `npm run pipeline -- match`. ~93 ms a line in SQL for 30 lines, ~100 ms a line warm with the round trip. D-109.
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P4.35 Brand audit: the 11 flagged brands
