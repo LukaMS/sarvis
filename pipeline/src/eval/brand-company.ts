@@ -1,0 +1,263 @@
+// Scores a brand → company matcher against the gold set (P4.15). A matcher gives, per brand, its
+// best proposed company with a tier and a score. A proposal is right when its company is in the
+// row's `truth`. Pure; the database read is `loadBrandPredictions`.
+import type { ServiceClient } from '../db/client.ts';
+import { DatabaseError } from '../errors.ts';
+import { type BrandGoldRow, type Interval, type Split, wilson } from './gold.ts';
+
+export interface Prediction {
+  brandSlug: string;
+  companySlug: string;
+  /** `approved` for an edge users see, else the candidate's `match_method`. */
+  tier: string;
+  score: number;
+}
+
+export interface Counts {
+  /** Proposals at or above the threshold. */
+  proposed: number;
+  correct: number;
+  precision: number | null;
+  precisionCi: Interval;
+}
+
+export interface TierRow extends Counts {
+  tier: string;
+  threshold: number;
+  /** Positives (rows whose truth is a catalog company) this tier proposes the right company for. */
+  recallHits: number;
+}
+
+export interface EvalReport {
+  split: Split | 'all';
+  rows: number;
+  unknown: number;
+  positives: number;
+  negatives: number;
+  tiers: TierRow[];
+  /** Positives found by any proposal at the threshold, over all positives. */
+  recall: { threshold: number; hits: number; of: number; ci: Interval }[];
+  approved: {
+    strings: Counts;
+    /** Same, each row counted once per product. */
+    weighted: { products: number; correctProducts: number; precision: number | null };
+  };
+  wrong: {
+    pairId: string;
+    brand: string;
+    tier: string;
+    score: number;
+    proposed: string;
+    truth: string;
+  }[];
+  missed: { pairId: string; brand: string; truth: string }[];
+}
+
+export const THRESHOLDS = [0, 0.5, 0.6, 0.7, 0.8, 0.9];
+
+function counts(proposed: number, correct: number): Counts {
+  return {
+    proposed,
+    correct,
+    precision: proposed === 0 ? null : correct / proposed,
+    precisionCi: wilson(correct, proposed),
+  };
+}
+
+export function evaluateBrands(
+  gold: BrandGoldRow[],
+  predictions: Prediction[],
+  split: Split | 'all' = 'all',
+): EvalReport {
+  const byBrand = new Map(predictions.map((p) => [p.brandSlug, p]));
+  const rows = gold.filter((r) => split === 'all' || r.split === split);
+  const labelled = rows.filter((r) => r.kind !== 'unknown');
+  const positives = labelled.filter((r) => r.kind === 'company');
+  const isRight = (r: BrandGoldRow, p: Prediction) => r.truth.includes(p.companySlug);
+
+  const tierNames = [...new Set(predictions.map((p) => p.tier))].sort();
+  const tiers: TierRow[] = [];
+  for (const tier of tierNames) {
+    for (const threshold of THRESHOLDS) {
+      let proposed = 0;
+      let correct = 0;
+      let recallHits = 0;
+      for (const r of labelled) {
+        const p = byBrand.get(r.brandSlug);
+        if (!p || p.tier !== tier || p.score < threshold) continue;
+        proposed++;
+        if (isRight(r, p)) {
+          correct++;
+          recallHits++;
+        }
+      }
+      if (proposed > 0) tiers.push({ tier, threshold, ...counts(proposed, correct), recallHits });
+    }
+  }
+
+  const recall = THRESHOLDS.map((threshold) => {
+    const hits = positives.filter((r) => {
+      const p = byBrand.get(r.brandSlug);
+      return p !== undefined && p.score >= threshold && isRight(r, p);
+    }).length;
+    return { threshold, hits, of: positives.length, ci: wilson(hits, positives.length) };
+  });
+
+  const approvedRows = labelled.filter((r) => byBrand.get(r.brandSlug)?.tier === 'approved');
+  const okApproved = approvedRows.filter((r) => isRight(r, byBrand.get(r.brandSlug)!));
+  const products = approvedRows.reduce((s, r) => s + r.products, 0);
+  const correctProducts = okApproved.reduce((s, r) => s + r.products, 0);
+
+  const wrong = labelled
+    .flatMap((r) => {
+      const p = byBrand.get(r.brandSlug);
+      if (!p || isRight(r, p)) return [];
+      return [
+        {
+          pairId: r.pairId,
+          brand: r.brandSlug,
+          tier: p.tier,
+          score: p.score,
+          proposed: p.companySlug,
+          truth: r.kind === 'none' ? `none (${r.truthName})` : r.truth.join('|'),
+        },
+      ];
+    })
+    .sort((a, b) => b.score - a.score);
+  const missed = positives
+    .filter((r) => !byBrand.has(r.brandSlug))
+    .map((r) => ({ pairId: r.pairId, brand: r.brandSlug, truth: r.truth.join('|') }));
+
+  return {
+    split,
+    rows: rows.length,
+    unknown: rows.length - labelled.length,
+    positives: positives.length,
+    negatives: labelled.length - positives.length,
+    tiers,
+    recall,
+    approved: {
+      strings: counts(approvedRows.length, okApproved.length),
+      weighted: {
+        products,
+        correctProducts,
+        precision: products === 0 ? null : correctProducts / products,
+      },
+    },
+    wrong,
+    missed,
+  };
+}
+
+const pct = (x: number | null) => (x === null ? '–' : `${(x * 100).toFixed(0)}%`);
+const ci = (i: Interval) => `${(i.lo * 100).toFixed(0)}–${(i.hi * 100).toFixed(0)}%`;
+
+/** A report as markdown tables, for the console and PROGRESS. */
+export function formatReport(r: EvalReport): string {
+  const out: string[] = [];
+  out.push(
+    `### ${r.split} — ${r.rows} rows (${r.positives} with a catalog owner, ${r.negatives} without, ${r.unknown} unlabelled)`,
+    '',
+    '| tier | threshold | proposed | correct | precision | 95% CI |',
+    '|---|---|---|---|---|---|',
+  );
+  for (const t of r.tiers) {
+    out.push(
+      `| ${t.tier} | ≥${t.threshold} | ${t.proposed} | ${t.correct} | ${pct(t.precision)} | ${ci(t.precisionCi)} |`,
+    );
+  }
+  out.push(
+    '',
+    '| threshold | recall (any tier) | hits / positives | 95% CI |',
+    '|---|---|---|---|',
+  );
+  for (const x of r.recall) {
+    out.push(
+      `| ≥${x.threshold} | ${pct(x.of === 0 ? null : x.hits / x.of)} | ${x.hits} / ${x.of} | ${ci(x.ci)} |`,
+    );
+  }
+  const a = r.approved;
+  out.push(
+    '',
+    `Approved chains: ${a.strings.correct}/${a.strings.proposed} strings right (${pct(a.strings.precision)}, CI ${ci(a.strings.precisionCi)}); by product count ${a.weighted.correctProducts}/${a.weighted.products} (${pct(a.weighted.precision)}).`,
+  );
+  if (r.wrong.length > 0) {
+    out.push('', 'Wrong pairs:');
+    for (const w of r.wrong) {
+      out.push(`- ${w.pairId} ${w.brand} → ${w.proposed} [${w.tier} ${w.score}]; truth ${w.truth}`);
+    }
+  }
+  if (r.missed.length > 0) {
+    out.push('', 'Owner in the catalog, no proposal:');
+    for (const m of r.missed) out.push(`- ${m.pairId} ${m.brand}; truth ${m.truth}`);
+  }
+  return out.join('\n');
+}
+
+/**
+ * Reads the matcher's current output for the given brand slugs: the approved current owner edge if
+ * there is one (tier `approved`), else the best pending `brand_company` candidate.
+ */
+export async function loadBrandPredictions(
+  db: ServiceClient,
+  brandSlugs: string[],
+): Promise<Prediction[]> {
+  const { data: brands, error: bErr } = await db
+    .from('brands')
+    .select('id, slug')
+    .in('slug', brandSlugs);
+  if (bErr) throw new DatabaseError(`eval: reading brands: ${bErr.message}`);
+  const idToSlug = new Map((brands ?? []).map((b) => [b.id, b.slug]));
+  const ids = [...idToSlug.keys()];
+  const predictions = new Map<string, Prediction>();
+
+  const { data: owners, error: oErr } = await db
+    .from('brand_ownership')
+    .select('brand_id, companies(slug)')
+    .in('brand_id', ids)
+    .is('valid_to', null)
+    .eq('review_status', 'approved');
+  if (oErr) throw new DatabaseError(`eval: reading owners: ${oErr.message}`);
+  for (const o of (owners ?? []) as unknown as {
+    brand_id: string;
+    companies: { slug: string } | null;
+  }[]) {
+    const slug = idToSlug.get(o.brand_id);
+    if (slug && o.companies) {
+      predictions.set(slug, {
+        brandSlug: slug,
+        companySlug: o.companies.slug,
+        tier: 'approved',
+        score: 1,
+      });
+    }
+  }
+
+  const { data: cands, error: cErr } = await db
+    .from('match_candidates')
+    .select('subject_id, candidate_id, score, match_method')
+    .eq('kind', 'brand_company')
+    .eq('status', 'pending')
+    .in('subject_id', ids)
+    .order('score', { ascending: false });
+  if (cErr) throw new DatabaseError(`eval: reading candidates: ${cErr.message}`);
+  const companyIds = [...new Set((cands ?? []).map((c) => c.candidate_id))];
+  const { data: companies, error: coErr } = await db
+    .from('companies')
+    .select('id, slug')
+    .in('id', companyIds);
+  if (coErr) throw new DatabaseError(`eval: reading companies: ${coErr.message}`);
+  const companySlug = new Map((companies ?? []).map((c) => [c.id, c.slug]));
+  for (const c of cands ?? []) {
+    const slug = idToSlug.get(c.subject_id);
+    const company = companySlug.get(c.candidate_id);
+    if (!slug || !company || predictions.has(slug)) continue;
+    predictions.set(slug, {
+      brandSlug: slug,
+      companySlug: company,
+      tier: c.match_method,
+      score: Number(c.score),
+    });
+  }
+  return [...predictions.values()];
+}

@@ -2,6 +2,39 @@
 
 Newest entry first.
 
+## 2026-12-07 — P4.15 Gold-set harness and the brand gold set (done)
+
+**What changed**
+- `docs/catalog/gold/brand_company.csv`: 106 brand → company pairs (D-104). 45 approved chains drawn in proportion to product count, 35 pending candidates (7 per tier), 26 brands with no candidate (14 on 20+ products, 12 in the long tail). 83 are labelled (68 with a catalog owner, 15 with none); **23 are `unknown`** (Claude couldn't identify the owner) and sit in no metric. Split by `sha1(pair_id)`: tune 50 rows, test 56.
+- `pipeline/src/eval/` (`gold.ts`, `brand-company.ts`) and `npm run pipeline -- eval brand_company`: precision per tier and threshold, recall, Wilson intervals, the wrong pairs by name, the approved chains per string and weighted by product count. 13 new unit tests.
+- New task P4.42 🟡 (approved owners that are the brand itself).
+
+**Verification (dev):** `npm test` 1319 pass, 2 skipped; typecheck, lint, format:check clean. The script ran on the real set (~3 s). Every labelled row has an evidence URL or a reason (a test checks it).
+
+**Results, all 106 rows** (precision; recall is of the 68 positives):
+
+| tier | proposed | right | precision (95% CI) |
+|---|---|---|---|
+| approved | 42 | 35 | 83% (69–92%) |
+| alias_exact | 6 | 6 | 100% (61–100%) |
+| name_exact | 6 | 5 | 83% (44–97%) |
+| rule:name-prefix ≥0.7 | 2 | 2 | 100% (34–100%) |
+| rule:text-company ≥0.7 | 3 | 3 | 100% (44–100%) |
+| trigram ≥0 / ≥0.5 / ≥0.7 | 7 / 5 / 1 | 2 / 2 / 1 | 29% / 40% / 100% |
+
+Recall at ≥0 / ≥0.7 / ≥0.9: 87% / 76% / 68%. Tune half vs test half: approved 92% vs 71%; trigram 67% vs 0% (n = 3 and 4, too small to tune on).
+- **Already-approved chains on their own:** 35 of 42 strings right (83%), but **17,793 of 18,138 products (98%)**, because the big private labels and chains are right. The 7 wrong ones are Indomie (a distributor), Celsius Network (a crypto lender), and five whose approved owner is the brand itself (Minute Maid, Stouffer's, Knorr, Pillsbury, Paqui, P4.42). Celsius Network and Indomie also belong in P4.41.
+- **Candidate tiers:** trigram is mostly wrong (Nature's Pasta → Nature's Path, Maxim → Maxim's). `name_exact` is wrong once, for the same brand-itself reason (Pearl Milling Company); `rule:name-prefix` once (Maxwell House). Recall misses: Russell Stover → Lindt & Sprüngli has no candidate even though the owner is in the catalog.
+
+**Worth knowing**
+- **Labels are from memory.** URLs were written from memory and not fetched. Please spot-check these 15: bc-004 Indomie, bc-009 Celsius, bc-019 Minute Maid, bc-033 Knorr, bc-036 Pringles (Mars bought Kellanova), bc-044 Paqui, bc-066 Maxwell House, bc-067 Alpen, bc-069 Aura Cacia, bc-070 Brookside, bc-072 French's, bc-085 Shirakiku, bc-086 Russell Stover, bc-094 Mid-Day Squares, bc-100 Lakanto.
+- The set is small: 83 labelled rows, 34 per half. Intervals are wide. P4.16 should pick thresholds with that in mind, and treat a 95% bar as unreachable for trigram.
+- Most `none` rows are small makers named like their brand; they test false positives only where a candidate exists.
+
+**Next:** P4.16 (calibrate and apply brand links).
+
+---
+
 ## 2026-12-07 — P4.14 Brand → company candidates (done)
 
 **What changed**

@@ -1704,6 +1704,23 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
   - Budget check (20,000 brands estimated).
 - ✅ Done 2026-12-07: `job link-brands` on dev (sample 300, then full: 16,167 OFF brands and 119 split owner edges inserted, 83,547 products linked; a 2nd run read 0). 137 products are left unlinked, all on stoplisted strings. As `anon`: Cadbury and Christie each show their own brand under Mondelez, PC shows President's Choice, and the 49 legacy brands stay hidden. Brands 13.6 MB (estimate 12.8 MB). D-101.
 
+### P4.15 Gold-set harness and the brand gold set
+- **Slice:** gold-set.
+- **Goal:** ~100 labelled brand → company pairs and a script that scores any matcher against them.
+- **Deps:** P4.14.
+- **In:**
+  - `docs/catalog/gold/brand_company.csv`: stratified across tiers and product counts, with extra pairs near likely thresholds, and including brands with no real owner in the catalog so recall has a true denominator. A fixed 50/50 tune and test split by hash.
+  - **Chains that are already approved are sampled too (review H-1).** At least 40 of the 100 rows are OFF string → brand → owner chains that Wikidata or the seed approved, drawn in proportion to product count. Without them the set measures only the new resolver, and the links users will see most go unmeasured.
+  - Labels come from evidence (the company's site, Wikipedia, a filing), with the URL per row. **Claude does the labelling, so PROGRESS lists 15 rows for the owner to spot-check.**
+  - `npm run pipeline -- eval <set>`: precision and recall per tier and threshold, Wilson intervals, and the wrong pairs by name.
+- **Out:** choosing thresholds (P4.16).
+- **Files:** `docs/catalog/gold/`, `pipeline/src/eval/`, tests, `CLAUDE.md`.
+- **Verification:**
+  - Unit tests on a small synthetic set with known precision and recall.
+  - The script runs on the real set, and the per-tier table goes in PROGRESS.
+  - Precision on the already-approved chains is reported on its own, per string and weighted by product count.
+  - Every row has a label and evidence.
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P4.35 Brand audit: the 11 flagged brands

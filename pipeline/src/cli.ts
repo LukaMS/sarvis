@@ -4,6 +4,7 @@
 //   npm run pipeline -- job <name> [--sample N] [--dry-run]
 //   npm run pipeline -- export odbl
 //   npm run pipeline -- raw cleanup [--dry-run]
+//   npm run pipeline -- eval <set>
 //
 // `--sample N` runs the first N records; `--dry-run` fetches, parses and validates but writes no
 // catalog rows or raw files (the run row and its events are still recorded). Without either, the
@@ -12,6 +13,7 @@
 // ODbL extract (P3.8): exit 0 or 1. `job` runs a derived job over our own tables (P4.7), with the
 // same exit codes as `run`. `raw cleanup` deletes the raw files past their retention (P6.3): exit 0
 // or 1.
+import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
@@ -20,6 +22,8 @@ import type { RunMode, RunTrigger } from '@sarvis/core';
 import { type ServiceClient, getServiceClient } from './db/client.ts';
 import { writerFor } from './db/writers/index.ts';
 import { parseContactEmail } from './env.ts';
+import { evaluateBrands, formatReport, loadBrandPredictions } from './eval/brand-company.ts';
+import { parseBrandGold } from './eval/gold.ts';
 import { exportOdbl } from './exports/odbl.ts';
 import { cleanupRaw, describePlan, kb } from './raw/cleanup.ts';
 import { ConfigurationError, classifyError } from './errors.ts';
@@ -36,6 +40,7 @@ export const USAGE = `Usage: npm run pipeline -- run <source> [--sample N] [--dr
        npm run pipeline -- job <name> [--sample N] [--dry-run]
        npm run pipeline -- export odbl
        npm run pipeline -- raw cleanup [--dry-run]
+       npm run pipeline -- eval <set>
 
   --sample N   Run the first N records only (mode sample).
   --dry-run    Fetch, parse and validate, but write no catalog rows or raw files.
@@ -52,12 +57,16 @@ export const USAGE = `Usage: npm run pipeline -- run <source> [--sample N] [--dr
                public-exports bucket, keeping the latest 2 exports.
 
   raw cleanup  Delete the raw files past their source's retention (DATA_MODEL §5) and mark
-               their rows. With --dry-run, list what would go and delete nothing.`;
+               their rows. With --dry-run, list what would go and delete nothing.
+
+  eval <set>   Score the matcher's current output against a gold set in docs/catalog/gold
+               (read-only): per tier and threshold, tune and test halves. Sets: brand_company.`;
 
 export type CliCommand =
   | { command: 'help' }
   | { command: 'export'; target: 'odbl' }
   | { command: 'raw-cleanup'; dryRun: boolean }
+  | { command: 'eval'; set: string }
   | { command: 'run'; sourceKey: string; mode: RunMode | 'auto'; sampleSize: number | null }
   | { command: 'job'; name: string; mode: JobMode; sampleSize: number | null };
 
@@ -92,6 +101,16 @@ export function parseCliArgs(argv: string[]): CliCommand {
       throw new ConfigurationError('export odbl takes no options.');
     }
     return { command: 'export', target: 'odbl' };
+  }
+  if (command === 'eval') {
+    if (sourceKey !== 'brand_company') {
+      throw new ConfigurationError(
+        `Unknown gold set: ${sourceKey ?? '(none)'}. Sets: brand_company.`,
+      );
+    }
+    if (extra.length > 0) throw new ConfigurationError(`Unexpected arguments: ${extra.join(' ')}`);
+    if (Object.keys(values).length > 0) throw new ConfigurationError('eval takes no options.');
+    return { command: 'eval', set: sourceKey };
   }
   if (command === 'raw') {
     if (sourceKey !== 'cleanup') {
@@ -294,6 +313,27 @@ export async function main(argv: string[], log: Logger = rootLogger): Promise<nu
     } catch (err) {
       const c = classifyError(err);
       log.error('ODbL export failed', { errorType: c.type, err });
+      return 1;
+    }
+  }
+
+  if (cmd.command === 'eval') {
+    try {
+      const gold = parseBrandGold(
+        readFileSync(new URL('../../docs/catalog/gold/brand_company.csv', import.meta.url), 'utf8'),
+      );
+      const predictions = await loadBrandPredictions(
+        getServiceClient(),
+        gold.map((r) => r.brandSlug),
+      );
+      const reports = (['tune', 'test', 'all'] as const).map((s) =>
+        formatReport(evaluateBrands(gold, predictions, s)),
+      );
+      process.stdout.write(`\n${reports.join('\n\n')}\n\n`);
+      return 0;
+    } catch (err) {
+      const c = classifyError(err);
+      log.error('eval failed', { errorType: c.type, err });
       return 1;
     }
   }

@@ -1,0 +1,107 @@
+pair_id,stratum,brand_slug,brand_name,products,truth,truth_name,evidence_url,note
+bc-001,approved,selection-metro,Selection,1110,metro,Metro Inc.,https://en.wikipedia.org/wiki/Metro_Inc.,Metro's private label
+bc-002,approved,metro,Metro,411,metro,Metro Inc.,https://en.wikipedia.org/wiki/Metro_Inc.,
+bc-003,approved,nestle,Nestlé,420,nestle|nestle-ch,Nestlé,https://en.wikipedia.org/wiki/Nestl%C3%A9,Two Nestlé companies exist in the catalog
+bc-004,approved,indomie,Indomie,7,none,Indofood CBP,https://en.wikipedia.org/wiki/Indomie,Indofood owns the brand; the approved owner is a distributor and Indofood isn't in the catalog
+bc-005,approved,t-and-t-supermarket,T&T Supermarket,306,t-and-t-supermarket,T&T Supermarket,https://en.wikipedia.org/wiki/T%26T_Supermarket,
+bc-006,approved,whole-foods-market,Whole Foods Market,311,whole-foods-market|amazon,Whole Foods Market,https://en.wikipedia.org/wiki/Whole_Foods_Market,
+bc-007,approved,maple-leaf,Maple Leaf,155,maple-leaf-foods,Maple Leaf Foods,https://en.wikipedia.org/wiki/Maple_Leaf_Foods,
+bc-008,approved,western-family,Western Family,1256,pattison-food-group,Pattison Food Group,https://en.wikipedia.org/wiki/Western_Family_(brand),Private label of the Pattison group (Save-On-Foods)
+bc-009,approved,celsius-network,Celsius Network,16,none,Celsius Holdings,https://en.wikipedia.org/wiki/Celsius_Holdings,Celsius Network is a crypto lender; the drink brand belongs to Celsius Holdings (not in the catalog)
+bc-010,approved,skittles-2,Skittles,27,mars-incorporated,"Mars, Incorporated",https://en.wikipedia.org/wiki/Skittles_(confectionery),
+bc-011,approved,costco,Costco,129,costco,Costco,https://en.wikipedia.org/wiki/Costco,
+bc-012,approved,great-value,Great Value,1721,walmart,Walmart,https://en.wikipedia.org/wiki/Great_Value,
+bc-013,approved,kirkland-signature,Kirkland Signature,1214,costco,Costco,https://en.wikipedia.org/wiki/Kirkland_Signature,
+bc-014,approved,no-name,No Name,1042,loblaw-companies,Loblaw Companies,https://en.wikipedia.org/wiki/No_Name_(brand),
+bc-015,approved,compliments,Compliments,2117,sobeys|empire-company,Sobeys (Empire),https://en.wikipedia.org/wiki/Compliments_(brand),
+bc-016,approved,presidents-choice,President's Choice,2392,loblaw-companies,Loblaw Companies,https://en.wikipedia.org/wiki/President%27s_Choice,
+bc-017,approved,beyond-meat,Beyond Meat,16,beyond-meat,Beyond Meat,https://en.wikipedia.org/wiki/Beyond_Meat,
+bc-018,approved,kelloggs,Kellogg's,271,kelloggs|kellanova|kellanova-2,Kellogg Company / Kellanova,https://en.wikipedia.org/wiki/Kellanova,
+bc-019,approved,minute-maid-2,Minute Maid,60,the-coca-cola-company|coca-cola,The Coca-Cola Company,https://en.wikipedia.org/wiki/Minute_Maid,The approved owner 'minute-maid' is the brand itself
+bc-020,approved,founders-and-farmers,Founders & Farmers,82,calgary-co-op,Calgary Co-op,https://www.calgarycoop.com/,Calgary Co-op's own label
+bc-021,approved,m-and-ms-2,M&M's,176,mars-incorporated,"Mars, Incorporated",https://en.wikipedia.org/wiki/M%26M%27s,
+bc-022,approved,safeway,Safeway,540,safeway|sobeys|empire-company,Safeway Canada (Sobeys),https://en.wikipedia.org/wiki/Safeway_Canada,
+bc-023,approved,bens-original,Ben's Original,75,mars-incorporated,"Mars, Incorporated",https://en.wikipedia.org/wiki/Uncle_Ben%27s,Renamed from Uncle Ben's
+bc-024,approved,roshen,Roshen,5,roshen,Roshen,https://en.wikipedia.org/wiki/Roshen,
+bc-025,approved,farm-boy,Farm Boy,1384,farm-boy|sobeys|empire-company,Farm Boy,https://en.wikipedia.org/wiki/Farm_Boy,
+bc-026,approved,daiya,Daiya,70,daiya|otsuka-holdings|otsuka-pharmaceutical,Daiya Foods (Otsuka),https://en.wikipedia.org/wiki/Daiya,
+bc-027,approved,heineken,Heineken,16,heineken-international,Heineken International,https://en.wikipedia.org/wiki/Heineken_International,
+bc-028,approved,bonta,Bonta,3,unknown,,,Brand not identified
+bc-029,approved,jarritos,Jarritos,9,jarritos,Jarritos,https://en.wikipedia.org/wiki/Jarritos,
+bc-030,approved,stouffers,Stouffer's,6,nestle|nestle-ch,Nestlé,https://en.wikipedia.org/wiki/Stouffer%27s,The approved owner 'stouffers' is the brand itself
+bc-031,approved,quaker-oats-company,Quaker Oats Company,194,quaker-oats-company|pepsico|pepsico-2,Quaker Oats Company (PepsiCo),https://en.wikipedia.org/wiki/Quaker_Oats_Company,
+bc-032,approved,kinder,Kinder,63,ferrero-spa,Ferrero,https://en.wikipedia.org/wiki/Kinder_(brand),
+bc-033,approved,knorr,Knorr,155,unilever|unilever-2,Unilever,https://en.wikipedia.org/wiki/Knorr,The approved owner 'knorr' is the brand itself
+bc-034,approved,frito-lay,Frito-Lay,28,frito-lay|pepsico|pepsico-2,Frito-Lay (PepsiCo),https://en.wikipedia.org/wiki/Frito-Lay,
+bc-035,approved,irresistibles,Irresistibles,949,metro,Metro Inc.,https://en.wikipedia.org/wiki/Metro_Inc.,Metro's private label
+bc-036,approved,pringles,Pringles,80,kellanova-2|kellanova|mars-incorporated,Kellanova (bought by Mars),https://en.wikipedia.org/wiki/Pringles,Mars completed the Kellanova deal in Dec 2025
+bc-037,approved,pillsbury-company,Pillsbury Company,97,general-mills|the-j-m-smucker-company,General Mills (Smucker in Canada),https://en.wikipedia.org/wiki/Pillsbury_Company,The approved owner 'pillsbury-company' is the brand itself
+bc-038,approved,a-and-w,A&W,12,unknown,,,Two unrelated A&W companies (root beer vs the Canadian restaurant chain); brand not identified
+bc-039,approved,leclerc,Leclerc,238,biscuits-leclerc,Biscuits Leclerc,https://en.wikipedia.org/wiki/Biscuits_Leclerc,
+bc-040,approved,kellogs,Kellogs,20,kelloggs|kellanova|kellanova-2,Kellogg Company / Kellanova,https://en.wikipedia.org/wiki/Kellanova,Misspelling of Kellogg's
+bc-041,approved,christie-2,Christie,184,mondelez-international,Mondelez International,https://en.wikipedia.org/wiki/Christie%27s_(company),
+bc-042,approved,smiths,Smiths,9,unknown,,,Smiths is a snack brand in several countries with different owners; brand not identified
+bc-043,approved,superstore,Superstore,108,real-canadian-superstore|loblaw-companies,Real Canadian Superstore (Loblaw),https://en.wikipedia.org/wiki/Real_Canadian_Superstore,
+bc-044,approved,paqui,Paqui,4,the-hershey-company|hershey-canada-inc,The Hershey Company,https://en.wikipedia.org/wiki/Paqui,The approved owner 'paqui' is the brand itself
+bc-045,approved,sobeys,Sobeys,674,sobeys|empire-company,Sobeys,https://en.wikipedia.org/wiki/Sobeys,
+bc-046,candidate,carlsberg,Carlsberg,1,carlsberg-group,Carlsberg Group,https://en.wikipedia.org/wiki/Carlsberg_Group,
+bc-047,candidate,baba,baba,1,unknown,,,Brand not identified
+bc-048,candidate,couche-tard,Couche Tard,8,alimentation-couche-tard,Alimentation Couche-Tard,https://en.wikipedia.org/wiki/Alimentation_Couche-Tard,
+bc-049,candidate,tata,Tata,2,tata-group,Tata Group,https://en.wikipedia.org/wiki/Tata_Group,
+bc-050,candidate,colgate,Colgate,3,colgate-palmolive-company,Colgate-Palmolive,https://en.wikipedia.org/wiki/Colgate-Palmolive,
+bc-051,candidate,orkla,Orkla,1,orkla-group,Orkla,https://en.wikipedia.org/wiki/Orkla_ASA,
+bc-052,candidate,quaker-oats,Quaker Oats,8,quaker-oats-company|pepsico|pepsico-2,Quaker Oats Company (PepsiCo),https://en.wikipedia.org/wiki/Quaker_Oats_Company,
+bc-053,candidate,bayer,Bayer,9,bayer,Bayer,https://en.wikipedia.org/wiki/Bayer,
+bc-054,candidate,galderma,Galderma,1,galderma,Galderma,https://en.wikipedia.org/wiki/Galderma,
+bc-055,candidate,pearl-milling-company,Pearl Milling Company,9,quaker-oats-company|pepsico|pepsico-2,Quaker Oats Company (PepsiCo),https://en.wikipedia.org/wiki/Pearl_Milling_Company,The candidate 'pearl-milling-company' is the brand itself
+bc-056,candidate,johnson-and-johnson,Johnson and Johnson,1,johnson-and-johnson,Johnson & Johnson,https://en.wikipedia.org/wiki/Johnson_%26_Johnson,
+bc-057,candidate,shell,Shell,1,unknown,,,One product; could be fuel-station goods or another Shell brand
+bc-058,candidate,pure-vita-labs,Pure Vita Labs,4,pure-vita-labs,Pure Vita Labs,,A maker named like its own brand; no page checked
+bc-059,candidate,momofuku,Momofuku,4,momofuku,Momofuku,https://en.wikipedia.org/wiki/Momofuku,
+bc-060,candidate,giant-tiger-marche,Giant Tiger Marche,12,giant-tiger,Giant Tiger,https://en.wikipedia.org/wiki/Giant_Tiger,A Giant Tiger food line
+bc-061,candidate,bobs-red-mill-natural-foods,Bob's Red Mill Natural Foods,1,bobs-red-mill,Bob's Red Mill,https://en.wikipedia.org/wiki/Bob%27s_Red_Mill,
+bc-062,candidate,quinns-baking,Quinn's Baking,2,unknown,,,Not sure it is the same company as the candidate 'quinns'
+bc-063,candidate,costco-kirkland-signature,Costco Kirkland Signature,1,costco,Costco,https://en.wikipedia.org/wiki/Kirkland_Signature,
+bc-064,candidate,old-dutch-restaurante,Old Dutch Restaurante,1,old-dutch,Old Dutch Foods,https://en.wikipedia.org/wiki/Old_Dutch_Foods,
+bc-065,candidate,earls-kitchen-bar,Earls Kitchen + Bar,1,earls,Earls Kitchen + Bar,https://en.wikipedia.org/wiki/Earls_Kitchen_%26_Bar,
+bc-066,candidate,maxwell-house-original-roast,maxwell house original roast,1,kraft-heinz,Kraft Heinz,https://en.wikipedia.org/wiki/Maxwell_House,The candidate 'maxwell-house' is the brand itself
+bc-067,candidate,alpen,Alpen,4,post-holdings|weetabix-limited,Weetabix (Post Holdings),https://en.wikipedia.org/wiki/Alpen_(breakfast_cereal),
+bc-068,candidate,reeses,Reese's,106,the-hershey-company|hershey-canada-inc,The Hershey Company,https://en.wikipedia.org/wiki/Reese%27s_Peanut_Butter_Cups,
+bc-069,candidate,aura-cacia,Aura cacia,3,frontier-natural-products-co-op,Frontier Co-op,https://en.wikipedia.org/wiki/Frontier_Co-op,
+bc-070,candidate,brookside,Brookside,18,the-hershey-company|hershey-canada-inc,The Hershey Company,https://en.wikipedia.org/wiki/Brookside_Chocolate,Hershey bought it in 2015
+bc-071,candidate,cmi-carrefour-marchandises-internationales,CMI (Carrefour Marchandises Internationales),1,carrefour-group,Carrefour,https://en.wikipedia.org/wiki/Carrefour,
+bc-072,candidate,frenchs-2,French's,53,mccormick-and-company,McCormick & Company,https://en.wikipedia.org/wiki/French%27s,McCormick bought French's in 2017
+bc-073,candidate,magic-shell,Magic Shell,1,the-j-m-smucker-company,The J.M. Smucker Company,https://en.wikipedia.org/wiki/Smucker%27s,
+bc-074,candidate,western-familt,Western Familt,1,pattison-food-group|western-family-foods,Pattison Food Group,https://en.wikipedia.org/wiki/Western_Family_(brand),Misspelling of Western Family
+bc-075,candidate,natures-pasta,Nature's Pasta,4,none,Not identified,,A different company from Nature's Path
+bc-076,candidate,t-nutrition,T-Nutrition,1,none,Not identified,,Not Naked Nutrition
+bc-077,candidate,5-brothers,5 Brothers,1,none,Not identified,,Not Short Brothers (an aircraft maker)
+bc-078,candidate,amys-kitchen-amys,Amy's Kitchen Amy's,1,amys-kitchen,Amy's Kitchen,https://en.wikipedia.org/wiki/Amy%27s_Kitchen,
+bc-079,candidate,chocolat-boreales,Chocolat Boreales,1,none,Chocolats Boréales,,A Quebec chocolate maker; 'chocolat' is not it
+bc-080,candidate,maxim,Maxim,1,none,Dongsuh Foods,https://en.wikipedia.org/wiki/Maxim_(coffee),Maxim coffee is Korean; not Maxim's
+bc-081,no_candidate,summ,Summ!,24,unknown,,,Brand not identified
+bc-082,no_candidate,terra-delyssa,Terra Delyssa,21,unknown,,,Owner not identified
+bc-083,no_candidate,hulkmeal,Hulkmeal,29,unknown,,,Owner not identified
+bc-084,no_candidate,ptit-quebec,P'tit Québec,28,unknown,,,Owner not identified
+bc-085,no_candidate,shirakiku,Shirakiku,36,none,Nishimoto Trading,,Not in the catalog; label from memory
+bc-086,no_candidate,russell-stover,Russell Stover,22,lindt-and-sprungli,Lindt & Sprüngli,https://en.wikipedia.org/wiki/Russell_Stover_Candies,Bought by Lindt in 2014; the owner is in the catalog
+bc-087,no_candidate,nuts-to-you-nut-butter-inc,Nuts to You Nut Butter Inc.,22,none,Nuts to You Nut Butter Inc.,,A maker named like its own brand; not in the catalog
+bc-088,no_candidate,seaquest,SeaQuest,28,unknown,,,Owner not identified
+bc-089,no_candidate,sunterra,Sunterra,25,none,Sunterra Group,,An Alberta food business; not in the catalog
+bc-090,no_candidate,kim-phat,Kim Phat,40,unknown,,,Owner not identified
+bc-091,no_candidate,astro-2,Astro,51,unknown,,,Canadian yogurt brand; current owner not confirmed
+bc-092,no_candidate,legends-haul,Legends Haul,26,unknown,,,Owner not identified
+bc-093,no_candidate,canadian-protein,Canadian Protein,115,none,Canadian Protein,,A maker named like its own brand; not in the catalog
+bc-094,no_candidate,mid-day-squares,Mid-Day Squares,21,none,Mid-Day Squares Inc.,https://www.midaysquares.com/,A maker named like its own brand; not in the catalog
+bc-095,no_candidate,stoneleigh,Stoneleigh,2,unknown,,,Wine brand; current owner not confirmed
+bc-096,no_candidate,link-haus,Link Haus,2,unknown,,,Owner not identified
+bc-097,no_candidate,jenny-bakery,Jenny Bakery,1,unknown,,,Owner not identified
+bc-098,no_candidate,vrac-shop-sante,Vrac-shop Santé,1,unknown,,,Owner not identified
+bc-099,no_candidate,flycarb,Flycarb,1,unknown,,,Owner not identified
+bc-100,no_candidate,lakanto,Lakanto,5,none,Saraya,,Not in the catalog; label from memory
+bc-101,no_candidate,savinitartufi,Savinitartufi,1,none,Savini Tartufi,,A maker named like its own brand; not in the catalog
+bc-102,no_candidate,nellies,Nellie's,1,unknown,,,Owner not identified
+bc-103,no_candidate,house-of-noodles,House of Noodles,2,unknown,,,Owner not identified
+bc-104,no_candidate,monteviejo,Monteviejo,1,unknown,,,Owner not identified
+bc-105,no_candidate,everland-natural-foods,Everland Natural Foods,4,none,Everland Natural Foods,,A maker named like its own brand; not in the catalog
+bc-106,no_candidate,strubs,Strub's,14,unknown,,,Owner not identified
