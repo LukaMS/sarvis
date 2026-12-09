@@ -16,19 +16,54 @@ const EXPIRED_COPY =
 // Start signed out, unlike the other specs.
 test.use({ storageState: { cookies: [], origins: [] } });
 
-test('signed out, / redirects to /auth', async ({ page }) => {
+test('signed out, the catalog screens open and everything else lands on /auth', async ({
+  page,
+}) => {
+  test.slow(); // Ten page loads.
   const consoleErrors = collectConsoleErrors(page);
 
   await page.goto('/', { waitUntil: 'networkidle' });
-  await expect(page.getByTestId('screen-auth')).toBeVisible();
+  await expect(page.getByTestId('screen-impact')).toBeVisible();
+  await expect(page.getByTestId('screen-impact-sign-in')).toBeVisible();
+  await expect(page.getByTestId('screen-impact-profile')).toHaveCount(0);
+
+  const open: [string, string][] = [
+    ['/product/sample', 'screen-product'],
+    ['/company/sample', 'screen-company'],
+    ['/about', 'screen-about'],
+    ['/help', 'screen-help'],
+    ['/privacy', 'screen-privacy'],
+  ];
+  for (const [path, id] of open) {
+    await page.goto(path, { waitUntil: 'networkidle' });
+    await expect(page.getByTestId(id), path).toBeVisible();
+  }
+
+  for (const path of ['/settings', '/profile', '/admin', '/receipt/sample']) {
+    await page.goto(path, { waitUntil: 'networkidle' });
+    await expect(page.getByTestId('screen-auth'), path).toBeVisible();
+  }
   await expect(page).toHaveURL(/\/auth$/);
   await expect(page.getByTestId('auth-title')).toHaveText('Sarvis');
   await expect(page.getByTestId('auth-subtitle')).toHaveText('Welcome back');
 
-  // Deep links are guarded too.
-  await page.goto('/product/sample', { waitUntil: 'networkidle' });
+  expect(consoleErrors).toEqual([]);
+});
+
+test('signed out, History asks to sign in, and signing in returns to it', async ({ page }) => {
+  test.slow();
+  const consoleErrors = collectConsoleErrors(page);
+
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await tap(page.getByTestId('tab-history'));
+  await expect(page.getByTestId('history-sign-in-prompt')).toBeVisible();
+  await tap(page.getByTestId('history-sign-in'));
   await expect(page.getByTestId('screen-auth')).toBeVisible();
-  await expect(page.getByTestId('screen-product')).toHaveCount(0);
+  await page.getByTestId('auth-email').fill(AUTH_USER.email);
+  await page.getByTestId('auth-password').fill(passwordFor(AUTH_USER));
+  await tap(page.getByTestId('auth-submit'));
+  await expect(page.getByTestId('screen-history')).toBeVisible();
+  await expect(page.getByTestId('history-sign-in-prompt')).toHaveCount(0);
 
   expect(consoleErrors).toEqual([]);
 });
@@ -67,12 +102,12 @@ test('a valid sign-in lands on Impact, survives a reload, and sign-out returns t
   await tap(page.getByTestId('screen-impact-profile'));
   await expect(page.getByTestId('profile-email')).toHaveText(AUTH_USER.email);
   await tap(page.getByTestId('profile-sign-out'));
-  await expect(page.getByTestId('screen-auth')).toBeVisible();
-  await expect(page).toHaveURL(/\/auth$/);
+  // Signed out, the user is a guest on Impact with a Sign in button.
+  await expect(page.getByTestId('screen-impact-sign-in')).toBeVisible();
 
-  // Signed out for good: a reload stays on /auth.
+  // Signed out for good: a reload stays a guest.
   await page.reload({ waitUntil: 'networkidle' });
-  await expect(page.getByTestId('screen-auth')).toBeVisible();
+  await expect(page.getByTestId('screen-impact-sign-in')).toBeVisible();
 
   expect(consoleErrors).toEqual([]);
 });
@@ -242,7 +277,7 @@ test.describe('password reset', () => {
     // Sign out, then only the new password signs in.
     await tap(page.getByTestId('screen-impact-profile'));
     await tap(page.getByTestId('profile-sign-out'));
-    await expect(page.getByTestId('screen-auth')).toBeVisible();
+    await expect(page.getByTestId('screen-impact-sign-in')).toBeVisible();
     await signIn(page, RESET_USER.email, oldPassword);
     await expect(page.getByTestId('auth-error')).toContainText('Incorrect email or password.');
     await signIn(page, RESET_USER.email, newPassword);

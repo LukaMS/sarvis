@@ -2137,3 +2137,20 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** `docs/catalog/BRAND_AUDIT.md`, `pipeline/src/jobs/brand-fix-list.ts`, `docs/catalog/gold/brand_company.csv` (only if a truth changes, with a reason).
 - **Verification:** `npm run pipeline -- eval brand_company`: bc-004 is no longer a wrong approved pair. A second `brand-fix` run changes nothing. As `anon`, an Indomie product reads the new chain.
 - ✅ 2026-12-09: owner approved the list. `brand-fix@1.2.0` rejected the Wicaksana and Celsius Network edges, added Indofood CBP > Indofood Sukses Makmur > First Pacific and Indomie's owner edge. `eval brand_company` 41/41 approved chains; bc-004 truth now `indofood-cbp`.
+
+### P1.20 Guest access to the catalog screens
+- **Slice:** auth.
+- **Origin:** the 2026-11-10 review (`docs/REVIEW.md`, D-080).
+- **Goal:** search, scan, product and company pages work without an account (owner decision, D-080). RLS already lets `anon` read the approved catalog.
+- **Deps:** P1.18.
+- **In:**
+  - The root guards open the tabs, `product/[id]`, `company/[id]`, about, help and privacy to signed-out users. History, receipts, profile and settings still need a session, and show a "Sign in to keep your history" state with a button to `/auth`.
+  - The profile button becomes "Sign in" when signed out. After sign-in the user returns to where they were.
+  - No write happens for a guest: nothing is logged to a user table.
+- **Out:** anonymous Supabase sign-ins (D-015: none). Saving a guest's scans on the device.
+- **Files:** `app/src/app/_layout.tsx`, `app/src/app/(tabs)/**`, `app/src/components/navigation/**`, `e2e/auth.spec.ts`, `e2e/navigation.spec.ts`, `docs/DECISIONS.md`.
+- **Verification:**
+  - e2e: signed out, `/` and `/product/<id>` open; `/settings` and `/admin` still land on `/auth`; the History tab shows the sign-in state.
+  - Web and Android screenshots of the signed-out home and History tab.
+- ✅ 2026-12-09: tabs, product, company, about, help and privacy are open to guests; `auth` is the first screen so closed routes land on it. Guests see "Sign in" on Impact and a sign-in prompt on History. e2e 32/32; web and Android screenshots. D-116.
+

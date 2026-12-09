@@ -8,6 +8,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { StatusBarScrim } from '../ui/StatusBarScrim';
+import { useAuth } from '../../lib/auth/AuthProvider';
+import { Button } from '../ui/Button';
 import { FontWeight, M3Colors, Spacing, Typography } from '../../theme';
 
 const PLACEHOLDER_NOTE = 'Placeholder. This screen is built in Phase 8.';
@@ -26,6 +28,7 @@ type TabPlaceholderProps = {
 export function TabPlaceholder({ id, title, showProfile, scrim, children }: TabPlaceholderProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { session } = useAuth();
 
   return (
     <View style={styles.fill} testID={`screen-${id}`}>
@@ -40,7 +43,7 @@ export function TabPlaceholder({ id, title, showProfile, scrim, children }: TabP
           <Text style={styles.wordmark} testID={`screen-${id}-wordmark`}>
             {APP_NAME}
           </Text>
-          {showProfile ? (
+          {showProfile && session ? (
             <Pressable
               onPress={() => router.push('/profile')}
               style={styles.avatarButton}
@@ -51,6 +54,14 @@ export function TabPlaceholder({ id, title, showProfile, scrim, children }: TabP
             >
               <MaterialCommunityIcons name="account-circle" size={38} color={M3Colors.primary} />
             </Pressable>
+          ) : null}
+          {showProfile && !session ? (
+            <Button
+              label="Sign in"
+              onPress={() => router.push('/auth')}
+              variant="text"
+              testID={`screen-${id}-sign-in`}
+            />
           ) : null}
         </View>
         <Text style={styles.heroTitle} testID={`screen-${id}-title`}>

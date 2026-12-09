@@ -3,6 +3,21 @@
 
 Newest entry first.
 
+## 2026-12-09 — P1.20 Guest access to the catalog screens (done)
+
+**What changed** (D-116)
+- Root layout: tabs, product, company, about, help, privacy open to signed-out users; admin, receipts, settings, profile, stories still need a session and land on `/auth`.
+- Impact shows "Sign in" instead of the profile button when signed out; History shows "Sign in to keep your history" with a button (`SignInPrompt`). After sign-in the user returns to where they were.
+- Signing out now leaves a guest on Impact, not `/auth`; a refused email link still goes to `/auth` to show its error.
+
+**Verification:** e2e 32/32 (new: guest catalog routes open, closed routes land on `/auth`, History prompt and return after sign-in; sign-out tests updated). Web 390 px and Android (Pixel emulator) screenshots of the History prompt: `.screenshots/p1.20-history-guest.png`, `p1.20-android-history.png`, plus the guest home. typecheck clean; lint only shows the old `.screenshots` files.
+
+**Things to know:** the full e2e is load-sensitive (one run lost the server). The sign-in prompt button is centred, not left-aligned; cosmetic, Phase 8 rebuilds History.
+
+**Next:** P4B.1 (or the first open task in run order).
+
+---
+
 ## 2026-12-09 — P1.19 Small app fixes from the review (done)
 
 **What changed**

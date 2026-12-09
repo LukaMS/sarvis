@@ -423,6 +423,10 @@ Root dev dependencies only. The workspaces have no runtime dependencies yet.
 - **Sample:** the driver stops fetching once `fetched ≥ N` and trims the last page to N.
 
 
+## D-116 Guest access: open catalog routes, `auth` declared first, sign-out leaves a guest — Accepted (P1.20)
+Root guards: `(tabs)`, `product/[id]`, `company/[id]`, about, help and privacy are open unless a reset link is being handled; admin, receipts, settings, profile, stories need a session. `auth` is the first screen, so a deep link to a closed route lands on it. Signing out now leaves the user as a guest on Impact (not /auth). A refused email link redirects a signed-out user to /auth so its error shows. Guests write nothing.
+**Why:** owner decision D-080; no anonymous sign-ins (D-015).
+
 ## D-115 Phase 4 closes with two exit lines short, by the owner's choice — Accepted by owner (2026-12-08, P4.23)
 - **Short line 1, gold-set size:** brand → company has 106 pairs (target ~100). The product side has 98 catalog pairs and 18 receipt lines, 116 against ~200, because the receipt set was planned as ~100 of the owner's lines (D-077) and only 2 receipts were available (D-082).
 - **Short line 2, ≥ 95% auto-accept precision:** no number contradicts it, but none is large enough to prove it. Product catalog merges at 0.90: 6/6 on the test half (Wilson 61–100%). Brand links: nothing is auto-accepted (D-105). Approved chains users see: 40/42 (95%, 84–99%). Category name rules, which apply automatically: 16/17 on the test half (94.1%), 39/41 on all rows (95.1%), and 97.3% agreement with OFF's tags on 6,782 products.
