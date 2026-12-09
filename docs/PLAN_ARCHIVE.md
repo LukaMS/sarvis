@@ -1917,6 +1917,18 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
   - A test with the network blocked shows the offline state, not `/auth`.
   - Android: a recovery link opens "Set a new password" (mobile MCP screenshot).
 
+### P1.19 Small app fixes from the review
+- **Slice:** navigation.
+- **Origin:** the 2026-11-10 review (`docs/REVIEW.md`, D-080).
+- **Goal:** clear the low-severity items in one pass (review L-1, L-2, L-5, L-6, L-7).
+- **Deps:** P1.13.
+- **In:** a `+not-found` screen in the app's look; no public sitemap; dev routes left out of production builds; a root error boundary; `accessible` and a role on GradeBadge, RatingPill and ScoreRing; `aria-pressed` on filter chips; the duplicate `eslint-config-expo` entry removed.
+- **Owner action:** turn on leaked-password protection in the Supabase Auth settings (review L-3).
+- **Out:** new features.
+- **Files:** `app/src/app/**`, `app/src/components/ui/**`, `app/package.json`, `e2e/`.
+- **Verification:** a production export served locally: `/no-such-route` shows the new screen, and `/_sitemap` and `/dev/gallery` are not found. e2e passes.
+- ✅ 2026-12-09: production export served locally: `/dev/gallery` shows the not-found screen, `/_sitemap` is not found; `+not-found` screen in the app look; e2e 31/31. Owner action (leaked-password protection) still open.
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P4.35 Brand audit: the 11 flagged brands

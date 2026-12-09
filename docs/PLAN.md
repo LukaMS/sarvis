@@ -96,17 +96,6 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 
 **Rules for every task in this phase:** the CLAUDE.md "Verifying your work" rules (web with Playwright, Android on the emulator, screenshots against `docs/baseline/`, 0 console errors, a `testID` on every interactive element). Attribution appears next to OFF data and images (ODbL, CC BY-SA) and Wikipedia text (D-013 D1). A company or product with no published score shows "Not yet rated", never a placeholder grade.
 
-### [ ] P1.19 Small app fixes from the review
-- **Slice:** navigation.
-- **Origin:** the 2026-11-10 review (`docs/REVIEW.md`, D-080).
-- **Goal:** clear the low-severity items in one pass (review L-1, L-2, L-5, L-6, L-7).
-- **Deps:** P1.13.
-- **In:** a `+not-found` screen in the app's look; no public sitemap; dev routes left out of production builds; a root error boundary; `accessible` and a role on GradeBadge, RatingPill and ScoreRing; `aria-pressed` on filter chips; the duplicate `eslint-config-expo` entry removed.
-- **Owner action:** turn on leaked-password protection in the Supabase Auth settings (review L-3).
-- **Out:** new features.
-- **Files:** `app/src/app/**`, `app/src/components/ui/**`, `app/package.json`, `e2e/`.
-- **Verification:** a production export served locally: `/no-such-route` shows the new screen, and `/_sitemap` and `/dev/gallery` are not found. e2e passes.
-
 ### [ ] P1.20 Guest access to the catalog screens
 - **Slice:** auth.
 - **Origin:** the 2026-11-10 review (`docs/REVIEW.md`, D-080).
@@ -529,6 +518,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 ### Phase 4B — First user slice
 
 - [x] P1.18 Auth hardening before user data exists
+- [x] P1.19 Small app fixes from the review
 
 ### Phase 6 — Scheduling and operations
 

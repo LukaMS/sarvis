@@ -33,7 +33,7 @@ export function FilterChips<T extends string>({
             onPress={() => onSelect(option)}
             hitSlop={{ top: 8, bottom: 8 }}
             accessibilityRole="button"
-            aria-selected={active}
+            aria-pressed={active}
             accessibilityLabel={labelFor(option)}
             testID={`${testID}-${option}`}
           >

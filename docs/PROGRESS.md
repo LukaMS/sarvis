@@ -3,6 +3,26 @@
 
 Newest entry first.
 
+## 2026-12-09 — P1.19 Small app fixes from the review (done)
+
+**What changed**
+- `+not-found.tsx`: "Page not found" screen in the app's look with a "Go to Sarvis" button.
+- `/_sitemap` removed (`sitemap: false` on the expo-router plugin). `dev/_layout.tsx` shows the not-found screen for `/dev/*` when not `__DEV__`.
+- Root `ErrorBoundary` (RouteErrorBoundary) exported from `_layout.tsx`.
+- `accessible` + `accessibilityRole="image"` on GradeBadge, RatingPill, ScoreRing; FilterChips use `aria-pressed` (was `aria-selected`; gallery e2e updated).
+- Duplicate `eslint-config-expo` removed from `app` dependencies (kept in devDependencies).
+
+**Verification:** production web export (`expo export -p web`) served with `expo serve`: `/dev/gallery` renders "Page not found", `/_sitemap` is not found, `+not-found.html` renders the new screen (`.screenshots/p1.19-not-found.png`), 0 app console errors. e2e 31/31 (new unknown-route test). typecheck clean; lint only the old `.screenshots/gen.cjs` error.
+
+**Things to know**
+- **Owner action still open:** turn on leaked-password protection in Supabase Auth settings (review L-3). Dev project only for now.
+- The dev route files still ship in the production bundle (they render not-found); they are not reachable.
+- `expo serve` answers unknown paths with its own bare 404; a static host serving `+not-found.html` shows the app screen.
+
+**Next:** P1.20.
+
+---
+
 ## 2026-12-09 — P1.18 Auth hardening before user data exists (done)
 
 **What changed** (D-028 amended)

@@ -11,6 +11,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
+import { RouteErrorBoundary } from '../components/ui/RouteErrorBoundary';
 import { ErrorState } from '../components/ui/ErrorState';
 import { AuthProvider, useAuth } from '../lib/auth/AuthProvider';
 import { parseAuthRedirect } from '../lib/auth/redirect';
@@ -52,6 +53,9 @@ const HEADER_TITLES: Record<string, string> = {
   help: 'Help & Support',
   about: 'About',
 };
+
+// Root error boundary (review L-5): a render crash anywhere above a route's own boundary lands here.
+export { RouteErrorBoundary as ErrorBoundary };
 
 export default function RootLayout() {
   return (
