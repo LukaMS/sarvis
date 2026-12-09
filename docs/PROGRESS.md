@@ -3,6 +3,20 @@
 
 Newest entry first.
 
+## 2026-12-09 — P4B.2 Product page (done)
+
+**What changed** (D-118)
+- Migration `20261209190000_get_product`: `get_product(p_id)` security definer with anon's visibility spelled out (product, brand, owner chain, labels, source). Types patched by hand in `database.types.ts`.
+- `/product/[id]`: image, name, brand · size, "Not yet rated", the chain (brand → owner → parent → ultimate parent, each linking to `/company/<slug>`), labels, a link to the source page and the OFF attribution. Loading, error with retry, and not-found states. A product with no brand or no confirmed owner says so. New: `lib/catalog/product.ts`, `useProduct.ts`, `components/product/OwnershipChain.tsx`.
+
+**Verification:** `e2e/product.spec.ts` 5/5 on web as a guest (full chain with image and labels, brand with no owner, no brand, unknown and malformed id, request failure then retry); search e2e still passes; 0 console errors; screenshots `.screenshots/p4b2-web-*.png`. get_product checked as `anon` on the three shapes. typecheck, eslint, prettier clean.
+
+**Android:** not done: no emulator was available to the mobile MCP. Added to P4B.5 with the Search pass.
+
+**Next:** P4B.3 (or the first open task in run order).
+
+---
+
 ## 2026-12-09 — P4B.1 Search (done)
 
 **What changed** (D-117)

@@ -96,18 +96,6 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 
 **Rules for every task in this phase:** the CLAUDE.md "Verifying your work" rules (web with Playwright, Android on the emulator, screenshots against `docs/baseline/`, 0 console errors, a `testID` on every interactive element). Attribution appears next to OFF data and images (ODbL, CC BY-SA) and Wikipedia text (D-013 D1). A company or product with no published score shows "Not yet rated", never a placeholder grade.
 
-### [ ] P4B.2 Product page
-- **Slice:** product.
-- **Goal:** a product shows who makes it and who owns them.
-- **Deps:** P4B.1.
-- **In:**
-  - Baseline `13`: name, size, labels, the OFF image with its attribution, brand → owner → top parent from `product_ownership_chain`, and a link to the source page.
-  - "Not yet rated" where there's no published score. A product with no brand or no owner says so plainly.
-  - Loading, error and not-found states.
-- **Out:** prices, alternatives, features and transparency steps (Phase 8, 9).
-- **Files:** `app/src/app/product/[id].tsx`, `app/src/components/product/**`, `app/src/lib/catalog/**`, `e2e/product.spec.ts`.
-- **Verification:** e2e opens a product with a full chain, one with no owner and an unknown id. Web and Android screenshots against the baseline.
-
 ### [ ] P4B.3 Barcode scan
 - **Slice:** scan.
 - **Goal:** scanning a barcode opens its product.
@@ -151,6 +139,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 - **Goal:** a person who knows the products judges the data, before more is built on it.
 - **Deps:** P4B.1 to P4B.4, P4B.6.
 - **In:**
+  - **Android pass of Search and the Product page** on the emulator (the emulator was unavailable for P4B.1 and P4B.2; both were checked on web only).
   - **🟡 The owner looks up 30 products they know,** by search and by scan, and notes anything wrong, missing or odd.
   - Each note becomes a correction through the `manual` source, a PLAN task, or a stated "won't fix".
   - The exit lines above are checked, with the full e2e run and the latest CI run.
@@ -492,6 +481,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P1.19 Small app fixes from the review
 - [x] P1.20 Guest access to the catalog screens
 - [x] P4B.1 Search
+- [x] P4B.2 Product page
 
 ### Phase 6 — Scheduling and operations
 

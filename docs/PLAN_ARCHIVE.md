@@ -1944,6 +1944,19 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
   - `explain analyze` shows the index and under 200 ms. e2e finds a known product.
   - Web and Android screenshots against the baseline.
 
+### P4B.2 Product page
+- **Slice:** product.
+- **Goal:** a product shows who makes it and who owns them.
+- **Deps:** P4B.1.
+- **In:**
+  - Baseline `13`: name, size, labels, the OFF image with its attribution, brand → owner → top parent from `product_ownership_chain`, and a link to the source page.
+  - "Not yet rated" where there's no published score. A product with no brand or no owner says so plainly.
+  - Loading, error and not-found states.
+- ✅ 2026-12-09: built and verified on web and in SQL (D-118). No Android emulator was available (`mobile_list_available_devices` empty); the Android pass moved to P4B.5.
+- **Out:** prices, alternatives, features and transparency steps (Phase 8, 9).
+- **Files:** `app/src/app/product/[id].tsx`, `app/src/components/product/**`, `app/src/lib/catalog/**`, `e2e/product.spec.ts`.
+- **Verification:** e2e opens a product with a full chain, one with no owner and an unknown id. Web and Android screenshots against the baseline.
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P4.35 Brand audit: the 11 flagged brands
