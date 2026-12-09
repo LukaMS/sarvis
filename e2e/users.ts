@@ -42,3 +42,12 @@ export const DELETE_USER = {
   email: 'e2e-delete@example.com',
   displayName: 'E2E Delete',
 } as const;
+
+/**
+ * auth.spec's link and offline tests (P1.18). Its own user, because the sign-out test's global sign-out
+ * would revoke a session shared with tests running beside it. Created fresh by the tests.
+ */
+export const LINK_USER = {
+  email: 'e2e-link@example.com',
+  displayName: 'E2E Link',
+} as const;

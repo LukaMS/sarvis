@@ -1,10 +1,17 @@
-import { expect, test } from '@playwright/test';
-import { randomBytes } from 'node:crypto';
+import { expect, test, type Page } from '@playwright/test';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 
 import { ensureTestUser } from '../scripts/dev-create-test-user';
-import { generateRecoveryLink } from '../scripts/dev-recovery-link';
+import { generateRecoveryLink, recoverySessionJson } from '../scripts/dev-recovery-link';
 import { collectConsoleErrors, signIn, tap } from './helpers';
-import { AUTH_USER, RESET_USER, passwordFor } from './users';
+import { AUTH_USER, LINK_USER, RESET_USER, passwordFor } from './users';
+
+const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
+/** supabase-js's storage key for the session (app/src/lib/supabase.ts AUTH_STORAGE_KEY). */
+const SESSION_KEY = `sb-${SUPABASE_URL ? new URL(SUPABASE_URL).hostname.split('.')[0] : ''}-auth-token`;
+
+const EXPIRED_COPY =
+  'That link has expired. Email links work once and expire soon after they are sent. Request a new one below.';
 
 // Start signed out, unlike the other specs.
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -42,6 +49,7 @@ test('a wrong password shows the mapped error', async ({ page }) => {
 test('a valid sign-in lands on Impact, survives a reload, and sign-out returns to /auth', async ({
   page,
 }) => {
+  test.slow(); // Four full page loads; under a full parallel run they can pass 30 s.
   const consoleErrors = collectConsoleErrors(page);
 
   await signIn(page, AUTH_USER.email, passwordFor(AUTH_USER));
@@ -109,8 +117,84 @@ test('the sign-up form validates its fields', async ({ page }) => {
   expect(consoleErrors).toEqual([]);
 });
 
+interface ResetRequest {
+  /** The PKCE challenge the app sent: only the verifier it stored on this browser matches it. */
+  challenge: string;
+  /** Where the auth server would send the browser back. */
+  redirectTo: string;
+}
+
+/**
+ * Asks for a reset from /auth (P1.18, D-028). The app stores its PKCE verifier as it would for real;
+ * only the email is stubbed, so no mail is sent. The dev project can't send a PKCE link any other way:
+ * the admin API only makes implicit-flow links.
+ */
+async function requestReset(page: Page, email: string): Promise<ResetRequest> {
+  let request: ResetRequest | null = null;
+  await page.route('**/auth/v1/recover**', async (route) => {
+    const body = route.request().postDataJSON() as { code_challenge?: string };
+    request = {
+      challenge: body.code_challenge ?? '',
+      redirectTo: new URL(route.request().url()).searchParams.get('redirect_to') ?? '',
+    };
+    await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+  });
+  await page.goto('/auth', { waitUntil: 'networkidle' });
+  await page.getByTestId('auth-email').fill(email);
+  await tap(page.getByTestId('auth-forgot'));
+  await expect(page.getByTestId('auth-info')).toContainText('Password reset link sent');
+  await page.unroute('**/auth/v1/recover**');
+  expect(request).not.toBeNull();
+  const sent = request as unknown as ResetRequest;
+  expect(sent.challenge).toMatch(/^[A-Za-z0-9_-]{43}$/);
+  return sent;
+}
+
+/**
+ * Stands in for the auth server's code exchange: answers with a real session for `email` only when the
+ * code matches and the verifier hashes to the challenge, as the server does. Returns the email link's
+ * landing URL.
+ */
+async function serveCodeExchange(page: Page, reset: ResetRequest, email: string): Promise<string> {
+  const code = randomUUID();
+  const session = await recoverySessionJson(email);
+  await page.route(
+    (url) =>
+      url.pathname.endsWith('/auth/v1/token') && url.searchParams.get('grant_type') === 'pkce',
+    async (route) => {
+      const { auth_code, code_verifier } = route.request().postDataJSON() as {
+        auth_code: string;
+        code_verifier: string;
+      };
+      const matches =
+        auth_code === code &&
+        createHash('sha256').update(code_verifier).digest('base64url') === reset.challenge;
+      await route.fulfill(
+        matches
+          ? { status: 200, contentType: 'application/json', body: session }
+          : {
+              status: 400,
+              contentType: 'application/json',
+              body: JSON.stringify({ code: 400, error_code: 'bad_code_verifier', msg: 'mismatch' }),
+            },
+      );
+    },
+  );
+  return `${reset.redirectTo}${reset.redirectTo.includes('?') ? '&' : '?'}code=${code}`;
+}
+
+/** Collects `window.alert` texts and accepts them. */
+function collectAlerts(page: Page): string[] {
+  const alerts: string[] = [];
+  page.on('dialog', async (dialog) => {
+    alerts.push(dialog.message());
+    await dialog.accept();
+  });
+  return alerts;
+}
+
 test.describe('password reset', () => {
-  // Both tests change RESET_USER's password, so they run one after the other.
+  // These tests share RESET_USER, and each issues it a recovery token, so they run one after another.
   test.describe.configure({ mode: 'serial' });
 
   test('a reset link opens Set a new password; the new password works and the old one does not', async ({
@@ -126,15 +210,19 @@ test.describe('password reset', () => {
       displayName: RESET_USER.displayName,
     });
 
-    // The link Supabase emails: verify on the auth server, then back to the app with the session.
-    await page.goto(await generateRecoveryLink(RESET_USER.email), { waitUntil: 'networkidle' });
+    const link = await serveCodeExchange(
+      page,
+      await requestReset(page, RESET_USER.email),
+      RESET_USER.email,
+    );
+    await page.goto(link, { waitUntil: 'networkidle' });
     await expect(page.getByTestId('screen-reset-password')).toBeVisible();
     await expect(page.getByTestId('reset-password-title')).toHaveText('Set a new password');
     await expect(page.getByTestId('screen-reset-password')).toContainText(RESET_USER.email);
-    // The tokens don't stay in the address bar.
-    expect(page.url()).not.toContain('access_token');
+    // The code doesn't stay in the address bar.
+    expect(page.url()).not.toContain('code=');
 
-    // While recovering, the rest of the app stays shut.
+    // While recovering, the rest of the app stays shut, across a reload too.
     await page.goto('/settings', { waitUntil: 'networkidle' });
     await expect(page.getByTestId('screen-reset-password')).toBeVisible();
     await expect(page.getByTestId('screen-settings')).toHaveCount(0);
@@ -145,11 +233,7 @@ test.describe('password reset', () => {
       'Your password needs at least 8 characters.',
     );
 
-    const alerts: string[] = [];
-    page.on('dialog', async (dialog) => {
-      alerts.push(dialog.message());
-      await dialog.accept();
-    });
+    const alerts = collectAlerts(page);
     await page.getByTestId('reset-password-input').fill(newPassword);
     await tap(page.getByTestId('reset-password-submit'));
     await expect(page.getByTestId('screen-impact')).toBeVisible();
@@ -168,7 +252,7 @@ test.describe('password reset', () => {
     expect(consoleErrors.filter((e) => !e.includes('status of 400'))).toEqual([]);
   });
 
-  test('a used reset link shows the expired-link error on /auth, and Cancel signs out', async ({
+  test('Cancel signs out; used, foreign-browser and implicit links are refused on /auth', async ({
     page,
   }) => {
     test.slow();
@@ -179,7 +263,11 @@ test.describe('password reset', () => {
       displayName: RESET_USER.displayName,
     });
 
-    const link = await generateRecoveryLink(RESET_USER.email);
+    const link = await serveCodeExchange(
+      page,
+      await requestReset(page, RESET_USER.email),
+      RESET_USER.email,
+    );
     await page.goto(link, { waitUntil: 'networkidle' });
     await expect(page.getByTestId('screen-reset-password')).toBeVisible();
 
@@ -187,18 +275,115 @@ test.describe('password reset', () => {
     await tap(page.getByTestId('reset-password-cancel'));
     await expect(page.getByTestId('screen-auth')).toBeVisible();
 
-    // Links work once.
+    // The verifier was used up, so the same link can't sign in again.
     await page.goto(link, { waitUntil: 'networkidle' });
     await expect(page.getByTestId('screen-auth')).toBeVisible();
-    await expect(page.getByTestId('auth-error')).toHaveText(
-      'That link has expired. Email links work once and expire after an hour. Request a new one below.',
+    await expect(page.getByTestId('auth-error')).toContainText(
+      'Open that link where you asked for it',
     );
-    expect(page.url()).not.toContain('error_description');
-
+    expect(page.url()).not.toContain('code=');
     // Typing clears it, like any other error.
     await page.getByTestId('auth-email').fill(RESET_USER.email);
     await expect(page.getByTestId('auth-error')).toHaveCount(0);
+    await page.unrouteAll();
+
+    // A real used link: the auth server sends the browser back with an error.
+    const used = await generateRecoveryLink(RESET_USER.email);
+    await fetch(used, { redirect: 'manual' });
+    await page.goto(used, { waitUntil: 'networkidle' });
+    await expect(page.getByTestId('auth-error')).toHaveText(EXPIRED_COPY);
+    expect(page.url()).not.toContain('error_description');
+
+    // A real unused implicit-flow link (tokens in the fragment) no longer signs anyone in.
+    await page.goto(await generateRecoveryLink(RESET_USER.email), { waitUntil: 'networkidle' });
+    await expect(page.getByTestId('screen-auth')).toBeVisible();
+    await expect(page.getByTestId('auth-error')).toContainText('That link is out of date');
+    expect(page.url()).not.toContain('access_token');
 
     expect(consoleErrors).toEqual([]);
+  });
+
+  test("a link for another user doesn't change the signed-in account", async ({ page }) => {
+    test.slow();
+    const consoleErrors = collectConsoleErrors(page);
+    const alerts = collectAlerts(page);
+    const password = randomBytes(18).toString('base64url');
+    await ensureTestUser({ email: LINK_USER.email, password, displayName: LINK_USER.displayName });
+    await ensureTestUser({
+      email: RESET_USER.email,
+      password: randomBytes(18).toString('base64url'),
+      displayName: RESET_USER.displayName,
+    });
+
+    // This browser asks for RESET_USER's reset, then LINK_USER signs in.
+    const reset = await requestReset(page, RESET_USER.email);
+    await signIn(page, LINK_USER.email, password);
+    await expect(page.getByTestId('screen-impact')).toBeVisible();
+
+    async function expectStillLinkUser() {
+      await tap(page.getByTestId('screen-impact-profile'));
+      await expect(page.getByTestId('profile-email')).toHaveText(LINK_USER.email);
+      await page.goto('/', { waitUntil: 'networkidle' });
+      await expect(page.getByTestId('screen-impact')).toBeVisible();
+    }
+
+    // RESET_USER's PKCE link: redeemed, found to be someone else's, revoked, refused.
+    const logouts: number[] = [];
+    page.on('response', (res) => {
+      if (res.url().includes('/auth/v1/logout')) logouts.push(res.status());
+    });
+    await page.goto(await serveCodeExchange(page, reset, RESET_USER.email), {
+      waitUntil: 'networkidle',
+    });
+    await expect(page.getByTestId('screen-impact')).toBeVisible();
+    await expect.poll(() => alerts.length).toBe(1);
+    expect(alerts[0]).toContain('That link is for another account');
+    await expect.poll(() => logouts).toEqual([204]);
+    expect(page.url()).not.toContain('code=');
+    await expectStillLinkUser();
+
+    // RESET_USER's tokens in a URL: refused without being used.
+    await page.goto(await generateRecoveryLink(RESET_USER.email), { waitUntil: 'networkidle' });
+    await expect(page.getByTestId('screen-impact')).toBeVisible();
+    await expect.poll(() => alerts.length).toBe(2);
+    expect(alerts[1]).toContain('That link is out of date');
+    expect(page.url()).not.toContain('access_token');
+    await expectStillLinkUser();
+
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test('an offline start keeps the session and offers Try again', async ({ page }) => {
+    test.slow();
+    const consoleErrors = collectConsoleErrors(page);
+    const password = randomBytes(18).toString('base64url');
+    await ensureTestUser({ email: LINK_USER.email, password, displayName: LINK_USER.displayName });
+    await signIn(page, LINK_USER.email, password);
+    await expect(page.getByTestId('screen-impact')).toBeVisible();
+
+    // The stored access token has run out, so start-up must refresh it, and the network is down.
+    await page.evaluate((key) => {
+      const stored = JSON.parse(localStorage.getItem(key) ?? 'null') as { expires_at: number };
+      stored.expires_at = Math.floor(Date.now() / 1000) - 60;
+      localStorage.setItem(key, JSON.stringify(stored));
+    }, SESSION_KEY);
+    await page.route(`${SUPABASE_URL}/**`, (route) => route.abort('internetdisconnected'));
+    await page.reload();
+
+    await expect(page.getByTestId('screen-offline')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('screen-offline')).toContainText("You're offline");
+    await expect(page.getByTestId('screen-auth')).toHaveCount(0);
+
+    // Back online, Try again opens the app with the same account.
+    await page.unrouteAll();
+    await tap(page.getByTestId('screen-offline-state-retry'));
+    await expect(page.getByTestId('screen-impact')).toBeVisible({ timeout: 45_000 });
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect(page.getByTestId('screen-impact')).toBeVisible();
+    await tap(page.getByTestId('screen-impact-profile'));
+    await expect(page.getByTestId('profile-email')).toHaveText(LINK_USER.email);
+
+    // The blocked requests are the only errors.
+    expect(consoleErrors.filter((e) => !e.includes('ERR_INTERNET_DISCONNECTED'))).toEqual([]);
   });
 });

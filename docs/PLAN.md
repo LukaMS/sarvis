@@ -96,24 +96,6 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 
 **Rules for every task in this phase:** the CLAUDE.md "Verifying your work" rules (web with Playwright, Android on the emulator, screenshots against `docs/baseline/`, 0 console errors, a `testID` on every interactive element). Attribution appears next to OFF data and images (ODbL, CC BY-SA) and Wikipedia text (D-013 D1). A company or product with no published score shows "Not yet rated", never a placeholder grade.
 
-### [ ] P1.18 Auth hardening before user data exists
-- **Slice:** auth.
-- **Origin:** the 2026-11-10 review (`docs/REVIEW.md`, D-080).
-- **Goal:** a link can't swap the signed-in account, and an offline start doesn't sign the user out (review M-1, M-2).
-- **Deps:** P1.15.
-- **In:**
-  - Move email links to the PKCE flow (`exchangeCodeForSession`). Tokens in a URL's query or fragment are no longer accepted.
-  - A link for a different user while someone is signed in is refused with a message.
-  - Start-up: after a short timeout with no network, keep the stored session and show an offline state with retry, instead of `/auth`.
-  - On a warm start, set the recovery state before the session, so the tabs don't flash before "Set a new password".
-  - Amend D-028.
-- **Out:** encrypted session storage on Android (Phase 10).
-- **Files:** `app/src/lib/auth/**`, `app/src/lib/supabase.ts`, `app/src/app/_layout.tsx`, `e2e/auth.spec.ts`, `scripts/dev-recovery-link.ts`, `docs/DECISIONS.md`.
-- **Verification:**
-  - e2e: the reset and confirmation flows still pass; a URL carrying another user's tokens doesn't change the session.
-  - A test with the network blocked shows the offline state, not `/auth`.
-  - Android: a recovery link opens "Set a new password" (mobile MCP screenshot).
-
 ### [ ] P1.19 Small app fixes from the review
 - **Slice:** navigation.
 - **Origin:** the 2026-11-10 review (`docs/REVIEW.md`, D-080).
@@ -349,6 +331,9 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
   - **Privacy policy:** names OpenRouter as a processor of receipt images, and covers consent, access and deletion.
   - **Encrypted session storage on Android** (D-025 stores it in plain AsyncStorage).
   - **`npm audit`** rechecked after the next Expo SDK upgrade.
+- **Inputs from P1.18 (D-028):**
+  - **Reset links last about 5 minutes.** With PKCE, Supabase measures the reset flow's expiry from the request (a 21-minute-old code was refused, `flow_state_expired`). Once a real mail provider exists (H-7), time a real email end to end, and check whether the hosted project lets the flow-state expiry be raised.
+  - **Android sends a `plain` PKCE challenge** (Expo Go has no WebCrypto). It still stops a link being redeemed on another device. Check the release build; if it's still `plain`, a SHA-256 polyfill (`expo-crypto`) would make it `s256`.
 - **Milestones:**
   - 🟡 Web hosting choice (free: EAS Hosting, Cloudflare Pages or Netlify).
   - 🟡 Android distribution (an EAS free build or a local Gradle APK; the Play Store costs $25, so flag it).
@@ -540,6 +525,10 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P4.22 Price sanity bounds
 - [x] P4.23 Phase 4 exit check
 - [x] P4.47 Indomie's owner is its distributor
+
+### Phase 4B — First user slice
+
+- [x] P1.18 Auth hardening before user data exists
 
 ### Phase 6 — Scheduling and operations
 

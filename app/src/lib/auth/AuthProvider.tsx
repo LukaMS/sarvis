@@ -1,6 +1,8 @@
 // Session state for the whole app. The root layout guards routes with it (the AuthGate, SPEC F1).
-// It also completes auth email links (D-028): a password-reset link signs the user in with `recovering`
-// set, and the root layout then shows only /reset-password until a new password is saved.
+// It also completes auth email links (D-028, amended in P1.18): a password-reset link signs the user in
+// with `recovering` set, and the root layout then shows only /reset-password until a new password is
+// saved. A link for someone other than the signed-in user is refused. Started with no network and a
+// stored session, it reports `offline` instead of signing the user out.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session, User } from '@supabase/supabase-js';
 import * as Linking from 'expo-linking';
@@ -9,15 +11,23 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type PropsWithChildren,
 } from 'react';
 import { Platform } from 'react-native';
 
-import { toUserMessage } from '../errors';
+import { showAlert } from '../dialogs';
+import { toFriendlyError, toUserMessage } from '../errors';
 import { supabase } from '../supabase';
 import { parseAuthRedirect } from './redirect';
-import { completeAuthRedirect } from './service';
+import {
+  LINK_OUT_OF_DATE,
+  adoptSession,
+  hasStoredSession,
+  reconnect,
+  redeemAuthLink,
+} from './service';
 
 interface AuthContextValue {
   session: Session | null;
@@ -31,6 +41,10 @@ interface AuthContextValue {
   /** User-facing copy for an auth link that failed (used or expired). /auth shows it. */
   linkError: string | null;
   clearLinkError: () => void;
+  /** Started without a network while a session is stored: the root layout shows the offline screen. */
+  offline: boolean;
+  /** Tries the stored session again. Resolves once it's back, or once it's clear it isn't (yet). */
+  retryOffline: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -58,13 +72,28 @@ async function recoveringUserId(): Promise<string | null> {
   }
 }
 
+/**
+ * How long start-up waits for the stored session. With no network supabase-js retries a refresh for
+ * about 30 s, then returns no session, which would send a signed-in user to /auth (review M-2).
+ */
+export const STARTUP_TIMEOUT_MS = 6000;
+
+const TIMED_OUT = Symbol('timed out');
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | typeof TIMED_OUT> {
+  return Promise.race([
+    promise,
+    new Promise<typeof TIMED_OUT>((resolve) => setTimeout(() => resolve(TIMED_OUT), ms)),
+  ]);
+}
+
 /** The URL the app was opened with. On web it's the page URL; native gets it from the OS. */
 async function initialUrl(): Promise<string | null> {
   if (Platform.OS === 'web') return typeof window === 'undefined' ? null : window.location.href;
   return Linking.getInitialURL();
 }
 
-/** Tokens shouldn't stay in the address bar or the browser history. */
+/** Drops an auth link's query and fragment from the address bar (web). */
 function stripAuthParamsFromAddressBar() {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return;
   if (!parseAuthRedirect(window.location.href)) return;
@@ -76,44 +105,75 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [isLoading, setIsLoading] = useState(true);
   const [recovering, setRecovering] = useState(false);
   const [linkError, setLinkError] = useState<string | null>(null);
+  const [offline, setOffline] = useState(false);
+
+  /** Reads the stored session. With no answer in time but a session on the device, goes offline. */
+  const loadSession = useCallback(async (): Promise<void> => {
+    const result = await withTimeout(
+      Promise.all([supabase.auth.getSession(), recoveringUserId()]),
+      STARTUP_TIMEOUT_MS,
+    );
+    if (result === TIMED_OUT || (!result[0].data.session && result[0].error)) {
+      // Refresh failed or hung. Without a stored session the user is simply signed out.
+      if (await hasStoredSession()) {
+        setOffline(true);
+        return;
+      }
+    }
+    if (result === TIMED_OUT) return;
+    const [{ data }, resettingUser] = result;
+    setOffline(false);
+    setSession(data.session);
+    if (data.session && data.session.user.id === resettingUser) setRecovering(true);
+  }, []);
 
   useEffect(() => {
     let mounted = true;
 
     async function handleUrl(url: string | null) {
+      const link = parseAuthRedirect(url);
+      if (!link) return;
+      // Read once; the code or tokens shouldn't stay in the address bar or the history.
+      stripAuthParamsFromAddressBar();
       try {
-        const type = await completeAuthRedirect(url);
-        if (type === 'recovery') {
-          const { data } = await supabase.auth.getSession();
-          await rememberRecovering(data.session?.user.id ?? null);
-          if (mounted) setRecovering(true);
-        } else if (type) {
-          // Any other link signs in normally, ending an earlier reset.
+        if (link.kind === 'error') throw new Error(link.errorDescription);
+        if (link.kind === 'tokens') throw new Error(LINK_OUT_OF_DATE);
+        const current = (await supabase.auth.getSession()).data.session;
+        const redeemed = await redeemAuthLink(link.code, link.flowId, current?.user.id ?? null);
+        // Recovery state goes first, so the guard never opens the tabs to a reset session.
+        await rememberRecovering(redeemed.recovery ? redeemed.session.user.id : null);
+        if (mounted) setRecovering(redeemed.recovery);
+        try {
+          await adoptSession(redeemed.session);
+        } catch (e) {
           await rememberRecovering(null);
           if (mounted) setRecovering(false);
+          throw e;
         }
       } catch (e) {
-        if (mounted) setLinkError(toUserMessage(e));
-      } finally {
-        stripAuthParamsFromAddressBar();
+        if (!mounted) return;
+        if (await hasStoredSession()) {
+          // /auth isn't on screen to show it, so say it now.
+          const friendly = toFriendlyError(e);
+          showAlert(friendly.title, friendly.message);
+        } else {
+          setLinkError(toUserMessage(e));
+        }
       }
     }
 
     // The link is handled before isLoading clears, so the first guard already knows about recovery.
     initialUrl()
       .then(handleUrl)
-      .then(() => Promise.all([supabase.auth.getSession(), recoveringUserId()]))
-      .then(([{ data }, resettingUser]) => {
-        if (!mounted) return;
-        setSession(data.session);
-        if (data.session && data.session.user.id === resettingUser) setRecovering(true);
-      })
+      .then(loadSession)
       .finally(() => {
         if (mounted) setIsLoading(false);
       });
 
     const { data } = supabase.auth.onAuthStateChange((event, next) => {
       setSession(next);
+      // A refresh that gets through after an offline start ends the offline state.
+      if (next) setOffline(false);
       if (event === 'SIGNED_OUT') {
         setRecovering(false);
         void rememberRecovering(null);
@@ -127,7 +187,22 @@ export function AuthProvider({ children }: PropsWithChildren) {
       data.subscription.unsubscribe();
       linkSub?.remove();
     };
-  }, []);
+  }, [loadSession]);
+
+  // One reconnect at a time; the screen stops waiting after the timeout, but the attempt runs on, so
+  // a late success still lands (and its rotated tokens are never lost).
+  const reconnecting = useRef<Promise<void> | null>(null);
+  const retryOffline = useCallback(async () => {
+    reconnecting.current ??= reconnect()
+      .catch(() => 'offline' as const)
+      .then(async (outcome) => {
+        if (outcome !== 'offline') await loadSession();
+      })
+      .finally(() => {
+        reconnecting.current = null;
+      });
+    await withTimeout(reconnecting.current, STARTUP_TIMEOUT_MS);
+  }, [loadSession]);
 
   const finishRecovery = useCallback(() => {
     setRecovering(false);
@@ -145,6 +220,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
         finishRecovery,
         linkError,
         clearLinkError,
+        offline: offline && !session,
+        retryOffline,
       }}
     >
       {children}

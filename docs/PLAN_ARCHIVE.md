@@ -1897,6 +1897,26 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Verification:** every item above is in PROGRESS with its number. Failures are reported as they are, and the phase closes only when the exit lines pass or the owner accepts the gap.
 - ✅ 2026-12-08: every eval, coverage, basket, twice-run, `anon`, advisor, budget and CI number is in PROGRESS. Two exit lines short: the product gold sets (116 of ~200) and a ≥ 95% auto-accept precision too small a sample to prove. The owner accepted both and closed the phase (D-115); growing the sets moved to P8.0. The wrong Indomie owner became P4.47.
 
+## Phase 4B — First user slice (finished tasks; the phase itself is open in PLAN.md)
+
+### P1.18 Auth hardening before user data exists
+- **Slice:** auth.
+- **Origin:** the 2026-11-10 review (`docs/REVIEW.md`, D-080).
+- **Goal:** a link can't swap the signed-in account, and an offline start doesn't sign the user out (review M-1, M-2).
+- **Deps:** P1.15.
+- **In:**
+  - Move email links to the PKCE flow (`exchangeCodeForSession`). Tokens in a URL's query or fragment are no longer accepted.
+  - A link for a different user while someone is signed in is refused with a message.
+  - Start-up: after a short timeout with no network, keep the stored session and show an offline state with retry, instead of `/auth`.
+  - On a warm start, set the recovery state before the session, so the tabs don't flash before "Set a new password".
+  - Amend D-028.
+- **Out:** encrypted session storage on Android (Phase 10).
+- **Files:** `app/src/lib/auth/**`, `app/src/lib/supabase.ts`, `app/src/app/_layout.tsx`, `e2e/auth.spec.ts`, `scripts/dev-recovery-link.ts`, `docs/DECISIONS.md`.
+- **Verification:**
+  - e2e: the reset and confirmation flows still pass; a URL carrying another user's tokens doesn't change the session.
+  - A test with the network blocked shows the offline state, not `/auth`.
+  - Android: a recovery link opens "Set a new password" (mobile MCP screenshot).
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P4.35 Brand audit: the 11 flagged brands

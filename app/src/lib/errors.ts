@@ -43,6 +43,12 @@ const TOO_MANY_ATTEMPTS = {
   retryable: true,
 };
 
+const LINK_EXPIRED = {
+  title: 'That link has expired',
+  message: 'Email links work once and expire soon after they are sent. Request a new one below.',
+  retryable: false,
+};
+
 /** Known Supabase auth strings. Matched by substring because Supabase varies the exact wording. */
 const AUTH_MESSAGES: { match: string; result: Omit<FriendlyError, 'kind'> }[] = [
   {
@@ -106,9 +112,33 @@ const AUTH_MESSAGES: { match: string; result: Omit<FriendlyError, 'kind'> }[] = 
   },
   {
     match: 'email link is invalid or has expired',
+    result: LINK_EXPIRED,
+  },
+  // The PKCE code was already used, or its request is too old (P1.18).
+  { match: 'invalid flow state', result: LINK_EXPIRED },
+  {
+    match: 'code verifier not found',
     result: {
-      title: 'That link has expired',
-      message: 'Email links work once and expire after an hour. Request a new one below.',
+      title: 'Open that link where you asked for it',
+      message:
+        "Email links only work in the app or browser that requested them. If you were confirming your email, that's done: sign in. Otherwise request a new link here.",
+      retryable: false,
+    },
+  },
+  {
+    match: 'auth link for another account',
+    result: {
+      title: 'That link is for another account',
+      message:
+        "You're still signed in as before. To use the link, sign out first, then open it again.",
+      retryable: false,
+    },
+  },
+  {
+    match: 'auth link out of date',
+    result: {
+      title: 'That link is out of date',
+      message: 'Request a new one and open it on this device.',
       retryable: false,
     },
   },

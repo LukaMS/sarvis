@@ -3,6 +3,31 @@
 
 Newest entry first.
 
+## 2026-12-09 — P1.18 Auth hardening before user data exists (done)
+
+**What changed** (D-028 amended)
+- Email links use **PKCE** (`flowType: 'pkce'`). The app accepts only `?code=<uuid>` (or an error). Tokens in a URL are refused: "That link is out of date".
+- `redeemAuthLink` redeems the code on a short-lived auth client that keeps its session in memory and reads the verifier this device stored. A link for someone other than the signed-in user is revoked and refused ("That link is for another account"); the app's session is never touched. Otherwise `adoptSession` hands the tokens over, after `recovering` is set, so a warm-start link can't flash the tabs.
+- **Offline start:** `getSession` is raced against 6 s. With no answer and a stored session, the root layout shows `screen-offline` ("You're offline", "Try again") instead of `/auth`. "Try again" (`reconnect`) waits for the client's own start-up refresh, pauses auto-refresh and refreshes on a fresh client (supabase-js caches a failed refresh for 60 s; two refreshes of one token can get the session revoked).
+- Link params leave the address bar at once, and the root layout clears them from Expo Router's params (it read the URL first and put `?code=` back).
+- New copy: "Open that link where you asked for it" (link opened in another app or browser), "That link is for another account", "That link is out of date"; the expired-link copy says links "expire soon after they are sent".
+- `scripts/dev-recovery-link.ts` gained `recoverySessionJson` for e2e; its printed link is now refused by the app (CLAUDE.md row updated).
+
+**Verification**
+- e2e: 30/30 pass (full suite). The new auth tests: reset flow → Set a new password → new password works, old doesn't; Cancel signs out; a used code, a real used link, a real implicit link and a link from another browser are refused on `/auth`; signed in as `e2e-link`, `e2e-reset`'s PKCE link is revoked (`/logout` 204) and refused, and its implicit link is refused, with the account unchanged; an offline start (expired token, Supabase blocked) shows the offline screen, then Try again opens Impact as the same user. The e2e stubs only the email send and the code exchange; the stub checks the verifier against the challenge the app sent.
+- Android (Pixel_10_Pro, Expo Go), real server: with your approval I made a dev user with your email (`lukams03b@gmail.com`, confirmed, random password) and tapped Forgot password; Supabase sent one reset email (ignore it). I read the token from the dev DB and opened the verify link in Chrome on the emulator; Supabase redirected with a code, the open app redeemed it and showed **Set a new password** for your email (`.screenshots/p1.18-android-reset.png`); the server's flow state was consumed. Cancel signed out.
+- Unit: `npm test` 1445 pass; typecheck, lint (only the old `.screenshots/gen.cjs` error), format clean.
+
+**Things to know**
+- **Reset links last about 5 minutes.** On dev a 21-minute-old real code was refused (`flow_state_expired`): Supabase times a PKCE reset from the request. Added to P10.0's inputs, with the real-mail timing check.
+- **Supabase's built-in mailer refuses `example.com`** ("Email address is invalid") and allows about 2 emails an hour per project, so a real PKCE reset on dev needs a real address and spacing. Expo Go sends a `plain` PKCE challenge (no WebCrypto); noted in P10.0.
+- Your dev user stays (useful for the Phase 10 email check). Two hand-made `auth.flow_state` rows from an early experiment are neutralised (random challenge, dated a day back); deleting them needed a confirmation that was cancelled.
+- `e2e/auth.spec.ts` "a valid sign-in…" is now `test.slow()`: four page loads passed 30 s under the full parallel run (11 s alone).
+
+**Next:** P1.19.
+
+---
+
 ## 2026-12-09 — P4.47 Indomie's owner is its distributor (done)
 
 **What changed** (owner approved the whole list)
