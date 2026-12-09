@@ -36,6 +36,28 @@ describe('toFriendlyError', () => {
     });
   });
 
+  it('maps the PKCE link failures (P1.18)', () => {
+    for (const msg of [
+      'invalid flow state, flow state has expired',
+      'invalid flow state, no valid flow state found',
+    ]) {
+      expect(toFriendlyError(new Error(msg)).title).toBe('That link has expired');
+    }
+    expect(
+      toFriendlyError(
+        new Error(
+          'PKCE code verifier not found in storage. This can happen if the auth flow was initiated in a different browser or device, or if the storage was cleared.',
+        ),
+      ),
+    ).toMatchObject({ kind: 'auth', title: 'Open that link where you asked for it' });
+    expect(toFriendlyError(new Error('auth link for another account')).title).toBe(
+      'That link is for another account',
+    );
+    expect(toFriendlyError(new Error('auth link out of date')).title).toBe(
+      'That link is out of date',
+    );
+  });
+
   it('maps RLS and not-found errors', () => {
     expect(toFriendlyError('new row violates row-level security policy').kind).toBe('permission');
     expect(toFriendlyError('no rows returned').kind).toBe('notFound');

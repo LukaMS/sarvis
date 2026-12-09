@@ -2,15 +2,35 @@
 // the native header (THEME.md › Navigation chrome › Stack headers).
 // AuthGate (SPEC F1): Stack.Protected guards. Signed out, every app route sends you to /auth; signed
 // in, /auth sends you to the tabs. Signed in from a password-reset link, only /reset-password is open
-// (D-028). The dev-only routes stay outside every guard. A deep link to a guarded route still lands on
+// (D-028). Started offline with a stored session, it shows an offline screen with "Try again" instead
+// of /auth (P1.18). The dev-only routes stay outside every guard. A deep link to a guarded route still lands on
 // the first open screen, but in development React Navigation logs "The 'state' or 'screen' passed in the
 // params couldn't be applied…" for it. That is expected and harmless (D-029).
-import { Stack } from 'expo-router';
+import { Stack, router, useGlobalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
+import { ErrorState } from '../components/ui/ErrorState';
 import { AuthProvider, useAuth } from '../lib/auth/AuthProvider';
+import { parseAuthRedirect } from '../lib/auth/redirect';
 import { M3Colors } from '../theme';
+
+/** Query keys an auth email link can bring (redirect.ts). */
+const AUTH_LINK_PARAMS = [
+  '#',
+  'code',
+  'sb_flow_id',
+  'error',
+  'error_code',
+  'error_description',
+  'access_token',
+  'refresh_token',
+  'expires_at',
+  'expires_in',
+  'token_type',
+  'type',
+];
 
 const header = {
   headerShown: true,
@@ -43,7 +63,23 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { session, isLoading, recovering } = useAuth();
+  const { session, isLoading, recovering, offline } = useAuth();
+  const params = useGlobalSearchParams();
+
+  // The router read the opening URL before AuthProvider stripped the link from it, so a refused link
+  // that leaves the user on the same route would keep its `?code=` in the address bar. Drop it.
+  useEffect(() => {
+    if (isLoading) return;
+    // Expo Router keeps the URL fragment as the `#` param.
+    const { '#': fragment, ...rest } = params;
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(rest)) {
+      if (typeof value === 'string') query.set(key, value);
+    }
+    const hash = typeof fragment === 'string' ? `#${fragment}` : '';
+    if (!parseAuthRedirect(`app:///?${query}${hash}`)) return;
+    router.setParams(Object.fromEntries(AUTH_LINK_PARAMS.map((key) => [key, undefined])));
+  }, [isLoading, params]);
 
   // Guarding before the stored session is read would flash the sign-in screen at signed-in users.
   if (isLoading) {
@@ -53,6 +89,9 @@ function RootNavigator() {
       </View>
     );
   }
+
+  // Signed in on this device, but the session couldn't be refreshed: keep it rather than show /auth.
+  if (offline) return <OfflineScreen />;
 
   const signedIn = !!session;
 
@@ -100,6 +139,36 @@ function RootNavigator() {
         />
       </Stack.Protected>
     </Stack>
+  );
+}
+
+function OfflineScreen() {
+  const { retryOffline } = useAuth();
+  const [retrying, setRetrying] = useState(false);
+
+  async function handleRetry() {
+    setRetrying(true);
+    await retryOffline();
+    setRetrying(false);
+  }
+
+  return (
+    <View style={styles.loading} testID="screen-offline">
+      {retrying ? (
+        <ActivityIndicator size="large" color={M3Colors.primary} testID="screen-offline-retrying" />
+      ) : (
+        <ErrorState
+          error={{
+            kind: 'offline',
+            title: "You're offline",
+            message: "Sarvis couldn't reach the server. You're still signed in on this device.",
+            retryable: true,
+          }}
+          onRetry={handleRetry}
+          testID="screen-offline-state"
+        />
+      )}
+    </View>
   );
 }
 
