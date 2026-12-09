@@ -2091,3 +2091,17 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
   - As `anon`, a generic item reads with no brand and no owner. A second run changes nothing. Advisors are clean.
 - ✅ 2026-12-08: `products.is_generic`, `name_fr` and `aliases` (migration `20261208145737`); `generic-items` job seeded 189 items in the sold-loose leaves (D-107). 4 of the 5 no-barcode lines in the P4.24 receipt set have a generic item by name or alias; the 5th (ZIGGY'S RST BF) needs abbreviation handling in P4.18.
 
+### P4.47 🟡 Indomie's owner is its distributor
+- **Slice:** brand-resolver.
+- **Origin:** found in P4.23 (gold rows bc-004 and bc-009 are the 2 wrong approved chains of 42).
+- **Goal:** Indomie's 7 products show Indofood's chain, not Wicaksana Overseas International, an Indonesian distributor that Wikidata (`wikidata@1.4.0`, auto) names as the owner.
+- **Deps:** P4.23.
+- **In:**
+  - Check the Indomie edge's Wikidata evidence and propose a fix in the P4.25 format: reject the Wicaksana edge (never delete it), and add the real owner (Indofood CBP Sukses Makmur, with its parent if a source names one) with a cited source.
+  - The brand `celsius-network` (0 active products) has the crypto lender Celsius Network as its owner; the gold row reads it as the Celsius energy drink. Say whether the brand should stay, be merged or be rejected.
+  - List any other approved `wikidata` owner edge on a brand with products whose company's name or description says distributor, importer or trading company.
+  - **🟡 The owner approves the list**, then `brand-fix` writes it.
+- **Out:** the review UI (Phase 5).
+- **Files:** `docs/catalog/BRAND_AUDIT.md`, `pipeline/src/jobs/brand-fix-list.ts`, `docs/catalog/gold/brand_company.csv` (only if a truth changes, with a reason).
+- **Verification:** `npm run pipeline -- eval brand_company`: bc-004 is no longer a wrong approved pair. A second `brand-fix` run changes nothing. As `anon`, an Indomie product reads the new chain.
+- ✅ 2026-12-09: owner approved the list. `brand-fix@1.2.0` rejected the Wicaksana and Celsius Network edges, added Indofood CBP > Indofood Sukses Makmur > First Pacific and Indomie's owner edge. `eval brand_company` 41/41 approved chains; bc-004 truth now `indofood-cbp`.

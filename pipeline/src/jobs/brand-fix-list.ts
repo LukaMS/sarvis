@@ -87,6 +87,39 @@ const WP = 'https://en.wikipedia.org/wiki/';
 /** Companies the corrections add (written and approved before any edge that uses them). */
 export const FIX_COMPANIES: readonly CompanySeed[] = [
   {
+    slug: 'indofood-cbp',
+    name: 'Indofood CBP Sukses Makmur',
+    legal_name: 'PT Indofood CBP Sukses Makmur Tbk',
+    kind: 'company',
+    ownership_type: 'public',
+    country: 'ID',
+    headquarters: 'Jakarta, Indonesia',
+    wikipedia_title: 'Indofood CBP',
+    citation: `${WP}Indofood_CBP`,
+  },
+  {
+    slug: 'indofood-sukses-makmur',
+    name: 'Indofood Sukses Makmur',
+    legal_name: 'PT Indofood Sukses Makmur Tbk',
+    kind: 'company',
+    ownership_type: 'public',
+    country: 'ID',
+    headquarters: 'Jakarta, Indonesia',
+    wikipedia_title: 'Indofood',
+    citation: `${WP}Indofood`,
+  },
+  {
+    slug: 'first-pacific',
+    name: 'First Pacific',
+    legal_name: null,
+    kind: 'company',
+    ownership_type: 'public',
+    country: 'HK',
+    headquarters: 'Hong Kong',
+    wikipedia_title: 'First Pacific',
+    citation: `${WP}First_Pacific`,
+  },
+  {
     slug: 'sollio-cooperative-group',
     name: 'Sollio Cooperative Group',
     legal_name: null,
@@ -341,6 +374,9 @@ const parent = (child: string, parentSlug: string, citation: string): ParentEdge
 
 /** Parent edges the corrections add. */
 export const FIX_PARENTS: readonly ParentEdgeSeed[] = [
+  // P4.47, approved by the owner 2026-12-09.
+  parent('indofood-cbp', 'indofood-sukses-makmur', `${WP}Indofood_CBP`),
+  parent('indofood-sukses-makmur', 'first-pacific', `${WP}Indofood`),
   parent('lays', 'frito-lay', `${WP}Lay%27s`),
   parent('h-j-heinz-company', 'kraft-heinz-2', `${WP}Kraft_Heinz`),
   parent('haagen-dazs', 'general-mills-us', `${WP}H%C3%A4agen-Dazs`),
@@ -622,6 +658,10 @@ export const FIXES: readonly BrandFix[] = [
   close('twigz-labs', 'twigz-labs', '#247 Twigz', 'https://madeinca.ca/?p=64337'),
   add('nerds', 'ferrara-candy-company', '#253 Nerds', `${WP}Nerds_(candy)`),
   add('the-laughing-cow', 'bel', '#255 The Laughing Cow', `${WP}The_Laughing_Cow`),
+  // P4.47, approved by the owner 2026-12-09.
+  close('indomie', 'wicaksana-overseas-international', 'P47-1 Indomie', `${WP}Indomie`),
+  add('indomie', 'indofood-cbp', 'P47-1 Indomie', `${WP}Indomie`),
+  close('celsius-network', 'celsius-network', 'P47-2 Celsius Network', `${WP}Celsius_Network`),
   // P4.43, approved by the owner 2026-12-08.
   activate('pom', 'P43-1 POM', `${WP}Canada_Bread`),
   dropAlias('simply', 'JoyTunes', 'P43-2 Simply', `${WP}Simply_Orange`),

@@ -2,7 +2,7 @@ pair_id,stratum,brand_slug,brand_name,products,truth,truth_name,evidence_url,not
 bc-001,approved,selection-metro,Selection,1110,metro,Metro Inc.,https://en.wikipedia.org/wiki/Metro_Inc.,Metro's private label
 bc-002,approved,metro,Metro,411,metro,Metro Inc.,https://en.wikipedia.org/wiki/Metro_Inc.,
 bc-003,approved,nestle,Nestlé,420,nestle|nestle-ch,Nestlé,https://en.wikipedia.org/wiki/Nestl%C3%A9,Two Nestlé companies exist in the catalog
-bc-004,approved,indomie,Indomie,7,none,Indofood CBP,https://en.wikipedia.org/wiki/Indomie,Indofood owns the brand; the approved owner is a distributor and Indofood isn't in the catalog
+bc-004,approved,indomie,Indomie,7,indofood-cbp,Indofood CBP,https://en.wikipedia.org/wiki/Indomie,Indofood owns the brand; P4.47 replaced the distributor edge and added Indofood CBP to the catalog (truth was none until then)
 bc-005,approved,t-and-t-supermarket,T&T Supermarket,306,t-and-t-supermarket,T&T Supermarket,https://en.wikipedia.org/wiki/T%26T_Supermarket,
 bc-006,approved,whole-foods-market,Whole Foods Market,311,whole-foods-market|amazon,Whole Foods Market,https://en.wikipedia.org/wiki/Whole_Foods_Market,
 bc-007,approved,maple-leaf,Maple Leaf,155,maple-leaf-foods,Maple Leaf Foods,https://en.wikipedia.org/wiki/Maple_Leaf_Foods,

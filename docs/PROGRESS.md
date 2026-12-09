@@ -3,6 +3,19 @@
 
 Newest entry first.
 
+## 2026-12-09 — P4.47 Indomie's owner is its distributor (done)
+
+**What changed** (owner approved the whole list)
+- `brand-fix@1.2.0`: rejected `indomie` → Wicaksana Overseas International (a distributor, Wikidata P127) and `celsius-network` → Celsius Network (the crypto lender; the brand stays, 0 products, no owner). Added companies Indofood CBP Sukses Makmur, Indofood Sukses Makmur and First Pacific, their parent edges, and Indomie's owner edge to Indofood CBP.
+- Only other approved `wikidata` edge to a distributor-style name: `ngosiok-marketing` (0 products), left as is.
+- Gold `bc-004` truth `none` → `indofood-cbp` (the company now exists).
+
+**Verification (dev):** `brand-fix` run 1: 6 inserted, 2 updated; run 2: 0 and 0. `eval brand_company`: approved chains 41/41 (100%, CI 91–100), by product 18,122/18,122; the only wrong pair left is the candidate-side bc-069. As `anon`, Indomie products read Indofood CBP Sukses Makmur, top parent First Pacific. typecheck, format clean; `npm test` 1444 pass.
+
+**Next:** P1.18.
+
+---
+
 ## 2026-12-08 — P4.23 Phase 4 exit check (done; Phase 4 closed with two gaps the owner accepted, D-115)
 
 **Exit lines**

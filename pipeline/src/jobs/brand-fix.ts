@@ -45,7 +45,7 @@ import type { BrandSeed, CompanySeed, ParentEdgeSeed } from './brand-list.ts';
 import type { Job, JobContext } from './job.ts';
 
 export const BRAND_FIX_JOB_NAME = 'brand-fix';
-export const BRAND_FIX_JOB_VERSION = '1.1.0';
+export const BRAND_FIX_JOB_VERSION = '1.2.0';
 export const BRAND_FIX_METHOD_VERSION = `brand-fix@${BRAND_FIX_JOB_VERSION}`;
 const NOTE = 'P4.25: the owner approved the brand correction list on 2026-12-07 (D-100).';
 

@@ -56,7 +56,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 | M8 Price sanity | `price_sanity_bounds` from StatCan and observed prices, wired into validation | P4.22 (done) |
 | M9 Coverage and data fixes (review) | the coverage probe, the audit of approved Wikidata matches, the lone-foreign-candidate rule, corporate top parents, Wikidata families, generic items, the banner seed | P4.24, P4.27, P4.29 (done); P4.34 to P4.39, P4.25, P4.26, P4.33, P4.28 (done) |
 | M10 Operations pulled forward (review) | pipeline hardening, the scheduled OFF refresh and keep-alive, dev-database checks in CI, raw retention | P2.24, P6.1, P6.2, P6.3 (all done) |
-| Exit criteria | the exit check (done; the owner accepted the gold-set gaps, D-115), then the fix it found | P4.23 (done), P4.47 |
+| Exit criteria | the exit check (done; the owner accepted the gold-set gaps, D-115), then the fix it found | P4.23 (done), P4.47 (done) |
 
 **Not in Phase 4:**
 - Admin UI for the review queue and match decisions: Phase 5. Phase 4 writes the queue rows and `match_candidates`.
@@ -77,20 +77,6 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 - **Gold sets are real data.** Pairs are sampled from the catalog, not invented. Each label has an evidence URL or a stated reason. Thresholds are tuned on one half and precision is reported on the other, with a confidence interval, because a sample this size is noisy.
 - **Bulk updates:** use batches small enough not to time out. Report dead tuples and table size afterwards, and vacuum if needed.
 - **Verification (all tasks):** `npm run typecheck`, `lint` and `test` pass. Data tasks run on a sample first, then report row counts, 5 example records and validation failures in PROGRESS. Bulk-write tasks add the budget check: `pg_total_relation_size` for the tables written, `pg_database_size` and `raw` bucket bytes, compared with BUDGET §3 and §5, in PROGRESS and in a BUDGET "Actuals" line. Anything over its estimate by more than 20% becomes a PLAN task.
-
-### [ ] P4.47 🟡 Indomie's owner is its distributor
-- **Slice:** brand-resolver.
-- **Origin:** found in P4.23 (gold rows bc-004 and bc-009 are the 2 wrong approved chains of 42).
-- **Goal:** Indomie's 7 products show Indofood's chain, not Wicaksana Overseas International, an Indonesian distributor that Wikidata (`wikidata@1.4.0`, auto) names as the owner.
-- **Deps:** P4.23.
-- **In:**
-  - Check the Indomie edge's Wikidata evidence and propose a fix in the P4.25 format: reject the Wicaksana edge (never delete it), and add the real owner (Indofood CBP Sukses Makmur, with its parent if a source names one) with a cited source.
-  - The brand `celsius-network` (0 active products) has the crypto lender Celsius Network as its owner; the gold row reads it as the Celsius energy drink. Say whether the brand should stay, be merged or be rejected.
-  - List any other approved `wikidata` owner edge on a brand with products whose company's name or description says distributor, importer or trading company.
-  - **🟡 The owner approves the list**, then `brand-fix` writes it.
-- **Out:** the review UI (Phase 5).
-- **Files:** `docs/catalog/BRAND_AUDIT.md`, `pipeline/src/jobs/brand-fix-list.ts`, `docs/catalog/gold/brand_company.csv` (only if a truth changes, with a reason).
-- **Verification:** `npm run pipeline -- eval brand_company`: bc-004 is no longer a wrong approved pair. A second `brand-fix` run changes nothing. As `anon`, an Indomie product reads the new chain.
 
 ---
 
@@ -553,6 +539,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P4.21 Calibrate the product matcher
 - [x] P4.22 Price sanity bounds
 - [x] P4.23 Phase 4 exit check
+- [x] P4.47 Indomie's owner is its distributor
 
 ### Phase 6 — Scheduling and operations
 
