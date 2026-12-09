@@ -1,7 +1,8 @@
 // Root stack (SPEC › Navigation map). Tab screens draw their own hero; detail and secondary screens get
 // the native header (THEME.md › Navigation chrome › Stack headers).
-// AuthGate (SPEC F1): Stack.Protected guards. Signed out, every app route sends you to /auth; signed
-// in, /auth sends you to the tabs. Signed in from a password-reset link, only /reset-password is open
+// AuthGate (SPEC F1): Stack.Protected guards. Signed out, the catalog routes (tabs, product, company,
+// about, help, privacy) are open and every other app route sends you to /auth (P1.20); signed in,
+// /auth sends you to the tabs. Signed in from a password-reset link, only /reset-password is open
 // (D-028). Started offline with a stored session, it shows an offline screen with "Try again" instead
 // of /auth (P1.18). The dev-only routes stay outside every guard. A deep link to a guarded route still lands on
 // the first open screen, but in development React Navigation logs "The 'state' or 'screen' passed in the
@@ -42,13 +43,17 @@ const header = {
 
 /** Route → header title, for every screen that shows the standard header. */
 const HEADER_TITLES: Record<string, string> = {
-  'product/[id]': 'Product Details',
-  'company/[id]': 'Company Details',
   'receipt/[id]': 'Receipt Details',
   'receipt-scan': 'Scan Receipt',
   'receipt-results': 'Receipt Results',
   stories: 'Impact Stories',
   settings: 'Settings',
+};
+
+/** The same, for the screens a signed-out user may open. */
+const PUBLIC_HEADER_TITLES: Record<string, string> = {
+  'product/[id]': 'Product Details',
+  'company/[id]': 'Company Details',
   privacy: 'Privacy',
   help: 'Help & Support',
   about: 'About',
@@ -67,7 +72,7 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { session, isLoading, recovering, offline } = useAuth();
+  const { session, isLoading, recovering, offline, linkError } = useAuth();
   const params = useGlobalSearchParams();
 
   // The router read the opening URL before AuthProvider stripped the link from it, so a refused link
@@ -84,6 +89,12 @@ function RootNavigator() {
     if (!parseAuthRedirect(`app:///?${query}${hash}`)) return;
     router.setParams(Object.fromEntries(AUTH_LINK_PARAMS.map((key) => [key, undefined])));
   }, [isLoading, params]);
+
+  // A refused email link shows its error on /auth, and guests can now stay on the open screens (P1.20).
+  const signedOutWithLinkError = !isLoading && !session && !!linkError;
+  useEffect(() => {
+    if (signedOutWithLinkError) router.replace('/auth');
+  }, [signedOutWithLinkError]);
 
   // Guarding before the stored session is read would flash the sign-in screen at signed-in users.
   if (isLoading) {
@@ -106,6 +117,7 @@ function RootNavigator() {
         contentStyle: { backgroundColor: M3Colors.surface },
       }}
     >
+      {/* First, so a deep link to a route that is closed to the current user lands here (P1.20). */}
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="auth" />
       </Stack.Protected>
@@ -113,8 +125,14 @@ function RootNavigator() {
       <Stack.Protected guard={signedIn && recovering}>
         <Stack.Screen name="reset-password" />
       </Stack.Protected>
-      <Stack.Protected guard={signedIn && !recovering}>
+      {/* The catalog screens are open to guests (D-080); nothing here writes user data. */}
+      <Stack.Protected guard={!(signedIn && recovering)}>
         <Stack.Screen name="(tabs)" />
+        {Object.entries(PUBLIC_HEADER_TITLES).map(([name, title]) => (
+          <Stack.Screen key={name} name={name} options={{ ...header, headerTitle: title }} />
+        ))}
+      </Stack.Protected>
+      <Stack.Protected guard={signedIn && !recovering}>
         {/* Web-only admin portal; its own layout checks the role with the server (D-005). */}
         <Stack.Screen name="(admin)" />
         {Object.entries(HEADER_TITLES).map(([name, title]) => (

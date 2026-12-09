@@ -96,21 +96,6 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 
 **Rules for every task in this phase:** the CLAUDE.md "Verifying your work" rules (web with Playwright, Android on the emulator, screenshots against `docs/baseline/`, 0 console errors, a `testID` on every interactive element). Attribution appears next to OFF data and images (ODbL, CC BY-SA) and Wikipedia text (D-013 D1). A company or product with no published score shows "Not yet rated", never a placeholder grade.
 
-### [ ] P1.20 Guest access to the catalog screens
-- **Slice:** auth.
-- **Origin:** the 2026-11-10 review (`docs/REVIEW.md`, D-080).
-- **Goal:** search, scan, product and company pages work without an account (owner decision, D-080). RLS already lets `anon` read the approved catalog.
-- **Deps:** P1.18.
-- **In:**
-  - The root guards open the tabs, `product/[id]`, `company/[id]`, about, help and privacy to signed-out users. History, receipts, profile and settings still need a session, and show a "Sign in to keep your history" state with a button to `/auth`.
-  - The profile button becomes "Sign in" when signed out. After sign-in the user returns to where they were.
-  - No write happens for a guest: nothing is logged to a user table.
-- **Out:** anonymous Supabase sign-ins (D-015: none). Saving a guest's scans on the device.
-- **Files:** `app/src/app/_layout.tsx`, `app/src/app/(tabs)/**`, `app/src/components/navigation/**`, `e2e/auth.spec.ts`, `e2e/navigation.spec.ts`, `docs/DECISIONS.md`.
-- **Verification:**
-  - e2e: signed out, `/` and `/product/<id>` open; `/settings` and `/admin` still land on `/auth`; the History tab shows the sign-in state.
-  - Web and Android screenshots of the signed-out home and History tab.
-
 ### [ ] P4B.1 Search
 - **Slice:** search.
 - **Goal:** find a product, brand or company in the real catalog by typing.
@@ -519,6 +504,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 
 - [x] P1.18 Auth hardening before user data exists
 - [x] P1.19 Small app fixes from the review
+- [x] P1.20 Guest access to the catalog screens
 
 ### Phase 6 — Scheduling and operations
 
