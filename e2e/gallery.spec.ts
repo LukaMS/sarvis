@@ -98,12 +98,12 @@ test('interaction and state primitives respond to presses', async ({ page }) => 
   // Chip press moves the selection.
   const barcode = page.getByTestId('gallery-chips-history-Barcode');
   const all = page.getByTestId('gallery-chips-history-All');
-  // RN Web writes aria-selected only when it's true.
-  await expect(all).toHaveAttribute('aria-selected', 'true');
-  await expect(barcode).not.toHaveAttribute('aria-selected', 'true');
+  // RN Web writes aria-pressed only when it's true.
+  await expect(all).toHaveAttribute('aria-pressed', 'true');
+  await expect(barcode).not.toHaveAttribute('aria-pressed', 'true');
   await tap(barcode);
-  await expect(barcode).toHaveAttribute('aria-selected', 'true');
-  await expect(all).not.toHaveAttribute('aria-selected', 'true');
+  await expect(barcode).toHaveAttribute('aria-pressed', 'true');
+  await expect(all).not.toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('gallery-chips-history-selected')).toHaveText(
     'History filter: Barcode',
   );

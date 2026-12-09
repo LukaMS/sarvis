@@ -24,6 +24,8 @@ export function ScoreRing({ score, grade, size = 64, strokeWidth = 5, testID }: 
   return (
     <View
       style={[styles.container, { width: size, height: size }]}
+      accessible
+      accessibilityRole="image"
       accessibilityLabel={hasScore ? `Score ${clamped} of 100` : 'Not rated'}
       testID={testID}
     >

@@ -38,6 +38,8 @@ export function GradeBadge({ grade, size = 'md', hideWhenUnrated, testID }: Grad
     return (
       <View
         style={[styles.badge, styles.unratedBadge, { height: dims.height }]}
+        accessible
+        accessibilityRole="image"
         accessibilityLabel="Not rated"
         testID={testID}
       >
@@ -61,6 +63,8 @@ export function GradeBadge({ grade, size = 'md', hideWhenUnrated, testID }: Grad
           height: dims.height,
         },
       ]}
+      accessible
+      accessibilityRole="image"
       accessibilityLabel={`Grade ${grade}`}
       testID={testID}
     >

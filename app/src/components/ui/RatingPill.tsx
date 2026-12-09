@@ -20,6 +20,8 @@ export function RatingPill({ rating, style, hideWhenUnrated, testID }: RatingPil
     return (
       <View
         style={[styles.pill, styles.unratedPill, style]}
+        accessible
+        accessibilityRole="image"
         accessibilityLabel="Not rated"
         testID={testID}
       >
@@ -33,6 +35,8 @@ export function RatingPill({ rating, style, hideWhenUnrated, testID }: RatingPil
   return (
     <View
       style={[styles.pill, { backgroundColor: withAlpha(color, TintAlpha.badge) }, style]}
+      accessible
+      accessibilityRole="image"
       accessibilityLabel={`Rated ${value}`}
       testID={testID}
     >
