@@ -96,13 +96,14 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 
 **Rules for every task in this phase:** the CLAUDE.md "Verifying your work" rules (web with Playwright, Android on the emulator, screenshots against `docs/baseline/`, 0 console errors, a `testID` on every interactive element). Attribution appears next to OFF data and images (ODbL, CC BY-SA) and Wikipedia text (D-013 D1). A company or product with no published score shows "Not yet rated", never a placeholder grade.
 
-### [ ] P4B.1 Search
+### [~] P4B.1 Search
 - **Slice:** search.
 - **Goal:** find a product, brand or company in the real catalog by typing.
 - **Deps:** P4.16, P4.27, P1.20.
 - **In:**
   - A `search_products` RPC (security invoker, the trigram index, limit and offset) returning name, brand, size, image key and owner. Generic items are left out.
   - The Search screen to baseline `07` to `09`: input, filter chips, results, empty and no-results states, loading and error states.
+- ⏸ 2026-12-09: built and verified on web and in SQL; waiting only on the **Android emulator screenshot** (the emulator hung on `adb shell`; restart it, run `npm run web`, open `exp://127.0.0.1:8081/--/search`, screenshot an empty and a results state). Then tick, archive, PROGRESS entry.
 - **Out:** search history. Barcode entry (P4B.3).
 - **Files:** a new migration, `supabase/tests/`, `packages/core/src/db/database.types.ts`, `app/src/app/(tabs)/search.tsx`, `app/src/components/search/**`, `app/src/lib/catalog/**`, `e2e/search.spec.ts`.
 - **Verification:**
