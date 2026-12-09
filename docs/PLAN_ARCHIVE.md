@@ -1929,6 +1929,21 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Verification:** a production export served locally: `/no-such-route` shows the new screen, and `/_sitemap` and `/dev/gallery` are not found. e2e passes.
 - ✅ 2026-12-09: production export served locally: `/dev/gallery` shows the not-found screen, `/_sitemap` is not found; `+not-found` screen in the app look; e2e 31/31. Owner action (leaked-password protection) still open.
 
+### P4B.1 Search
+- **Slice:** search.
+- **Goal:** find a product, brand or company in the real catalog by typing.
+- **Deps:** P4.16, P4.27, P1.20.
+- **In:**
+  - A `search_products` RPC (security invoker, the trigram index, limit and offset) returning name, brand, size, image key and owner. Generic items are left out.
+  - The Search screen to baseline `07` to `09`: input, filter chips, results, empty and no-results states, loading and error states.
+- ✅ 2026-12-09: built and verified on web and in SQL (D-117). Android check: the owner supplied two screenshots (`.screenshots/Search-empty.png`, `Search-Results.png`, desktop-width web captures, not an emulator run) and told the session to follow them; the emulator hung. Accepted by the owner's decision.
+- **Out:** search history. Barcode entry (P4B.3).
+- **Files:** a new migration, `supabase/tests/`, `packages/core/src/db/database.types.ts`, `app/src/app/(tabs)/search.tsx`, `app/src/components/search/**`, `app/src/lib/catalog/**`, `e2e/search.spec.ts`.
+- **Verification:**
+  - RLS check: the RPC returns only approved, active products as `anon`.
+  - `explain analyze` shows the index and under 200 ms. e2e finds a known product.
+  - Web and Android screenshots against the baseline.
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P4.35 Brand audit: the 11 flagged brands
