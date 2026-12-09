@@ -423,6 +423,11 @@ Root dev dependencies only. The workspaces have no runtime dependencies yet.
 - **Sample:** the driver stops fetching once `fetched ≥ N` and trims the last page to N.
 
 
+## D-118 Product page reads one security-definer RPC, `get_product` — Accepted (P4B.2)
+- **What:** `get_product(p_id)` returns the product, brand, owner chain (owner first, top parent last, as JSON), label names, and the source's name, URL, licence and attribution text. Same visibility as `search_products` (D-117): active, approved, non-generic product; the brand only when active and approved; owner and parent edges only when approved and current. An unknown, hidden or malformed id returns no row (the app's "Product not found").
+- **Why not the views:** `product_ownership_chain` and `products` let `anon` see unapproved rows (`products_select_anon` checks only `status`), and the chain view has no label or source columns; one definer function keeps the rules in one place.
+- **UI:** a brand that is the owning company itself (Kashi owned by Kashi) shows as one step. Every product shows "Not yet rated" (no scores published yet).
+
 ## D-117 Search RPCs: products by a security-definer function with anon's visibility spelled out — Accepted (P4B.1)
 - **Why definer:** under RLS no trigram operator (`%`, `<%`, `LIKE`) is leakproof, so as `anon` the planner can't use `products_name_key_trgm_idx` (seq scan, 55–90 ms at 96k products and growing; the plan wanted a security-invoker RPC). `search_products` runs as its owner and applies the same rules by hand: `status = 'active'`, `review_status = 'approved'`, `not is_generic`, approved brands and owner links. It returns only display columns; `EXECUTE` for `anon`/`authenticated` only. `search_companies` stays security invoker (1.7k rows).
 - **Match:** substring on `name_key` or the brand's new stored `brands.name_key` (own trigram index), 3+ letters, `%`/`_` escaped; ranked starts-with, whole word, similarity. 31 ms for "milk" (86 ms as invoker; 160 ms brand seq scan before `brands.name_key`).

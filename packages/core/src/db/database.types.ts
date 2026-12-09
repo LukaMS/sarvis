@@ -4544,6 +4544,25 @@ export type Database = {
           slug: string
         }[]
       }
+      get_product: {
+        Args: { p_id: string }
+        Returns: {
+          brand_name: string
+          brand_slug: string
+          chain: Json
+          gtin: string
+          image_key: string
+          labels: string[]
+          name: string
+          owner_relation: string
+          product_id: string
+          quantity_text: string
+          source_attribution: string
+          source_licence: string
+          source_name: string
+          source_url: string
+        }[]
+      }
       search_products: {
         Args: { max_rows?: number; q: string; skip_rows?: number }
         Returns: {
