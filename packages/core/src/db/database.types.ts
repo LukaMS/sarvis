@@ -4544,6 +4544,10 @@ export type Database = {
           slug: string
         }[]
       }
+      find_product_by_gtin: {
+        Args: { p_gtin: string }
+        Returns: string
+      }
       get_product: {
         Args: { p_id: string }
         Returns: {

@@ -423,6 +423,10 @@ Root dev dependencies only. The workspaces have no runtime dependencies yet.
 - **Sample:** the driver stops fetching once `fetched ≥ N` and trims the last page to N.
 
 
+## D-119 Barcode lookup by one RPC, `find_product_by_gtin`; `expo-camera` for scanning — Accepted (P4B.3)
+- **What:** the app normalises a typed or scanned code with `normalizeGtin` (UPC-E → UPC-A → GTIN-14, bad codes refused without a request) and calls `find_product_by_gtin(p_gtin)`, which returns the visible product id for `products.gtin` or a `gtin_alt` identifier (same visibility as `get_product`, D-118), or null. A hit opens `/product/<id>`; a miss shows "Not in the catalog yet". PLU and in-store codes are refused with their own message.
+- **Dependency:** `expo-camera` (~17.0.10, the Expo SDK 54 camera and barcode scanner; `expo-barcode-scanner` is removed from SDK 54). Free, no native build needed in Expo Go. Web has no camera path (`CameraScanner.tsx` renders nothing); typed entry is the web UI and the native fallback.
+
 ## D-118 Product page reads one security-definer RPC, `get_product` — Accepted (P4B.2)
 - **What:** `get_product(p_id)` returns the product, brand, owner chain (owner first, top parent last, as JSON), label names, and the source's name, URL, licence and attribution text. Same visibility as `search_products` (D-117): active, approved, non-generic product; the brand only when active and approved; owner and parent edges only when approved and current. An unknown, hidden or malformed id returns no row (the app's "Product not found").
 - **Why not the views:** `product_ownership_chain` and `products` let `anon` see unapproved rows (`products_select_anon` checks only `status`), and the chain view has no label or source columns; one definer function keeps the rules in one place.

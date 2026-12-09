@@ -3,6 +3,24 @@
 
 Newest entry first.
 
+## Waiting on Luka
+
+- **P4B.3 Android check:** start the Android emulator (`adb devices` must list it) so the camera scan and permission-denied state can be tried, or say "move it to P4B.5" and I will close P4B.3 on the web evidence.
+
+## 2026-12-09 — P4B.3 Barcode scan (web done, Android check open)
+
+**What changed** (D-119)
+- Migration `20261209200000_find_product_by_gtin`: `find_product_by_gtin(p_gtin)` (security definer, anon visibility spelled out, primary GTIN then `gtin_alt`). Applied on dev; types patched by hand.
+- Scan tab: typed entry + "Look up", `normalizeGtin` first, not-in-catalog, invalid, PLU/in-store, error + retry states; a hit opens `/product/<id>`. `CameraScanner.native.tsx` (`expo-camera`, ean13/ean8/upc_a/upc_e, permission prompt and denied state); web renders no camera. `expo-camera` plugin in `app.json`.
+
+**Verification:** `e2e/scan.spec.ts` 4/4 on web as a guest: UPC-A `010000005998` and UPC-E `01059908` open the same product; a miss; an invalid code (no request sent); request failure then retry. 0 console errors. typecheck and eslint clean. A few e2e tests needed their retry on a cold Metro start (all pass).
+
+**Not verified:** the camera on Android. No emulator is attached to the mobile MCP. The PLAN's emulator check (UPC-A and UPC-E reaching the same product, permission-denied) is still open, so P4B.3 stays `[~]`.
+
+**Next:** Luka to start the emulator (or approve moving the check to P4B.5 as for P4B.1/P4B.2); then P4B.3 closes.
+
+---
+
 ## 2026-12-09 — P4B.2 Product page (done)
 
 **What changed** (D-118)

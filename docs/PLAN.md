@@ -96,7 +96,8 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 
 **Rules for every task in this phase:** the CLAUDE.md "Verifying your work" rules (web with Playwright, Android on the emulator, screenshots against `docs/baseline/`, 0 console errors, a `testID` on every interactive element). Attribution appears next to OFF data and images (ODbL, CC BY-SA) and Wikipedia text (D-013 D1). A company or product with no published score shows "Not yet rated", never a placeholder grade.
 
-### [ ] P4B.3 Barcode scan
+### [~] P4B.3 Barcode scan
+- ⏸ Web done and tested (e2e 4/4); camera scanning is written but the Android emulator check is still open (no emulator available 2026-12-09). See Waiting on Luka.
 - **Slice:** scan.
 - **Goal:** scanning a barcode opens its product.
 - **Deps:** P4B.2.
