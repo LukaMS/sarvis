@@ -3,6 +3,20 @@
 
 Newest entry first.
 
+## 2026-12-09 — P4B.1 Search (built; Android screenshot pending)
+
+**What changed** (D-117)
+- Migrations `20261209170404`–`170536`: `search_products` (name or brand, 3+ letters, security definer with anon's visibility spelled out) and `search_companies` (invoker); `brands.name_key` + trigram index. Types patched by hand in `database.types.ts` (regenerate with the MCP when convenient).
+- Search tab: `SearchBar`, `SearchResultItem`, filter chips, empty/short/loading/error/no-results states, "Show more", OFF attribution, "Not yet rated" tag on every row; `lib/catalog/search.ts` and `useCatalogSearch.ts` (debounce, stale-answer guard).
+
+**Verification:** `supabase/tests/search.sql` 11/11 ok as `anon` (only approved active non-generic, brand/owner carried, cap 50, 31 ms for "milk"). `e2e/search.spec.ts` 5/5 (guest; known product, company, no results, error + retry); 0 console errors; web screenshots in `.screenshots/p4b1-*.png` match baseline 07–09. typecheck, eslint on changed files, prettier clean.
+
+**Still open:** Android screenshot (emulator hung; see ⏸ in PLAN). Product and company rows link to `/product/<id>` and `/company/<slug>` (placeholders until P4B.2 and the company task).
+
+**Next:** finish the Android check, then P4B.2.
+
+---
+
 ## 2026-12-09 — P1.20 Guest access to the catalog screens (done)
 
 **What changed** (D-116)

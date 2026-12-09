@@ -412,6 +412,7 @@ export type Database = {
           method: string
           method_version: string
           name: string
+          name_key: string | null
           raw_object_id: string | null
           review_status: string
           reviewed_at: string | null
@@ -441,6 +442,7 @@ export type Database = {
           method: string
           method_version: string
           name: string
+          name_key?: never
           raw_object_id?: string | null
           review_status?: string
           reviewed_at?: string | null
@@ -469,6 +471,7 @@ export type Database = {
           method?: string
           method_version?: string
           name?: string
+          name_key?: never
           raw_object_id?: string | null
           review_status?: string
           reviewed_at?: string | null
@@ -4531,6 +4534,27 @@ export type Database = {
           status?: string
         }
         Returns: number
+      }
+      search_companies: {
+        Args: { max_rows?: number; q: string; skip_rows?: number }
+        Returns: {
+          country: string
+          kind: string
+          name: string
+          slug: string
+        }[]
+      }
+      search_products: {
+        Args: { max_rows?: number; q: string; skip_rows?: number }
+        Returns: {
+          brand_name: string
+          image_key: string
+          name: string
+          owner_company_name: string
+          owner_company_slug: string
+          product_id: string
+          quantity_text: string
+        }[]
       }
       set_product_brands: {
         Args: { brand_ids: string[]; ids: string[] }

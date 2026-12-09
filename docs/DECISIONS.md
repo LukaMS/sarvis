@@ -423,6 +423,11 @@ Root dev dependencies only. The workspaces have no runtime dependencies yet.
 - **Sample:** the driver stops fetching once `fetched ≥ N` and trims the last page to N.
 
 
+## D-117 Search RPCs: products by a security-definer function with anon's visibility spelled out — Accepted (P4B.1)
+- **Why definer:** under RLS no trigram operator (`%`, `<%`, `LIKE`) is leakproof, so as `anon` the planner can't use `products_name_key_trgm_idx` (seq scan, 55–90 ms at 96k products and growing; the plan wanted a security-invoker RPC). `search_products` runs as its owner and applies the same rules by hand: `status = 'active'`, `review_status = 'approved'`, `not is_generic`, approved brands and owner links. It returns only display columns; `EXECUTE` for `anon`/`authenticated` only. `search_companies` stays security invoker (1.7k rows).
+- **Match:** substring on `name_key` or the brand's new stored `brands.name_key` (own trigram index), 3+ letters, `%`/`_` escaped; ranked starts-with, whole word, similarity. 31 ms for "milk" (86 ms as invoker; 160 ms brand seq scan before `brands.name_key`).
+- **Check:** `supabase/tests/search.sql` (11 checks, run with `execute_sql`).
+
 ## D-116 Guest access: open catalog routes, `auth` declared first, sign-out leaves a guest — Accepted (P1.20)
 Root guards: `(tabs)`, `product/[id]`, `company/[id]`, about, help and privacy are open unless a reset link is being handled; admin, receipts, settings, profile, stories need a session. `auth` is the first screen, so a deep link to a closed route lands on it. Signing out now leaves the user as a guest on Impact (not /auth). A refused email link redirects a signed-out user to /auth so its error shows. Guests write nothing.
 **Why:** owner decision D-080; no anonymous sign-ins (D-015).
