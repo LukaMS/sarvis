@@ -1959,6 +1959,22 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
+### P4B.3 Barcode scan
+- **Slice:** scan.
+- **Goal:** scanning a barcode opens its product.
+- **Deps:** P4B.2.
+- **In:**
+  - Camera scanning on Android with `expo-camera` (a new dependency, recorded in DECISIONS), and typed entry on web and as a fallback.
+  - The code goes through `normalizeGtin` (UPC-E arrives as 8 digits, P4.1), then a lookup by GTIN.
+  - A clear "not in the catalog yet" state for a miss, and a permission-denied state.
+- **Out:** an OFF API lookup on a miss (P4B.6, added after P4.24). Receipt scanning (Phase 8). Saving the scan to history (Phase 8).
+- **Files:** `app/src/app/(tabs)/scan.tsx`, `app/src/components/scan/**`, `app/app.json`, `app/package.json`, `e2e/scan.spec.ts`, `docs/DECISIONS.md`.
+- **Verification:**
+  - Emulator: a UPC-A and its UPC-E reach the same product (mobile MCP).
+  - e2e for typed entry: a hit, a miss and an invalid code.
+
+- ✅ 2026-12-10: Scan tab with typed entry and expo-camera, `find_product_by_gtin` (D-119). Web e2e 4/4; Android emulator: UPC-A 010000005998 and UPC-E 01059908 both open The Ultimate Cookie, permission prompt and live camera view work.
+
 ### P4.35 Brand audit: the 11 flagged brands
 - **Slice:** brand-resolver.
 - **Origin:** split out of P4.25.
