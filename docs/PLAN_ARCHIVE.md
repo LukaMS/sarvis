@@ -2207,3 +2207,19 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** `app/src/app/company/[id].tsx`, `app/src/components/company/**`, `app/src/lib/catalog/**`, `e2e/company.spec.ts`.
 - **Verification:** e2e opens a company with a parent and one without. Web and Android screenshots against the baseline.
 - ✅ 2026-12-10 (D-120): `get_company(p_slug)` RPC; `/company/[id]` (the id is the slug) shows initial avatar, facts, Wikipedia summary with CC BY-SA line and link, parent chain, brands, subsidiaries, "Not yet rated". `e2e/company.spec.ts` 5/5; web and Android screenshots checked.
+
+### P4B.6 OFF API lookup on a scan miss
+- **Slice:** scan.
+- **Origin:** added by P4.24.
+- **Goal:** a scanned barcode that isn't in the catalog still finds its product when OFF has it outside the Canadian set. P4.24 found 5 of 8 barcoded food lines (D-082).
+- **Deps:** P4B.3.
+- **In:**
+  - On a miss, one server-side call to the OFF product API (S2, approved as a lookup fallback only), within its rate limits and with the pipeline's User-Agent.
+  - A hit is shown with its source and stored through the OFF mapping (`off@` version, provenance, `review_status` as for OFF rows), so a second scan reads it from the catalog. A miss is cached so it isn't asked again soon.
+  - The app never calls OFF directly.
+- **Out:** name search against OFF. Non-food products (food only for now, D-082).
+- **Files:** `supabase/functions/off-lookup/**`, `pipeline/src/sources/off/api.ts` (+ `.test.ts`, `.devdb.ts`), `supabase/migrations/20261210170000_off_lookups.sql`, `app/src/lib/catalog/scan.ts`, `app/src/app/(tabs)/scan.tsx`, `e2e/scan.spec.ts`, `docs/catalog/SOURCES.md`, `docs/DECISIONS.md`.
+- **Verification:**
+  - A code that's in OFF but not in the catalog is found and stored. A second scan makes no OFF call. A code OFF doesn't have shows "not in the catalog yet".
+  - e2e with the OFF call mocked. One live call on a real code, reported in PROGRESS.
+- ✅ 2026-12-10 (D-121): edge function `off-lookup` runs the OFF mapping and product writer under source `off-api`; `off_lookups` + `off_lookup_begin` give the 7-day miss cache and the 10-a-minute cap. `check:off-lookup` 5/5 (OFF mocked), `e2e/scan.spec.ts` 8/8, live calls on Nutella (web) and Twix glacé (Android) stored and shown; a second call made no OFF request.

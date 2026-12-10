@@ -112,7 +112,7 @@ const counts = ({ rejected, ...c }: WriteResult) => ({ ...c, rejected: rejected.
 
 describe.skipIf(!enabled)('writers against the dev project', () => {
   const db = enabled ? getServiceClient() : (undefined as never);
-  let ctx: WriteContext;
+  let ctx: WriteContext & { runId: string };
 
   async function write<K extends RecordKind>(kind: K, records: RecordOf<K>[]) {
     const result = await writerFor(db, kind).upsert(records, ctx);

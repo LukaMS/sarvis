@@ -2312,6 +2312,53 @@ export type Database = {
           },
         ]
       }
+      off_lookups: {
+        Row: {
+          called_at: string
+          calls: number
+          created_at: string
+          gtin: string
+          http_status: number | null
+          method_version: string | null
+          outcome: string
+          product_id: string | null
+          reason: string | null
+          response: Json | null
+        }
+        Insert: {
+          called_at?: string
+          calls?: number
+          created_at?: string
+          gtin: string
+          http_status?: number | null
+          method_version?: string | null
+          outcome: string
+          product_id?: string | null
+          reason?: string | null
+          response?: Json | null
+        }
+        Update: {
+          called_at?: string
+          calls?: number
+          created_at?: string
+          gtin?: string
+          http_status?: number | null
+          method_version?: string | null
+          outcome?: string
+          product_id?: string | null
+          reason?: string | null
+          response?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "off_lookups_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       price_observations: {
         Row: {
           created_at: string
@@ -4513,6 +4560,10 @@ export type Database = {
         }[]
       }
       normalize_match_text: { Args: { value: string }; Returns: string }
+      off_lookup_begin: {
+        Args: { p_gtin: string; p_miss_ttl?: unknown; p_per_minute?: number }
+        Returns: string
+      }
       off_brand_strings: {
         Args: Record<PropertyKey, never>
         Returns: {

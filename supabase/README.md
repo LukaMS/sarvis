@@ -102,3 +102,18 @@ Run `generate_typescript_types` on the `supabase-dev` MCP and save the output ve
 | 20261030132907 | catalog_phase3_additions | `review_queue.item_type` gains `company` and `brand`; `company_sources` (per-source company provenance, unique on company and source, admin only); `documents.summary` (Wikipedia only, ≤ 2,000 characters); `companies.wikipedia_document_id`, with the `documents` read policies extended so a Wikipedia page is public exactly when its company is (P3.2, D-053) |
 | 20261111224629 | edge_sources | `edge_sources`: evidence for a `brand_ownership` or `company_ownership` edge from a source other than its creator, one row per (edge, source), exactly one edge per row, cascading with the edge, admin only. Checks in `tests/edge_sources.sql` (P4.10, D-095) |
 | 20261111234232 | corporate_top_parent | `company_ultimate_parent` stops below an `individual` or `nonprofit` parent, and individuals get no row (`product_ownership_chain` follows). Five families and Hershey Trust Company get the right `kind`, locked, with one cited `audit_log` row each. Checks in `tests/ownership.sql` (P4.27, D-097) |
+
+## Edge functions
+
+`supabase/functions/off-lookup` (P4B.6, D-121) is the on-scan Open Food Facts lookup. Its logic is
+`pipeline/src/sources/off/api.ts`; the function imports it (and `@sarvis/core`) through
+`supabase/functions/off-lookup/deno.json`, and the CLI uploads every file it reaches.
+
+- **Deploy (dev only):** `npm run fn:deploy`. Needs the Supabase CLI signed in and linked to the dev
+  project (`supabase link --project-ref <dev ref>`). `--no-verify-jwt` because the app sends a
+  publishable key, not a JWT; the function is a public lookup capped by `off_lookup_begin`.
+- **Secret:** `PIPELINE_CONTACT_EMAIL` (sent in OFF's User-Agent), set once with
+  `supabase secrets set PIPELINE_CONTACT_EMAIL=...`. `SUPABASE_URL` and
+  `SUPABASE_SERVICE_ROLE_KEY` are provided by the platform.
+- **Redeploy** after changing `api.ts`, the OFF mapping, the product writer or `@sarvis/core`: the
+  function runs the copy it was deployed with.
