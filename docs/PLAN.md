@@ -96,14 +96,6 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 
 **Rules for every task in this phase:** the CLAUDE.md "Verifying your work" rules (web with Playwright, Android on the emulator, screenshots against `docs/baseline/`, 0 console errors, a `testID` on every interactive element). Attribution appears next to OFF data and images (ODbL, CC BY-SA) and Wikipedia text (D-013 D1). A company or product with no published score shows "Not yet rated", never a placeholder grade.
 
-### [ ] P4B.4 Company page
-- **Slice:** company.
-- **Goal:** a company shows what it is, what it owns and who owns it.
-- **Deps:** P4B.2.
-- **In:** baseline `16`: the Wikipedia summary with its CC BY-SA link, the brands it owns, its parent chain (ending at an organisation, P4.27), and "Not yet rated". Loading, error and not-found states.
-- **Out:** scores, articles and events (Phase 7, 8).
-- **Files:** `app/src/app/company/[id].tsx`, `app/src/components/company/**`, `app/src/lib/catalog/**`, `e2e/company.spec.ts`.
-- **Verification:** e2e opens a company with a parent and one without. Web and Android screenshots against the baseline.
 
 ### [ ] P4B.6 OFF API lookup on a scan miss
 - **Slice:** scan.
@@ -469,6 +461,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P4B.1 Search
 - [x] P4B.2 Product page
 - [x] P4B.3 Barcode scan
+- [x] P4B.4 Company page
 
 ### Phase 6 — Scheduling and operations
 

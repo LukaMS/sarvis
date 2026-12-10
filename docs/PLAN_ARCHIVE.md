@@ -2198,3 +2198,12 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
   - Web and Android screenshots of the signed-out home and History tab.
 - ✅ 2026-12-09: tabs, product, company, about, help and privacy are open to guests; `auth` is the first screen so closed routes land on it. Guests see "Sign in" on Impact and a sign-in prompt on History. e2e 32/32; web and Android screenshots. D-116.
 
+### P4B.4 Company page
+- **Slice:** company.
+- **Goal:** a company shows what it is, what it owns and who owns it.
+- **Deps:** P4B.2.
+- **In:** baseline `16`: the Wikipedia summary with its CC BY-SA link, the brands it owns, its parent chain (ending at an organisation, P4.27), and "Not yet rated". Loading, error and not-found states.
+- **Out:** scores, articles and events (Phase 7, 8).
+- **Files:** `app/src/app/company/[id].tsx`, `app/src/components/company/**`, `app/src/lib/catalog/**`, `e2e/company.spec.ts`.
+- **Verification:** e2e opens a company with a parent and one without. Web and Android screenshots against the baseline.
+- ✅ 2026-12-10 (D-120): `get_company(p_slug)` RPC; `/company/[id]` (the id is the slug) shows initial avatar, facts, Wikipedia summary with CC BY-SA line and link, parent chain, brands, subsidiaries, "Not yet rated". `e2e/company.spec.ts` 5/5; web and Android screenshots checked.
