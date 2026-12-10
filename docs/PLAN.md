@@ -110,10 +110,22 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 - **Files:** `pipeline/src/jobs/link-brands.ts`, `pipeline/src/jobs/categorize-tags.ts`, `pipeline/src/sources/off/api.ts`, `docs/DECISIONS.md`.
 - **Verification:** the two live lookups (Nutella `03017620422003`, Twix glacé `05000159484695`) show their brand and owner on the product page after the change; a re-run of each job changes nothing; `check:off-lookup` still passes.
 
+### [ ] P4B.8 Fix the e2e tests the catalog pages broke
+- **Slice:** release-check.
+- **Origin:** found in P4B.6 (the Dev DB checks run on `965b093`, and on `63db9af` before it).
+- **Goal:** the full Playwright e2e passes on CI again, so the P4B.5 exit check can rely on it.
+- **Deps:** P4B.4.
+- **In:**
+  - 4 tests fail on CI: `auth.spec.ts:19` (catalog screens open signed out), `navigation.spec.ts:49` (`/product/sample` and `/company/sample` open by URL) and `navigation.spec.ts:65` (back button from a stack screen). They still expect the P1 placeholder screens; since P4B.2 and P4B.4 a made-up id or slug shows "not found". Point them at a real product id and company slug (as `product.spec.ts` and `company.spec.ts` do), or check the not-found state.
+  - `scan.spec.ts` and `auth.spec.ts:391` pass only on retry on CI; find out whether it's the cold Metro start and steady them if it isn't.
+- **Out:** new e2e coverage.
+- **Files:** `e2e/auth.spec.ts`, `e2e/navigation.spec.ts`, `e2e/scan.spec.ts`.
+- **Verification:** `npm run e2e` passes locally, and the `Dev DB checks` workflow is green on the push.
+
 ### [ ] P4B.5 🟡 Owner walkthrough and exit check
 - **Slice:** release-check.
 - **Goal:** a person who knows the products judges the data, before more is built on it.
-- **Deps:** P4B.1 to P4B.4, P4B.6, P4B.7.
+- **Deps:** P4B.1 to P4B.4, P4B.6, P4B.7, P4B.8.
 - **In:**
   - **Android pass of Search and the Product page** on the emulator (the emulator was unavailable for P4B.1 and P4B.2; both were checked on web only).
   - **🟡 The owner looks up 30 products they know,** by search and by scan, and notes anything wrong, missing or odd.
