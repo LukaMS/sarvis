@@ -3,6 +3,20 @@
 
 Newest entry first.
 
+## 2026-12-10 — P4B.4 Company page (done)
+
+**What changed** (D-120)
+- Migration `20261210150000_get_company`: `get_company(p_slug)` (security invoker): profile, Wikipedia summary + link, parent chain, owned brands (100 shown, full count), subsidiaries. Applied on dev; types patched by hand.
+- `/company/[id]` (slug): avatar, facts (HQ or country, founded, type, ticker, website), About with the CC BY-SA line and Wikipedia link, "Who owns it" (tappable parents), "Brands it owns", "Companies it owns", "Not yet rated", loading/error/not-found. New: `lib/catalog/company.ts`, `useCompany.ts`, `components/company/ChainRow.tsx`.
+
+**Verification:** `e2e/company.spec.ts` 5/5 on web as a guest (Kellogg's with summary, 2 parents, brands, navigating to a parent; a company with no parent and no Wikipedia page; subsidiaries; unknown and malformed slug; failure then retry); 0 console errors. `get_company` checked as `anon` on companies with and without a parent, page and brands. typecheck, eslint, prettier clean. Android emulator (adb screenshots): `.screenshots/p4b4-android-parent.png`, `p4b4-android-sparse.png`; web: `p4b4-web-*.png`.
+
+**Things to know:** `product.spec.ts` "full chain" failed twice in this session on the OFF product image `naturalWidth` check (an external image load); the page code is unchanged by this task. Baseline 16 shows legacy ethical-breakdown cards, which are out of scope (no scores yet). Many companies have no Wikipedia page, headquarters or founding year, so those rows are simply absent.
+
+**Next:** P4B.6 (OFF API lookup on a scan miss), then P4B.5.
+
+---
+
 ## 2026-12-10 — P4B.3 Barcode scan (done)
 
 **What changed** (D-119)

@@ -423,6 +423,11 @@ Root dev dependencies only. The workspaces have no runtime dependencies yet.
 - **Sample:** the driver stops fetching once `fetched ≥ N` and trims the last page to N.
 
 
+## D-120 Company page reads one RPC, `get_company(slug)` — Accepted (P4B.4)
+- **What:** `get_company(p_slug)` (security invoker, so the table policies apply) returns profile fields, the company's Wikipedia summary and link (the document is public with its company), the parent chain (nearest first, from `company_ultimate_parent`, so it stops at an organisation, D-097), up to 100 active approved brands it owns (plus the full count) and up to 50 direct subsidiaries. A merged company answers with the company it merged into; unknown, rejected or malformed slugs return no row.
+- **Route:** `/company/[id]` where `id` is the slug (search and product links already use slugs). No scores, articles or events yet: every company shows "Not yet rated".
+- **Attribution:** Wikipedia text shows "From Wikipedia, licensed CC BY-SA 4.0." and a link to the article revision.
+
 ## D-119 Barcode lookup by one RPC, `find_product_by_gtin`; `expo-camera` for scanning — Accepted (P4B.3)
 - **What:** the app normalises a typed or scanned code with `normalizeGtin` (UPC-E → UPC-A → GTIN-14, bad codes refused without a request) and calls `find_product_by_gtin(p_gtin)`, which returns the visible product id for `products.gtin` or a `gtin_alt` identifier (same visibility as `get_product`, D-118), or null. A hit opens `/product/<id>`; a miss shows "Not in the catalog yet". PLU and in-store codes are refused with their own message.
 - **Index:** two index lookups (`products_gtin_key`, then `gtin_alt`), not one `OR` (a seq scan, 53 ms), migration `20261210130000`.

@@ -4548,6 +4548,30 @@ export type Database = {
         Args: { p_gtin: string }
         Returns: string
       }
+      get_company: {
+        Args: { p_slug: string }
+        Returns: {
+          brand_count: number
+          brands: Json
+          country: string
+          description: string
+          founded_year: number
+          headquarters: string
+          kind: string
+          legal_name: string
+          logo_url: string
+          name: string
+          ownership_type: string
+          parents: Json
+          slug: string
+          stock_ticker: string
+          subsidiaries: Json
+          website: string
+          wiki_summary: string
+          wiki_title: string
+          wiki_url: string
+        }[]
+      }
       get_product: {
         Args: { p_id: string }
         Returns: {
