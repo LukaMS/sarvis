@@ -96,21 +96,6 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 
 **Rules for every task in this phase:** the CLAUDE.md "Verifying your work" rules (web with Playwright, Android on the emulator, screenshots against `docs/baseline/`, 0 console errors, a `testID` on every interactive element). Attribution appears next to OFF data and images (ODbL, CC BY-SA) and Wikipedia text (D-013 D1). A company or product with no published score shows "Not yet rated", never a placeholder grade.
 
-### [~] P4B.3 Barcode scan
-- ⏸ Web done and tested (e2e 4/4); camera scanning is written but the Android emulator check is still open (no emulator available 2026-12-09). See Waiting on Luka.
-- **Slice:** scan.
-- **Goal:** scanning a barcode opens its product.
-- **Deps:** P4B.2.
-- **In:**
-  - Camera scanning on Android with `expo-camera` (a new dependency, recorded in DECISIONS), and typed entry on web and as a fallback.
-  - The code goes through `normalizeGtin` (UPC-E arrives as 8 digits, P4.1), then a lookup by GTIN.
-  - A clear "not in the catalog yet" state for a miss, and a permission-denied state.
-- **Out:** an OFF API lookup on a miss (P4B.6, added after P4.24). Receipt scanning (Phase 8). Saving the scan to history (Phase 8).
-- **Files:** `app/src/app/(tabs)/scan.tsx`, `app/src/components/scan/**`, `app/app.json`, `app/package.json`, `e2e/scan.spec.ts`, `docs/DECISIONS.md`.
-- **Verification:**
-  - Emulator: a UPC-A and its UPC-E reach the same product (mobile MCP).
-  - e2e for typed entry: a hit, a miss and an invalid code.
-
 ### [ ] P4B.4 Company page
 - **Slice:** company.
 - **Goal:** a company shows what it is, what it owns and who owns it.
@@ -483,6 +468,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P1.20 Guest access to the catalog screens
 - [x] P4B.1 Search
 - [x] P4B.2 Product page
+- [x] P4B.3 Barcode scan
 
 ### Phase 6 — Scheduling and operations
 

@@ -425,6 +425,7 @@ Root dev dependencies only. The workspaces have no runtime dependencies yet.
 
 ## D-119 Barcode lookup by one RPC, `find_product_by_gtin`; `expo-camera` for scanning — Accepted (P4B.3)
 - **What:** the app normalises a typed or scanned code with `normalizeGtin` (UPC-E → UPC-A → GTIN-14, bad codes refused without a request) and calls `find_product_by_gtin(p_gtin)`, which returns the visible product id for `products.gtin` or a `gtin_alt` identifier (same visibility as `get_product`, D-118), or null. A hit opens `/product/<id>`; a miss shows "Not in the catalog yet". PLU and in-store codes are refused with their own message.
+- **Index:** two index lookups (`products_gtin_key`, then `gtin_alt`), not one `OR` (a seq scan, 53 ms), migration `20261210130000`.
 - **Dependency:** `expo-camera` (~17.0.10, the Expo SDK 54 camera and barcode scanner; `expo-barcode-scanner` is removed from SDK 54). Free, no native build needed in Expo Go. Web has no camera path (`CameraScanner.tsx` renders nothing); typed entry is the web UI and the native fallback.
 
 ## D-118 Product page reads one security-definer RPC, `get_product` — Accepted (P4B.2)

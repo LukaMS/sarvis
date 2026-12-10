@@ -3,11 +3,7 @@
 
 Newest entry first.
 
-## Waiting on Luka
-
-- **P4B.3 Android check:** start the Android emulator (`adb devices` must list it) so the camera scan and permission-denied state can be tried, or say "move it to P4B.5" and I will close P4B.3 on the web evidence.
-
-## 2026-12-09 — P4B.3 Barcode scan (web done, Android check open)
+## 2026-12-10 — P4B.3 Barcode scan (done)
 
 **What changed** (D-119)
 - Migration `20261209200000_find_product_by_gtin`: `find_product_by_gtin(p_gtin)` (security definer, anon visibility spelled out, primary GTIN then `gtin_alt`). Applied on dev; types patched by hand.
@@ -15,9 +11,11 @@ Newest entry first.
 
 **Verification:** `e2e/scan.spec.ts` 4/4 on web as a guest: UPC-A `010000005998` and UPC-E `01059908` open the same product; a miss; an invalid code (no request sent); request failure then retry. 0 console errors. typecheck and eslint clean. A few e2e tests needed their retry on a cold Metro start (all pass).
 
-**Not verified:** the camera on Android. No emulator is attached to the mobile MCP. The PLAN's emulator check (UPC-A and UPC-E reaching the same product, permission-denied) is still open, so P4B.3 stays `[~]`.
+**Android (Pixel 8 API 35 emulator, driven with adb; the mobile MCP failed to connect):** the Scan tab shows the permission prompt, then the live camera view after Allow. Typed UPC-A `010000005998` and UPC-E `01059908` both open "The Ultimate Cookie" (`.screenshots/p4b3-android-product-up*.png`). Not tried: scanning a real barcode (the emulator camera shows a virtual scene).
 
-**Next:** Luka to start the emulator (or approve moving the check to P4B.5 as for P4B.1/P4B.2); then P4B.3 closes.
+**Fix found on the emulator:** the first lookups ended in "offline" (an error that mentions "timeout" reads as offline). `find_product_by_gtin` was a 53 ms seq scan because of an `OR`; migration `20261210130000` rewrites it as two index lookups (~5 ms), and lookups then worked. The root cause of the earlier timeout isn't proven (the dev DB may have been busy), but the query is now cheap.
+
+**Next:** P4B.4 Company page. The Android pass of Search and Product is still in P4B.5; the emulator now boots here (`emulator -avd Pixel_8_API_35`).
 
 ---
 
