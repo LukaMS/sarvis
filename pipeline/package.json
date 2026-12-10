@@ -15,7 +15,8 @@
     "check:units": "node --env-file-if-exists=../.env ../node_modules/vitest/vitest.mjs run --config vitest.devdb.config.ts src/db/units.devdb.ts --silent=false",
     "taxonomy:sql": "node --experimental-strip-types --no-warnings=ExperimentalWarning src/taxonomy/sql.ts",
     "pipeline": "node --experimental-strip-types --no-warnings=ExperimentalWarning --env-file-if-exists=../.env src/cli.ts",
-    "e2e": "node --env-file-if-exists=../.env ../node_modules/vitest/vitest.mjs run test/e2e"
+    "e2e": "node --env-file-if-exists=../.env ../node_modules/vitest/vitest.mjs run test/e2e",
+    "check:off-lookup": "node --env-file-if-exists=../.env ../node_modules/vitest/vitest.mjs run --config vitest.devdb.config.ts src/sources/off/api.devdb.ts"
   },
   "dependencies": {
     "@sarvis/core": "*",

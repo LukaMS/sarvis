@@ -76,7 +76,8 @@ export function storageRawWriter(db: ServiceClient): RunDeps<RecordKind>['raw'] 
 }
 
 export interface WriteContext {
-  runId: string;
+  /** Null for a write outside an ingestion run: the on-scan OFF lookup (P4B.6, D-121). */
+  runId: string | null;
   source: SourceRow;
   rawObjectId: string | null;
 }

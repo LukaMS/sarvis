@@ -3,6 +3,31 @@
 
 Newest entry first.
 
+## 2026-12-10 — P4B.6 OFF API lookup on a scan miss (done)
+
+**What changed** (D-121)
+- Edge function `off-lookup` (deployed on dev, `npm run fn:deploy`; secret `PIPELINE_CONTACT_EMAIL`). It runs `pipeline/src/sources/off/api.ts`: catalog check, `off_lookup_begin`, one OFF API call (`Sarvis/<version> (<email>)`, 8 s timeout), the bulk OFF mapping, `validateBatch`, the product writer under source `off-api` (`method = api`, `off@1.2.0`, auto-approved; `AUTO_APPROVE.products` now `off, off-api`).
+- Migration `20261210170000_off_lookups`: `off_lookups` (outcome per GTIN, product, raw API answer; RLS, service role only) and `off_lookup_begin` (advisory lock; 7-day miss cache, one call per code at a time, 1-minute hold after a failure, 10 calls a minute across all callers). Types patched by hand.
+- `WriteContext.runId` may be null (a lookup isn't an ingestion run).
+- Scan tab: after a catalog miss it shows "Not in our catalog yet. Checking Open Food Facts…", then opens the product, or "Not in the catalog yet" (now says OFF doesn't have it either), or "Too many lookups right now", or the error state with retry.
+
+**Verification**
+- `npm run check:off-lookup --workspace @sarvis/pipeline` 5/5 (OFF mocked, dev DB): hit stored, approved, readable by `anon` via `find_product_by_gtin` and `get_product`; second lookup made 0 OFF calls; miss cached (1 call for 2 lookups); busy at the cap with 0 calls; a failed call is recorded and held for a minute; invalid codes refused.
+- `e2e/scan.spec.ts` 8/8 on web (the edge function mocked): not found, found via OFF (with the "Checking Open Food Facts" state), stored product opens with no lookup request, busy, error + retry, plus the P4B.3 tests. 0 console errors. The first run lost 4 tests to a cold Metro start; the rerun passed 8/8.
+- **Live calls** (deployed function, real OFF): Nutella `3017620422003` → found, stored (`off-api`, approved, 400 g, image), 7.2 s cold; the second call answered from the catalog in 0.25 s with `fromOff: false`. Made-up code `4599900000099` → OFF 404, `not_found`; the second call `cached` in 0.36 s. `4011` → `invalid`. `off_lookups.calls` is 1 for each code.
+- **Android** (emulator, adb): typed `5000159484695` → "Checking Open Food Facts…" → product page "Twix glacé" with image and OFF attribution (`.screenshots/p4b6-android-checking.png`, `p4b6-android-found.png`). The first attempt on the fresh app ended in "You appear to be offline" before reaching the function (no `off_lookups` row), as in P4B.3; the retry worked.
+- typecheck, eslint on changed files, prettier, `npm test` (1450 tests) pass.
+
+**Things to know**
+- Looked-up products have no brand link or category yet: `link-brands` and `categorize-tags` read only `off` products, so the page says "We haven't identified this product's brand yet". Added **P4B.7** for that, before the owner walkthrough (P4B.5 now depends on it).
+- The function runs the code it was deployed with: redeploy after changing the OFF mapping, the product writer or `@sarvis/core` (`supabase/README.md`).
+- OFF's own data shows through as is ("Twix glacé", quantity "1 gram").
+- The dev catalog now holds the 2 live lookups (Nutella, Twix glacé); `e2e/scan.spec.ts` uses Nutella.
+
+**Next:** P4B.7 (brand links for looked-up products), then P4B.5.
+
+---
+
 ## 2026-12-10 — P4B.4 Company page (done)
 
 **What changed** (D-120)

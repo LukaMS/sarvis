@@ -118,6 +118,7 @@ This table is mirrored in the `public.sources` table (one row per S-id, joined o
 | Key fields | Same as S1. |
 | Est. rows / size | Only cache misses: a few per user scan. Negligible. |
 | Verdict | **use** as a fallback in the barcode lookup edge function, with a cache, the User-Agent and the limit above. Never for bulk. |
+| In use (P4B.6, D-121) | Edge function `off-lookup`, only after `find_product_by_gtin` misses. `GET /api/v2/product/{EAN-13 or EAN-8}.json?fields=` the 11 fields the mapping reads, User-Agent `Sarvis/<version> (<contact email>)`, 8 s timeout. At most 10 calls a minute across all callers, one call per code at a time, and a miss (or a stored product that stays hidden) isn't asked again for 7 days (`off_lookups`, `off_lookup_begin`). A hit is stored by the product writer under source `off-api`, `method = api`, `off@` mapping version, auto-approved like OFF bulk rows; the API's answer is kept in `off_lookups.response` as the raw copy. |
 
 ### S3 UPCitemdb (free tier)
 

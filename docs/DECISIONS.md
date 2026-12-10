@@ -423,6 +423,15 @@ Root dev dependencies only. The workspaces have no runtime dependencies yet.
 - **Sample:** the driver stops fetching once `fetched ≥ N` and trims the last page to N.
 
 
+## D-121 On-scan OFF API lookup: an edge function that runs the pipeline's OFF mapping and product writer — Accepted (P4B.6)
+- **Where:** Supabase Edge Function `off-lookup` (Deno, free tier). It imports `pipeline/src/sources/off/api.ts` and, through it, the OFF mapping (`deltaRow`, `toProductRecord`), `validateBatch` and the product writer, so a lookup stores exactly what the bulk import would. No second mapping or writer. `npm run fn:deploy` (CLI `--use-api` uploads the files the function reaches); `--no-verify-jwt` because the app's key is a publishable key, not a JWT.
+- **Flow:** the app calls it only after `find_product_by_gtin` misses. The function checks the catalog again, then `off_lookup_begin` (advisory lock): a miss or a hidden product asked in the last 7 days → `cached`; the same code in flight (< 30 s) or a failed call in the last minute → `busy`; 10 calls in the last minute across all callers → `busy` (OFF allows 15 a minute per IP). Otherwise one `GET /api/v2/product/{code}.json?fields=…` with `Sarvis/<version> (<contact email>)`.
+- **Stored as:** source `off-api` (S2), `method = api`, `method_version = off@<mapping version>`, `ingestion_run_id` null (a lookup is not a run; `WriteContext.runId` may now be null). `off-api` joins `AUTO_APPROVE.products`, so a validated hit is approved like an OFF bulk row and takes over a pending legacy row as OFF does (D-085). The import filter applies except the Canada rule (that's the point of the lookup).
+- **Raw copy:** the API's answer goes in `off_lookups.response` (jsonb, a few KB), not the raw bucket: one small JSON per scan, kept with its outcome. `off_lookups` has RLS and no policies (service role only).
+- **Why not a separate source key under `off`:** the OFF full run discontinues `off` products it didn't see, so a non-Canadian lookup would be hidden again within 14 days.
+- **Known gaps (P4B.7):** `link-brands` and `categorize-tags` read only `off` products, so a looked-up product has no brand link (the page says the brand isn't identified) and no category until P4B.7.
+- **Abuse:** anyone can call it; the worst case is that someone uses up the 10 calls a minute and others see "Too many lookups". Revisit with Phase 10 hardening.
+
 ## D-120 Company page reads one RPC, `get_company(slug)` — Accepted (P4B.4)
 - **What:** `get_company(p_slug)` (security invoker, so the table policies apply) returns profile fields, the company's Wikipedia summary and link (the document is public with its company), the parent chain (nearest first, from `company_ultimate_parent`, so it stops at an organisation, D-097), up to 100 active approved brands it owns (plus the full count) and up to 50 direct subsidiaries. A merged company answers with the company it merged into; unknown, rejected or malformed slugs return no row.
 - **Route:** `/company/[id]` where `id` is the slug (search and product links already use slugs). No scores, articles or events yet: every company shows "Not yet rated".

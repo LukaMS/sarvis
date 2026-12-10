@@ -1,4 +1,5 @@
 // Scan tab (P4B.3): scan a barcode with the camera (native) or type it (web and fallback), then open the product.
+// A code the catalog doesn't have is looked up in Open Food Facts through the off-lookup edge function (P4B.6).
 import { APP_NAME } from '@sarvis/core';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
@@ -10,12 +11,12 @@ import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { toFriendlyError, type FriendlyError } from '../../lib/errors';
-import { lookupCode, type ScanResult } from '../../lib/catalog/scan';
+import { lookupCode, type ScanPhase, type ScanResult } from '../../lib/catalog/scan';
 import { M3Colors, Radius, Spacing, Typography } from '../../theme';
 
 type State =
   | { status: 'idle' }
-  | { status: 'loading' }
+  | { status: 'loading'; phase: ScanPhase }
   | { status: 'error'; error: FriendlyError }
   | { status: 'result'; result: Exclude<ScanResult, { kind: 'found' }> };
 
@@ -49,9 +50,9 @@ export default function ScanScreen() {
     async (raw: string) => {
       if (busy.current) return;
       busy.current = true;
-      setState({ status: 'loading' });
+      setState({ status: 'loading', phase: 'catalog' });
       try {
-        const result = await lookupCode(raw);
+        const result = await lookupCode(raw, (phase) => setState({ status: 'loading', phase }));
         if (result.kind === 'found') {
           setState({ status: 'idle' });
           router.push(`/product/${result.productId}` as never);
@@ -72,6 +73,11 @@ export default function ScanScreen() {
     feedback = (
       <View style={styles.loading} testID="scan-loading">
         <ActivityIndicator color={M3Colors.primary} />
+        {state.phase === 'off' ? (
+          <Text style={styles.loadingText} testID="scan-loading-off">
+            Not in our catalog yet. Checking Open Food Facts…
+          </Text>
+        ) : null}
       </View>
     );
   } else if (state.status === 'error') {
@@ -85,8 +91,17 @@ export default function ScanScreen() {
         <EmptyState
           icon="barcode-off"
           title="Not in the catalog yet"
-          message={`We don't have a product with code ${r.gtin.replace(/^0+(?=\d{8})/, '')} yet.`}
+          message={`We don't have a product with code ${r.gtin.replace(/^0+(?=\d{8})/, '')} yet, and Open Food Facts doesn't have it either.`}
           testID="scan-not-found"
+        />
+      );
+    } else if (r.kind === 'busy') {
+      feedback = (
+        <EmptyState
+          icon="timer-sand"
+          title="Too many lookups right now"
+          message="We couldn't check Open Food Facts just now. Try again in a minute."
+          testID="scan-busy"
         />
       );
     } else if (r.kind === 'invalid') {
@@ -199,4 +214,11 @@ const styles = StyleSheet.create({
   },
   button: { marginTop: 12, alignSelf: 'flex-start' },
   loading: { paddingVertical: 32, alignItems: 'center' },
+  loadingText: {
+    ...Typography.body,
+    color: M3Colors.onSurfaceVariant,
+    marginTop: 12,
+    textAlign: 'center',
+    paddingHorizontal: Spacing.screenGutter,
+  },
 });

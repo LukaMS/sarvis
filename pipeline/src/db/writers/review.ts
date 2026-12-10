@@ -97,7 +97,7 @@ export async function queueForReview(db: ServiceClient, items: ReviewItem[]): Pr
  * "imports never touch review_status" (D-052). Legacy, fixture and AI rows never take this path.
  */
 export const AUTO_APPROVE: Partial<Record<TableName, readonly string[]>> = {
-  products: ['off'],
+  products: ['off', 'off-api'],
   companies: ['wikidata'],
   // OFF brands are the link-brands job's (P4.13): one per OFF brand key, named as OFF spells it.
   brands: ['wikidata', 'off'],

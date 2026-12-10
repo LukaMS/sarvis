@@ -97,25 +97,23 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 **Rules for every task in this phase:** the CLAUDE.md "Verifying your work" rules (web with Playwright, Android on the emulator, screenshots against `docs/baseline/`, 0 console errors, a `testID` on every interactive element). Attribution appears next to OFF data and images (ODbL, CC BY-SA) and Wikipedia text (D-013 D1). A company or product with no published score shows "Not yet rated", never a placeholder grade.
 
 
-### [ ] P4B.6 OFF API lookup on a scan miss
+### [ ] P4B.7 Brand links and categories for looked-up products
 - **Slice:** scan.
-- **Origin:** added by P4.24.
-- **Goal:** a scanned barcode that isn't in the catalog still finds its product when OFF has it outside the Canadian set. P4.24 found 5 of 8 barcoded food lines (D-082).
-- **Deps:** P4B.3.
+- **Origin:** found in P4B.6.
+- **Goal:** a product the on-scan OFF lookup stored shows its brand and owner like an imported OFF product does.
+- **Deps:** P4B.6.
 - **In:**
-  - On a miss, one server-side call to the OFF product API (S2, approved as a lookup fallback only), within its rate limits and with the pipeline's User-Agent.
-  - A hit is shown with its source and stored through the OFF mapping (`off@` version, provenance, `review_status` as for OFF rows), so a second scan reads it from the catalog. A miss is cached so it isn't asked again soon.
-  - The app never calls OFF directly.
-- **Out:** name search against OFF. Non-food products (food only for now, D-082).
-- **Files:** to be set when the task starts (an Edge Function or the API layer chosen in P4B.1), `docs/catalog/SOURCES.md`, `docs/DECISIONS.md`.
-- **Verification:**
-  - A code that's in OFF but not in the catalog is found and stored. A second scan makes no OFF call. A code OFF doesn't have shows "not in the catalog yet".
-  - e2e with the OFF call mocked. One live call on a real code, reported in PROGRESS.
+  - `link-brands` reads `off-api` products as well as `off` ones (same keys, names, merges and aliases; it never creates a brand from a lookup alone unless OFF bulk rules would), so a re-run links them; idempotent as before.
+  - A category for them: `categorize-tags` reads tags from `off_lookups.response` for `off-api` products, or `categorize-names` covers them.
+  - The lookup itself links the brand when its brand string already resolves to one brand (a cheap read, no new rows), so the first scan shows the owner; decide in the task whether that belongs in the edge function or a follow-up job run.
+- **Out:** new brands or owners for strings nobody has resolved (the normal queue handles those).
+- **Files:** `pipeline/src/jobs/link-brands.ts`, `pipeline/src/jobs/categorize-tags.ts`, `pipeline/src/sources/off/api.ts`, `docs/DECISIONS.md`.
+- **Verification:** the two live lookups (Nutella `03017620422003`, Twix glacé `05000159484695`) show their brand and owner on the product page after the change; a re-run of each job changes nothing; `check:off-lookup` still passes.
 
 ### [ ] P4B.5 🟡 Owner walkthrough and exit check
 - **Slice:** release-check.
 - **Goal:** a person who knows the products judges the data, before more is built on it.
-- **Deps:** P4B.1 to P4B.4, P4B.6.
+- **Deps:** P4B.1 to P4B.4, P4B.6, P4B.7.
 - **In:**
   - **Android pass of Search and the Product page** on the emulator (the emulator was unavailable for P4B.1 and P4B.2; both were checked on web only).
   - **🟡 The owner looks up 30 products they know,** by search and by scan, and notes anything wrong, missing or odd.
@@ -462,6 +460,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P4B.2 Product page
 - [x] P4B.3 Barcode scan
 - [x] P4B.4 Company page
+- [x] P4B.6 OFF API lookup on a scan miss
 
 ### Phase 6 — Scheduling and operations
 

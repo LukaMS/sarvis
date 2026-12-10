@@ -97,9 +97,9 @@ describe('autoApproveIds (D-050, D-054)', () => {
     expect(autoApproveIds(rows, auto, frozen)).toEqual([]);
   });
 
-  it('only OFF products and brands and Wikidata entities and edges take the path', () => {
+  it('only OFF products (bulk and the on-scan API, D-121) and OFF brands and Wikidata entities and edges take the path', () => {
     expect(AUTO_APPROVE).toEqual({
-      products: ['off'],
+      products: ['off', 'off-api'],
       companies: ['wikidata'],
       brands: ['wikidata', 'off'],
       brand_ownership: ['wikidata'],
