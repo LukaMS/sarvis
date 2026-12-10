@@ -24,7 +24,9 @@ Newest entry first.
 - OFF's own data shows through as is ("Twix glacé", quantity "1 gram").
 - The dev catalog now holds the 2 live lookups (Nutella, Twix glacé); `e2e/scan.spec.ts` uses Nutella.
 
-**Next:** P4B.7 (brand links for looked-up products), then P4B.5.
+**CI after the push (`965b093`):** CI green. Dev DB checks red on 4 Playwright tests that already failed on `63db9af` (navigation and auth specs still expect the placeholder screens at `/product/sample`); added **P4B.8** to fix them, before P4B.5. The scan tests passed on retry there.
+
+**Next:** P4B.7 (brand links for looked-up products), then P4B.8, then P4B.5.
 
 ---
 
