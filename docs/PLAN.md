@@ -155,6 +155,16 @@ Planned in P5.0 (D-124).
 - **Verification:** every `supabase/tests/*.sql` file returns all rows `ok = true`; `pg_policies` shows no insert, update, delete or `for all` policy on the 32 tables; `get_advisors` shows no new warning; `npm run e2e` passes.
 ⏸ 2026-12-11: needs an interactive session (see Owner action). P5.3 onward don't depend on it.
 
+### [ ] P5.17 Fix the CI typecheck of the admin shell
+- **Slice:** admin-shell.
+- **Origin:** found in P5.2. CI has failed since P5.1 (`3b38df1`): `AdminShell.tsx:40` and `DataTable.tsx:136` use the web-only `hovered` Pressable state, which types only through the gitignored, Expo-generated `app/expo-env.d.ts`. Locally it exists, so `npm run typecheck` passes; on a clean checkout it fails.
+- **Goal:** `npm run typecheck` passes on a clean checkout, and CI is green.
+- **Deps:** P5.1.
+- **In:** type the hover state without the generated file (for example a small local type for the web Pressable state, or commit the reference the generated file adds), keeping the hover look. Check on a clean clone or with `app/expo-env.d.ts` moved away.
+- **Out:** other admin shell changes.
+- **Files:** `app/src/components/admin/AdminShell.tsx`, `app/src/components/admin/DataTable.tsx`, maybe `app/tsconfig.json`.
+- **Verification:** typecheck passes with `app/expo-env.d.ts` absent; CI green after the push; hover still shows on `/admin` (Playwright screenshot, 0 console errors).
+
 ### [ ] P5.3 Review queue
 - **Slice:** review.
 - **Goal:** an admin sees the open work grouped by the brand, company or product it's about, biggest first.
