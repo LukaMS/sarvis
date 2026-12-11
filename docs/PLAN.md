@@ -21,6 +21,7 @@ The single source of truth for what comes next. One task per session: `/next` st
 - **Task IDs** never change, because commits, PROGRESS and DECISIONS refer to them. When a task runs is set by where it sits in this file, not by its ID (P1.18 to P1.20 run in Phase 4B). A new task takes the next free number in its phase, goes where it should run, and gets an **Origin** line (for example "found in P4.27").
 - **Ticking a task:** change `[ ]` to `[x]`. Then move the task's full text to the end of its phase in `docs/PLAN_ARCHIVE.md` (drop the checkbox from the heading), and add `- [x] <ID> <title>` to its phase under **Done**. If you find a ticked `### [x]` task still in this file, archive it the same way.
 - **Outline phases:** a phase marked "(outline)" has one task, `P<n>.0 Refine Phase <n>`, whose body is the outline. It depends on the previous phase's exit check (or its `.0` task while that phase is still an outline). Refining replaces the outline with tasks.
+- **Models:** every task needs a model for the Control Center dashboard: `opus` for refinement (`Px.0`), core matching and linking design, calibration, exit checks, security and auth, and new architecture; `sonnet` for well-specified builds, UI screens, research and labelling; `haiku` for small mechanical runs. The dashboard keeps it, not this file (the full policy is in the project memory `task-model-policy`). A refinement that adds tasks sets each one's model, using `PATCH http://127.0.0.1:4317/api/tasks/<id>` with `{"model": "<name>"}`, and records that in PROGRESS.
 - **Headings:** `##` is for phases and the closing sections, and `###` only for tasks and the phase lists under **Done**. Inside a phase, use bold text rather than more headings. The dashboard takes a task's phase from the `##` heading above it.
 
 ---
@@ -105,6 +106,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 
 ### [ ] P5.0 Refine Phase 5 into session-sized tasks
 - **Goal:** turn this outline into session-sized tasks in the Phase 4 format, ending with an exit-check task, and point the next phase's `.0` Deps at that exit check.
+- **Models:** give every task you create a model (`opus`, `sonnet` or `haiku`) under the rule in **How this file works**, set it on the dashboard with the PATCH call there, and list the models in PROGRESS. This refinement task is `opus`.
 - **Deps:** P4.23, P4B.5.
 - **Inputs from the review (D-080):**
   - **Build the review queue and the quality dashboard first.** Phase 4 leaves several hundred open queue rows and nothing can clear them. Review one company or brand per screen, not one row at a time.
@@ -127,6 +129,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 
 ### [ ] P6.0 Refine Phase 6 into session-sized tasks
 - **Goal:** turn this outline into session-sized tasks in the Phase 4 format, ending with an exit-check task, and point the next phase's `.0` Deps at that exit check.
+- **Models:** give every task you create a model (`opus`, `sonnet` or `haiku`) under the rule in **How this file works**, set it on the dashboard with the PATCH call there, and list the models in PROGRESS. This refinement task is `opus`.
 - **Deps:** P5.0.
 - **Already done early (review, D-080):** P6.1 (scheduled OFF refresh and keep-alive), P6.2 (dev-database checks in CI) and P6.3 (raw-retention cleanup) ran inside Phase 4 and are under **Done**. P2.24 added the run lock and database retries. P6.0 numbers its tasks from P6.4.
 - **Inputs from the review (D-080):**
@@ -148,6 +151,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 
 ### [ ] P7.0 Refine Phase 7 into session-sized tasks
 - **Goal:** turn this outline into session-sized tasks in the Phase 4 format, ending with an exit-check task, and point the next phase's `.0` Deps at that exit check.
+- **Models:** give every task you create a model (`opus`, `sonnet` or `haiku`) under the rule in **How this file works**, set it on the dashboard with the PATCH call there, and list the models in PROGRESS. This refinement task is `opus`.
 - **Deps:** P6.0.
 - **Inputs from the review (D-080, review H-4):**
   - **Evidence first.** Before any prompt is written, research evidence sources for each of the five rubric categories, with terms checked as in SOURCES.md. Include Canadian public registers (for example the federal supply-chain reports and the lobbying registry). A score built on a Wikipedia summary alone isn't publishable.
@@ -173,6 +177,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 
 ### [ ] P8.0 Refine Phase 8 into session-sized tasks
 - **Goal:** turn this outline into session-sized tasks in the Phase 4 format, ending with an exit-check task, and point the next phase's `.0` Deps at that exit check.
+- **Models:** give every task you create a model (`opus`, `sonnet` or `haiku`) under the rule in **How this file works**, set it on the dashboard with the PATCH call there, and list the models in PROGRESS. This refinement task is `opus`.
 - **Deps:** P7.0.
 - **Moved to Phase 4B (review, D-080):** search, the product page, barcode scan, the company page and guest access. Phase 8 adds prices, scores, articles and history to them, so the Search, Product detail, Company detail and Barcode scan milestones below extend the Phase 4B screens.
 - **Inputs from the review (D-080, review M-12, M-13, H-7):**
@@ -206,6 +211,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 
 ### [ ] P9.0 Refine Phase 9 into session-sized tasks
 - **Goal:** turn this outline into session-sized tasks in the Phase 4 format, ending with an exit-check task, and point the next phase's `.0` Deps at that exit check.
+- **Models:** give every task you create a model (`opus`, `sonnet` or `haiku`) under the rule in **How this file works**, set it on the dashboard with the PATCH call there, and list the models in PROGRESS. This refinement task is `opus`.
 - **Deps:** P8.0.
 - **Inputs from the review (D-080, review C-1):**
   - **Start with a gate.** Refresh the P4.23 coverage numbers: products with a leaf category and a rated owner, and store × product pairs with a price. Build UI only for what the data supports, and report the numbers to the owner first.
@@ -223,6 +229,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 
 ### [ ] P10.0 Refine Phase 10 into session-sized tasks
 - **Goal:** turn this outline into session-sized tasks in the Phase 4 format, ending with an exit-check task, and point the next phase's `.0` Deps at that exit check.
+- **Models:** give every task you create a model (`opus`, `sonnet` or `haiku`) under the rule in **How this file works**, set it on the dashboard with the PATCH call there, and list the models in PROGRESS. This refinement task is `opus`.
 - **Deps:** P9.0.
 - **Inputs from the review (D-080, review H-7, M-13):**
   - **Capacity:** the free database passes its warning line at about 110 to 125 active users (BUDGET §8). The owner has accepted a paid tier of about US$25 a month at that point. Flag it again before switching, as CLAUDE.md requires.
