@@ -3,6 +3,22 @@
 
 Newest entry first.
 
+## 2026-12-11 — P4B.5 Owner walkthrough and exit check (done)
+
+**What changed:** docs only. The owner had no time to look up 30 products and approved the phase as it stands (Control Center answer, 2026-12-11), so there is no per-product verdict list.
+
+**Verification**
+- **Android** (Pixel_8_API_35 emulator, Expo Go): Search for "nutella" lists products with brand, "Owned by Ferrero SpA" and "Not yet rated"; the product page shows the image, brand → owner chain, OFF source link and ODbL/CC BY-SA attribution (`.screenshots/p4b5-a6.png`, `p4b5-a7.png`). The first load sat on the spinner for 3+ minutes (cold emulator, as in P4B.3/P4B.6); a force-stop and relaunch fixed it.
+- **Exit lines:** web and Android search, scan (P4B.3, P4B.6) and the product page work without an account. `npm run e2e`: 54/55 on the first run (`auth.spec.ts:19` timed out while the emulator and Metro were loading; it passes alone in 32 s), then 55/55 on the rerun. CI and Dev DB checks green on `d068279`.
+
+**Things to know**
+- The owner's own check of real products didn't happen, so wrong or missing results the owner would have caught are not logged. Phase 5's review screens are the next place they'd show up.
+- The Android scan flow was not re-run here (P4B.3 and P4B.6 covered it).
+
+**Next:** P5.0 (refine Phase 5 into session-sized tasks).
+
+---
+
 ## 2026-12-11 — P4B.8 Fix the e2e tests the catalog pages broke (done)
 
 **What changed** (D-123)
