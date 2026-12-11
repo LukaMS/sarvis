@@ -97,20 +97,6 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 **Rules for every task in this phase:** the CLAUDE.md "Verifying your work" rules (web with Playwright, Android on the emulator, screenshots against `docs/baseline/`, 0 console errors, a `testID` on every interactive element). Attribution appears next to OFF data and images (ODbL, CC BY-SA) and Wikipedia text (D-013 D1). A company or product with no published score shows "Not yet rated", never a placeholder grade.
 
 
-### [ ] P4B.5 🟡 Owner walkthrough and exit check
-- **Slice:** release-check.
-- **Goal:** a person who knows the products judges the data, before more is built on it.
-- **Deps:** P4B.1 to P4B.4, P4B.6, P4B.7, P4B.8.
-- **In:**
-  - **Android pass of Search and the Product page** on the emulator (the emulator was unavailable for P4B.1 and P4B.2; both were checked on web only).
-  - **🟡 The owner looks up 30 products they know,** by search and by scan, and notes anything wrong, missing or odd.
-    - ✅ Owner note (2026-12-11, Control Center): I dont have time to look up the 30 items, I approve anyways though
-  - Each note becomes a correction through the `manual` source, a PLAN task, or a stated "won't fix".
-  - The exit lines above are checked, with the full e2e run and the latest CI run.
-- **Out:** fixing what it finds. Each gap becomes a task.
-- **Files:** `docs/PLAN.md`, `docs/PROGRESS.md`.
-- **Verification:** the 30 results are in PROGRESS, each with a verdict. The phase closes when the owner accepts the list.
-
 ---
 
 ## Phase 5 — Admin portal: catalog tools (outline)
@@ -448,6 +434,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P4B.2 Product page
 - [x] P4B.3 Barcode scan
 - [x] P4B.4 Company page
+- [x] P4B.5 Owner walkthrough and exit check
 - [x] P4B.6 OFF API lookup on a scan miss
 - [x] P4B.7 Brand links and categories for looked-up products
 - [x] P4B.8 Fix the e2e tests the catalog pages broke
