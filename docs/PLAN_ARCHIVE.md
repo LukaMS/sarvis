@@ -1957,6 +1957,28 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** `app/src/app/product/[id].tsx`, `app/src/components/product/**`, `app/src/lib/catalog/**`, `e2e/product.spec.ts`.
 - **Verification:** e2e opens a product with a full chain, one with no owner and an unknown id. Web and Android screenshots against the baseline.
 
+## Phase 5 — Admin portal: catalog tools (finished tasks; the phase itself is open in PLAN.md)
+
+### P5.0 Refine Phase 5 into session-sized tasks
+- **Goal:** turn this outline into session-sized tasks in the Phase 4 format, ending with an exit-check task, and point the next phase's `.0` Deps at that exit check.
+- **Models:** give every task you create a model (`opus`, `sonnet` or `haiku`) under the rule in **How this file works**, set it on the dashboard with the PATCH call there, and list the models in PROGRESS. This refinement task is `opus`.
+- **Deps:** P4.23, P4B.5.
+- **Inputs from the review (D-080):**
+  - **Build the review queue and the quality dashboard first.** Phase 4 leaves several hundred open queue rows and nothing can clear them. Review one company or brand per screen, not one row at a time.
+  - **Deferred by the owner:** CSV bulk import, and triggering pipeline runs from the portal. Runs start from GitHub Actions (`workflow_dispatch`). Bring either back only if the owner asks.
+  - Supabase Studio already browses and edits every table, so the DB editor comes after the queue.
+- **Milestones:**
+  - Admin layout and navigation inside the Expo app's web-only `/admin` group (D-005, P1.12), with the legacy admin look (THEME.md).
+  - DB browser/editor for companies, brands, ownership, products, stores and prices: provenance panel, and edits recorded as `manual` provenance.
+  - Bulk import: CSV/JSON upload → preview → validation report → dry run → idempotent commit. **Deferred by the owner (D-080).**
+  - Ingestion runs list and detail (rows, errors, raw object links).
+  - Match and ownership review queue.
+  - Manual entry forms for certifications, external ratings and company events with a required citation URL (B Corp, Fairtrade and KnowTheChain are manual-only, D-013 D6).
+  - Sources page: verdict, licence, terms and the last run per source.
+  - Quality dashboard: rows per source, match rate, stale prices, unscored companies, unresolved brands, DB/storage usage against budget.
+  - 🟡 Triggering pipeline runs from the admin portal needs a GitHub token held server-side (an edge function secret). The owner approves the token's scope. **Deferred by the owner (D-080).**
+- ✅ 2026-12-11: the outline became P5.1 to P5.15 (D-124), ending with the exit check P5.15; P6.0 now depends on P5.15. Owner answer: the admin accent is the app green `#173809`. Models set on the dashboard (PROGRESS).
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P4B.3 Barcode scan
