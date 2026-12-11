@@ -6,8 +6,12 @@ const TABS = ['impact', 'scan', 'search', 'history'];
 
 /** Every stack route, with the header title it shows (null: story's transparent header has none). */
 const STACK_ROUTES: { name: string; path: string; header: string | null }[] = [
-  { name: 'product', path: '/product/sample', header: 'Product Details' },
-  { name: 'company', path: '/company/sample', header: 'Company Details' },
+  {
+    name: 'product',
+    path: '/product/53a91862-d3ed-4162-ac36-719e606ddc41',
+    header: 'Product Details',
+  },
+  { name: 'company', path: '/company/kellanova', header: 'Company Details' },
   { name: 'story', path: '/story/sample', header: null },
   { name: 'receipt', path: '/receipt/sample', header: 'Receipt Details' },
   { name: 'receipt-scan', path: '/receipt-scan', header: 'Scan Receipt' },
@@ -54,7 +58,7 @@ for (const route of STACK_ROUTES) {
     if (route.header) {
       await expect(page.getByRole('heading', { name: route.header, exact: true })).toBeVisible();
     }
-    if (route.path.endsWith('/sample')) {
+    if (route.path.startsWith('/story/') || route.path.startsWith('/receipt/')) {
       await expect(page.getByTestId(`screen-${route.name}-param`)).toHaveText('id: sample');
     }
 
@@ -66,9 +70,9 @@ test('a stack screen opened from a tab has a back button that returns', async ({
   const consoleErrors = collectConsoleErrors(page);
 
   await page.goto('/', { waitUntil: 'networkidle' });
-  await tap(page.getByTestId('impact-link-product'));
-  await expect(page.getByTestId('screen-product')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Product Details', exact: true })).toBeVisible();
+  await tap(page.getByTestId('impact-link-about'));
+  await expect(page.getByTestId('screen-about')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'About', exact: true })).toBeVisible();
 
   // On web the header back button is a link named "Go back".
   await tap(page.getByRole('link', { name: 'Go back' }));

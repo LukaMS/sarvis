@@ -97,18 +97,6 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 **Rules for every task in this phase:** the CLAUDE.md "Verifying your work" rules (web with Playwright, Android on the emulator, screenshots against `docs/baseline/`, 0 console errors, a `testID` on every interactive element). Attribution appears next to OFF data and images (ODbL, CC BY-SA) and Wikipedia text (D-013 D1). A company or product with no published score shows "Not yet rated", never a placeholder grade.
 
 
-### [ ] P4B.8 Fix the e2e tests the catalog pages broke
-- **Slice:** release-check.
-- **Origin:** found in P4B.6 (the Dev DB checks run on `965b093`, and on `63db9af` before it).
-- **Goal:** the full Playwright e2e passes on CI again, so the P4B.5 exit check can rely on it.
-- **Deps:** P4B.4.
-- **In:**
-  - 4 tests fail on CI: `auth.spec.ts:19` (catalog screens open signed out), `navigation.spec.ts:49` (`/product/sample` and `/company/sample` open by URL) and `navigation.spec.ts:65` (back button from a stack screen). They still expect the P1 placeholder screens; since P4B.2 and P4B.4 a made-up id or slug shows "not found". Point them at a real product id and company slug (as `product.spec.ts` and `company.spec.ts` do), or check the not-found state.
-  - `scan.spec.ts` and `auth.spec.ts:391` pass only on retry on CI; find out whether it's the cold Metro start and steady them if it isn't.
-- **Out:** new e2e coverage.
-- **Files:** `e2e/auth.spec.ts`, `e2e/navigation.spec.ts`, `e2e/scan.spec.ts`.
-- **Verification:** `npm run e2e` passes locally, and the `Dev DB checks` workflow is green on the push.
-
 ### [ ] P4B.5 🟡 Owner walkthrough and exit check
 - **Slice:** release-check.
 - **Goal:** a person who knows the products judges the data, before more is built on it.
@@ -462,6 +450,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P4B.4 Company page
 - [x] P4B.6 OFF API lookup on a scan miss
 - [x] P4B.7 Brand links and categories for looked-up products
+- [x] P4B.8 Fix the e2e tests the catalog pages broke
 
 ### Phase 6 — Scheduling and operations
 
