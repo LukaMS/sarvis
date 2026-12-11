@@ -28,8 +28,8 @@ test('signed out, the catalog screens open and everything else lands on /auth', 
   await expect(page.getByTestId('screen-impact-profile')).toHaveCount(0);
 
   const open: [string, string][] = [
-    ['/product/sample', 'screen-product'],
-    ['/company/sample', 'screen-company'],
+    ['/product/53a91862-d3ed-4162-ac36-719e606ddc41', 'screen-product'],
+    ['/company/kellanova', 'screen-company'],
     ['/about', 'screen-about'],
     ['/help', 'screen-help'],
     ['/privacy', 'screen-privacy'],

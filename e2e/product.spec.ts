@@ -20,11 +20,13 @@ test('a product with a full chain shows brand, owners, labels and the source', a
   await expect(page.getByTestId('product-chain-brand')).toHaveCount(0);
   await expect(page.getByTestId('product-image')).toBeVisible();
   await expect
-    .poll(() =>
-      page
-        .getByTestId('product-image')
-        .locator('img')
-        .evaluate((el) => (el as HTMLImageElement).naturalWidth),
+    .poll(
+      () =>
+        page
+          .getByTestId('product-image')
+          .locator('img')
+          .evaluate((el) => (el as HTMLImageElement).naturalWidth),
+      { timeout: 20_000 }, // the image comes from OFF's server
     )
     .toBeGreaterThan(0);
   await expect(page.getByTestId('product-chain-company-wk-kellogg-co')).toContainText('Parent');

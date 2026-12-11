@@ -3,6 +3,19 @@
 
 Newest entry first.
 
+## 2026-12-11 — P4B.8 Fix the e2e tests the catalog pages broke (done)
+
+**What changed** (D-123)
+- `auth.spec.ts` and `navigation.spec.ts` open a real product id and company slug instead of `/sample`; the back-button test goes through the About link.
+- `scan.spec.ts`: the lookup helper waits for the typed value to stick, then presses through `tap`.
+- Root cause of the retries and the new `scan`/`search` failures: `find_product_by_gtin` took 4 to 5 s (statement timeouts, "You appear to be offline"), because `bpchar = text` skipped the index. Migration `20261211200000_find_product_by_gtin_bpchar` (applied on dev) casts the parameter: 7 ms.
+
+**Verification:** `npm run e2e` 55/55 twice in a row, local. CI result below.
+
+**Next:** P4B.5 (owner walkthrough and exit check).
+
+---
+
 ## 2026-12-10 — P4B.7 Brand links and categories for looked-up products (done)
 
 **What changed** (D-122)

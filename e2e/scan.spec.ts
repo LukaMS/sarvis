@@ -2,7 +2,7 @@
 // off-lookup edge function; these tests mock it, so no test calls Open Food Facts.
 import { expect, test, type Page } from '@playwright/test';
 
-import { collectConsoleErrors } from './helpers';
+import { collectConsoleErrors, tap } from './helpers';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -38,8 +38,11 @@ async function mockOffLookup(page: Page, bodies: unknown[], delayMs = 0) {
 }
 
 async function lookup(page: Page, code: string) {
-  await page.getByTestId('scan-input').fill(code);
-  await page.getByTestId('scan-submit').click();
+  // A fill before hydration is lost; wait until the typed value stuck, then press the way a user does.
+  const input = page.getByTestId('scan-input');
+  await input.fill(code);
+  await expect(input).toHaveValue(code);
+  await tap(page.getByTestId('scan-submit'));
 }
 
 test('a UPC-A and its UPC-E open the same product', async ({ page }) => {

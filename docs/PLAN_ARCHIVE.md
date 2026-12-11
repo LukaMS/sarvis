@@ -2237,3 +2237,16 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** `pipeline/src/jobs/link-brands.ts`, `pipeline/src/jobs/categorize-tags.ts`, `pipeline/src/sources/off/api.ts`, `docs/DECISIONS.md`.
 - **Verification:** the two live lookups (Nutella `03017620422003`, Twix glacé `05000159484695`) show their brand and owner on the product page after the change; a re-run of each job changes nothing; `check:off-lookup` still passes.
 - ✅ 2026-12-10 (D-122): `link-brands` and `categorize-tags` read `off-api` products too (tags from `off_lookups.response`); the lookup links a brand string that already resolves to an existing brand through the same resolver on the rows `brand_link_candidates` returns. Nutella → Ferrero SpA, Twix glacé → Twix → Mars, Incorporated on the product page; a live Kinder Bueno lookup was linked on the first scan; re-runs of both jobs read 0; `check:off-lookup` 6/6.
+
+### P4B.8 Fix the e2e tests the catalog pages broke
+- **Slice:** release-check.
+- **Origin:** found in P4B.6 (the Dev DB checks run on `965b093`, and on `63db9af` before it).
+- **Goal:** the full Playwright e2e passes on CI again, so the P4B.5 exit check can rely on it.
+- **Deps:** P4B.4.
+- **In:**
+  - 4 tests fail on CI: `auth.spec.ts:19` (catalog screens open signed out), `navigation.spec.ts:49` (`/product/sample` and `/company/sample` open by URL) and `navigation.spec.ts:65` (back button from a stack screen). They still expect the P1 placeholder screens; since P4B.2 and P4B.4 a made-up id or slug shows "not found". Point them at a real product id and company slug (as `product.spec.ts` and `company.spec.ts` do), or check the not-found state.
+  - `scan.spec.ts` and `auth.spec.ts:391` pass only on retry on CI; find out whether it's the cold Metro start and steady them if it isn't.
+- **Out:** new e2e coverage.
+- **Files:** `e2e/auth.spec.ts`, `e2e/navigation.spec.ts`, `e2e/scan.spec.ts`.
+- **Verification:** `npm run e2e` passes locally, and the `Dev DB checks` workflow is green on the push.
+- ✅ 2026-12-11 (D-123): `find_product_by_gtin` compared `bpchar = text`, so it skipped the index and took 4 s; a migration casts the parameter (7 ms). That caused the retries and the scan/search failures. The placeholder tests now use a real product id and company slug; the scan lookup helper waits for the typed value and presses through `tap`. `npm run e2e` 55/55, twice.
