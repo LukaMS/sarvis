@@ -3,6 +3,27 @@
 
 Newest entry first.
 
+## 2026-12-11 — P5.0 Refine Phase 5 into session-sized tasks (done)
+
+**What changed:** docs only (D-124).
+- The Phase 5 outline became 15 tasks: P5.1 admin shell, P5.2 review decision RPCs and audit, P5.3 review queue, P5.4 review one brand, P5.5 quality dashboard, P5.6 🟡 review one company with its legacy facts, P5.7 review one product, P5.8 ingestion runs, P5.9 sources page, P5.10 catalog browser with provenance, P5.11 field edits with locks, P5.12 brand merges, P5.13 stores and prices, P5.14 manual entry, P5.15 exit check. P6.0 now depends on P5.15.
+- Phase rules: every admin write is an audited `security definer` RPC; tests decide only `fixture` rows; admin pages tested at 1280 × 800.
+- Owner answer (Control Center): the admin accent is the app green `#173809`, not the legacy `#157a4e`. Recorded in THEME.md and D-124.
+
+**Measured on dev for the plan:** 613 open queue rows (279 brands on 20+ products with no owner, 46 candidates, 20 ownership edges, 268 legacy facts); 1,298 pending `brand_company` candidates; 312 `audit_log` rows, none with an `actor_id`.
+
+**Models (set on the dashboard, PATCH 200 for each):** opus: P5.2, P5.11, P5.12, P5.15. sonnet: P5.1, P5.3, P5.4, P5.5, P5.6, P5.7, P5.8, P5.9, P5.10, P5.13, P5.14.
+
+**Verification:** the dashboard's `get_project_status` parses all 15 tasks under the Phase 5 heading, P5.1 and P5.2 are ready, and P6.0 is waiting on P5.15.
+
+**Things to know**
+- P5.6 will ask whether to review or dismiss the 66 legacy company scores (recommended: dismiss and let Phase 7 re-score).
+- Admins can still write catalog tables directly through RLS with no audit row. P5.2 decides whether to drop those policies.
+
+**Next:** P5.1 (admin shell), or P5.2 (also ready).
+
+---
+
 ## 2026-12-11 — P4B.5 Owner walkthrough and exit check (done)
 
 **What changed:** docs only. The owner had no time to look up 30 products and approved the phase as it stands (Control Center answer, 2026-12-11), so there is no per-product verdict list.

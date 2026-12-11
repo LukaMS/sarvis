@@ -382,7 +382,7 @@ The admin has its **own, separate palette**. It does not use the app's M3 tokens
 - **Shape:** radii 7 / 10 / 14 px; subtle shadows (`--shadow`, `--shadow-md`, `--shadow-lg` for modals); 232 px left sidebar with section headings.
 - **Type:** "Inter" (not loaded, so falls back to the system UI font), body 13.5 px / 1.5, monospace for barcodes and IDs.
 - **Components** (`components/ui.tsx`): tables, badges, banners, modals, toasts, segmented controls, chips input, confidence bars, skeletons.
-- **Rebuild guidance:** reproduce this look for the admin (Phase 5) as its own theme, but consider deriving its accent from the app palette. That is a minor product-direction call, so ask the owner in P5.0 rather than changing it silently.
+- **Rebuild guidance:** reproduce this look for the admin (Phase 5) as its own theme, but consider deriving its accent from the app palette. That is a minor product-direction call, so ask the owner in P5.0 rather than changing it silently. **Answered (owner, 2026-12-11, D-124):** use the app's green `#173809` as the admin accent.
 
 ## Stitch designs (secondary reference)
 

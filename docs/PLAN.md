@@ -100,28 +100,228 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 
 ---
 
-## Phase 5 — Admin portal: catalog tools (outline)
+## Phase 5 — Admin portal: catalog tools
 
 **Exit:** an admin can review matches and ownership, see the quality dashboard, and browse and edit every catalog entity with its provenance. Verified with Playwright screenshots. (Bulk CSV import left the exit when the owner deferred it, D-080.)
 
-### [ ] P5.0 Refine Phase 5 into session-sized tasks
-- **Goal:** turn this outline into session-sized tasks in the Phase 4 format, ending with an exit-check task, and point the next phase's `.0` Deps at that exit check.
-- **Models:** give every task you create a model (`opus`, `sonnet` or `haiku`) under the rule in **How this file works**, set it on the dashboard with the PATCH call there, and list the models in PROGRESS. This refinement task is `opus`.
-- **Deps:** P4.23, P4B.5.
-- **Inputs from the review (D-080):**
-  - **Build the review queue and the quality dashboard first.** Phase 4 leaves several hundred open queue rows and nothing can clear them. Review one company or brand per screen, not one row at a time.
-  - **Deferred by the owner:** CSV bulk import, and triggering pipeline runs from the portal. Runs start from GitHub Actions (`workflow_dispatch`). Bring either back only if the owner asks.
-  - Supabase Studio already browses and edits every table, so the DB editor comes after the queue.
-- **Milestones:**
-  - Admin layout and navigation inside the Expo app's web-only `/admin` group (D-005, P1.12), with the legacy admin look (THEME.md).
-  - DB browser/editor for companies, brands, ownership, products, stores and prices: provenance panel, and edits recorded as `manual` provenance.
-  - Bulk import: CSV/JSON upload → preview → validation report → dry run → idempotent commit. **Deferred by the owner (D-080).**
-  - Ingestion runs list and detail (rows, errors, raw object links).
-  - Match and ownership review queue.
-  - Manual entry forms for certifications, external ratings and company events with a required citation URL (B Corp, Fairtrade and KnowTheChain are manual-only, D-013 D6).
-  - Sources page: verdict, licence, terms and the last run per source.
-  - Quality dashboard: rows per source, match rate, stale prices, unscored companies, unresolved brands, DB/storage usage against budget.
-  - 🟡 Triggering pipeline runs from the admin portal needs a GitHub token held server-side (an edge function secret). The owner approves the token's scope. **Deferred by the owner (D-080).**
+Planned in P5.0 (D-124).
+
+**Measured when the phase was planned** (dev project, 2026-12-11):
+- 613 open `review_queue` rows: 279 `brand` (brands on 20+ products with no owner, P4.16), 46 `match_candidate`, 14 `brand_ownership`, 6 `company_ownership`, and 268 `legacy_fact` (66 company scores, 49 brands, 49 brand owner edges, 30 product features, 20 certifications, 20 transparency steps, 11 companies, 10 products, 7 company events, 6 stories).
+- 1,298 pending `brand_company` candidates in `match_candidates`.
+- Pending rows: 69 brands, 31 companies, 86 brand owner edges, 105 parent edges, 20 certifications, 7 company events, 10 products.
+- `audit_log` has 312 rows, all written by pipeline jobs with no `actor_id`. Admins can write the catalog tables directly through RLS (`is_admin()` policies), and nothing records who did.
+- `/admin` is the P1.12 placeholder behind the role gate, in its own lazy chunk.
+
+**Milestones:**
+
+| Milestone | What it covers | Tasks |
+|---|---|---|
+| M1 Shell and write path | admin theme and navigation; decision RPCs that record the admin and the audit row | P5.1, P5.2 |
+| M2 Review | the queue grouped by subject; one brand, one company, one product per screen | P5.3, P5.4, P5.6, P5.7 |
+| M3 Quality | the quality dashboard | P5.5 |
+| M4 Pipeline views | ingestion runs list and detail; the sources page | P5.8, P5.9 |
+| M5 Catalog browser and editor | browse with provenance; edit with locks and `manual` provenance; brand merges; stores and prices; manual entry with a citation | P5.10 to P5.14 |
+| Exit criteria | the exit check | P5.15 |
+
+**Not in Phase 5:**
+- Bulk CSV/JSON import and starting pipeline runs from the portal: deferred by the owner (D-080). Runs start from GitHub Actions.
+- AI score review (Phase 7 builds it on the same queue and RPCs). Stories, receipt lab, submissions and QR codes from the legacy admin (Phase 8 decides them). The 6 legacy `stories` queue rows wait for Phase 8.
+- User and role management. `npm run dev:test-user -- --role admin` stays the way to make an admin.
+- Hiding a single bad price observation (no status column). If the price browser (P5.13) shows bad prices that pass the sanity bounds, add a task.
+- Row-retention purges of resolved queue rows and candidates (Phase 6).
+
+**Feature slices** (each task touches exactly one): `admin-shell`, `admin-api`, `review`, `quality`, `runs`, `sources`, `catalog-editor`, `manual-entry`, `release-check`.
+
+**Rules for every task in this phase:**
+- **Writes go through RPCs.** Every admin write is a `security definer` function that checks `is_admin()` first, sets `reviewed_by` / `decided_by` / `resolved_by` to `auth.uid()`, and writes an `audit_log` row with `actor_id`, the changed fields as `[old, new]` and a note. No service-role key in the client (D-005).
+- **Decisions don't get overwritten, and the pipeline keeps its rules:** an admin edit locks the field (`locked_fields`); an edit records `method = manual`, `source = manual` and a citation URL where the field is a fact. `merged` and `rejected` rows stay frozen (D-046, D-052).
+- **Tests never decide real rows.** e2e and SQL tests create their own rows under the `fixture` source and delete them afterwards. The dev project becomes production at launch (D-080), so a test that approves a real queue row is a data change.
+- **Look:** the legacy admin layout and palette in THEME.md "Admin portal look", with the app's green `#173809` as the accent (owner, 2026-12-11, D-124). Compare with `docs/baseline/admin/`. Admin pages are web-only, stay in the lazy admin chunk, and are tested at 1280 × 800 (the e2e default is a phone).
+- **Verification (all tasks):** `npm run typecheck`, `lint` and `test` pass; Playwright screenshots of every changed page with 0 console errors; a `testID` on every interactive element; `npm run e2e` passes, including `admin-gate.spec.ts` (a non-admin still sees "Not authorised" and gets no data from the new RPCs).
+
+### [ ] P5.1 Admin shell: theme, layout and navigation
+- **Slice:** admin-shell.
+- **Goal:** `/admin` has the legacy admin's layout with a sidebar to every Phase 5 page, and shared table, badge and form pieces the later pages reuse.
+- **Deps:** P5.0.
+- **In:**
+  - Admin theme tokens from THEME.md "Admin portal look" as their own module, with the accent `#173809` and strong, soft and border shades derived from it. Check text and badge contrast (WCAG AA) and record the shades in D-124.
+  - Layout: the 232 px sidebar with sections (Overview: Quality; Review: Queue; Catalog: Companies, Brands, Products, Stores and prices, Manual entry; Pipeline: Runs, Sources), the signed-in admin and a link back to the app. Each page a placeholder until its task, loaded lazily under the existing gate.
+  - Shared web-only pieces in `app/src/components/admin/`: data table with paging and sorting, filter bar, badge, status pill, banner, modal, toast, empty and error states, and a key/value panel (the later provenance panel).
+- **Out:** any page's data.
+- **Files:** `app/src/app/(admin)/**`, `app/src/components/admin/**`, `app/src/theme/admin.ts`, `e2e/admin-gate.spec.ts`, `e2e/admin-shell.spec.ts`, `docs/DECISIONS.md`.
+- **Verification:** screenshots of the shell next to `docs/baseline/admin/01-dashboard.png`; e2e: every sidebar link opens its page; a non-admin is refused; the production web export keeps the admin pages out of the main chunk (as P1.12 checked).
+
+### [ ] P5.2 Review decisions: RPCs and audit
+- **Slice:** admin-api.
+- **Goal:** an admin's review decision changes the row, resolves its queue rows and records who did it, in one transaction, and no one else can call it.
+- **Deps:** P5.0.
+- **In:**
+  - Read `docs/legacy/SPEC.md` "Backend and admin: issues", D-046, D-052, D-054, D-067, D-105 and how `brand-fix` and `apply-brand-links` write edges and their `edge_sources`, so a portal decision produces the same rows a job would.
+  - Functions (names may change; record them in DECISIONS): approve or reject a company, brand or product; approve or reject a brand or parent ownership edge; accept a `brand_company` candidate (creates or approves the edge with its evidence, supersedes the brand's other pending candidates) or reject it; add an owner or parent edge by hand with a citation URL; close a current edge (rejected, never deleted); resolve or dismiss a queue row with a note (for "no owner findable").
+  - Each one: `is_admin()` first, the D-052 review block, every open queue row for the item resolved, one `audit_log` row with `actor_id`. Refuses a `merged` or `rejected` row.
+  - Decide whether the direct admin write policies on catalog tables stay (Supabase Studio uses the service role and doesn't need them). Recommended: drop them so the portal can't write without an audit row. Record it in DECISIONS.
+  - A read RPC for the review screens: one brand or company with its products count, current and pending edges with sources, candidates with reasons and features, and open queue rows.
+- **Out:** field edits (P5.11), merges (P5.12), manual entry (P5.14), UI.
+- **Files:** a new migration, `supabase/tests/admin_review.sql`, `packages/core/src/db/database.types.ts`, `app/src/lib/admin/**`, `docs/DECISIONS.md`.
+- **Verification:** SQL tests on fixture rows: each function as admin changes the row, resolves the queue rows and writes one audit row; as `anon` and as a signed-in user, each is refused and changes nothing; a second identical call changes nothing; a rejected row is refused. `get_advisors` shows no new security warning.
+
+### [ ] P5.3 Review queue
+- **Slice:** review.
+- **Goal:** an admin sees the open work grouped by the brand, company or product it's about, biggest first.
+- **Deps:** P5.1, P5.2.
+- **In:**
+  - One row per subject (a brand, company or product), with its open queue rows counted by type and reason, the number of products it covers, and the oldest row's age. The subject of an edge, candidate or legacy fact is the brand, company or product it belongs to.
+  - Filters by type (`brand`, `match_candidate`, ownership edges, `legacy_fact` by table) and a search by name. Sorted by products covered.
+  - A read RPC that groups in SQL and pages, so the 613 rows don't load at once.
+  - A row opens the subject's review screen (P5.4, P5.6, P5.7; a placeholder until each exists).
+- **Out:** the decisions (P5.4 on).
+- **Files:** a new migration, `supabase/tests/`, `app/src/app/(admin)/admin/review/**`, `app/src/components/admin/review/**`, `e2e/admin-review.spec.ts`.
+- **Verification:** the grouped counts add up to the open rows in `review_queue` (SQL); a screenshot of the queue; e2e: the filters and search narrow the list, a row opens its subject.
+
+### [ ] P5.4 Review one brand
+- **Slice:** review.
+- **Goal:** on one screen an admin decides a brand's owner and approval, and sees what users will see afterwards.
+- **Deps:** P5.3.
+- **In:**
+  - The brand: names and aliases, private label, review status, products count with a few sample products and images, its open queue rows and their reasons.
+  - Owner: current and pending edges with their sources (`edge_sources`), the candidates with score, tier and reason, and the chain to the top parent that users would see.
+  - Actions through the P5.2 RPCs: accept a candidate, reject it, pick another company by search, add an owner with a citation, close the current edge, approve or reject the brand, mark "no owner findable" with a note. Each action confirms what it will change and shows the result.
+  - Next and previous subject, so the 279 brand rows can be worked through without going back to the list.
+- **Out:** merging a duplicate brand (P5.12). Editing brand fields (P5.11).
+- **Files:** `app/src/app/(admin)/admin/review/brand/**`, `app/src/components/admin/review/**`, `e2e/admin-review-brand.spec.ts`.
+- **Verification:** e2e on a fixture brand with two fixture candidates: accept one, the edge is approved, the other candidate superseded, the queue row resolved, an audit row names the admin, and `anon` sees the new chain through `get_product`. Screenshot of a real brand from the queue (read only, no decision).
+
+### [ ] P5.5 Quality dashboard
+- **Slice:** quality.
+- **Goal:** the admin home shows how complete and how fresh the catalog is, and how close it is to the free-tier limits.
+- **Deps:** P5.1.
+- **In:**
+  - An admin-only stats RPC (cheap: counts from indexes and `pg_class` estimates where exact counts are slow; under 2 s).
+  - Rows per source; products with a brand, an owner chain, a category (leaf and any) and a size, as counts and shares, the same definitions as P4.23; brands on 20+ products with no owner; unscored companies weighted by products covered; prices by age (the stale threshold a named constant until Phase 6 sets the freshness policy); open queue rows by type; the last run per source with its status.
+  - Budget: `pg_database_size`, the largest tables, Storage bytes per bucket, each against BUDGET §3, §5 and the alarm lines in §6 (BUDGET's decimal MB).
+  - Each number links to the filtered list behind it where one exists (the queue, runs, the browser once P5.10 lands).
+- **Out:** alerts and the budget monitor (Phase 6). Charts beyond simple bars.
+- **Files:** a new migration, `supabase/tests/`, `app/src/components/admin/quality/**`, `app/src/app/(admin)/admin/index.tsx`, `e2e/admin-quality.spec.ts`.
+- **Verification:** every number checked against a direct SQL query in PROGRESS; the RPC's time from `explain analyze`; screenshot next to `docs/baseline/admin/01-dashboard.png` and `15-catalog-overview.png`.
+
+### [ ] P5.6 🟡 Review one company, with its legacy facts
+- **Slice:** review.
+- **Goal:** on one screen an admin decides a company's approval, its parent and the legacy facts attached to it.
+- **Deps:** P5.4.
+- **In:**
+  - The company: names, kind, country, identifiers, review status, brands it owns and products covered, its open queue rows.
+  - Parent: current and pending parent edges with sources, the chain to the top parent, add or close a parent edge with a citation (P5.2 RPCs).
+  - Legacy facts on the company (11 companies, 20 certifications, 7 events, 66 scores): each shown with the legacy value and note, approve or dismiss with a note.
+  - 🟡 **Legacy scores:** approving one publishes a legacy rating that Phase 7 will replace with a cited, rubric-based score. Ask the owner whether to review the 66 one by one or dismiss them all as "re-scored in Phase 7". Recommended: dismiss them all. Build the screen either way; the bulk dismiss runs only if the owner chooses it.
+- **Out:** editing company fields (P5.11). Company merges.
+- **Files:** a new migration if the P5.2 RPCs don't cover legacy facts, `app/src/app/(admin)/admin/review/company/**`, `app/src/components/admin/review/**`, `e2e/admin-review-company.spec.ts`.
+- **Verification:** e2e on a fixture company with a fixture parent edge and a fixture legacy certification: approve the edge, dismiss the certification, the queue rows resolve with audit rows, `anon` sees the parent through `get_company` and not the dismissed certification. Screenshot of a real company (read only).
+
+### [ ] P5.7 Review one product, with its legacy facts
+- **Slice:** review.
+- **Goal:** an admin decides the 10 pending legacy products and their legacy features and transparency steps.
+- **Deps:** P5.6.
+- **In:**
+  - The product: name, GTIN, brand, category, size, image, sources, and any OFF product with the same GTIN or a high matcher score (`match_product_candidates`), so a legacy duplicate is visible.
+  - Legacy features (30) and transparency steps (20) attached to it, each approve or dismiss with a note; approve or reject the product.
+- **Out:** product merges (no product merge exists; P4.0 left near-duplicates unmerged). Editing product fields (P5.11).
+- **Files:** `app/src/app/(admin)/admin/review/product/**`, `app/src/components/admin/review/**`, `e2e/admin-review-product.spec.ts`.
+- **Verification:** e2e on a fixture product with a fixture feature: dismiss the feature, approve the product, audit rows written, `anon` reads the product through `get_product` without the feature. Screenshot of a real legacy product (read only).
+
+### [ ] P5.8 Ingestion runs list and detail
+- **Slice:** runs.
+- **Goal:** an admin can see every pipeline run, what it wrote, what failed, and open its raw files.
+- **Deps:** P5.1.
+- **In:**
+  - List: source, job, mode, status, start, duration, counts, trigger and the Actions run link; filters by source and status; paged.
+  - Detail: counts, error summary, events (`ingestion_run_events`), validation failures by rule with a sample of payloads, raw objects with a download through a short-lived signed URL (the `raw_bucket_admin_read` policy), and a deleted raw file shown as deleted.
+- **Out:** starting or cancelling a run (deferred, D-080).
+- **Files:** `app/src/app/(admin)/admin/runs/**`, `app/src/components/admin/runs/**`, `e2e/admin-runs.spec.ts`.
+- **Verification:** screenshots next to `docs/baseline/admin/19-catalog-jobs.png` and `20-catalog-job-details.png`; e2e opens a completed and a failed run and downloads one raw file; a non-admin gets no signed URL.
+
+### [ ] P5.9 Sources page
+- **Slice:** sources.
+- **Goal:** an admin sees each source's verdict, licence, terms and last run in one place.
+- **Deps:** P5.8.
+- **In:** one row per `sources` row: kind, verdict, licence, terms URL, access method, rate limit, auto-approve rule, the last run of each mode with its status (linking to P5.8), and the share of the catalog it provides. Values from the table, with SOURCES.md linked; nothing hard-coded.
+- **Out:** editing sources (SOURCES.md and a migration stay the way to change one).
+- **Files:** `app/src/app/(admin)/admin/sources/**`, `app/src/components/admin/sources/**`, `e2e/admin-sources.spec.ts`.
+- **Verification:** the page lists every `sources` row (count checked in SQL); screenshot; e2e opens a source's last run.
+
+### [ ] P5.10 Catalog browser with provenance
+- **Slice:** catalog-editor.
+- **Goal:** an admin can find any company, brand or product and see where every fact on it came from.
+- **Deps:** P5.1.
+- **In:**
+  - Lists for companies, brands and products: search, filters (review status, status, source, has owner, has category, private label), sorting, paging. Products use the existing search path, not a full scan.
+  - Detail pages: every field, the review block, `locked_fields`, links between product, brand, owner and parent, and a provenance panel per fact (source, URL, `fetched_at`, method and version, run link) plus the edge evidence (`edge_sources`) and the item's `audit_log` history.
+  - Links from P5.4, P5.6, P5.7 and the dashboard land here.
+- **Out:** edits (P5.11). Stores and prices (P5.13).
+- **Files:** `app/src/app/(admin)/admin/catalog/**`, `app/src/components/admin/catalog/**`, a new migration if a read RPC is needed, `e2e/admin-catalog.spec.ts`.
+- **Verification:** screenshots next to `docs/baseline/admin/02-products.png`, `05-brands.png`, `06-companies.png`; e2e finds a known product, brand and company and opens the chain from one to the next; the provenance panel shows a source URL that matches SQL.
+
+### [ ] P5.11 Catalog editor: field edits with locks and manual provenance
+- **Slice:** catalog-editor.
+- **Goal:** an admin can correct a company, brand or product field, and the next import doesn't undo it.
+- **Deps:** P5.2, P5.10.
+- **In:**
+  - Edit RPCs per table with an allow-list of editable fields (no dynamic column names from the client). Each edit: `is_admin()`, the value, the field added to `locked_fields`, `method = manual` and `source = manual` with a citation URL where the field is a fact (owner, country, identifiers), and one `audit_log` row with `[old, new]`. Unlocking a field is an edit too.
+  - Editable: company name, kind, country, website, Wikipedia title, Corporations Canada number (D-077 left this to the editor); brand name, aliases, private label; product name, brand, category (taxonomy picker), size text (re-parsed by `parseSize`), active.
+  - Forms in the detail pages from P5.10, with validation through the `@sarvis/core` record schemas.
+- **Out:** merges (P5.12). Creating companies or brands from nothing (P5.4's "add an owner" covers the case the review needs; add a task if browsing shows a need).
+- **Files:** a new migration, `supabase/tests/admin_edit.sql`, `packages/core/src/db/database.types.ts`, `app/src/components/admin/catalog/**`, `e2e/admin-edit.spec.ts`, `docs/DECISIONS.md`.
+- **Verification:** SQL tests: an edit as admin writes the value, the lock and the audit row; `anon` and a user are refused; a field outside the allow-list is refused. Then a pipeline proof: edit a `fixture` product's name in the portal, run `npm run pipeline -- run fixture`, the name stays. e2e edits a fixture brand. Screenshots next to `docs/baseline/admin/04-product-editor-existing.png` and `08-company-editor-existing.png`.
+
+### [ ] P5.12 Merge two brands
+- **Slice:** catalog-editor.
+- **Goal:** an admin can merge a duplicate brand into another from the portal, with the same result as a `brand-fix` merge.
+- **Deps:** P5.11.
+- **In:**
+  - Read how `brand-fix` merges (P4.25, `pipeline/src/jobs/brand-fix-list.ts`): products move, the duplicate's names become aliases, its edges close, `status = merged` and `merged_into_id` set, and `link-brands` keeps sending the strings to the survivor.
+  - One admin RPC doing the same in one transaction with an audit row, and a preview of what moves (products, aliases, edges, open queue rows) before the admin confirms.
+  - Entry points from the brand review screen and the brand detail page.
+- **Out:** company merges (add a task if review shows a need). Undoing a merge.
+- **Files:** a new migration, `supabase/tests/`, `app/src/components/admin/**`, `e2e/admin-merge.spec.ts`, `docs/DECISIONS.md`.
+- **Verification:** SQL test on two fixture brands: the products move, the aliases and edges match what `brand-fix` produces for the same input, a second merge is refused; then `npm run pipeline -- job link-brands` on a fixture string of the merged brand links it to the survivor.
+
+### [ ] P5.13 Stores and prices
+- **Slice:** catalog-editor.
+- **Goal:** an admin can browse stores and prices with their sources, and fix a store's banner.
+- **Deps:** P5.10.
+- **In:**
+  - Stores: list and detail with banner, operator, address and source; prices at the store. Edit the banner link and name through an audited RPC (the P5.11 pattern), locking the field so `banner-seed` doesn't undo it.
+  - Prices: list by product, store or source, with unit price, the sanity bound it was checked against, date and source; reference prices (StatCan) by category.
+- **Out:** hiding or editing a price observation (see "Not in Phase 5").
+- **Files:** a new migration, `supabase/tests/`, `app/src/app/(admin)/admin/catalog/stores/**`, `app/src/components/admin/catalog/**`, `e2e/admin-stores.spec.ts`.
+- **Verification:** screenshots next to `docs/baseline/admin/16-catalog-retailers.png` and `17-catalog-stores.png`; e2e changes a fixture store's banner and checks the audit row; a re-run of `banner-seed` leaves it.
+
+### [ ] P5.14 Manual entry: certifications, external ratings and company events
+- **Slice:** manual-entry.
+- **Goal:** an admin can record a B Corp, Fairtrade or KnowTheChain fact, or a company event, with the page it came from.
+- **Deps:** P5.2, P5.10.
+- **In:**
+  - Forms for `certifications`, `external_ratings` and `company_events` on a company (and a brand or product for certifications), with a required citation URL, the date seen, and the scheme's own fields. B Corp, Fairtrade and KnowTheChain are manual-only (D-013 D6).
+  - An admin RPC per table: `source = manual`, `method = manual`, `source_url` the citation, `fetched_at` the date given, approved with `decision_method = admin` and `reviewed_by` the admin, plus an audit row. Edit and retract (rejected, never deleted) the same way.
+  - The entries show on the company detail page (P5.10) with their citation.
+- **Out:** showing certifications or ratings in the user app (Phase 8). Scraping any of these schemes.
+- **Files:** a new migration, `supabase/tests/`, `app/src/components/admin/entry/**`, `e2e/admin-entry.spec.ts`.
+- **Verification:** SQL tests: an entry without a citation URL is refused; `anon` and a user are refused. e2e adds a certification to a fixture company and retracts it. Screenshot of each form.
+
+### [ ] P5.15 Phase 5 exit check
+- **Slice:** release-check.
+- **Goal:** prove the exit line.
+- **Deps:** every Phase 5 task.
+- **In:**
+  - A Playwright walk through every admin page at 1280 × 800, with screenshots in `.screenshots/` and a comparison with `docs/baseline/admin/` per page.
+  - Review: one decision of each kind on fixture rows, each with its audit row naming the admin.
+  - Browse and edit: one edit per entity type on fixture rows, each surviving a pipeline re-run.
+  - Security: every admin RPC refused as `anon` and as a user (SQL); `get_advisors` clean; no service-role key in the web bundle (search the export).
+  - The quality dashboard's numbers against SQL, and the open queue count compared with the start of the phase.
+  - `npm run e2e` and the latest CI and Dev DB checks runs.
+- **Out:** fixing what it finds. Each gap becomes a task.
+- **Files:** `docs/PLAN.md`, `docs/PROGRESS.md`.
+- **Verification:** every item above is in PROGRESS with its result. Failures are reported as they are, and the phase closes only when the exit line passes or the owner accepts the gap.
 
 ## Phase 6 — Scheduling and operations (outline)
 
@@ -130,7 +330,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 ### [ ] P6.0 Refine Phase 6 into session-sized tasks
 - **Goal:** turn this outline into session-sized tasks in the Phase 4 format, ending with an exit-check task, and point the next phase's `.0` Deps at that exit check.
 - **Models:** give every task you create a model (`opus`, `sonnet` or `haiku`) under the rule in **How this file works**, set it on the dashboard with the PATCH call there, and list the models in PROGRESS. This refinement task is `opus`.
-- **Deps:** P5.0.
+- **Deps:** P5.15.
 - **Already done early (review, D-080):** P6.1 (scheduled OFF refresh and keep-alive), P6.2 (dev-database checks in CI) and P6.3 (raw-retention cleanup) ran inside Phase 4 and are under **Done**. P2.24 added the run lock and database retries. P6.0 numbers its tasks from P6.4.
 - **Inputs from the review (D-080):**
   - **Production:** the dev project becomes production at launch (owner decision). Plan the cut-over: remove test users and fixture rows, rotate keys, rename the env variables, and give the pipeline an explicit target that can't be set by accident. The dev-only checks (`check:*`, the e2e users) need somewhere to run afterwards.
@@ -445,6 +645,10 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P4B.6 OFF API lookup on a scan miss
 - [x] P4B.7 Brand links and categories for looked-up products
 - [x] P4B.8 Fix the e2e tests the catalog pages broke
+
+### Phase 5 — Admin portal: catalog tools
+
+- [x] P5.0 Refine Phase 5
 
 ### Phase 6 — Scheduling and operations
 
