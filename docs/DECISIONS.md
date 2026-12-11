@@ -431,6 +431,7 @@ Root dev dependencies only. The workspaces have no runtime dependencies yet.
 - **Tests never decide real rows:** the dev project becomes production at launch, so admin tests use `fixture` rows and clean up.
 - **Legacy scores (66 queue rows):** P5.6 asks the owner whether to review them or dismiss them all for Phase 7 to re-score. Recommended: dismiss.
 - **Left out:** CSV import and starting runs (deferred, D-080); AI score review (Phase 7); stories, receipt lab, submissions, QR codes (Phase 8); role management; hiding single price observations; company merges.
+- **Admin shades (P5.1, `app/src/theme/admin.ts`):** accent `#173809`, strong (hover/pressed) `#0d2205`, soft fill `#e5eede`, border `#bfd1b2`. Contrast (WCAG): white on accent 13.1:1, accent on soft 11.0:1; danger on its soft fill 5.2, warning 4.5, info 6.5; dim text on the darkest surface 4.7; faint text only as a hint on white (3.1). `theme/admin.test.ts` fails under 4.5 for any text pair. The shell (`AdminShell`) is its own lazy chunk behind the gate, so it ships only to admins the server confirmed; nav items are pressables that call the router, not `Link asChild` (which replaced their style).
 **Why:** the queue has 613 open rows and 1,298 pending brand→company candidates, and nothing but SQL can clear them. Audited RPCs keep the provenance rules (who decided, why, from which source) that every pipeline write already follows.
 
 ## D-122 Looked-up products get brands and categories like bulk OFF rows; the lookup links known brands at once — Accepted (P4B.7)

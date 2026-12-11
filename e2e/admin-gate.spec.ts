@@ -36,7 +36,7 @@ test.describe('signed out', () => {
     await page.goto('/admin', { waitUntil: 'networkidle' });
     await expect(page.getByTestId('screen-auth')).toBeVisible();
     await expect(page).toHaveURL(/\/auth$/);
-    await expect(page.getByTestId('admin-home')).toHaveCount(0);
+    await expect(page.getByTestId('admin-page-quality')).toHaveCount(0);
     expect(consoleErrors).toEqual([]);
   });
 });
@@ -50,7 +50,7 @@ test('a normal user sees "Not authorised" and the server refuses admin_ping', as
   expect(await ping).toBe(403);
   await expect(page.getByTestId('admin-denied')).toBeVisible();
   await expect(page.getByTestId('admin-denied')).toContainText('Not authorised');
-  await expect(page.getByTestId('admin-home')).toHaveCount(0);
+  await expect(page.getByTestId('admin-page-quality')).toHaveCount(0);
 
   // Calling the RPC directly with the user's own token, bypassing the UI, is refused too.
   const res = await callAdminPing(page);
@@ -76,8 +76,8 @@ test.describe('admin', () => {
     await page.goto('/admin', { waitUntil: 'networkidle' });
     expect(await ping).toBe(200);
     // The page is a lazy chunk, which the dev server bundles on its first request.
-    await expect(page.getByTestId('admin-home')).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByTestId('admin-home-user')).toContainText(ADMIN_USER.email);
+    await expect(page.getByTestId('admin-page-quality')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId('admin-user')).toContainText(ADMIN_USER.email);
     await expect(page.getByTestId('admin-denied')).toHaveCount(0);
     expect(await callAdminPing(page)).toEqual({ status: 200, body: true });
     expect(consoleErrors).toEqual([]);

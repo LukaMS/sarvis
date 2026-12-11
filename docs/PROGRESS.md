@@ -3,6 +3,24 @@
 
 Newest entry first.
 
+## 2026-12-11 — P5.1 Admin shell: theme, layout and navigation (done)
+
+**What changed** (D-124)
+- `app/src/theme/admin.ts`: admin palette with the app green `#173809` as accent (shades and contrast in D-124); `theme/admin.test.ts` checks WCAG AA.
+- `components/admin/`: `AdminShell` (232 px sidebar: Overview/Review/Catalog/Pipeline sections, signed-in admin, back to the app; toasts), `nav.ts`, `DataTable` (sort and paging, client or server mode; logic in `tableLogic.ts` with tests), `FilterBar`, `AdminModal`, `Toast`, and `primitives.tsx` (Badge, StatusPill, Banner, EmptyState, ErrorPanel, Card, KeyValuePanel, PageHeader, AdminButton).
+- Routes: `/admin`, `queue`, `companies`, `brands`, `products`, `stores`, `manual-entry`, `runs`, `sources`, each a lazy placeholder naming the task that builds it. The gate (`_layout.web.tsx`) lazy-loads the shell after the server says yes.
+- `e2e/admin-shell.spec.ts` (new) and `admin-gate.spec.ts` (updated testIDs).
+
+**Verification:** typecheck, eslint, prettier, `npm test` (1461) pass. `npm run e2e` 57/57 (a first run right after adding the routes failed early, as the Commands note warns about new route files; the rerun passed). 1280 × 800 screenshots: `.screenshots/p51-shell.png`; the shared pieces were checked on a throwaway demo page (table sort and paging, filter chips, modal, toast, banner, key/value), then removed. `expo export -p web`: `AdminShell` is its own chunk, not in `entry-*.js`; no `SERVICE_ROLE`.
+
+**Things to know**
+- The shared pieces have no page using them until P5.3, so only the throwaway demo exercised them.
+- `npx eslint .` reports thousands of errors from old exports in the gitignored `.screenshots/`; lint `app/src e2e` or clean that folder.
+
+**Next:** P5.2 (review decision RPCs).
+
+---
+
 ## 2026-12-11 — P5.0 Refine Phase 5 into session-sized tasks (done)
 
 **What changed:** docs only (D-124).
