@@ -18,7 +18,9 @@ Newest entry first.
 - `entity_review.sql` has 4 checks that fail before and after this change: they hard-code the P2.22 legacy counts (11 / 49 / 13) and the catalog has grown. Fixing them is in P5.16.
 - No RPC was used on real rows; every test decision was on rolled-back `fixture` rows.
 
-**Next:** P5.3 (review queue).
+**CI:** P5.1's push (`3b38df1`) failed CI typecheck: `hovered` on Pressable types only through the gitignored `app/expo-env.d.ts`. Added P5.17 (before P5.3) to fix it; CI stays red until then.
+
+**Next:** P5.17 (CI typecheck fix), then P5.3 (review queue).
 
 ---
 
