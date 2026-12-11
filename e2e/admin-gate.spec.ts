@@ -12,20 +12,66 @@ function adminPingStatus(page: Page): Promise<number> {
     .then((res) => res.status());
 }
 
-/** POSTs admin_ping straight to PostgREST with the signed-in user's access token from the page. */
-async function callAdminPing(page: Page): Promise<{ status: number; body: unknown }> {
+/** POSTs an RPC straight to PostgREST with the page's access token (or only the anon key). */
+async function callRpc(
+  page: Page,
+  name: string,
+  args: Record<string, unknown> = {},
+  opts: { signedIn?: boolean } = {},
+): Promise<{ status: number; body: unknown }> {
   const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !anonKey) throw new Error('EXPO_PUBLIC_SUPABASE_URL / _ANON_KEY are not set.');
-  const token = await page.evaluate(() => {
-    const key = Object.keys(localStorage).find((k) => k.endsWith('-auth-token'));
-    return key ? (JSON.parse(localStorage.getItem(key) ?? '{}') as { access_token?: string }) : {};
-  });
-  if (!token.access_token) throw new Error('No session in localStorage.');
-  const res = await page.request.post(`${url}/rest/v1/rpc/admin_ping`, {
-    headers: { apikey: anonKey, Authorization: `Bearer ${token.access_token}` },
+  let bearer = anonKey;
+  if (opts.signedIn !== false) {
+    const token = await page.evaluate(() => {
+      const key = Object.keys(localStorage).find((k) => k.endsWith('-auth-token'));
+      return key
+        ? (JSON.parse(localStorage.getItem(key) ?? '{}') as { access_token?: string })
+        : {};
+    });
+    if (!token.access_token) throw new Error('No session in localStorage.');
+    bearer = token.access_token;
+  }
+  const res = await page.request.post(`${url}/rest/v1/rpc/${name}`, {
+    headers: { apikey: anonKey, Authorization: `Bearer ${bearer}` },
+    data: args,
   });
   return { status: res.status(), body: await res.json() };
+}
+
+const callAdminPing = (page: Page) => callRpc(page, 'admin_ping');
+
+// The P5.2 review RPCs (D-125), with arguments that would be valid in shape. A random id means an
+// admin would get "not found"; anyone else must be refused before that.
+const NO_ID = '00000000-0000-4000-8000-0000000e2e00';
+const ADMIN_RPCS: [string, Record<string, unknown>][] = [
+  ['admin_review_entity', { p_table: 'brands', p_id: NO_ID, p_decision: 'approve' }],
+  ['admin_review_edge', { p_table: 'brand_ownership', p_id: NO_ID, p_decision: 'approve' }],
+  ['admin_accept_brand_candidate', { p_candidate_id: 0 }],
+  ['admin_reject_candidate', { p_candidate_id: 0 }],
+  [
+    'admin_add_brand_owner',
+    { p_brand_id: NO_ID, p_company_id: NO_ID, p_source_url: 'https://example.com' },
+  ],
+  [
+    'admin_add_company_parent',
+    { p_child_id: NO_ID, p_parent_id: NO_ID, p_source_url: 'https://example.com' },
+  ],
+  ['admin_close_edge', { p_table: 'brand_ownership', p_id: NO_ID }],
+  ['admin_resolve_queue_row', { p_queue_id: 0, p_status: 'dismissed', p_note: 'e2e' }],
+  ['admin_brand_review', { p_brand_id: NO_ID }],
+  ['admin_company_review', { p_company_id: NO_ID }],
+];
+
+/** Every review RPC is refused with 42501 and returns no data. */
+async function expectReviewRpcsRefused(page: Page, signedIn: boolean): Promise<void> {
+  for (const [name, args] of ADMIN_RPCS) {
+    const res = await callRpc(page, name, args, { signedIn });
+    expect(res.status, name).toBeGreaterThanOrEqual(401);
+    expect(res.status, name).toBeLessThanOrEqual(403);
+    expect(res.body, name).toMatchObject({ code: '42501' });
+  }
 }
 
 test.describe('signed out', () => {
@@ -38,6 +84,11 @@ test.describe('signed out', () => {
     await expect(page).toHaveURL(/\/auth$/);
     await expect(page.getByTestId('admin-page-quality')).toHaveCount(0);
     expect(consoleErrors).toEqual([]);
+  });
+
+  test('the review RPCs refuse the anon key', async ({ page }) => {
+    await page.goto('/auth', { waitUntil: 'networkidle' });
+    await expectReviewRpcsRefused(page, false);
   });
 });
 
@@ -56,6 +107,9 @@ test('a normal user sees "Not authorised" and the server refuses admin_ping', as
   const res = await callAdminPing(page);
   expect(res.status).toBe(403);
   expect(res.body).toMatchObject({ code: '42501', message: 'Admin only' });
+
+  // The P5.2 review RPCs refuse a signed-in user and return no data.
+  await expectReviewRpcsRefused(page, true);
 
   await tap(page.getByTestId('admin-denied-home'));
   await expect(page.getByTestId('screen-impact')).toBeVisible();
@@ -80,6 +134,9 @@ test.describe('admin', () => {
     await expect(page.getByTestId('admin-user')).toContainText(ADMIN_USER.email);
     await expect(page.getByTestId('admin-denied')).toHaveCount(0);
     expect(await callAdminPing(page)).toEqual({ status: 200, body: true });
+    // An admin gets past the check: the read RPC answers "no such brand" for a random id.
+    const review = await callRpc(page, 'admin_brand_review', { p_brand_id: NO_ID });
+    expect(review.body).toMatchObject({ code: 'P0002' });
     expect(consoleErrors).toEqual([]);
   });
 });

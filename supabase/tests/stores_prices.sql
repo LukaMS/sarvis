@@ -2,6 +2,9 @@
 -- Run the whole file with the supabase-dev MCP `execute_sql`. Everything happens inside one
 -- transaction that is rolled back, so it leaves no rows behind. The last select lists every check;
 -- each row must have ok = true.
+-- Since P5.2 (D-125) the API roles cannot write catalog tables directly: writes by anon, a user or an
+-- admin raise 42501; admin writes go through audited RPCs (see admin_review.sql). price_sanity_bounds
+-- is not a catalog table here and stays admin-writable.
 
 begin;
 
@@ -287,12 +290,16 @@ begin
     state := 'none';
   exception when others then state := sqlstate; end;
   res := res || format('user cannot insert observations|%s|%s', state = '42501', state);
-  update public.stores set name = 'Hacked' where id = v_s1;
-  get diagnostics n = row_count;
-  res := res || format('user cannot update stores|%s|%s rows updated', n = 0, n);
-  delete from public.price_points_monthly where product_id = v_p;
-  get diagnostics n = row_count;
-  res := res || format('user cannot delete monthly points|%s|%s rows deleted', n = 0, n);
+  begin
+    update public.stores set name = 'Hacked' where id = v_s1;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('user cannot update stores|%s|%s', state = '42501', state);
+  begin
+    delete from public.price_points_monthly where product_id = v_p;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('user cannot delete monthly points|%s|%s', state = '42501', state);
 
   reset role;
 
@@ -305,22 +312,35 @@ begin
        + (select count(*) from public.price_points_weekly where id = v_weekly_low)
        + (select count(*) from public.price_sanity_bounds where category_id = v_cat) into n;
   res := res || format('admin sees all stores, the unmatched listing, the low weekly point and the bounds|%s|%s rows (3 + 1 + 1 + 1)', n = 6, n);
+  begin
+    insert into public.price_observations (store_id, product_id, observed_on, price, price_kind, source_id, fetched_at, method, method_version)
+    values (v_s1, v_p, '2026-10-22', 4.79, 'regular', v_src, now(), 'manual', 'manual@admin-ui');
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot insert an observation directly (D-125)|%s|%s', state = '42501', state);
+
+  -- The observation is written as the owner (stands in for the admin RPC), then the admin reads it.
+  reset role;
   insert into public.price_observations (store_id, product_id, observed_on, price, price_kind, source_id, fetched_at, method, method_version)
   values (v_s1, v_p, '2026-10-22', 4.79, 'regular', v_src, now(), 'manual', 'manual@admin-ui');
-  get diagnostics n = row_count;
-  res := res || format('admin inserts an observation|%s|%s rows', n = 1, n);
+  set local role authenticated;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
   select * into v_row from public.current_prices where store_id = v_s1 and product_id = v_p;
   res := res || format('a newer regular replaces the older sale|%s|%s %s',
     v_row.effective_price = 4.79 and v_row.price_kind = 'regular', v_row.effective_price, v_row.price_kind);
-  update public.store_listings set product_id = v_p where id = v_listing_unmatched;
-  get diagnostics n = row_count;
-  res := res || format('admin matches a listing|%s|%s rows', n = 1, n);
+  begin
+    update public.store_listings set product_id = v_p where id = v_listing_unmatched;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot match a listing directly (D-125)|%s|%s', state = '42501', state);
   update public.price_sanity_bounds set max_unit_price = 0.06 where category_id = v_cat;
   get diagnostics n = row_count;
   res := res || format('admin updates sanity bounds|%s|%s rows', n = 1, n);
-  delete from public.price_points_weekly where id = v_weekly_low;
-  get diagnostics n = row_count;
-  res := res || format('admin deletes a weekly point|%s|%s rows', n = 1, n);
+  begin
+    delete from public.price_points_weekly where id = v_weekly_low;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot delete a weekly point directly (D-125)|%s|%s', state = '42501', state);
 
   reset role;
 

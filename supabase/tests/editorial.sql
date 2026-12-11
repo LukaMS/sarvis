@@ -2,6 +2,8 @@
 -- Run the whole file with the supabase-dev MCP `execute_sql`. Everything happens inside one
 -- transaction that is rolled back, so it leaves no rows behind. The last select lists every check;
 -- each row must have ok = true.
+-- Since P5.2 (D-125) the API roles cannot write catalog tables directly: writes by anon, a user or an
+-- admin raise 42501; admin writes go through audited RPCs (see admin_review.sql).
 
 begin;
 
@@ -181,12 +183,16 @@ begin
     state := 'none';
   exception when others then state := sqlstate; end;
   res := res || format('user cannot insert steps|%s|%s', state = '42501', state);
-  update public.stories set title = 'hacked' where id = v_st_past;
-  get diagnostics n = row_count;
-  res := res || format('user cannot update stories|%s|%s rows updated', n = 0, n);
-  delete from public.product_features where id = v_f_approved;
-  get diagnostics n = row_count;
-  res := res || format('user cannot delete features|%s|%s rows deleted', n = 0, n);
+  begin
+    update public.stories set title = 'hacked' where id = v_st_past;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('user cannot update stories|%s|%s', state = '42501', state);
+  begin
+    delete from public.product_features where id = v_f_approved;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('user cannot delete features|%s|%s', state = '42501', state);
 
   reset role;
 
@@ -200,21 +206,35 @@ begin
        + (select count(*) from public.transparency_steps where product_id = v_p)
   into n;
   res := res || format('admin sees every feature and step|%s|%s rows', n = 5, n);
-  update public.product_features set review_status = 'approved', reviewed_at = now(), decision_method = 'admin', reviewed_by = v_admin
-  where id = v_f_pending;
-  get diagnostics n = row_count;
-  res := res || format('admin approves a feature|%s|%s rows', n = 1, n);
-  insert into public.stories (slug, title, published_at, source_id, fetched_at, method, method_version)
-  values ('rls-admin-story', 'Admin story', now(), v_src, now(), 'manual', 'manual@admin-ui');
-  res := res || 'admin inserts a story|true|ok'::text;
-  update public.stories set published_at = now() - interval '1 hour' where id = v_st_future;
-  get diagnostics n = row_count;
-  res := res || format('admin publishes the future story|%s|%s rows', n = 1, n);
-  delete from public.transparency_steps where product_id = v_p and step = 'production';
-  get diagnostics n = row_count;
-  res := res || format('admin deletes a step|%s|%s rows', n = 1, n);
+  begin
+    update public.product_features set review_status = 'approved', reviewed_at = now(), decision_method = 'admin', reviewed_by = v_admin
+    where id = v_f_pending;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot approve a feature directly (D-125)|%s|%s', state = '42501', state);
+  begin
+    insert into public.stories (slug, title, published_at, source_id, fetched_at, method, method_version)
+    values ('rls-admin-story', 'Admin story', now(), v_src, now(), 'manual', 'manual@admin-ui');
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot insert a story directly (D-125)|%s|%s', state = '42501', state);
+  begin
+    update public.stories set published_at = now() - interval '1 hour' where id = v_st_future;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot publish a story directly (D-125)|%s|%s', state = '42501', state);
+  begin
+    delete from public.transparency_steps where product_id = v_p and step = 'production';
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot delete a step directly (D-125)|%s|%s', state = '42501', state);
 
   reset role;
+
+  -- The effects the later checks need are written as the owner (stands in for the admin RPCs).
+  update public.product_features set review_status = 'approved', reviewed_at = now(), decision_method = 'admin', reviewed_by = v_admin
+  where id = v_f_pending;
+  update public.stories set published_at = now() - interval '1 hour' where id = v_st_future;
 
   -- After the admin's changes, anon sees the approved feature and the newly published story.
   set local role anon;

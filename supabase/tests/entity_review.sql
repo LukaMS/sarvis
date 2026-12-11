@@ -3,6 +3,8 @@
 -- transaction that is rolled back, so it leaves no rows behind. The last select lists every check;
 -- each row must have ok = true. The "dev data" checks count the rows already on the dev project
 -- (the legacy import: 11 companies, 49 brands, 13 products, all pending).
+-- Since P5.2 (D-125) the API roles cannot write catalog tables directly: writes by anon, a user or an
+-- admin raise 42501; admin writes go through audited RPCs (see admin_review.sql).
 
 begin;
 
@@ -164,10 +166,12 @@ begin
          (select count(*) from public.products where id = any (v_products))
   into c, b, p;
   res := res || format('user sees only approved fixtures|%s|%s / %s / %s', c = 1 and b = 1 and p = 2, c, b, p);
-  update public.products set review_status = 'approved', reviewed_at = now(), decision_method = 'admin'
-  where id = v_pp;
-  get diagnostics n = row_count;
-  res := res || format('user cannot approve a product|%s|%s rows updated', n = 0, n);
+  begin
+    update public.products set review_status = 'approved', reviewed_at = now(), decision_method = 'admin'
+    where id = v_pp;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('user cannot approve a product|%s|%s', state = '42501', state);
 
   reset role;
 
@@ -186,13 +190,20 @@ begin
          (select count(*) from public.products where id = any (v_products))
   into c, b, p;
   res := res || format('admin sees every fixture|%s|%s / %s / %s', c = 4 and b = 2 and p = 4, c, b, p);
+  begin
+    update public.brands
+    set review_status = 'approved', reviewed_at = now(), decision_method = 'admin', reviewed_by = v_admin
+    where id = v_bp;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot approve a brand directly (D-125)|%s|%s', state = '42501', state);
+
+  reset role;
+
+  -- The approval is written as the owner (stands in for the admin RPC).
   update public.brands
   set review_status = 'approved', reviewed_at = now(), decision_method = 'admin', reviewed_by = v_admin
   where id = v_bp;
-  get diagnostics n = row_count;
-  res := res || format('admin approves a brand|%s|%s rows', n = 1, n);
-
-  reset role;
 
   -- The approval shows up for anon straight away.
   set local role anon;

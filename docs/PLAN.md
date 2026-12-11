@@ -140,19 +140,20 @@ Planned in P5.0 (D-124).
 - **Look:** the legacy admin layout and palette in THEME.md "Admin portal look", with the app's green `#173809` as the accent (owner, 2026-12-11, D-124). Compare with `docs/baseline/admin/`. Admin pages are web-only, stay in the lazy admin chunk, and are tested at 1280 × 800 (the e2e default is a phone).
 - **Verification (all tasks):** `npm run typecheck`, `lint` and `test` pass; Playwright screenshots of every changed page with 0 console errors; a `testID` on every interactive element; `npm run e2e` passes, including `admin-gate.spec.ts` (a non-admin still sees "Not authorised" and gets no data from the new RPCs).
 
-### [ ] P5.2 Review decisions: RPCs and audit
+### [ ] P5.16 Drop the dead admin write policies and re-run every SQL test
 - **Slice:** admin-api.
-- **Goal:** an admin's review decision changes the row, resolves its queue rows and records who did it, in one transaction, and no one else can call it.
-- **Deps:** P5.0.
+- **Origin:** found in P5.2. The dev MCP auto-cancels any SQL containing `DROP` or `DELETE` in a dashboard session (it needs an interactive confirmation), so P5.2 revoked the write privileges instead of dropping the policies, and the older `supabase/tests/*.sql` files that contain a `DELETE` couldn't be run.
+- **Goal:** no dead write policy is left on the catalog tables, and every SQL test file passes.
+- **Deps:** P5.2.
+- **Owner action:** run this task in an interactive Claude Code session and approve the Supabase MCP's confirmation prompts.
 - **In:**
-  - Read `docs/legacy/SPEC.md` "Backend and admin: issues", D-046, D-052, D-054, D-067, D-105 and how `brand-fix` and `apply-brand-links` write edges and their `edge_sources`, so a portal decision produces the same rows a job would.
-  - Functions (names may change; record them in DECISIONS): approve or reject a company, brand or product; approve or reject a brand or parent ownership edge; accept a `brand_company` candidate (creates or approves the edge with its evidence, supersedes the brand's other pending candidates) or reject it; add an owner or parent edge by hand with a citation URL; close a current edge (rejected, never deleted); resolve or dismiss a queue row with a note (for "no owner findable").
-  - Each one: `is_admin()` first, the D-052 review block, every open queue row for the item resolved, one `audit_log` row with `actor_id`. Refuses a `merged` or `rejected` row.
-  - Decide whether the direct admin write policies on catalog tables stay (Supabase Studio uses the service role and doesn't need them). Recommended: drop them so the portal can't write without an audit row. Record it in DECISIONS.
-  - A read RPC for the review screens: one brand or company with its products count, current and pending edges with sources, candidates with reasons and features, and open queue rows.
-- **Out:** field edits (P5.11), merges (P5.12), manual entry (P5.14), UI.
-- **Files:** a new migration, `supabase/tests/admin_review.sql`, `packages/core/src/db/database.types.ts`, `app/src/lib/admin/**`, `docs/DECISIONS.md`.
-- **Verification:** SQL tests on fixture rows: each function as admin changes the row, resolves the queue rows and writes one audit row; as `anon` and as a signed-in user, each is refused and changes nothing; a second identical call changes nothing; a rejected row is refused. `get_advisors` shows no new security warning.
+  - A migration that drops the `*_insert_admin`, `*_update_admin` and `*_delete_admin` policies on the 32 tables listed in D-125, and replaces the `for all` admin policies on `edge_sources`, `company_sources`, `product_sources`, `match_candidates` and `review_queue` with select-only ones.
+  - Run every file in `supabase/tests/` with `execute_sql`, including the checks P5.2 left unrun (listed in its PROGRESS entry), and fix what fails.
+  - `entity_review.sql` has 4 checks that hard-code the P2.22 legacy counts (11 / 49 / 13 rows, none reviewed); the catalog has grown since, so they fail with or without P5.2. Make them count only the legacy-import rows, or drop them.
+- **Out:** any change to the RPCs.
+- **Files:** a new migration, `supabase/tests/*.sql`, `supabase/README.md`, `packages/core/src/db/database.types.ts` if it changes.
+- **Verification:** every `supabase/tests/*.sql` file returns all rows `ok = true`; `pg_policies` shows no insert, update, delete or `for all` policy on the 32 tables; `get_advisors` shows no new warning; `npm run e2e` passes.
+⏸ 2026-12-11: needs an interactive session (see Owner action). P5.3 onward don't depend on it.
 
 ### [ ] P5.3 Review queue
 - **Slice:** review.
@@ -638,6 +639,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 
 - [x] P5.0 Refine Phase 5
 - [x] P5.1 Admin shell: theme, layout and navigation
+- [x] P5.2 Review decisions: RPCs and audit
 
 ### Phase 6 — Scheduling and operations
 
