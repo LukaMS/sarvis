@@ -3,6 +3,31 @@
 
 Newest entry first.
 
+## 2026-12-10 — P4B.7 Brand links and categories for looked-up products (done)
+
+**What changed** (D-122)
+- `link-brands` and `categorize-tags` scan `off` and `off-api` products. `categorize-tags` also reads the tags of every stored lookup answer in `off_lookups.response` (before the bulk extracts, so bulk wins for a shared code).
+- The lookup links the brand on the first scan: after storing a hit, `linkLookupBrand` (in `link-brands.ts`) runs the link-brands resolver on the few brands the new RPC `brand_link_candidates(keys)` returns and sets `brand_id` only when the string reaches an existing brand. No new brands, spellings or edges from the lookup; a failure goes in `off_lookups.reason` and the lookup still succeeds.
+- Migration `20261210190000_brand_link_candidates`: `brand_fold`, `brand_fold_all`, trigram expression index `brands_fold_trgm_idx` (1.5 MB), `brand_link_candidates` (service role only; ~10 ms). Types patched by hand. Edge function redeployed.
+
+**Verification**
+- `npm run pipeline -- job link-brands`: 50 products (48 OFF delta rows waiting since the last run, plus the 2 lookups), 10 new OFF brands, 0 locked. Re-run: 0 read, 0 written.
+- `npm run pipeline -- job categorize-tags`: 11 set, `lookupRows: 3`. Re-run: 0.
+- The two live lookups on the product page (web, 390 px, 0 console errors; `.screenshots/p4b7-web-nutella.png`, `p4b7-web-twix.png`): Nutella → brand Ferrero SpA (one step, the brand is the owner), category chocolate spreads; Twix glacé → Twix → owned by Mars, Incorporated, category snacks/bars.
+- Live call on the redeployed function: Kinder Bueno `8000500037560` → stored and linked to Kinder → Ferrero SpA on the first scan (4.3 s); the second call answered from the catalog in 0.4 s. 1 OFF call.
+- `check:off-lookup` 6/6 (new case: "Sarvis Test Maker, Twix" links to Twix at once, the page shows its owner; an unknown string creates no brand). typecheck, eslint, prettier, `npm test` (1451 tests) pass.
+
+**Things to know**
+- "Ferrero, Nutella" links to Ferrero SpA, not Nutella: the pick rule takes the first part with an owned brand. Bulk OFF products with that string already do the same. The owner is right.
+- Twix glacé (ice cream) lands in snacks/bars from OFF's own tags.
+- The dev catalog now holds 3 live lookups (Nutella, Twix glacé, Kinder Bueno).
+- Owner answer for P4B.5 (Control Center, 2026-12-11): no time to look up the 30 products, approves anyway. Recorded under P4B.5 in PLAN; P4B.5 still does the Android pass and exit check.
+- The lookup's link is a fast copy of the job's: Postgres `unaccent` and the TS fold differ on a few rare characters, so a candidate can be missed. The next `link-brands` run corrects it.
+
+**Next:** P4B.8 (fix the e2e tests the catalog pages broke), then P4B.5.
+
+---
+
 ## 2026-12-10 — P4B.6 OFF API lookup on a scan miss (done)
 
 **What changed** (D-121)

@@ -97,19 +97,6 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 **Rules for every task in this phase:** the CLAUDE.md "Verifying your work" rules (web with Playwright, Android on the emulator, screenshots against `docs/baseline/`, 0 console errors, a `testID` on every interactive element). Attribution appears next to OFF data and images (ODbL, CC BY-SA) and Wikipedia text (D-013 D1). A company or product with no published score shows "Not yet rated", never a placeholder grade.
 
 
-### [ ] P4B.7 Brand links and categories for looked-up products
-- **Slice:** scan.
-- **Origin:** found in P4B.6.
-- **Goal:** a product the on-scan OFF lookup stored shows its brand and owner like an imported OFF product does.
-- **Deps:** P4B.6.
-- **In:**
-  - `link-brands` reads `off-api` products as well as `off` ones (same keys, names, merges and aliases; it never creates a brand from a lookup alone unless OFF bulk rules would), so a re-run links them; idempotent as before.
-  - A category for them: `categorize-tags` reads tags from `off_lookups.response` for `off-api` products, or `categorize-names` covers them.
-  - The lookup itself links the brand when its brand string already resolves to one brand (a cheap read, no new rows), so the first scan shows the owner; decide in the task whether that belongs in the edge function or a follow-up job run.
-- **Out:** new brands or owners for strings nobody has resolved (the normal queue handles those).
-- **Files:** `pipeline/src/jobs/link-brands.ts`, `pipeline/src/jobs/categorize-tags.ts`, `pipeline/src/sources/off/api.ts`, `docs/DECISIONS.md`.
-- **Verification:** the two live lookups (Nutella `03017620422003`, Twix glacé `05000159484695`) show their brand and owner on the product page after the change; a re-run of each job changes nothing; `check:off-lookup` still passes.
-
 ### [ ] P4B.8 Fix the e2e tests the catalog pages broke
 - **Slice:** release-check.
 - **Origin:** found in P4B.6 (the Dev DB checks run on `965b093`, and on `63db9af` before it).
@@ -129,6 +116,7 @@ Planned in P4.0 (D-077) and amended after the 2026-11-10 review (`docs/REVIEW.md
 - **In:**
   - **Android pass of Search and the Product page** on the emulator (the emulator was unavailable for P4B.1 and P4B.2; both were checked on web only).
   - **🟡 The owner looks up 30 products they know,** by search and by scan, and notes anything wrong, missing or odd.
+    - ✅ Owner note (2026-12-11, Control Center): I dont have time to look up the 30 items, I approve anyways though
   - Each note becomes a correction through the `manual` source, a PLAN task, or a stated "won't fix".
   - The exit lines above are checked, with the full e2e run and the latest CI run.
 - **Out:** fixing what it finds. Each gap becomes a task.
@@ -473,6 +461,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P4B.3 Barcode scan
 - [x] P4B.4 Company page
 - [x] P4B.6 OFF API lookup on a scan miss
+- [x] P4B.7 Brand links and categories for looked-up products
 
 ### Phase 6 — Scheduling and operations
 

@@ -1,5 +1,6 @@
 // Dev-project check for the on-scan OFF API lookup (P4B.6, D-121), with OFF mocked: no request
-// leaves the machine. Uses four made-up GTINs (Japan prefix 45, valid check digits) that no source
+// leaves the machine. Since P4B.7 it also checks that a stored product whose brand string names a
+// known brand is linked to it at once. Uses five made-up GTINs (Japan prefix 45, valid check digits) that no source
 // has, and deletes everything it wrote, before and after.
 //
 //   npm run check:off-lookup --workspace @sarvis/pipeline
@@ -28,17 +29,18 @@ const HIT = ean13('459990000001');
 const MISS = ean13('459990000002');
 const BUSY = ean13('459990000003');
 const DOWN = ean13('459990000004');
-const CODES = [HIT, MISS, BUSY, DOWN];
+const BRANDED = ean13('459990000005');
+const CODES = [HIT, MISS, BUSY, DOWN, BRANDED];
 const GTINS = CODES.map((c) => c.padStart(14, '0'));
 
-function answer(code: string) {
+function answer(code: string, brands = 'Sarvis Test Brand') {
   return {
     code,
     status: 1,
     product: {
       code,
       product_name: 'Sarvis Test Matcha Wafers',
-      brands: 'Sarvis Test Brand',
+      brands,
       categories_tags: ['en:snacks', 'en:biscuits-and-cakes'],
       countries_tags: ['en:japan'],
       labels_tags: ['en:vegetarian'],
@@ -141,6 +143,40 @@ describe.skipIf(!enabled)('OFF API lookup on a scan miss (P4B.6)', () => {
       fromOff: false,
     });
     expect(again.calls).toEqual([]);
+
+    // An unknown brand string is left for link-brands: no brand row is created.
+    const { data: after } = await db.from('products').select('brand_id').eq('id', p.id).single();
+    expect(after?.brand_id).toBeNull();
+    const { count: made } = await db
+      .from('brands')
+      .select('id', { count: 'exact', head: true })
+      .ilike('name', 'Sarvis Test Brand');
+    expect(made).toBe(0);
+  });
+
+  it('links a known brand at once, picking the part with an owner (P4B.7)', async () => {
+    const off = mockFetch(() => Response.json(answer(BRANDED, 'Sarvis Test Maker, Twix')));
+    const out = await lookupOffProduct(BRANDED, deps(off.fn));
+    expect(out).toMatchObject({ status: 'found', fromOff: true });
+    const { data: twix } = await db.from('brands').select('id').eq('slug', 'twix').single();
+    const { data: p } = await db
+      .from('products')
+      .select('brand_id')
+      .eq('gtin', GTINS[4] as string)
+      .single();
+    expect(p?.brand_id).toBe(twix?.id);
+    const { data: log } = await db
+      .from('off_lookups')
+      .select('reason')
+      .eq('gtin', GTINS[4] as string)
+      .single();
+    expect(log?.reason).toBeNull();
+    // The app shows the brand and its owner.
+    const { data: page } = await anon.rpc('get_product', {
+      p_id: out.status === 'found' ? out.productId : '',
+    });
+    expect(page?.[0]).toMatchObject({ brand_slug: 'twix', owner_relation: 'owner' });
+    expect(page?.[0]?.chain).toEqual([expect.objectContaining({ kind: 'company' })]);
   });
 
   it('caches a code OFF does not have', async () => {

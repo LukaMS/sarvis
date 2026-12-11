@@ -3,10 +3,12 @@
 // Tags aren't stored on `products`, so `prepare` re-parses the stored OFF extracts: the newest
 // completed full run, then the completed delta runs after it, oldest first, so a product's latest
 // row wins. When retention removed a part of the full run, the job reads the cached dump instead
-// (.cache/dumps/), but only if its sha-256 is the one that run recorded. Each product's tags go
+// (.cache/dumps/), but only if its sha-256 is the one that run recorded. Products the on-scan
+// lookup stored (`off-api`, P4B.7) aren't in the extracts: their tags come from the API answer kept
+// in `off_lookups`, read first so an extract row for the same code wins. Each product's tags go
 // through `pickCategory` (TAXONOMY.md §3) once, so only one pick per code stays in memory.
 //
-// `read` pages through the OFF source's active products in id order and returns only those whose
+// `read` pages through the active products of both OFF sources in id order and returns only those whose
 // category would change, so a second run reads nothing. Rule codes (TAXONOMY.md §4): the job sets
 // rule 1. It replaces no category, rule 1, or a name/AI rule (10–59: tags are better evidence),
 // never a manual one (90+), and clears a rule-1 category whose tags no longer map. A product whose
@@ -21,6 +23,7 @@ import { DEFAULT_DUMP_DIR, dumpKey } from '../http/download.ts';
 import { openLines } from '../http/lines.ts';
 import { readRaw } from '../raw/store.ts';
 import { type UpsertCounts, emptyUpsertCounts } from '../runs/progress.ts';
+import { OFF_API_KEY, parseApiAnswer } from '../sources/off/api.ts';
 import { createRowFilter, emptyFilterCounts, parseExtract } from '../sources/off/csv.ts';
 import { OFF_JOB, OFF_KEY } from '../sources/off/map.ts';
 import type { SourceEvent } from '../sources/source.ts';
@@ -84,6 +87,8 @@ export interface TagOrigin {
   deltaRows: number;
   /** Delta parts retention removed; their rows are missing from the picks. */
   deltaPartsMissing: number;
+  /** Stored API answers of the on-scan lookup (`off_lookups`, P4B.7). */
+  lookupRows: number;
 }
 
 export interface TagLookups {
@@ -98,7 +103,7 @@ export interface CategorizeTagsDeps {
   loadLookups(): Promise<TagLookups>;
   /** Calls `visit` with each extract row's code and tags, oldest first. */
   loadTags(visit: (code: string, tags: string) => void): Promise<TagOrigin>;
-  /** Up to `limit` of the OFF source's active products with an id above `after`, in id order. */
+  /** Up to `limit` active products of both OFF sources with an id above `after`, in id order. */
   scan(after: string | null, limit: number): Promise<CategorizeRow[]>;
   /** Writes the unlocked changes; returns how many rows changed. */
   write(changes: CategorizeChange[]): Promise<number>;
@@ -289,11 +294,44 @@ function summaryEvent(
 
 const PAGE = 1000;
 
-async function offSourceId(db: ServiceClient): Promise<string> {
-  const { data, error } = await db.from('sources').select('id').eq('key', OFF_KEY).maybeSingle();
+async function offSourceId(db: ServiceClient, key = OFF_KEY): Promise<string> {
+  const { data, error } = await db.from('sources').select('id').eq('key', key).maybeSingle();
   if (error) throw new DatabaseError(error.message, error);
-  if (!data) throw new ConfigurationError(`Source ${OFF_KEY} has no row in sources.`);
+  if (!data) throw new ConfigurationError(`Source ${key} has no row in sources.`);
   return data.id;
+}
+
+/** The code and tags of a stored OFF API answer, as the lookup mapped it; null if it kept none. */
+export function lookupTags(response: unknown): { code: string; tags: string } | null {
+  const answer = parseApiAnswer(200, response);
+  return answer.kind === 'product'
+    ? { code: answer.row.code, tags: answer.row.categories_tags }
+    : null;
+}
+
+/** Feeds the tags of every product the on-scan lookup stored; returns how many it visited. */
+async function visitLookupTags(
+  db: ServiceClient,
+  visit: (code: string, tags: string) => void,
+): Promise<number> {
+  let rows = 0;
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await db
+      .from('off_lookups')
+      .select('gtin, response')
+      .eq('outcome', 'found')
+      .not('product_id', 'is', null)
+      .order('gtin')
+      .range(from, from + PAGE - 1);
+    if (error) throw new DatabaseError(error.message, error);
+    for (const r of data) {
+      const t = lookupTags(r.response);
+      if (!t) continue;
+      visit(t.code, t.tags);
+      rows++;
+    }
+    if (data.length < PAGE) return rows;
+  }
 }
 
 async function loadLookups(db: ServiceClient, sourceId: string): Promise<TagLookups> {
@@ -421,7 +459,10 @@ async function loadOffTags(
     deltaParts: 0,
     deltaRows: 0,
     deltaPartsMissing: 0,
+    lookupRows: 0,
   };
+  // First, so the bulk extracts win for a code both have.
+  origin.lookupRows = await visitLookupTags(db, visit);
   const parts = await partsOf(db, run.id);
   let fromDump = parts.length === 0 || parts.some((p) => p.deleted_at !== null);
   if (!fromDump) {
@@ -478,6 +519,8 @@ export function supabaseCategorizeTagsDeps(
 ): CategorizeTagsDeps {
   let sourceId: string | null = null;
   const source = async () => (sourceId ??= await offSourceId(db));
+  let lookupId: string | null = null;
+  const lookup = async () => (lookupId ??= await offSourceId(db, OFF_API_KEY));
   return {
     loadLookups: async () => loadLookups(db, await source()),
     loadTags: async (visit) =>
@@ -486,7 +529,7 @@ export function supabaseCategorizeTagsDeps(
       let q = db
         .from('products')
         .select('id, external_id, category_id, category_rule, locked_fields')
-        .eq('source_id', await source())
+        .in('source_id', [await source(), await lookup()])
         .eq('status', 'active')
         .order('id')
         .limit(limit);

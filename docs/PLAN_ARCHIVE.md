@@ -2223,3 +2223,17 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
   - A code that's in OFF but not in the catalog is found and stored. A second scan makes no OFF call. A code OFF doesn't have shows "not in the catalog yet".
   - e2e with the OFF call mocked. One live call on a real code, reported in PROGRESS.
 - ✅ 2026-12-10 (D-121): edge function `off-lookup` runs the OFF mapping and product writer under source `off-api`; `off_lookups` + `off_lookup_begin` give the 7-day miss cache and the 10-a-minute cap. `check:off-lookup` 5/5 (OFF mocked), `e2e/scan.spec.ts` 8/8, live calls on Nutella (web) and Twix glacé (Android) stored and shown; a second call made no OFF request.
+
+### P4B.7 Brand links and categories for looked-up products
+- **Slice:** scan.
+- **Origin:** found in P4B.6.
+- **Goal:** a product the on-scan OFF lookup stored shows its brand and owner like an imported OFF product does.
+- **Deps:** P4B.6.
+- **In:**
+  - `link-brands` reads `off-api` products as well as `off` ones (same keys, names, merges and aliases; it never creates a brand from a lookup alone unless OFF bulk rules would), so a re-run links them; idempotent as before.
+  - A category for them: `categorize-tags` reads tags from `off_lookups.response` for `off-api` products, or `categorize-names` covers them.
+  - The lookup itself links the brand when its brand string already resolves to one brand (a cheap read, no new rows), so the first scan shows the owner; decide in the task whether that belongs in the edge function or a follow-up job run.
+- **Out:** new brands or owners for strings nobody has resolved (the normal queue handles those).
+- **Files:** `pipeline/src/jobs/link-brands.ts`, `pipeline/src/jobs/categorize-tags.ts`, `pipeline/src/sources/off/api.ts`, `docs/DECISIONS.md`.
+- **Verification:** the two live lookups (Nutella `03017620422003`, Twix glacé `05000159484695`) show their brand and owner on the product page after the change; a re-run of each job changes nothing; `check:off-lookup` still passes.
+- ✅ 2026-12-10 (D-122): `link-brands` and `categorize-tags` read `off-api` products too (tags from `off_lookups.response`); the lookup links a brand string that already resolves to an existing brand through the same resolver on the rows `brand_link_candidates` returns. Nutella → Ferrero SpA, Twix glacé → Twix → Mars, Incorporated on the product page; a live Kinder Bueno lookup was linked on the first scan; re-runs of both jobs read 0; `check:off-lookup` 6/6.

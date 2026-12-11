@@ -3,6 +3,8 @@
 // (toProductRecord, `off@` version), validated, and written by the product writer under the
 // `off-api` source, so the next scan reads it from the catalog. Every outcome is kept in
 // `off_lookups` with the API's answer (the raw copy), and a miss isn't asked again for a week.
+// A stored product whose brand string already names a known brand is linked to it at once
+// (linkLookupBrand, P4B.7), so the first scan shows the owner; link-brands does the rest later.
 //
 // Platform-neutral: the `off-lookup` edge function (Deno) and the dev-database test (Node) both
 // call lookupOffProduct with their own client and fetch.
@@ -10,6 +12,7 @@ import { type RecordInputOf, normalizeGtin, validateBatch } from '@sarvis/core';
 
 import type { ServiceClient } from '../../db/client.ts';
 import { productWriter } from '../../db/writers/products.ts';
+import { linkLookupBrand } from '../../jobs/link-brands.ts';
 import type { SourceRow } from '../source.ts';
 import type { OffRow } from './csv.ts';
 import { deltaRow } from './delta.ts';
@@ -251,9 +254,18 @@ export async function lookupOffProduct(code: string, deps: LookupDeps): Promise<
     const { data } = await db.from('products').select('id').eq('gtin', valid.gtin).maybeSingle();
     productId = data?.id ?? null;
   }
+  // The brand link is a convenience: a failure leaves the product unlinked for the job to link.
+  let brandNote: string | null = null;
+  if (productId) {
+    try {
+      await linkLookupBrand(db, productId);
+    } catch (e) {
+      brandNote = `brand_link: ${e instanceof Error ? e.message : String(e)}`;
+    }
+  }
   await finish(db, gtin, {
     outcome: 'found',
-    reason: shown ? null : 'hidden',
+    reason: shown ? brandNote : 'hidden',
     product_id: productId,
     http_status: httpStatus,
     response: body,
