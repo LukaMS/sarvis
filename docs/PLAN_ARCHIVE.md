@@ -1979,6 +1979,19 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
   - 🟡 Triggering pipeline runs from the admin portal needs a GitHub token held server-side (an edge function secret). The owner approves the token's scope. **Deferred by the owner (D-080).**
 - ✅ 2026-12-11: the outline became P5.1 to P5.15 (D-124), ending with the exit check P5.15; P6.0 now depends on P5.15. Owner answer: the admin accent is the app green `#173809`. Models set on the dashboard (PROGRESS).
 
+### P5.1 Admin shell: theme, layout and navigation
+- **Slice:** admin-shell.
+- **Goal:** `/admin` has the legacy admin's layout with a sidebar to every Phase 5 page, and shared table, badge and form pieces the later pages reuse.
+- **Deps:** P5.0.
+- **In:**
+  - Admin theme tokens from THEME.md "Admin portal look" as their own module, with the accent `#173809` and strong, soft and border shades derived from it. Check text and badge contrast (WCAG AA) and record the shades in D-124.
+  - Layout: the 232 px sidebar with sections (Overview: Quality; Review: Queue; Catalog: Companies, Brands, Products, Stores and prices, Manual entry; Pipeline: Runs, Sources), the signed-in admin and a link back to the app. Each page a placeholder until its task, loaded lazily under the existing gate.
+  - Shared web-only pieces in `app/src/components/admin/`: data table with paging and sorting, filter bar, badge, status pill, banner, modal, toast, empty and error states, and a key/value panel (the later provenance panel).
+- **Out:** any page's data.
+- **Files:** `app/src/app/(admin)/**`, `app/src/components/admin/**`, `app/src/theme/admin.ts`, `e2e/admin-gate.spec.ts`, `e2e/admin-shell.spec.ts`, `docs/DECISIONS.md`.
+- **Verification:** screenshots of the shell next to `docs/baseline/admin/01-dashboard.png`; e2e: every sidebar link opens its page; a non-admin is refused; the production web export keeps the admin pages out of the main chunk (as P1.12 checked).
+- ✅ 2026-12-11: done. Shell in `app/src/components/admin/AdminShell.tsx`, theme in `app/src/theme/admin.ts`, shared pieces in `components/admin/`, 9 lazy routes under `(admin)/admin/`. e2e 57/57; export keeps `AdminShell` in its own chunk.
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P4B.3 Barcode scan

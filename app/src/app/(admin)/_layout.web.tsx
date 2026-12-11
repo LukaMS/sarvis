@@ -1,7 +1,7 @@
 // Web /admin gate (D-005). The root layout already sends signed-out users to /auth. Here the server
 // decides who is an admin (admin_ping RPC); nothing under this layout renders until it says yes.
 import { Slot, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AdminLoading } from '../../components/admin/AdminLoading';
@@ -11,6 +11,9 @@ import { checkIsAdmin } from '../../lib/admin';
 import { useAuth } from '../../lib/auth/AuthProvider';
 import { toFriendlyError } from '../../lib/errors';
 import { M3Colors } from '../../theme';
+
+// The shell (sidebar, toasts) is its own lazy chunk, so it ships only to admins the server let in.
+const AdminShell = lazy(() => import('../../components/admin/AdminShell'));
 
 type Gate =
   | { status: 'checking' }
@@ -45,7 +48,15 @@ export default function AdminLayout() {
     };
   }, [userId, attempt]);
 
-  if (gate.status === 'allowed') return <Slot />;
+  if (gate.status === 'allowed') {
+    return (
+      <Suspense fallback={<AdminLoading testID="admin-loading" />}>
+        <AdminShell>
+          <Slot />
+        </AdminShell>
+      </Suspense>
+    );
+  }
   if (gate.status === 'checking') return <AdminLoading testID="admin-checking" />;
 
   return (

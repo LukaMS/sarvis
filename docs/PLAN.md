@@ -140,18 +140,6 @@ Planned in P5.0 (D-124).
 - **Look:** the legacy admin layout and palette in THEME.md "Admin portal look", with the app's green `#173809` as the accent (owner, 2026-12-11, D-124). Compare with `docs/baseline/admin/`. Admin pages are web-only, stay in the lazy admin chunk, and are tested at 1280 × 800 (the e2e default is a phone).
 - **Verification (all tasks):** `npm run typecheck`, `lint` and `test` pass; Playwright screenshots of every changed page with 0 console errors; a `testID` on every interactive element; `npm run e2e` passes, including `admin-gate.spec.ts` (a non-admin still sees "Not authorised" and gets no data from the new RPCs).
 
-### [ ] P5.1 Admin shell: theme, layout and navigation
-- **Slice:** admin-shell.
-- **Goal:** `/admin` has the legacy admin's layout with a sidebar to every Phase 5 page, and shared table, badge and form pieces the later pages reuse.
-- **Deps:** P5.0.
-- **In:**
-  - Admin theme tokens from THEME.md "Admin portal look" as their own module, with the accent `#173809` and strong, soft and border shades derived from it. Check text and badge contrast (WCAG AA) and record the shades in D-124.
-  - Layout: the 232 px sidebar with sections (Overview: Quality; Review: Queue; Catalog: Companies, Brands, Products, Stores and prices, Manual entry; Pipeline: Runs, Sources), the signed-in admin and a link back to the app. Each page a placeholder until its task, loaded lazily under the existing gate.
-  - Shared web-only pieces in `app/src/components/admin/`: data table with paging and sorting, filter bar, badge, status pill, banner, modal, toast, empty and error states, and a key/value panel (the later provenance panel).
-- **Out:** any page's data.
-- **Files:** `app/src/app/(admin)/**`, `app/src/components/admin/**`, `app/src/theme/admin.ts`, `e2e/admin-gate.spec.ts`, `e2e/admin-shell.spec.ts`, `docs/DECISIONS.md`.
-- **Verification:** screenshots of the shell next to `docs/baseline/admin/01-dashboard.png`; e2e: every sidebar link opens its page; a non-admin is refused; the production web export keeps the admin pages out of the main chunk (as P1.12 checked).
-
 ### [ ] P5.2 Review decisions: RPCs and audit
 - **Slice:** admin-api.
 - **Goal:** an admin's review decision changes the row, resolves its queue rows and records who did it, in one transaction, and no one else can call it.
@@ -649,6 +637,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 ### Phase 5 — Admin portal: catalog tools
 
 - [x] P5.0 Refine Phase 5
+- [x] P5.1 Admin shell: theme, layout and navigation
 
 ### Phase 6 — Scheduling and operations
 
