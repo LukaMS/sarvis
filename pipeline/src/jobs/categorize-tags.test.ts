@@ -12,6 +12,7 @@ import {
   RULE_OFF_TAGS,
   createCategorizeTagsJob,
   decide,
+  lookupTags,
 } from './categorize-tags.ts';
 import { listJobNames } from './index.ts';
 import { JOB_SOURCE_KEY, type JobOptions, runJob } from './runner.ts';
@@ -121,6 +122,7 @@ function memory(
         deltaParts: 0,
         deltaRows: 0,
         deltaPartsMissing: 0,
+        lookupRows: 0,
       };
     },
     async scan(after, limit) {
@@ -325,5 +327,24 @@ describe('categorize-tags job', () => {
 
   it('is registered', () => {
     expect(listJobNames()).toContain('categorize-tags');
+  });
+
+  it('reads the tags of a stored OFF API answer (P4B.7)', () => {
+    const response = {
+      code: '3017620422003',
+      status: 1,
+      product: {
+        code: '3017620422003',
+        product_name: 'Nutella',
+        brands: 'Ferrero, Nutella',
+        categories_tags: ['en:spreads', 'en:hazelnut-spreads'],
+      },
+    };
+    expect(lookupTags(response)).toEqual({
+      code: '3017620422003',
+      tags: 'en:spreads,en:hazelnut-spreads',
+    });
+    expect(lookupTags({ status: 0 })).toBeNull();
+    expect(lookupTags(null)).toBeNull();
   });
 });

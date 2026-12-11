@@ -4492,6 +4492,24 @@ export type Database = {
         }[]
       }
       admin_ping: { Args: Record<PropertyKey, never>; Returns: boolean }
+      brand_fold: { Args: { value: string }; Returns: string }
+      brand_fold_all: { Args: { p_aliases: string[]; p_name: string }; Returns: string }
+      brand_link_candidates: {
+        Args: { p_keys: string[] }
+        Returns: {
+          aliases: string[]
+          fetched_at: string
+          id: string
+          locked_fields: string[]
+          merged_into_id: string
+          name: string
+          review_status: string
+          slug: string
+          source_id: string
+          status: string
+          wikidata_qid: string
+        }[]
+      }
       brand_company_subjects: {
         Args: { after_id: string; max_rows: number }
         Returns: {

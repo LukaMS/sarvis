@@ -17,13 +17,18 @@
 // "Usable" means approved and active or defunct, or an OFF-derived brand the job wrote. Legacy and
 // pending Wikidata brands are never linked to (D-077, the P4.25 audit).
 //
-// `read` pages through the OFF products with a `brand_text`, in id order, picks the part that
+// `read` pages through the OFF products with a `brand_text` (the bulk import's `off` and the
+// on-scan lookup's `off-api`, P4B.7), in id order, picks the part that
 // names the product (`pickBrandPart`: the first part with an owned brand, else the first part)
 // and returns those whose `brand_id` would change, so a second run reads nothing. `write` handles
 // a batch in order: new brands (source `off`, auto-approved, D-054), their owner edges (source
 // `wikidata`, auto-approved as the Wikidata match already is), new spellings on existing brands
 // (aliases appended and locked), then the products, through `set_product_brands`. A product whose
 // `brand_id` is locked is counted as skipped. A product with no brand key is left alone.
+//
+// linkLookupBrand (P4B.7, D-122) runs the same resolver for one product the on-scan lookup just
+// stored, on the few brands `brand_link_candidates` returns, and links it only when the key
+// reaches an existing brand: it writes no brand, spelling or edge (the job does that later).
 import { createHash } from 'node:crypto';
 
 import {
@@ -31,6 +36,7 @@ import {
   BrandRecordSchema,
   type BrandCount,
   brandKeyRaw,
+  brandKeys,
   clusterBrands,
   pickBrandPart,
   slugify,
@@ -54,6 +60,8 @@ export const LINK_BRANDS_JOB_VERSION = '1.0.0';
 /** `method_version` of every row the job writes (PLAN Phase 4 rules). */
 export const BRAND_RESOLVER_VERSION = `brand-resolver@${LINK_BRANDS_JOB_VERSION}`;
 export const OFF_SOURCE_KEY = 'off';
+/** The on-scan OFF API lookup's source (sources/off/api.ts OFF_API_KEY; not imported: a cycle). */
+export const OFF_LOOKUP_SOURCE_KEY = 'off-api';
 export const WIKIDATA_SOURCE_KEY = 'wikidata';
 /** Products per scan page (PostgREST returns at most 1,000 rows). */
 const SCAN_PAGE = 1000;
@@ -355,7 +363,7 @@ export interface LinkBrandsDeps {
   /** `owner` edges of the brands from this source. */
   loadEdges(sourceId: string): Promise<LinkEdgeRow[]>;
   brandStrings(): Promise<BrandCount[]>;
-  /** OFF products with a `brand_text`, id above `after`, in id order. */
+  /** OFF products (bulk and looked up) with a `brand_text`, id above `after`, in id order. */
   scan(after: string | null, limit: number): Promise<LinkProductRow[]>;
   /** Writes new brands (auto-approved); returns slug → id. */
   writeBrands(brands: readonly NewBrand[], ctx: JobContext): Promise<Map<string, string>>;
@@ -621,6 +629,8 @@ const offProductUrl = (externalId: string) =>
 export function supabaseLinkBrandsDeps(db: ServiceClient): LinkBrandsDeps {
   let offId: string | null = null;
   const off = async () => (offId ??= await sourceId(db, OFF_SOURCE_KEY));
+  let lookupId: string | null = null;
+  const lookup = async () => (lookupId ??= await sourceId(db, OFF_LOOKUP_SOURCE_KEY));
   const writeCtx = (ctx: JobContext) => ({
     runId: ctx.runId,
     source: ctx.source,
@@ -686,7 +696,7 @@ export function supabaseLinkBrandsDeps(db: ServiceClient): LinkBrandsDeps {
       let q = db
         .from('products')
         .select('id, external_id, brand_text, brand_id, locked_fields, fetched_at')
-        .eq('source_id', await off())
+        .in('source_id', [await off(), await lookup()])
         .in('status', ['active', 'discontinued'])
         .not('brand_text', 'is', null)
         .order('id')
@@ -784,4 +794,136 @@ export function supabaseLinkBrandsDeps(db: ServiceClient): LinkBrandsDeps {
       return data.length;
     },
   };
+}
+
+// ---------------------------------------------------------------------------------------------
+// One looked-up product (P4B.7, D-122).
+
+const BRAND_COLUMNS =
+  'id, slug, name, aliases, wikidata_qid, status, merged_into_id, review_status, source_id, locked_fields, fetched_at';
+
+export interface LookupBrandLink {
+  brandId: string;
+  slug: string;
+  via: Via;
+  /** False when the product already had that brand. */
+  changed: boolean;
+}
+
+/**
+ * The brands the resolver needs for these keys: every brand whose name or an alias could have one
+ * (brand_link_candidates), the seeded brands of seeded keys, and the brands merges point at.
+ */
+async function lookupBrandRows(
+  db: ServiceClient,
+  keys: readonly string[],
+  seeded: ReadonlyMap<string, string>,
+): Promise<LinkBrandRow[]> {
+  const rows = await allPages<LinkBrandRow>((a, b) =>
+    db.rpc('brand_link_candidates', { p_keys: [...keys] }).range(a, b),
+  );
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const slugs = keys.flatMap((k) => (seeded.has(k) ? [seeded.get(k)!] : []));
+  const missingSlugs = slugs.filter((s) => !rows.some((r) => r.slug === s));
+  if (missingSlugs.length > 0) {
+    for (const r of await selectIn(db, 'brands', BRAND_COLUMNS, 'slug', missingSlugs)) {
+      byId.set(r.id as string, r as unknown as LinkBrandRow);
+    }
+  }
+  for (let hops = 0; hops < 5; hops++) {
+    const want = [...byId.values()].flatMap((b) =>
+      b.merged_into_id && !byId.has(b.merged_into_id) ? [b.merged_into_id] : [],
+    );
+    if (want.length === 0) break;
+    for (const r of await selectIn(db, 'brands', BRAND_COLUMNS, 'id', want)) {
+      byId.set(r.id as string, r as unknown as LinkBrandRow);
+    }
+  }
+  return [...byId.values()].map((b) => ({
+    ...b,
+    aliases: b.aliases ?? [],
+    locked_fields: b.locked_fields ?? [],
+  }));
+}
+
+/**
+ * Links a product the on-scan lookup stored to its brand, when its brand string already resolves
+ * to an existing brand, as link-brands would (same tiers, seeds, ignored keys and pick rule).
+ * Returns null and writes nothing when the product has no brand key, its `brand_id` is locked, or
+ * the key would need a new brand. Writes only `products.brand_id`, through `set_product_brands`.
+ */
+export async function linkLookupBrand(
+  db: ServiceClient,
+  productId: string,
+): Promise<LookupBrandLink | null> {
+  const { data: p, error } = await db
+    .from('products')
+    .select('id, brand_text, brand_id, locked_fields')
+    .eq('id', productId)
+    .maybeSingle();
+  if (error) throw fail(error);
+  if (!p?.brand_text || (p.locked_fields ?? []).includes('brand_id')) return null;
+  const keys = brandKeys(p.brand_text);
+  if (keys.length === 0) return null;
+
+  const seeded = seedKeys([SEED_BRANDS, FIX_BRANDS]);
+  const brands = await lookupBrandRows(db, keys, seeded);
+  const offSourceId = await sourceId(db, OFF_SOURCE_KEY);
+  const ids = brands.map((b) => b.id);
+  const qids = [...new Set(brands.flatMap((b) => (b.wikidata_qid ? [b.wikidata_qid] : [])))];
+  const companies =
+    qids.length > 0
+      ? ((await selectIn(
+          db,
+          'companies',
+          'id, slug, name, aliases, wikidata_qid, review_status',
+          'wikidata_qid',
+          qids,
+        )) as unknown as LinkCompanyRow[])
+      : [];
+  const owned = new Set<string>();
+  const edges: LinkEdgeRow[] = [];
+  if (ids.length > 0) {
+    const { data, error: e } = await db
+      .from('brand_current_owner')
+      .select('brand_id')
+      .in('brand_id', ids);
+    if (e) throw fail(e);
+    for (const r of data) if (r.brand_id) owned.add(r.brand_id);
+    const offIds = brands.filter((b) => b.source_id === offSourceId).map((b) => b.id);
+    if (offIds.length > 0) {
+      edges.push(
+        ...((await selectIn(
+          db,
+          'brand_ownership',
+          'brand_id, company_id',
+          'brand_id',
+          offIds,
+          (q) => q.eq('relation', 'owner'),
+        )) as unknown as LinkEdgeRow[]),
+      );
+    }
+  }
+
+  const resolver = createResolver({
+    brands,
+    companies,
+    ownedBrandIds: owned,
+    edges,
+    offSourceId,
+    seeded,
+    ignored: IGNORED_KEYS,
+  });
+  const pick = pickBrandPart(p.brand_text, (k) => resolver.isOwned(k));
+  if (!pick) return null;
+  const t = resolver.resolve(pick.key);
+  if (t.kind !== 'brand') return null;
+  const link = { brandId: t.brand.id, slug: t.brand.slug, via: t.via };
+  if (p.brand_id === t.brand.id) return { ...link, changed: false };
+  const { data: changed, error: setError } = await db.rpc('set_product_brands', {
+    ids: [p.id],
+    brand_ids: [t.brand.id],
+  });
+  if (setError) throw new DatabaseError(`Linking product failed: ${setError.message}`, setError);
+  return { ...link, changed: changed.length > 0 };
 }
