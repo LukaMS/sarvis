@@ -10,7 +10,9 @@ Newest entry first.
 - `scan.spec.ts`: the lookup helper waits for the typed value to stick, then presses through `tap`.
 - Root cause of the retries and the new `scan`/`search` failures: `find_product_by_gtin` took 4 to 5 s (statement timeouts, "You appear to be offline"), because `bpchar = text` skipped the index. Migration `20261211200000_find_product_by_gtin_bpchar` (applied on dev) casts the parameter: 7 ms.
 
-**Verification:** `npm run e2e` 55/55 twice in a row, local. CI result below.
+**Verification:** `npm run e2e` 55/55 twice in a row, local.
+
+**CI after the push (`c4419a9`):** CI green. Dev DB checks green: Playwright 55 passed, no retries.
 
 **Next:** P4B.5 (owner walkthrough and exit check).
 
