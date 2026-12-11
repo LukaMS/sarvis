@@ -20,6 +20,8 @@ Newest entry first.
 - P5.6 will ask whether to review or dismiss the 66 legacy company scores (recommended: dismiss and let Phase 7 re-score).
 - Admins can still write catalog tables directly through RLS with no audit row. P5.2 decides whether to drop those policies.
 
+**CI after the push (`d3f381b`):** CI green, Dev DB checks green. The Dev DB run before it (`d9048b7`, docs only) failed once in the pipeline e2e (`fixture-job-twice.test.ts` fetched 3 rows, expected 2), so it looks flaky. If it fails again, add a task.
+
 **Next:** P5.1 (admin shell), or P5.2 (also ready).
 
 ---
