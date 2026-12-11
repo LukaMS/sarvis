@@ -2325,6 +2325,7 @@ export type Database = {
           reason: string | null
           response: Json | null
         }
+        ComputedFields: never
         Insert: {
           called_at?: string
           calls?: number
@@ -2354,7 +2355,21 @@ export type Database = {
             foreignKeyName: "off_lookups_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
+            referencedRelation: "product_ownership_chain"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "off_lookups_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
             referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "off_lookups_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products_with_source_url"
             referencedColumns: ["id"]
           },
         ]
@@ -4491,24 +4506,70 @@ export type Database = {
           name: string
         }[]
       }
+      admin_accept_brand_candidate: {
+        Args: { p_candidate_id: number; p_note?: string }
+        Returns: Json
+      }
+      admin_add_brand_owner: {
+        Args: {
+          p_brand_id: string
+          p_company_id: string
+          p_note?: string
+          p_relation?: string
+          p_source_url: string
+          p_valid_from?: string
+        }
+        Returns: Json
+      }
+      admin_add_company_parent: {
+        Args: {
+          p_child_id: string
+          p_note?: string
+          p_parent_id: string
+          p_relation?: string
+          p_share_pct?: number
+          p_source_url: string
+          p_valid_from?: string
+        }
+        Returns: Json
+      }
+      admin_brand_review: { Args: { p_brand_id: string }; Returns: Json }
+      admin_close_edge: {
+        Args: {
+          p_id: string
+          p_note?: string
+          p_table: string
+          p_valid_to?: string
+        }
+        Returns: Json
+      }
+      admin_company_review: { Args: { p_company_id: string }; Returns: Json }
       admin_ping: { Args: Record<PropertyKey, never>; Returns: boolean }
-      brand_fold: { Args: { value: string }; Returns: string }
-      brand_fold_all: { Args: { p_aliases: string[]; p_name: string }; Returns: string }
-      brand_link_candidates: {
-        Args: { p_keys: string[] }
-        Returns: {
-          aliases: string[]
-          fetched_at: string
-          id: string
-          locked_fields: string[]
-          merged_into_id: string
-          name: string
-          review_status: string
-          slug: string
-          source_id: string
-          status: string
-          wikidata_qid: string
-        }[]
+      admin_reject_candidate: {
+        Args: { p_candidate_id: number; p_note?: string }
+        Returns: Json
+      }
+      admin_resolve_queue_row: {
+        Args: { p_note: string; p_queue_id: number; p_status: string }
+        Returns: Json
+      }
+      admin_review_edge: {
+        Args: {
+          p_decision: string
+          p_id: string
+          p_note?: string
+          p_table: string
+        }
+        Returns: Json
+      }
+      admin_review_entity: {
+        Args: {
+          p_decision: string
+          p_id: string
+          p_note?: string
+          p_table: string
+        }
+        Returns: Json
       }
       brand_company_subjects: {
         Args: { after_id: string; max_rows: number }
@@ -4530,6 +4591,27 @@ export type Database = {
           similarity: number
         }[]
       }
+      brand_fold: { Args: { value: string }; Returns: string }
+      brand_fold_all: {
+        Args: { p_aliases: string[]; p_name: string }
+        Returns: string
+      }
+      brand_link_candidates: {
+        Args: { p_keys: string[] }
+        Returns: {
+          aliases: string[]
+          fetched_at: string
+          id: string
+          locked_fields: string[]
+          merged_into_id: string
+          name: string
+          review_status: string
+          slug: string
+          source_id: string
+          status: string
+          wikidata_qid: string
+        }[]
+      }
       brand_product_counts: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4541,82 +4623,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
-      gtin_is_restricted: { Args: { value: string }; Returns: boolean }
-      gtin_is_valid: { Args: { value: string }; Returns: boolean }
-      gtin_normalize: { Args: { value: string }; Returns: string }
-      gtin_upce_to_upca: { Args: { value: string }; Returns: string }
-      match_product_candidates: {
-        Args: {
-          banner_id?: string
-          include_unreviewed?: boolean
-          lines: Json
-          max_per_channel?: number
-          min_similarity?: number
-          min_word_similarity?: number
-        }
-        Returns: {
-          aliases: string[]
-          brand_aliases: string[]
-          brand_name: string
-          category_id: string
-          channels: string[]
-          gtin: string
-          is_generic: boolean
-          name: string
-          name_fr: string
-          net_quantity: number
-          net_unit: string
-          ord: number
-          pack_count: number
-          product_id: string
-          quantity_text: string
-          sim_alias: number
-          sim_brand_name: number
-          sim_name: number
-          word_sim_brand_name: number
-          word_sim_name: number
-        }[]
-      }
-      normalize_match_text: { Args: { value: string }; Returns: string }
-      off_lookup_begin: {
-        Args: { p_gtin: string; p_miss_ttl?: unknown; p_per_minute?: number }
-        Returns: string
-      }
-      off_brand_strings: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          brand: string
-          products: number
-        }[]
-      }
-      record_listing_match: {
-        Args: {
-          decision_method?: string
-          features?: Json
-          listing_id: string
-          match_method: string
-          match_method_version: string
-          product_id: string
-          reason: string
-          run_id?: string
-          score: number
-          status?: string
-        }
-        Returns: number
-      }
-      search_companies: {
-        Args: { max_rows?: number; q: string; skip_rows?: number }
-        Returns: {
-          country: string
-          kind: string
-          name: string
-          slug: string
-        }[]
-      }
-      find_product_by_gtin: {
-        Args: { p_gtin: string }
-        Returns: string
-      }
+      find_product_by_gtin: { Args: { p_gtin: string }; Returns: string }
       get_company: {
         Args: { p_slug: string }
         Returns: {
@@ -4658,6 +4665,78 @@ export type Database = {
           source_licence: string
           source_name: string
           source_url: string
+        }[]
+      }
+      gtin_is_restricted: { Args: { value: string }; Returns: boolean }
+      gtin_is_valid: { Args: { value: string }; Returns: boolean }
+      gtin_normalize: { Args: { value: string }; Returns: string }
+      gtin_upce_to_upca: { Args: { value: string }; Returns: string }
+      match_product_candidates: {
+        Args: {
+          banner_id?: string
+          include_unreviewed?: boolean
+          lines: Json
+          max_per_channel?: number
+          min_similarity?: number
+          min_word_similarity?: number
+        }
+        Returns: {
+          aliases: string[]
+          brand_aliases: string[]
+          brand_name: string
+          category_id: string
+          channels: string[]
+          gtin: string
+          is_generic: boolean
+          name: string
+          name_fr: string
+          net_quantity: number
+          net_unit: string
+          ord: number
+          pack_count: number
+          product_id: string
+          quantity_text: string
+          sim_alias: number
+          sim_brand_name: number
+          sim_name: number
+          word_sim_brand_name: number
+          word_sim_name: number
+        }[]
+      }
+      normalize_match_text: { Args: { value: string }; Returns: string }
+      off_brand_strings: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          brand: string
+          products: number
+        }[]
+      }
+      off_lookup_begin: {
+        Args: { p_gtin: string; p_miss_ttl?: string; p_per_minute?: number }
+        Returns: string
+      }
+      record_listing_match: {
+        Args: {
+          decision_method?: string
+          features?: Json
+          listing_id: string
+          match_method: string
+          match_method_version: string
+          product_id: string
+          reason: string
+          run_id?: string
+          score: number
+          status?: string
+        }
+        Returns: number
+      }
+      search_companies: {
+        Args: { max_rows?: number; q: string; skip_rows?: number }
+        Returns: {
+          country: string
+          kind: string
+          name: string
+          slug: string
         }[]
       }
       search_products: {

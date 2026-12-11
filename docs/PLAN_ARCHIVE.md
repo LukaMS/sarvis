@@ -1992,6 +1992,21 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Verification:** screenshots of the shell next to `docs/baseline/admin/01-dashboard.png`; e2e: every sidebar link opens its page; a non-admin is refused; the production web export keeps the admin pages out of the main chunk (as P1.12 checked).
 - ✅ 2026-12-11: done. Shell in `app/src/components/admin/AdminShell.tsx`, theme in `app/src/theme/admin.ts`, shared pieces in `components/admin/`, 9 lazy routes under `(admin)/admin/`. e2e 57/57; export keeps `AdminShell` in its own chunk.
 
+### P5.2 Review decisions: RPCs and audit
+- **Slice:** admin-api.
+- **Goal:** an admin's review decision changes the row, resolves its queue rows and records who did it, in one transaction, and no one else can call it.
+- **Deps:** P5.0.
+- **In:**
+  - Read `docs/legacy/SPEC.md` "Backend and admin: issues", D-046, D-052, D-054, D-067, D-105 and how `brand-fix` and `apply-brand-links` write edges and their `edge_sources`, so a portal decision produces the same rows a job would.
+  - Functions (names may change; record them in DECISIONS): approve or reject a company, brand or product; approve or reject a brand or parent ownership edge; accept a `brand_company` candidate (creates or approves the edge with its evidence, supersedes the brand's other pending candidates) or reject it; add an owner or parent edge by hand with a citation URL; close a current edge (rejected, never deleted); resolve or dismiss a queue row with a note (for "no owner findable").
+  - Each one: `is_admin()` first, the D-052 review block, every open queue row for the item resolved, one `audit_log` row with `actor_id`. Refuses a `merged` or `rejected` row.
+  - Decide whether the direct admin write policies on catalog tables stay (Supabase Studio uses the service role and doesn't need them). Recommended: drop them so the portal can't write without an audit row. Record it in DECISIONS.
+  - A read RPC for the review screens: one brand or company with its products count, current and pending edges with sources, candidates with reasons and features, and open queue rows.
+- **Out:** field edits (P5.11), merges (P5.12), manual entry (P5.14), UI.
+- **Files:** a new migration, `supabase/tests/admin_review.sql`, `packages/core/src/db/database.types.ts`, `app/src/lib/admin/**`, `docs/DECISIONS.md`.
+- **Verification:** SQL tests on fixture rows: each function as admin changes the row, resolves the queue rows and writes one audit row; as `anon` and as a signed-in user, each is refused and changes nothing; a second identical call changes nothing; a rejected row is refused. `get_advisors` shows no new security warning.
+- **Result:** done 2026-12-11 (D-125). Migration `20261211211307_admin_review_rpcs`, 78/78 checks in `supabase/tests/admin_review.sql`; write privileges revoked instead of the policies dropped (P5.16 drops them).
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P4B.3 Barcode scan

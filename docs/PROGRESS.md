@@ -3,6 +3,25 @@
 
 Newest entry first.
 
+## 2026-12-11 — P5.2 Review decisions: RPCs and audit (done)
+
+**What changed** (D-125)
+- Migration `20261211211307_admin_review_rpcs` (applied on dev): 8 audited decision RPCs: `admin_review_entity`, `admin_review_edge`, `admin_accept_brand_candidate`, `admin_reject_candidate`, `admin_add_brand_owner`, `admin_add_company_parent`, `admin_close_edge`, `admin_resolve_queue_row`. Each is a `private` definer behind a `public` invoker wrapper, checks `is_admin()` first, fills the review block, resolves queue rows and writes one `audit_log` row with `actor_id`; a repeated call returns `changed: false`. There are also 2 read RPCs, `admin_brand_review` and `admin_company_review`.
+- Direct writes: the owner chose to remove them. `INSERT`/`UPDATE`/`DELETE`/`TRUNCATE` on 32 catalog tables are revoked from `anon` and `authenticated`. The old admin write policies are now dead but not dropped (see below).
+- `app/src/lib/admin/review.ts` (typed wrappers) and `reviewLogic.ts` (result parsing, citation check, SQLSTATE → admin copy, with tests). Types regenerated.
+- `supabase/tests/admin_review.sql` (new). 9 older RLS test files updated so admin and user writes expect 42501. `e2e/admin-gate.spec.ts`: the anon key and a signed-in user are refused by all 10 new RPCs; an admin gets through.
+
+**Verification:** `admin_review.sql` 78/78 ok on dev. `get_advisors` security: the same 3 pre-existing warnings, none new. typecheck, eslint, prettier, `npm test` (1467) pass. `npm run e2e` 58/58. Updated older test files, run with their DELETE checks stripped: edge_sources 16/16, editorial 30/30, matching_review 23/23, ownership 43/43, phase3_additions 23/23, products 44/44, scoring_evidence 51/51, stores_prices 44/44.
+
+**Things to know**
+- In this dashboard session the dev MCP auto-cancels any SQL containing `DROP` or `DELETE` (it needs an interactive confirmation, and approving it in the Control Center didn't help). So the policies weren't dropped, and these checks are written but **not run**: the admin/user delete refusals in edge_sources, editorial, matching_review, ownership, products, scoring_evidence and stores_prices; edge_sources "evidence goes with its edge"; editorial "story kept"; scoring_evidence's two citation-deletion checks. New task **P5.16** (⏸, needs an interactive session) drops the policies and runs them.
+- `entity_review.sql` has 4 checks that fail before and after this change: they hard-code the P2.22 legacy counts (11 / 49 / 13) and the catalog has grown. Fixing them is in P5.16.
+- No RPC was used on real rows; every test decision was on rolled-back `fixture` rows.
+
+**Next:** P5.3 (review queue).
+
+---
+
 ## 2026-12-11 — P5.1 Admin shell: theme, layout and navigation (done)
 
 **What changed** (D-124)

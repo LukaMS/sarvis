@@ -2,6 +2,8 @@
 -- Run the whole file with the supabase-dev MCP `execute_sql`. Everything happens inside one
 -- transaction that is rolled back, so it leaves no rows behind. The last select lists every check;
 -- each row must have ok = true.
+-- Since P5.2 (D-125) the API roles cannot write catalog tables directly: writes by anon, a user or an
+-- admin raise 42501; admin writes go through audited RPCs (see admin_review.sql).
 --
 -- GTIN test vectors: the TS twin in packages/core (P2.10) must give the same answers for the same inputs.
 
@@ -300,12 +302,16 @@ begin
     state := 'none';
   exception when others then state := sqlstate; end;
   res := res || format('user cannot insert labels|%s|%s', state = '42501', state);
-  update public.products set name = 'Hacked' where id = v_p;
-  get diagnostics n = row_count;
-  res := res || format('user cannot update products|%s|%s rows updated', n = 0, n);
-  delete from public.product_identifiers where product_id = v_p;
-  get diagnostics n = row_count;
-  res := res || format('user cannot delete identifiers|%s|%s rows deleted', n = 0, n);
+  begin
+    update public.products set name = 'Hacked' where id = v_p;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('user cannot update products|%s|%s', state = '42501', state);
+  begin
+    delete from public.product_identifiers where product_id = v_p;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('user cannot delete identifiers|%s|%s', state = '42501', state);
 
   reset role;
 
@@ -317,25 +323,35 @@ begin
   res := res || format('admin sees all 4 products|%s|%s rows', n = 4, n);
   select count(*) into n from public.product_sources where product_id = v_p;
   res := res || format('admin reads product_sources|%s|%s rows', n = 1, n);
-  insert into public.categories (slug, name, parent_id, level)
-  values ('rls-dairy/cheese', 'RLS Cheese', v_cat_root, 1);
-  get diagnostics n = row_count;
-  res := res || format('admin inserts a category|%s|%s rows', n = 1, n);
-  update public.category_mappings
-  set review_status = 'approved', reviewed_at = now(), decision_method = 'admin', reviewed_by = v_admin
-  where id = v_pending_map;
-  get diagnostics n = row_count;
-  res := res || format('admin approves a mapping|%s|%s rows', n = 1, n);
-  update public.products set locked_fields = array['name'], name = 'RLS Oat Milk Original' where id = v_p;
-  get diagnostics n = row_count;
-  res := res || format('admin updates a product|%s|%s rows', n = 1, n);
-  insert into public.product_sources (product_id, source_id, external_id, fetched_at, last_seen_at, method, method_version)
-  values (v_p, v_src, 'rls-ps-admin', now(), now(), 'manual', 'manual@admin-ui');
-  get diagnostics n = row_count;
-  res := res || format('admin inserts a product_sources row|%s|%s rows', n = 1, n);
-  delete from public.product_identifiers where id = v_ident;
-  get diagnostics n = row_count;
-  res := res || format('admin deletes an identifier|%s|%s rows', n = 1, n);
+  begin
+    insert into public.categories (slug, name, parent_id, level)
+    values ('rls-dairy/cheese', 'RLS Cheese', v_cat_root, 1);
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot insert a category directly (D-125)|%s|%s', state = '42501', state);
+  begin
+    update public.category_mappings
+    set review_status = 'approved', reviewed_at = now(), decision_method = 'admin', reviewed_by = v_admin
+    where id = v_pending_map;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot approve a mapping directly (D-125)|%s|%s', state = '42501', state);
+  begin
+    update public.products set locked_fields = array['name'], name = 'RLS Oat Milk Original' where id = v_p;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot update a product directly (D-125)|%s|%s', state = '42501', state);
+  begin
+    insert into public.product_sources (product_id, source_id, external_id, fetched_at, last_seen_at, method, method_version)
+    values (v_p, v_src, 'rls-ps-admin', now(), now(), 'manual', 'manual@admin-ui');
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot insert a product_sources row directly (D-125)|%s|%s', state = '42501', state);
+  begin
+    delete from public.product_identifiers where id = v_ident;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot delete an identifier directly (D-125)|%s|%s', state = '42501', state);
 
   reset role;
 

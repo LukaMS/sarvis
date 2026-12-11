@@ -2,6 +2,8 @@
 -- Run the whole file with the supabase-dev MCP `execute_sql`. Everything happens inside one
 -- transaction that is rolled back, so it leaves no rows behind. The last select lists every check;
 -- each row must have ok = true.
+-- Since P5.2 (D-125) the API roles cannot write catalog tables directly: writes by anon, a user or an
+-- admin raise 42501; admin writes go through audited RPCs (see admin_review.sql).
 
 begin;
 
@@ -266,12 +268,16 @@ begin
     state := 'none';
   exception when others then state := sqlstate; end;
   res := res || format('user cannot insert banners|%s|%s', state = '42501', state);
-  update public.companies set name = 'Hacked' where id = v_a;
-  get diagnostics n = row_count;
-  res := res || format('user cannot update companies|%s|%s rows updated', n = 0, n);
-  delete from public.company_ownership where parent_company_id = v_a;
-  get diagnostics n = row_count;
-  res := res || format('user cannot delete edges|%s|%s rows deleted', n = 0, n);
+  begin
+    update public.companies set name = 'Hacked' where id = v_a;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('user cannot update companies|%s|%s', state = '42501', state);
+  begin
+    delete from public.company_ownership where parent_company_id = v_a;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('user cannot delete edges|%s|%s', state = '42501', state);
 
   reset role;
 
@@ -284,21 +290,29 @@ begin
   select (select count(*) from public.company_ownership where id = v_pending_co)
        + (select count(*) from public.brand_ownership where id = v_pending_bo) into n;
   res := res || format('admin sees pending edges|%s|%s rows', n = 2, n);
-  insert into public.banners (slug, name, operator_company_id, country, source_id, fetched_at, method, method_version)
-  values ('rls-banner', 'RLS Banner', v_a, 'CA', v_src, now(), 'manual', 'manual@admin-ui');
-  get diagnostics n = row_count;
-  res := res || format('admin inserts a banner|%s|%s rows', n = 1, n);
-  update public.brand_ownership
-  set review_status = 'approved', reviewed_at = now(), decision_method = 'admin', reviewed_by = v_admin
-  where id = v_pending_bo;
-  get diagnostics n = row_count;
-  res := res || format('admin approves a brand edge|%s|%s rows', n = 1, n);
-  update public.companies set locked_fields = array['name'], name = 'RLS A Holdings Inc.' where id = v_a;
-  get diagnostics n = row_count;
-  res := res || format('admin updates a company|%s|%s rows', n = 1, n);
-  delete from public.company_ownership where id = v_pending_co;
-  get diagnostics n = row_count;
-  res := res || format('admin deletes an edge|%s|%s rows', n = 1, n);
+  begin
+    insert into public.banners (slug, name, operator_company_id, country, source_id, fetched_at, method, method_version)
+    values ('rls-banner', 'RLS Banner', v_a, 'CA', v_src, now(), 'manual', 'manual@admin-ui');
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot insert a banner directly (D-125)|%s|%s', state = '42501', state);
+  begin
+    update public.brand_ownership
+    set review_status = 'approved', reviewed_at = now(), decision_method = 'admin', reviewed_by = v_admin
+    where id = v_pending_bo;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot approve a brand edge directly (D-125)|%s|%s', state = '42501', state);
+  begin
+    update public.companies set locked_fields = array['name'], name = 'RLS A Holdings Inc.' where id = v_a;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot update a company directly (D-125)|%s|%s', state = '42501', state);
+  begin
+    delete from public.company_ownership where id = v_pending_co;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot delete an edge directly (D-125)|%s|%s', state = '42501', state);
 
   reset role;
 

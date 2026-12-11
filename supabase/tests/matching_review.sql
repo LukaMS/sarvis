@@ -2,6 +2,8 @@
 -- Run the whole file with the supabase-dev MCP `execute_sql`. Everything happens inside one
 -- transaction that is rolled back, so it leaves no rows behind. The last select lists every check;
 -- each row must have ok = true.
+-- Since P5.2 (D-125) the API roles cannot write catalog tables directly: writes by anon, a user or an
+-- admin raise 42501; admin writes go through audited RPCs (see admin_review.sql).
 
 begin;
 
@@ -147,9 +149,11 @@ begin
     state := 'none';
   exception when others then state := sqlstate; end;
   res := res || format('user cannot insert match_candidates|%s|%s', state = '42501', state);
-  update public.match_candidates set status = 'rejected', decided_at = now(), decision_method = 'admin' where id = v_mc;
-  get diagnostics n = row_count;
-  res := res || format('user cannot decide a candidate|%s|%s rows updated', n = 0, n);
+  begin
+    update public.match_candidates set status = 'rejected', decided_at = now(), decision_method = 'admin' where id = v_mc;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('user cannot decide a candidate|%s|%s', state = '42501', state);
 
   reset role;
 
@@ -160,19 +164,28 @@ begin
   select (select count(*) from public.match_candidates where id = v_mc) + (select count(*) from public.review_queue where id = v_rq)
   into n;
   res := res || format('admin reads both tables|%s|%s rows', n = 2, n);
-  update public.match_candidates
-  set status = 'accepted', decided_at = now(), decision_method = 'admin', decided_by = v_admin
-  where id = v_mc;
-  get diagnostics n = row_count;
-  res := res || format('admin accepts a candidate|%s|%s rows', n = 1, n);
-  update public.review_queue set status = 'done', resolved_at = now(), resolved_by = v_admin where id = v_rq;
-  get diagnostics n = row_count;
-  res := res || format('admin resolves a queue row|%s|%s rows', n = 1, n);
-  insert into public.review_queue (item_type, item_table, item_id) values ('match_candidate', 'match_candidates', v_mc::text);
-  res := res || 'admin re-queues a resolved item|true|ok'::text;
-  delete from public.review_queue where id = v_rq;
-  get diagnostics n = row_count;
-  res := res || format('admin deletes a queue row|%s|%s rows', n = 1, n);
+  begin
+    update public.match_candidates
+    set status = 'accepted', decided_at = now(), decision_method = 'admin', decided_by = v_admin
+    where id = v_mc;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot accept a candidate directly (D-125)|%s|%s', state = '42501', state);
+  begin
+    update public.review_queue set status = 'done', resolved_at = now(), resolved_by = v_admin where id = v_rq;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot resolve a queue row directly (D-125)|%s|%s', state = '42501', state);
+  begin
+    insert into public.review_queue (item_type, item_table, item_id) values ('match_candidate', 'match_candidates', v_mc::text);
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot queue an item directly (D-125)|%s|%s', state = '42501', state);
+  begin
+    delete from public.review_queue where id = v_rq;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot delete a queue row directly (D-125)|%s|%s', state = '42501', state);
 
   reset role;
 

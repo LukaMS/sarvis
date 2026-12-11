@@ -1,5 +1,7 @@
 -- P4.10 RLS and constraint checks for edge_sources (D-095): evidence rows for ownership edges,
 -- admin only, one row per (edge, source), exactly one edge per row, cascading with the edge.
+-- Since P5.2 (D-125) the API roles cannot write catalog tables directly: writes by anon, a user or an
+-- admin raise 42501; admin writes go through audited RPCs (see admin_review.sql).
 -- Run the whole file with the supabase-dev MCP `execute_sql`. Everything happens inside one
 -- transaction that is rolled back, so it leaves no rows behind. The last select lists every check;
 -- each row must have ok = true.
@@ -119,9 +121,11 @@ begin
     state := 'none';
   exception when others then state := sqlstate; end;
   res := res || format('user cannot insert edge_sources|%s|%s', state = '42501', state);
-  update public.edge_sources set method_version = 'changed' where brand_ownership_id = v_be;
-  get diagnostics n = row_count;
-  res := res || format('user cannot update edge_sources|%s|%s rows updated', n = 0, n);
+  begin
+    update public.edge_sources set method_version = 'changed' where brand_ownership_id = v_be;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('user cannot update edge_sources|%s|%s', state = '42501', state);
   reset role;
 
   -- admin -------------------------------------------------------------------
@@ -129,13 +133,17 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
   select count(*) into n from public.edge_sources where brand_ownership_id = v_be or company_ownership_id = v_ce;
   res := res || format('admin reads edge_sources|%s|%s rows', n = 3, n);
-  insert into public.edge_sources (company_ownership_id, source_id, fetched_at, last_seen_at, method, method_version)
-  values (v_ce, v_src, now(), now(), 'manual', 'manual@test');
-  get diagnostics n = row_count;
-  res := res || format('admin writes edge_sources|%s|%s rows', n = 1, n);
-  delete from public.edge_sources where company_ownership_id = v_ce and source_id = v_src;
-  get diagnostics n = row_count;
-  res := res || format('admin deletes edge_sources|%s|%s rows', n = 1, n);
+  begin
+    insert into public.edge_sources (company_ownership_id, source_id, fetched_at, last_seen_at, method, method_version)
+    values (v_ce, v_src, now(), now(), 'manual', 'manual@test');
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot write edge_sources directly (D-125)|%s|%s', state = '42501', state);
+  begin
+    delete from public.edge_sources where company_ownership_id = v_ce and source_id = v_src;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot delete edge_sources directly (D-125)|%s|%s', state = '42501', state);
   reset role;
 
   -- Evidence goes with its edge.

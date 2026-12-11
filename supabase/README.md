@@ -9,6 +9,8 @@ Database migrations for the **dev** Supabase project (`smqovgawfjmxernqlxjd`).
 - RLS is enabled on every table. Grant only the privileges a role needs, and expose columns explicitly where clients may update them.
 - Security-definer helpers go in the `private` schema, which the Data API doesn't expose. Each one sets `search_path = ''` and has its `EXECUTE` revoked from `public` and `anon`.
 - Regenerate the TypeScript types after every schema change (see below).
+- **Admins don't write catalog tables directly** (D-125). Catalog writes go through the audited `admin_*` RPCs or the service role. A migration that adds a catalog table must `revoke insert, update, delete, truncate on table ... from anon, authenticated`, because Supabase's default privileges grant them.
+- The dev MCP (`execute_sql`, `apply_migration`) asks for an interactive confirmation before any SQL containing `DROP` or `DELETE`, so run those (including the test files that contain them) from an interactive session.
 
 ## Naming
 
@@ -102,6 +104,7 @@ Run `generate_typescript_types` on the `supabase-dev` MCP and save the output ve
 | 20261030132907 | catalog_phase3_additions | `review_queue.item_type` gains `company` and `brand`; `company_sources` (per-source company provenance, unique on company and source, admin only); `documents.summary` (Wikipedia only, ≤ 2,000 characters); `companies.wikipedia_document_id`, with the `documents` read policies extended so a Wikipedia page is public exactly when its company is (P3.2, D-053) |
 | 20261111224629 | edge_sources | `edge_sources`: evidence for a `brand_ownership` or `company_ownership` edge from a source other than its creator, one row per (edge, source), exactly one edge per row, cascading with the edge, admin only. Checks in `tests/edge_sources.sql` (P4.10, D-095) |
 | 20261111234232 | corporate_top_parent | `company_ultimate_parent` stops below an `individual` or `nonprofit` parent, and individuals get no row (`product_ownership_chain` follows). Five families and Hershey Trust Company get the right `kind`, locked, with one cited `audit_log` row each. Checks in `tests/ownership.sql` (P4.27, D-097) |
+| 20261211211307 | admin_review_rpcs | Audited admin decision RPCs (`private` definers behind `public` invoker wrappers) and the read RPCs `admin_brand_review` / `admin_company_review`; `INSERT`/`UPDATE`/`DELETE`/`TRUNCATE` on 32 catalog tables revoked from `anon` and `authenticated`. Checks in `tests/admin_review.sql` (P5.2, D-125) |
 
 ## Edge functions
 

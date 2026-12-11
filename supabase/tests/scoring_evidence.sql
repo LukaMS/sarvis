@@ -3,6 +3,8 @@
 -- transaction that is rolled back, so it leaves no rows behind. The last select lists every check;
 -- each row must have ok = true. The deferred citation check is forced with `set constraints all immediate`;
 -- the real commit-time failure is checked by the separate block at the end of this file.
+-- Since P5.2 (D-125) the API roles cannot write catalog tables directly: writes by anon, a user or an
+-- admin raise 42501; admin writes go through audited RPCs (see admin_review.sql).
 
 begin;
 
@@ -321,12 +323,16 @@ begin
     state := 'none';
   exception when others then state := sqlstate; end;
   res := res || format('user cannot insert company_events|%s|%s', state = '42501', state);
-  update public.company_scores set rationale = 'hacked' where id = v_s_approved;
-  get diagnostics n = row_count;
-  res := res || format('user cannot update scores|%s|%s rows updated', n = 0, n);
-  delete from public.score_citations where score_id = v_s_approved;
-  get diagnostics n = row_count;
-  res := res || format('user cannot delete citations|%s|%s rows deleted', n = 0, n);
+  begin
+    update public.company_scores set rationale = 'hacked' where id = v_s_approved;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('user cannot update scores|%s|%s', state = '42501', state);
+  begin
+    delete from public.score_citations where score_id = v_s_approved;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('user cannot delete citations|%s|%s', state = '42501', state);
 
   reset role;
 
@@ -341,21 +347,35 @@ begin
   res := res || format('admin sees every document|%s|%s rows', n = 5, n);
   select count(*) into n from public.score_citations where score_id = v_s_pending;
   res := res || format('admin sees a pending score''s citation|%s|%s rows', n = 1, n);
-  insert into public.documents (url, url_normalized, kind, source_id, fetched_at, method, method_version)
-  values ('https://example.org/admin', 'https://example.org/admin', 'company_site', v_src, now(), 'manual', 'manual@admin-ui');
-  res := res || 'admin inserts a document|true|ok'::text;
-  update public.document_entities set review_status = 'approved', reviewed_at = now(), decision_method = 'admin', reviewed_by = v_admin
-  where document_id = v_d_pending_link;
-  get diagnostics n = row_count;
-  res := res || format('admin approves an entity link|%s|%s rows', n = 1, n);
-  insert into public.external_ratings (company_id, scheme, period, score, max_score, document_id, source_id, fetched_at, method, method_version)
-  values (v_co, 'knowthechain', '2026', 42.5, 100, v_d_unlinked, v_src, now(), 'manual', 'manual@admin-ui');
-  res := res || 'admin inserts an external rating|true|ok'::text;
-  delete from public.company_events where company_id = v_co;
-  get diagnostics n = row_count;
-  res := res || format('admin deletes an event|%s|%s rows', n = 1, n);
+  begin
+    insert into public.documents (url, url_normalized, kind, source_id, fetched_at, method, method_version)
+    values ('https://example.org/admin', 'https://example.org/admin', 'company_site', v_src, now(), 'manual', 'manual@admin-ui');
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot insert a document directly (D-125)|%s|%s', state = '42501', state);
+  begin
+    update public.document_entities set review_status = 'approved', reviewed_at = now(), decision_method = 'admin', reviewed_by = v_admin
+    where document_id = v_d_pending_link;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot approve an entity link directly (D-125)|%s|%s', state = '42501', state);
+  begin
+    insert into public.external_ratings (company_id, scheme, period, score, max_score, document_id, source_id, fetched_at, method, method_version)
+    values (v_co, 'knowthechain', '2026', 42.5, 100, v_d_unlinked, v_src, now(), 'manual', 'manual@admin-ui');
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot insert an external rating directly (D-125)|%s|%s', state = '42501', state);
+  begin
+    delete from public.company_events where company_id = v_co;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot delete an event directly (D-125)|%s|%s', state = '42501', state);
 
   reset role;
+
+  -- The approval is written as the owner (stands in for the admin RPC).
+  update public.document_entities set review_status = 'approved', reviewed_at = now(), decision_method = 'admin', reviewed_by = v_admin
+  where document_id = v_d_pending_link;
 
   -- Once the entity link is approved, anon can see its document.
   set local role anon;

@@ -4,6 +4,8 @@
 -- Run the whole file with the supabase-dev MCP `execute_sql`. Everything happens inside one
 -- transaction that is rolled back, so it leaves no rows behind. The last select lists every check;
 -- each row must have ok = true.
+-- Since P5.2 (D-125) the API roles cannot write catalog tables directly: writes by anon, a user or an
+-- admin raise 42501; admin writes go through audited RPCs (see admin_review.sql).
 
 begin;
 
@@ -148,9 +150,11 @@ begin
   res := res || format('user sees only the approved company''s page|%s|%s rows', n = 1, n);
   select count(*) into n from public.company_sources;
   res := res || format('user sees no company_sources rows|%s|%s rows', n = 0, n);
-  update public.documents set summary = 'changed' where id = v_da;
-  get diagnostics n = row_count;
-  res := res || format('user cannot change a summary|%s|%s rows updated', n = 0, n);
+  begin
+    update public.documents set summary = 'changed' where id = v_da;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('user cannot change a summary|%s|%s', state = '42501', state);
 
   reset role;
 
@@ -162,18 +166,27 @@ begin
   res := res || format('admin sees every fixture document|%s|%s rows', n = 4, n);
   select count(*) into n from public.company_sources where company_id = v_ca;
   res := res || format('admin reads company_sources|%s|%s rows', n = 1, n);
-  insert into public.company_sources
-    (company_id, source_id, external_id, fetched_at, last_seen_at, method, method_version, fields)
-  values (v_cp, v_src, 'RLS_P3_Pending', now(), now(), 'manual', 'manual@test', array['website']);
-  get diagnostics n = row_count;
-  res := res || format('admin writes company_sources|%s|%s rows', n = 1, n);
+  begin
+    insert into public.company_sources
+      (company_id, source_id, external_id, fetched_at, last_seen_at, method, method_version, fields)
+    values (v_cp, v_src, 'RLS_P3_Pending', now(), now(), 'manual', 'manual@test', array['website']);
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot write company_sources directly (D-125)|%s|%s', state = '42501', state);
+  begin
+    update public.companies
+    set review_status = 'approved', reviewed_at = now(), decision_method = 'admin', reviewed_by = v_admin
+    where id = v_cp;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot approve the pending company directly (D-125)|%s|%s', state = '42501', state);
+
+  reset role;
+
+  -- The approval is written as the owner (stands in for the admin RPC).
   update public.companies
   set review_status = 'approved', reviewed_at = now(), decision_method = 'admin', reviewed_by = v_admin
   where id = v_cp;
-  get diagnostics n = row_count;
-  res := res || format('admin approves the pending company|%s|%s rows', n = 1, n);
-
-  reset role;
 
   -- The page shows up for anon once its company is approved.
   set local role anon;
