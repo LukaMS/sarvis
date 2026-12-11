@@ -24,6 +24,8 @@ Newest entry first.
 - Owner answer for P4B.5 (Control Center, 2026-12-11): no time to look up the 30 products, approves anyway. Recorded under P4B.5 in PLAN; P4B.5 still does the Android pass and exit check.
 - The lookup's link is a fast copy of the job's: Postgres `unaccent` and the TS fold differ on a few rare characters, so a candidate can be missed. The next `link-brands` run corrects it.
 
+**CI after the push (`45a9968`):** CI green. Dev DB checks: `check:gtin`, `check:writers` and the pipeline e2e pass; Playwright has the same 4 failures P4B.8 covers (`auth.spec.ts:19`, `navigation.spec.ts:49` ×2, `navigation.spec.ts:65`) and 4 tests that passed on retry (`account-deletion`, `admin-gate:70`, `scan:45`, `scan:57`). P4B.8 should look at the two new retries as well.
+
 **Next:** P4B.8 (fix the e2e tests the catalog pages broke), then P4B.5.
 
 ---
