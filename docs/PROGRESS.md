@@ -3,6 +3,19 @@
 
 Newest entry first.
 
+## 2026-12-12 — P5.16 Drop the dead admin write policies and re-run every SQL test (done)
+
+**What changed** (D-125 updated)
+- Migration `20261212005239_drop_admin_write_policies` (applied on dev): drops the `*_insert_admin`, `*_update_admin` and `*_delete_admin` policies on 27 catalog tables (81 policies), and replaces the `for all` admin policies on `edge_sources`, `company_sources`, `product_sources`, `match_candidates` and `review_queue` with `*_select_admin`. No RPC changed. The types don't change, because policies aren't in them.
+- `entity_review.sql`: the 4 checks hard-coded to the P2.22 counts (11 / 49 / 13) now look only at `legacy-import` rows. The new checks: legacy rows exist; none was decided except by an admin; anon and a user see no unapproved legacy row; an admin sees every legacy row (compared with the owner's count, now 11 / 49 / 10). They keep holding after P5.6 reviews legacy rows.
+- `supabase/README.md`: migration row, and the policy rule now says catalog tables have select policies only.
+
+**Verification:** `pg_policies` shows 0 insert, update, delete or `for all` policies on the 32 tables. All 13 `supabase/tests/*.sql` files pass on dev: admin_review 78/78, ai_audit 30/30, edge_sources 18/18, editorial 33/33, entity_review 23/23, matching_review 24/24, ownership 45/45, phase3_additions 23/23, pipeline_bookkeeping 27/27, products 46/46, scoring_evidence 55/55, search 11/11, stores_prices 46/46. That includes the DELETE checks P5.2 couldn't run. `get_advisors` security: the same 3 pre-existing warnings plus the existing `off_lookups` INFO (no policies by design, D-121); none new. `npm run e2e` 58/58, `npm test` 1467 pass.
+
+**Next:** P5.17 (CI typecheck fix), then P5.3 (review queue).
+
+---
+
 ## 2026-12-11 — P5.2 Review decisions: RPCs and audit (done)
 
 **What changed** (D-125)

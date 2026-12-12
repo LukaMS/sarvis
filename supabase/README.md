@@ -78,7 +78,7 @@ create index <table>_ingestion_run_idx on public.<table> (ingestion_run_id);
 create index <table>_raw_object_idx on public.<table> (raw_object_id);
 ```
 
-Public tables with write access use one policy per command (`insert`, `update`, `delete`) for the admin check, never `for all`, so each role keeps a single permissive `select` policy.
+Catalog tables have select policies only (D-125, P5.16): the API roles have no write privileges on them, so a write policy would be dead. Bookkeeping tables that admins still write use one policy per command (`insert`, `update`, `delete`), never `for all`, so each role keeps a single permissive `select` policy.
 
 ## Types
 
@@ -105,6 +105,7 @@ Run `generate_typescript_types` on the `supabase-dev` MCP and save the output ve
 | 20261111224629 | edge_sources | `edge_sources`: evidence for a `brand_ownership` or `company_ownership` edge from a source other than its creator, one row per (edge, source), exactly one edge per row, cascading with the edge, admin only. Checks in `tests/edge_sources.sql` (P4.10, D-095) |
 | 20261111234232 | corporate_top_parent | `company_ultimate_parent` stops below an `individual` or `nonprofit` parent, and individuals get no row (`product_ownership_chain` follows). Five families and Hershey Trust Company get the right `kind`, locked, with one cited `audit_log` row each. Checks in `tests/ownership.sql` (P4.27, D-097) |
 | 20261211211307 | admin_review_rpcs | Audited admin decision RPCs (`private` definers behind `public` invoker wrappers) and the read RPCs `admin_brand_review` / `admin_company_review`; `INSERT`/`UPDATE`/`DELETE`/`TRUNCATE` on 32 catalog tables revoked from `anon` and `authenticated`. Checks in `tests/admin_review.sql` (P5.2, D-125) |
+| 20261212005239 | drop_admin_write_policies | Drops the dead `*_insert_admin` / `*_update_admin` / `*_delete_admin` policies on 27 catalog tables and turns the `for all` admin policies on `edge_sources`, `company_sources`, `product_sources`, `match_candidates` and `review_queue` into `*_select_admin`. Every file in `tests/` passes (P5.16, D-125) |
 
 ## Edge functions
 

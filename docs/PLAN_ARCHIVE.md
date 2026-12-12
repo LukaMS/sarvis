@@ -2007,6 +2007,21 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Verification:** SQL tests on fixture rows: each function as admin changes the row, resolves the queue rows and writes one audit row; as `anon` and as a signed-in user, each is refused and changes nothing; a second identical call changes nothing; a rejected row is refused. `get_advisors` shows no new security warning.
 - **Result:** done 2026-12-11 (D-125). Migration `20261211211307_admin_review_rpcs`, 78/78 checks in `supabase/tests/admin_review.sql`; write privileges revoked instead of the policies dropped (P5.16 drops them).
 
+### P5.16 Drop the dead admin write policies and re-run every SQL test
+- **Slice:** admin-api.
+- **Origin:** found in P5.2. The dev MCP auto-cancels any SQL containing `DROP` or `DELETE` in a dashboard session (it needs an interactive confirmation), so P5.2 revoked the write privileges instead of dropping the policies, and the older `supabase/tests/*.sql` files that contain a `DELETE` couldn't be run.
+- **Goal:** no dead write policy is left on the catalog tables, and every SQL test file passes.
+- **Deps:** P5.2.
+- **Owner action:** run this task in an interactive Claude Code session and approve the Supabase MCP's confirmation prompts.
+- **In:**
+  - A migration that drops the `*_insert_admin`, `*_update_admin` and `*_delete_admin` policies on the 32 tables listed in D-125, and replaces the `for all` admin policies on `edge_sources`, `company_sources`, `product_sources`, `match_candidates` and `review_queue` with select-only ones.
+  - Run every file in `supabase/tests/` with `execute_sql`, including the checks P5.2 left unrun (listed in its PROGRESS entry), and fix what fails.
+  - `entity_review.sql` has 4 checks that hard-code the P2.22 legacy counts (11 / 49 / 13 rows, none reviewed); the catalog has grown since, so they fail with or without P5.2. Make them count only the legacy-import rows, or drop them.
+- **Out:** any change to the RPCs.
+- **Files:** a new migration, `supabase/tests/*.sql`, `supabase/README.md`, `packages/core/src/db/database.types.ts` if it changes.
+- **Verification:** every `supabase/tests/*.sql` file returns all rows `ok = true`; `pg_policies` shows no insert, update, delete or `for all` policy on the 32 tables; `get_advisors` shows no new warning; `npm run e2e` passes.
+- **Result:** done 2026-12-12. Migration `20261212005239_drop_admin_write_policies` (81 policies dropped, 5 `for all` made select-only); all 13 test files pass (513 checks); `entity_review.sql`'s legacy checks now count only `legacy-import` rows against the owner's own count.
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P4B.3 Barcode scan
