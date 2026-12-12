@@ -4533,6 +4533,10 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_brand_merge_preview: {
+        Args: { p_from: string; p_into: string }
+        Returns: Json
+      }
       admin_brand_review: { Args: { p_brand_id: string }; Returns: Json }
       admin_close_edge: {
         Args: {
@@ -4582,6 +4586,15 @@ export type Database = {
       }
       admin_unlock_field: {
         Args: { p_field: string; p_id: string; p_note?: string; p_table: string }
+        Returns: Json
+      }
+      admin_merge_brand: {
+        Args: {
+          p_from: string
+          p_into: string
+          p_note?: string
+          p_source_url?: string
+        }
         Returns: Json
       }
       admin_review_legacy_fact: {

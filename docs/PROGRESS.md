@@ -3,6 +3,27 @@
 
 Newest entry first.
 
+## 2026-12-12 — P5.12 Merge two brands (done)
+
+**What changed** (D-136)
+- Migration `20261212182953_admin_brand_merge` (applied on dev): `admin_brand_merge_preview(from, into)` and `admin_merge_brand(from, into, source_url, note)`, both running one private function, so the preview is exactly what the merge does. One transaction: products, certifications and article links move to the survivor; the duplicate's name and aliases become survivor aliases when their match key is new (aliases locked); each live owner edge moves, or is closed as `superseded` when the survivor already has it or already has a current owner (with a warning); pending candidates naming the duplicate are superseded and open queue rows of the brand, the closed edges and those candidates are dismissed; brands merged into the duplicate are re-pointed; `status = merged`, `merged_into_id`. Audit: one `merge` row on the duplicate, one on the survivor for its aliases, one per edge. Types file updated by hand (two functions).
+- "Merge into…" on `/admin/brands/<id>` and the brand review screen opens `catalog/MergeBrandDialog.tsx`: pick the brand to keep, read the preview, optional citation and note, confirm; then it opens the survivor. `lib/admin/merge.ts` + `mergeLogic.ts` (4 unit tests). `admin-gate` also refuses the two new RPCs.
+- Fixed in passing: the brand and product detail pages' "Merged into …" banner passed three text nodes to a View (a console error that the merge e2e surfaced).
+
+**Verification**
+- `supabase/tests/admin_brand_merge.sql` 28/28 on dev: anon and a user are refused; same brand, merged survivor and a bad citation are refused; the preview counts products (one locked), new aliases, the duplicate edge to close and the licensee to move, 3 queue rows, 1 candidate, 1 redirect, and writes nothing; the merge returns the preview's plan; the duplicate ends `merged` into the survivor (what brand-fix writes), products moved with the lock kept, aliases `{MGB,"MG Dup","M.G. Dupe"}` locked, edges superseded or moved, one current owner, audit rows; a second merge is refused (55000); a conflicting owner is closed with a warning; an ownerless survivor gets the owner.
+- Pipeline proof: two fixture brands merged through the RPC as an admin, then a fixture OFF product with brand string "Zqx Mergeproof Dup": `npm run pipeline -- job link-brands` linked it to the survivor "through a merge" (exit 0). Fixtures and the proof user deleted afterwards. The same run also linked 78 real OFF products waiting since recent delta runs (24 seeded, 40 by name, 1 by alias, 13 new brands), the job's normal work.
+- `typecheck`, `lint`, `format:check`, `npm test` (1536 pass). `e2e/admin-merge.spec.ts` 2/2 (merge from the detail page with DB and audit checks; the review screen's dialog and preview). Screenshots `.screenshots/p512-*.png`, 0 console errors.
+- `npm run e2e` 69/77. The 8 failures (quality, the queue and the three review specs) all passed on re-run in smaller groups: the known load flake.
+
+**Notes for Luka**
+- brand-fix's merge only marks the row merged; its products move later through link-brands, and its edges and aliases stay. The portal merge does all of it at once (D-136). The two existing brand-fix merges (`lays-2`, `st-hubert-2`) still hold an approved owner edge; it's harmless (merged brands aren't listed) and left as is.
+- A merge can't be undone from the portal (out of scope). The merge audit row keeps up to 150 product ids, enough to undo by hand.
+
+**Next:** P5.13 (stores and prices).
+
+---
+
 ## 2026-12-12 — P5.11 Catalog editor: field edits with locks and manual provenance (done)
 
 **What changed** (D-135)

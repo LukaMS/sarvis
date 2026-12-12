@@ -140,18 +140,6 @@ Planned in P5.0 (D-124).
 - **Look:** the legacy admin layout and palette in THEME.md "Admin portal look", with the app's green `#173809` as the accent (owner, 2026-12-11, D-124). Compare with `docs/baseline/admin/`. Admin pages are web-only, stay in the lazy admin chunk, and are tested at 1280 × 800 (the e2e default is a phone).
 - **Verification (all tasks):** `npm run typecheck`, `lint` and `test` pass; Playwright screenshots of every changed page with 0 console errors; a `testID` on every interactive element; `npm run e2e` passes, including `admin-gate.spec.ts` (a non-admin still sees "Not authorised" and gets no data from the new RPCs).
 
-### [ ] P5.12 Merge two brands
-- **Slice:** catalog-editor.
-- **Goal:** an admin can merge a duplicate brand into another from the portal, with the same result as a `brand-fix` merge.
-- **Deps:** P5.11.
-- **In:**
-  - Read how `brand-fix` merges (P4.25, `pipeline/src/jobs/brand-fix-list.ts`): products move, the duplicate's names become aliases, its edges close, `status = merged` and `merged_into_id` set, and `link-brands` keeps sending the strings to the survivor.
-  - One admin RPC doing the same in one transaction with an audit row, and a preview of what moves (products, aliases, edges, open queue rows) before the admin confirms.
-  - Entry points from the brand review screen and the brand detail page.
-- **Out:** company merges (add a task if review shows a need). Undoing a merge.
-- **Files:** a new migration, `supabase/tests/`, `app/src/components/admin/**`, `e2e/admin-merge.spec.ts`, `docs/DECISIONS.md`.
-- **Verification:** SQL test on two fixture brands: the products move, the aliases and edges match what `brand-fix` produces for the same input, a second merge is refused; then `npm run pipeline -- job link-brands` on a fixture string of the merged brand links it to the survivor.
-
 ### [ ] P5.13 Stores and prices
 - **Slice:** catalog-editor.
 - **Goal:** an admin can browse stores and prices with their sources, and fix a store's banner.
@@ -527,6 +515,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P5.9 Sources page
 - [x] P5.10 Catalog browser with provenance
 - [x] P5.11 Catalog editor: field edits with locks and manual provenance
+- [x] P5.12 Merge two brands
 - [x] P5.16 Drop the dead admin write policies and re-run every SQL test
 - [x] P5.17 Fix the CI typecheck of the admin shell
 
