@@ -3,6 +3,26 @@
 
 Newest entry first.
 
+## 2026-12-12 — P5.18 Steady the admin e2e under parallel load (done)
+
+**What changed** (D-137)
+- **Cause, from evidence:** (1) `admin_review_queue` joined `products.id::text = subject_id`, scanning all 96k products (and brands) on every call; (2) the brand product counts use index-only scans, and `products` hadn't been vacuumed since 12-07, so each call did ~12,000 heap fetches (357 ms, 160 ms after a vacuum); (3) beside that, the 4 workers ran the heavy admin RPCs (`admin_quality_stats` 340 ms alone, 3.7 s mean under load) next to the app specs' `match_product_candidates` (2–4 s mean) and GTIN searches on a small shared instance. The dev log showed the queue and the matcher hitting the 8 s statement timeout.
+- Migration `admin_review_queue_typed_joins`: uuid joins, same result and signature. Migration `autovacuum_products_brands`: 2% / 5% autovacuum thresholds on `products` and `brands`. A manual `vacuum analyze products` on dev.
+- `playwright.config.ts`: projects `mobile-web` (app specs, 4 workers) and `admin` (the `admin-*` specs); `npm run e2e` runs them in turn, the admin one with `--workers=1`. The 8 s statement timeout is unchanged. CLAUDE.md's e2e row updated.
+
+**Verification**
+- `npm run e2e` before: 69/77 and 71/77 (6–8 admin failures, different each time). After: 52 + 25 = 77/77 on two full runs (8.5 and 8.4 min). Between them, one run had one app spec fail waiting for an image from OFF's server (external, not admin); an admin-only run with one worker, before the vacuum, had one 500 left on the queue call.
+- `typecheck`, `lint`, `format:check`, `npm test` (1536 pass).
+
+**Notes for Luka**
+- The full e2e is now ~8.5 min instead of ~7 (admin specs no longer run in parallel). A bare `npx playwright test` runs both projects together again; use `npm run e2e`.
+- The two migration files carry my chosen timestamps; dev recorded them under the apply time. They are plain SQL, so a fresh database gets the same schema.
+- Pipeline runs that update many products leave the visibility map stale for a while; if the queue ever feels slow again, `vacuum analyze products` on dev.
+
+**Next:** P5.13 (stores and prices).
+
+---
+
 ## 2026-12-12 — P5.12 Merge two brands (done)
 
 **What changed** (D-136)

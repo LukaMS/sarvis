@@ -19,7 +19,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "e2e": "playwright test",
+    "e2e": "playwright test --project=mobile-web && playwright test --project=admin --workers=1",
     "pipeline": "npm run pipeline --silent --workspace @sarvis/pipeline --",
     "db:types": "node scripts/db-types.mjs",
     "fn:deploy": "supabase functions deploy off-lookup --no-verify-jwt --use-api",

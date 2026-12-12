@@ -32,6 +32,15 @@ export default defineConfig({
     {
       // Baseline screenshots in docs/baseline/ are 390 × 844.
       name: 'mobile-web',
+      testIgnore: /admin-.*\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } },
+    },
+    {
+      // The admin specs run one file at a time, after the app specs (`npm run e2e`, P5.18, D-137). Their RPCs
+      // (review queue, quality stats) are heavy, and beside each other or the app specs' search and matcher
+      // calls the small dev database pushed some past its 8 s statement timeout. Each sets its own 1280 x 800.
+      name: 'admin',
+      testMatch: /admin-.*\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } },
     },
   ],
