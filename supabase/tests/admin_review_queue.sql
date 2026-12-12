@@ -28,6 +28,8 @@ declare
   v_pages jsonb;
   v_sum bigint := 0;
   v_off integer := 0;
+  t0 timestamptz;
+  ms numeric;
   v_real bigint;
 begin
   insert into auth.users (id, email, aud, role)
@@ -81,6 +83,13 @@ begin
   -- As the admin ---------------------------------------------------------------
   set local role authenticated;
   perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
+
+  -- The first call (unfiltered, the page's default) is timed: P5.20 budget 2 s, well under the 8 s
+  -- statement timeout even with a cold cache.
+  t0 := clock_timestamp();
+  r := public.admin_review_queue();
+  ms := extract(epoch from clock_timestamp() - t0) * 1000;
+  res := res || format('the first call answers in under 2 s|%s|%s ms', ms < 2000, round(ms));
 
   -- Page through every subject: the open_rows counts add up to the open rows of review_queue.
   loop

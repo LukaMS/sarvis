@@ -16,39 +16,44 @@ const EXPIRED_COPY =
 // Start signed out, unlike the other specs.
 test.use({ storageState: { cookies: [], origins: [] } });
 
-test('signed out, the catalog screens open and everything else lands on /auth', async ({
-  page,
-}) => {
-  test.slow(); // Ten page loads.
+// Signed out, one page load per test (P5.20): as one ten-load test it passed alone in ~47 s but ran past
+// its 90 s budget under the full suite, where each load of the dev server takes several seconds.
+test('signed out, Impact opens with a sign-in prompt', async ({ page }) => {
   const consoleErrors = collectConsoleErrors(page);
-
   await page.goto('/', { waitUntil: 'networkidle' });
   await expect(page.getByTestId('screen-impact')).toBeVisible();
   await expect(page.getByTestId('screen-impact-sign-in')).toBeVisible();
   await expect(page.getByTestId('screen-impact-profile')).toHaveCount(0);
-
-  const open: [string, string][] = [
-    ['/product/53a91862-d3ed-4162-ac36-719e606ddc41', 'screen-product'],
-    ['/company/kellanova', 'screen-company'],
-    ['/about', 'screen-about'],
-    ['/help', 'screen-help'],
-    ['/privacy', 'screen-privacy'],
-  ];
-  for (const [path, id] of open) {
-    await page.goto(path, { waitUntil: 'networkidle' });
-    await expect(page.getByTestId(id), path).toBeVisible();
-  }
-
-  for (const path of ['/settings', '/profile', '/admin', '/receipt/sample']) {
-    await page.goto(path, { waitUntil: 'networkidle' });
-    await expect(page.getByTestId('screen-auth'), path).toBeVisible();
-  }
-  await expect(page).toHaveURL(/\/auth$/);
-  await expect(page.getByTestId('auth-title')).toHaveText('Sarvis');
-  await expect(page.getByTestId('auth-subtitle')).toHaveText('Welcome back');
-
   expect(consoleErrors).toEqual([]);
 });
+
+const SIGNED_OUT_OPEN: [string, string][] = [
+  ['/product/53a91862-d3ed-4162-ac36-719e606ddc41', 'screen-product'],
+  ['/company/kellanova', 'screen-company'],
+  ['/about', 'screen-about'],
+  ['/help', 'screen-help'],
+  ['/privacy', 'screen-privacy'],
+];
+for (const [path, id] of SIGNED_OUT_OPEN) {
+  test(`signed out, ${path} opens`, async ({ page }) => {
+    const consoleErrors = collectConsoleErrors(page);
+    await page.goto(path, { waitUntil: 'networkidle' });
+    await expect(page.getByTestId(id), path).toBeVisible();
+    expect(consoleErrors).toEqual([]);
+  });
+}
+
+for (const path of ['/settings', '/profile', '/admin', '/receipt/sample']) {
+  test(`signed out, ${path} lands on /auth`, async ({ page }) => {
+    const consoleErrors = collectConsoleErrors(page);
+    await page.goto(path, { waitUntil: 'networkidle' });
+    await expect(page.getByTestId('screen-auth'), path).toBeVisible();
+    await expect(page).toHaveURL(/\/auth$/);
+    await expect(page.getByTestId('auth-title')).toHaveText('Sarvis');
+    await expect(page.getByTestId('auth-subtitle')).toHaveText('Welcome back');
+    expect(consoleErrors).toEqual([]);
+  });
+}
 
 test('signed out, History asks to sign in, and signing in returns to it', async ({ page }) => {
   test.slow();

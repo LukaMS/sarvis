@@ -2112,6 +2112,17 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Verification:** the Phase 5 rules (typecheck, lint, test; screenshot with 0 console errors; `testID`s; `npm run e2e` with `admin-gate`).
 - **Result (2026-12-12):** built the page (D-140): a finder for a company, brand or product that opens its `EntriesPanel`, and the latest entries from the new read RPC `admin_recent_entries` (entered here, legacy import, or all; a row opens its subject). See PROGRESS.
 
+### P5.20 Cold-start speed of the review queue and quality RPCs; a full e2e run that passes
+- **Slice:** admin-api.
+- **Origin:** found in P5.15. `admin_review_queue` (no filter) took 3.5 s on its first call on an idle dev database (150 ms warm); in the full admin e2e it twice passed the 8 s statement timeout (500), so `admin-review-company.spec.ts:218` failed there and passed alone (14 s). `admin_quality_stats` took 5.4 s cold in `tests/admin_quality_stats.sql` (budget 2 s; 581 and 303 ms warm). Separately, `auth.spec.ts:19` (ten signed-out page loads) hit its 90 s timeout in two full runs in a row (P5.14, P5.15) and passed alone in 47 s; because `npm run e2e` chains the projects with `&&`, that one failure skips the admin project.
+- **Goal:** the first call of each heavy admin read stays well under the statement timeout, and `npm run e2e` passes in one go.
+- **Deps:** P5.18.
+- **In:** `explain (analyze, buffers)` of both RPCs on a cold cache to find what reads from disk; fix with indexes, a cheaper count or a precomputed summary, as the evidence says. Make the signed-out e2e walk fit its budget (split it, or warm the bundle in global setup), and decide whether the admin project should run even when the app project fails.
+- **Out:** raising the 8 s statement timeout.
+- **Files:** a new migration if needed, `supabase/tests/`, `e2e/auth.spec.ts`, `e2e/global-setup.ts`, `package.json`.
+- **Verification:** cold timings before and after in PROGRESS; `tests/admin_quality_stats.sql` and `admin_review_queue.sql` pass on a cold first run; `npm run e2e` passes twice in a row, both projects.
+- **Result (2026-12-12):** the queue reads as its owner and the quality stats read a covering index (D-141): 25.5k → 5.9k and 113k → 14k buffer hits per call, no temp spill; `npm run e2e` (now `scripts/e2e.mjs`, always both projects) passed twice in a row, 61 + 29 each. See PROGRESS.
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P5.7 Review one product, with its legacy facts
