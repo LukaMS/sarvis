@@ -3,6 +3,35 @@
 
 Newest entry first.
 
+## Waiting on Luka
+
+**P5.6 (review one company): what to do with the 66 legacy company scores?** Approving one publishes a legacy rating that Phase 7 will replace with a cited, rubric-based score.
+- **A (recommended):** dismiss all 66 as "re-scored in Phase 7". Nothing legacy is shown as a rating; Phase 7 scores everything with sources.
+- **B:** review the 66 one by one in the new screen and approve the ones you trust.
+- The screen is built either way, and the bulk dismiss runs only if you pick A. Reply A or B; P5.6 starts once it's answered.
+
+---
+
+## 2026-12-12 — P5.5 Quality dashboard (done)
+
+**What changed** (D-129)
+- Migrations `20261212025817_admin_quality_stats` and `20261212030025_admin_quality_stats_price_age` (applied on dev): `admin_quality_stats(p_stale_days)`, one admin-only call. Types file updated by hand (one function added).
+- `/admin` is now the dashboard (`components/admin/quality/QualityPage.tsx`, `lib/admin/quality*.ts` + tests): 8 coverage tiles with shares, data health (brands on 20+ products with no owner, unscored owner companies weighted by products, open queue rows, stale prices), prices by age bars, top unscored companies, free-tier budget bars against BUDGET §6 (database, catalog tables, Storage) with the largest tables and bytes per bucket, and a sources table with the last run each. Links: the queue rows and the unowned brands open `/admin/review`; "All runs" opens `/admin/runs`. No browser link yet (P5.10 hasn't landed).
+- `e2e/admin-gate.spec.ts`: the admin-home test now runs at 1280 × 800 (the dashboard is too dense for the 390 px default; the plan tests admin at desktop width).
+
+**Verification**
+- `supabase/tests/admin_quality_stats.sql` 27/27 on dev: anon and a user refused; every number equals a direct query: 96,484 active products; brand 83,701; owner chain 35,910; category 48,542; leaf 30,342; size 20,590; leaf + size 11,217; leaf + owner 9,421; leaf + size + owner 4,384; 327 brands on 20+ products with no owner (13,797 products); 528 price observations, 500 older than 90 days (1 / 27 / 10 / 490 by age); 613 open queue rows by type; 36 sources, OFF 96,292 active; DB 138 MB, catalog tables 114 MB, Storage 34.4 MB (raw 26.9, public-exports 7.5); a fixture product moves the right counters by exactly 1. The first run caught a real bug (489 of 528 prices have no `last_confirmed_on`, so the age buckets didn't add up); fixed in the second migration.
+- Timing (plpgsql timer inside the transaction, not `explain analyze`, which can't see inside the function): 296, 318, 341 and 442 ms warm; one cold call after idle took 6.5 s, over the 2 s target. Not fixed: it is the cold buffer cache on the 72 MB products table.
+- `typecheck`, `lint`, `format:check`, `npm test` (1485 pass), `npm run e2e` 63/63. Screenshot `.screenshots/p55-quality.png` (0 console errors) next to `docs/baseline/admin/01-dashboard.png`.
+
+**Notes for Luka**
+- 1,203 owner companies have no approved score and 0 prices are fresher than 30 days except 1: both are expected this early (Phase 7 scores; Phase 6 refreshes prices).
+- The unscored list counts a product once per owner company, so the top companies overlap with their parents.
+
+**Next:** P5.6 (review one company; has a 🟡 on legacy scores).
+
+---
+
 ## 2026-12-12 — P5.4 Review one brand (done)
 
 **What changed** (D-128)

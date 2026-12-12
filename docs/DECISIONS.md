@@ -4,6 +4,14 @@ Short records of architecture and data decisions. D-001 to D-045 run oldest firs
 
 ---
 
+## D-129 The quality dashboard reads one admin RPC; `catalog_quality` is not built — Accepted (P5.5)
+- **One RPC, `admin_quality_stats(p_stale_days)`**, a `public` invoker wrapper over a `private` definer reader (the D-125 shape): `pg_database_size` and `storage.objects` aren't readable by `authenticated`. It replaces the `catalog_quality` view that DATA_MODEL §4 named. It returns coverage, brands on 20+ products with no owner, unscored owner companies (weighted by products), prices by age, open queue rows by type, rows and last run per source, and the budget numbers, in one call.
+- **Definitions are the P4.23 ones** (active approved products; owner chain = an approved current edge; leaf = category level 2; size = `unit_parse_status = 'ok'`). "Catalog tables" for BUDGET §6 = every public table except `profiles`, `receipt*` and `user_*`.
+- **Price age** counts from `coalesce(last_confirmed_on, observed_on)`: 489 of 528 dev observations have no confirmation date. The stale line is `STALE_PRICE_DAYS = 90` in `qualityLogic.ts` until Phase 6 sets the freshness policy.
+- **Budget lines** (warn, critical, limit in decimal MB) are constants in `qualityLogic.ts`, copied from BUDGET §1 and §6; Phase 6's monitor should read the same numbers.
+- **Counts are exact**, not `pg_class` estimates: all index-backed, about 300 ms warm. A cold buffer cache took 6.5 s once.
+**Why:** one audited read keeps every dashboard number defined in one place and testable against direct SQL.
+
 ## D-128 The brand review screen reads through existing RPCs and previews with `get_product` — Accepted (P5.4)
 - **No new migration.** The screen uses `admin_brand_review` plus plain selects (sample products, company search) and the P5.2 decision RPCs. "What users see" calls `get_product` on the brand's first active product, so it shows exactly the public chain (or that the brand is hidden), and refreshes after every decision.
 - **Confirm first:** every action opens one dialog saying what will change; closing an edge as wrong requires a note, "no owner findable" (dismisses the brand's queue row) requires where you looked. Adding an owner is disabled while a current owner exists: close it first (one current owner, D-052).

@@ -2061,6 +2061,20 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Verification:** e2e on a fixture brand with two fixture candidates: accept one, the edge is approved, the other candidate superseded, the queue row resolved, an audit row names the admin, and `anon` sees the new chain through `get_product`. Screenshot of a real brand from the queue (read only, no decision).
 - **Result:** done 2026-12-12 (D-128). `/admin/review/brand/<id>`: facts, owner edges with evidence, candidates, what users see (`get_product` as anon), sample products, queue rows; every action confirms and toasts what changed. e2e on a fixture brand with two candidates, plus a read-only open of a real queue brand.
 
+### P5.5 Quality dashboard
+- **Slice:** quality.
+- **Goal:** the admin home shows how complete and how fresh the catalog is, and how close it is to the free-tier limits.
+- **Deps:** P5.1.
+- **In:**
+  - An admin-only stats RPC (cheap: counts from indexes and `pg_class` estimates where exact counts are slow; under 2 s).
+  - Rows per source; products with a brand, an owner chain, a category (leaf and any) and a size, as counts and shares, the same definitions as P4.23; brands on 20+ products with no owner; unscored companies weighted by products covered; prices by age (the stale threshold a named constant until Phase 6 sets the freshness policy); open queue rows by type; the last run per source with its status.
+  - Budget: `pg_database_size`, the largest tables, Storage bytes per bucket, each against BUDGET §3, §5 and the alarm lines in §6 (BUDGET's decimal MB).
+  - Each number links to the filtered list behind it where one exists (the queue, runs, the browser once P5.10 lands).
+- **Out:** alerts and the budget monitor (Phase 6). Charts beyond simple bars.
+- **Files:** a new migration, `supabase/tests/`, `app/src/components/admin/quality/**`, `app/src/app/(admin)/admin/index.tsx`, `e2e/admin-quality.spec.ts`.
+- **Verification:** every number checked against a direct SQL query in PROGRESS; the RPC's time from `explain analyze`; screenshot next to `docs/baseline/admin/01-dashboard.png` and `15-catalog-overview.png`.
+- ✅ 2026-12-12: `admin_quality_stats` RPC and `/admin` dashboard (D-129). Every number matches a direct query (`supabase/tests/admin_quality_stats.sql`, 27 checks).
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P4B.3 Barcode scan

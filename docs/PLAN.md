@@ -140,19 +140,6 @@ Planned in P5.0 (D-124).
 - **Look:** the legacy admin layout and palette in THEME.md "Admin portal look", with the app's green `#173809` as the accent (owner, 2026-12-11, D-124). Compare with `docs/baseline/admin/`. Admin pages are web-only, stay in the lazy admin chunk, and are tested at 1280 × 800 (the e2e default is a phone).
 - **Verification (all tasks):** `npm run typecheck`, `lint` and `test` pass; Playwright screenshots of every changed page with 0 console errors; a `testID` on every interactive element; `npm run e2e` passes, including `admin-gate.spec.ts` (a non-admin still sees "Not authorised" and gets no data from the new RPCs).
 
-### [ ] P5.5 Quality dashboard
-- **Slice:** quality.
-- **Goal:** the admin home shows how complete and how fresh the catalog is, and how close it is to the free-tier limits.
-- **Deps:** P5.1.
-- **In:**
-  - An admin-only stats RPC (cheap: counts from indexes and `pg_class` estimates where exact counts are slow; under 2 s).
-  - Rows per source; products with a brand, an owner chain, a category (leaf and any) and a size, as counts and shares, the same definitions as P4.23; brands on 20+ products with no owner; unscored companies weighted by products covered; prices by age (the stale threshold a named constant until Phase 6 sets the freshness policy); open queue rows by type; the last run per source with its status.
-  - Budget: `pg_database_size`, the largest tables, Storage bytes per bucket, each against BUDGET §3, §5 and the alarm lines in §6 (BUDGET's decimal MB).
-  - Each number links to the filtered list behind it where one exists (the queue, runs, the browser once P5.10 lands).
-- **Out:** alerts and the budget monitor (Phase 6). Charts beyond simple bars.
-- **Files:** a new migration, `supabase/tests/`, `app/src/components/admin/quality/**`, `app/src/app/(admin)/admin/index.tsx`, `e2e/admin-quality.spec.ts`.
-- **Verification:** every number checked against a direct SQL query in PROGRESS; the RPC's time from `explain analyze`; screenshot next to `docs/baseline/admin/01-dashboard.png` and `15-catalog-overview.png`.
-
 ### [ ] P5.6 🟡 Review one company, with its legacy facts
 - **Slice:** review.
 - **Goal:** on one screen an admin decides a company's approval, its parent and the legacy facts attached to it.
@@ -601,6 +588,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P5.2 Review decisions: RPCs and audit
 - [x] P5.3 Review queue
 - [x] P5.4 Review one brand
+- [x] P5.5 Quality dashboard
 - [x] P5.16 Drop the dead admin write policies and re-run every SQL test
 - [x] P5.17 Fix the CI typecheck of the admin shell
 
