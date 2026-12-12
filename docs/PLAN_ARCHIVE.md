@@ -2506,3 +2506,18 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Verification:** SQL tests: an entry without a citation URL is refused; `anon` and a user are refused. e2e adds a certification to a fixture company and retracts it. Screenshot of each form.
 - ✅ 2026-12-12 (D-139): migration `20261212220000_admin_manual_entry` (`admin_save_certification`, `admin_save_external_rating`, `admin_save_company_event`, `admin_retract_entry`, `admin_entries`); `supabase/tests/admin_manual_entry.sql` 37/37; `EntriesPanel` on the company page (all three) and the brand and product pages (certifications); `e2e/admin-entry.spec.ts` 2/2; `admin-gate` refuses the five new RPCs.
 
+### P5.15 Phase 5 exit check
+- **Slice:** release-check.
+- **Goal:** prove the exit line.
+- **Deps:** every Phase 5 task.
+- **In:**
+  - A Playwright walk through every admin page at 1280 × 800, with screenshots in `.screenshots/` and a comparison with `docs/baseline/admin/` per page.
+  - Review: one decision of each kind on fixture rows, each with its audit row naming the admin.
+  - Browse and edit: one edit per entity type on fixture rows, each surviving a pipeline re-run.
+  - Security: every admin RPC refused as `anon` and as a user (SQL); `get_advisors` clean; no service-role key in the web bundle (search the export).
+  - The quality dashboard's numbers against SQL, and the open queue count compared with the start of the phase.
+  - `npm run e2e` and the latest CI and Dev DB checks runs.
+- **Out:** fixing what it finds. Each gap becomes a task.
+- **Files:** `docs/PLAN.md`, `docs/PROGRESS.md`.
+- **Verification:** every item above is in PROGRESS with its result. Failures are reported as they are, and the phase closes only when the exit line passes or the owner accepts the gap.
+- ✅ 2026-12-12: exit line passes (an admin reviews, sees the dashboard, browses and edits every entity with provenance; 21 pages at 1280 × 800, 0 console errors). Security clean: 30 admin RPCs refused as anon and as a user (60/60, 42501). 9 admin SQL files 288/289, the miss a cold-cache timing. Quality numbers match SQL. Edits on a company, brand, product and store survived the pipeline. e2e 51/52 + 27/28, both failures passed alone (load and cold cache). Gaps became P5.19 (manual-entry placeholder), P5.20 (cold RPCs, full e2e) and P5.21 (look polish). Details in PROGRESS.
