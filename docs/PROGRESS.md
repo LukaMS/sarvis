@@ -3,6 +3,24 @@
 
 Newest entry first.
 
+## 2026-12-12 — P5.10 Catalog browser with provenance (done)
+
+**What changed** (D-134)
+- `/admin/companies`, `/admin/brands`, `/admin/products` (lists: search, filters for review status, status, source, has parent / owner / brand / category, private label, generic; sortable columns; server paging) and `/admin/<kind>/<id>` detail pages: every stored field with locked ones marked, a provenance panel (source, URL, fetched at, method and version, run link, review), ownership edges with `edge_sources` evidence, the brand → owner → ultimate-parent chain, identifiers and per-source records, and the row's `audit_log` history.
+- `lib/admin/catalog.ts` + `catalogLogic.ts` (+ 9 unit tests). The three review screens got a "Catalog entry" button. `FilterBar` takes a `label`. No migration.
+
+**Verification**
+- `typecheck`, `lint`, `format:check`, `npm test` (1516 pass). `e2e/admin-catalog.spec.ts` on fixture rows: finds a product by name and a real one by barcode, the provenance source URL equals the stored one, then follows product → brand (edge URL, evidence URL, audit lines) → owner → parent; the has-parent and has-owner filters split fixture companies and brands correctly. Screenshots `.screenshots/p510-*.png`, 0 console errors. The six admin specs (catalog, gate, shell, three review) pass together.
+- Not run: the full `npm run e2e`.
+
+**Notes for Luka**
+- Provenance is per row, not per field (the schema has no per-field source), see D-134.
+- The quality dashboard still links to the queue only; nothing on it names a single catalog row yet.
+
+**Next:** P5.11 (catalog editor).
+
+---
+
 ## 2026-12-12 — P5.9 Sources page (done)
 
 **What changed** (D-133)
