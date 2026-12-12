@@ -140,16 +140,6 @@ Planned in P5.0 (D-124).
 - **Look:** the legacy admin layout and palette in THEME.md "Admin portal look", with the app's green `#173809` as the accent (owner, 2026-12-11, D-124). Compare with `docs/baseline/admin/`. Admin pages are web-only, stay in the lazy admin chunk, and are tested at 1280 × 800 (the e2e default is a phone).
 - **Verification (all tasks):** `npm run typecheck`, `lint` and `test` pass; Playwright screenshots of every changed page with 0 console errors; a `testID` on every interactive element; `npm run e2e` passes, including `admin-gate.spec.ts` (a non-admin still sees "Not authorised" and gets no data from the new RPCs).
 
-### [ ] P5.20 Cold-start speed of the review queue and quality RPCs; a full e2e run that passes
-- **Slice:** admin-api.
-- **Origin:** found in P5.15. `admin_review_queue` (no filter) took 3.5 s on its first call on an idle dev database (150 ms warm); in the full admin e2e it twice passed the 8 s statement timeout (500), so `admin-review-company.spec.ts:218` failed there and passed alone (14 s). `admin_quality_stats` took 5.4 s cold in `tests/admin_quality_stats.sql` (budget 2 s; 581 and 303 ms warm). Separately, `auth.spec.ts:19` (ten signed-out page loads) hit its 90 s timeout in two full runs in a row (P5.14, P5.15) and passed alone in 47 s; because `npm run e2e` chains the projects with `&&`, that one failure skips the admin project.
-- **Goal:** the first call of each heavy admin read stays well under the statement timeout, and `npm run e2e` passes in one go.
-- **Deps:** P5.18.
-- **In:** `explain (analyze, buffers)` of both RPCs on a cold cache to find what reads from disk; fix with indexes, a cheaper count or a precomputed summary, as the evidence says. Make the signed-out e2e walk fit its budget (split it, or warm the bundle in global setup), and decide whether the admin project should run even when the app project fails.
-- **Out:** raising the 8 s statement timeout.
-- **Files:** a new migration if needed, `supabase/tests/`, `e2e/auth.spec.ts`, `e2e/global-setup.ts`, `package.json`.
-- **Verification:** cold timings before and after in PROGRESS; `tests/admin_quality_stats.sql` and `admin_review_queue.sql` pass on a cold first run; `npm run e2e` passes twice in a row, both projects.
-
 ### [ ] P5.21 Admin look polish from the exit check
 - **Slice:** admin-shell.
 - **Origin:** found in P5.15 (the per-page comparison with `docs/baseline/admin/` is in PROGRESS). The layout and palette match; these are the drifts.
@@ -505,6 +495,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P5.17 Fix the CI typecheck of the admin shell
 - [x] P5.18 Steady the admin e2e under parallel load
 - [x] P5.19 Manual entry page: replace the placeholder
+- [x] P5.20 Cold-start speed of the review queue and quality RPCs; a full e2e run that passes
 
 ### Phase 6 — Scheduling and operations
 

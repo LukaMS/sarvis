@@ -3,6 +3,42 @@
 
 Newest entry first.
 
+## 2026-12-12 — P5.20 Cold-start speed of the admin reads; a full e2e that passes (done)
+
+**What "cold" was** (D-141): on the dev instance an untouched page costs ~0.5 ms even as a shared-buffer hit (the same 91-page `companies` scan: 76 ms cold, 0.4 ms warm; the products seq scan: 2.5 s cold, 55 ms warm). So the fix was fewer pages per call.
+
+**What changed**
+- Migration `20261212232425_admin_reads_cold_start` (applied on dev with `supabase db query --linked`, linked ref checked = dev, then recorded in the migrations table; no type change):
+  - `admin_review_queue` is now a security definer reader in `private` behind an invoker wrapper in `public` (the P5.2 shape; same signature, body and output). As invoker, RLS's `or is_admin()` filters turned the per-brand product counts into heap reads and the product-name join into a seq scan of 96k products that spilled to disk.
+  - `products_active_stats_idx` (partial covering index, 8.3 MB) and `private.admin_quality_stats` rewritten to three index-only passes over it, with the per-source counts as `materialized` CTEs. Before, it seq-scanned the products heap, spilled the shared CTE, and did one heap scan per source.
+- `npm run e2e` is `scripts/e2e.mjs`: it always runs both projects (app with 4 workers, then admin with 1) and exits 1 if either failed. Before, `&&` skipped the admin project.
+- `e2e/auth.spec.ts`: the ten-load signed-out walk is ten one-load tests. The checks are unchanged.
+- `supabase/tests/admin_review_queue.sql`: a new check that the first call answers in under 2 s.
+
+**Timings** (as the e2e admin, `explain (analyze, buffers)`)
+
+| | before | after |
+|---|---|---|
+| `admin_review_queue()` | 25,549 hits + 346 temp pages; 449 ms semi-warm; 3.5 s cold (P5.15) | 5,850 hits, no temp; 22–68 ms warm |
+| `admin_quality_stats(90)` | 113,432 hits + 674 temp pages; **7.5 s** on today's first call (cold); 5.4 s cold (P5.15); 303–581 ms warm | 13,987 hits, no temp; 138–192 ms warm |
+
+- I couldn't force a cold cache after the change: the instance can't be restarted from here, and the change itself warmed the pages. "After" is therefore warm timings plus page counts. At ~0.5 ms a page, a fully cold call should now take about 0.5 s for the queue and 1–1.5 s for the stats, against 3.5–7.5 s before. That is an estimate, not a measurement.
+- Index-only scans still read heap pages changed since the last vacuum. Before a manual `vacuum (analyze) products` there were ~5,700 heap fetches per pass; after it, 0. Autovacuum (2%, D-137) keeps this low.
+
+**Verification**
+- `tests/admin_quality_stats.sql` **25/25** ("under 2 s": 166 ms) and `admin_review_queue.sql` **18/18** ("first call under 2 s": 30 ms). These were the first runs after the migration, so not a truly cold cache (see above).
+- `typecheck`, `lint`, `format:check`; `npm test` 1554 pass.
+- `npm run e2e` **twice in a row, both projects, both green:** run 1 61/61 (3.4 min) + 29/29 (6.1 min); run 2 61/61 (4.1 min) + 29/29 (6.4 min). `admin-review-company.spec.ts:218` took 10.0 s and 8.5 s (before: a 120 s timeout in the full run). The signed-out tests take 3–12 s each. `admin-gate` passed in both runs.
+- `get_advisors` security: nothing new (the 3 known definer read RPCs, leaked-password protection, the `off_lookups` INFO).
+- Dev left clean: 0 e2e companies or brands; the open queue is still 547.
+
+**Notes for Luka**
+- Database +8.3 MB for the index (133 MB of the 500 MB limit).
+
+**Next:** P5.21 (admin look polish).
+
+---
+
 ## 2026-12-12 — P5.19 Manual entry page (done)
 
 **What changed** (D-140)
