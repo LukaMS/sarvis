@@ -19,8 +19,9 @@ Newest entry first.
 **Notes for Luka**
 - brand-fix's merge only marks the row merged; its products move later through link-brands, and its edges and aliases stay. The portal merge does all of it at once (D-136). The two existing brand-fix merges (`lays-2`, `st-hubert-2`) still hold an approved owner edge; it's harmless (merged brands aren't listed) and left as is.
 - A merge can't be undone from the portal (out of scope). The merge audit row keeps up to 150 product ids, enough to undo by hand.
+- **CI:** `CI` is green on `484142f`; `Dev DB checks` failed twice (2 failed, 5 flaky, 70 passed on the re-run), all admin specs. The dev logs show `admin_review_queue` hitting the 8 s statement timeout under parallel load, though it takes 80–200 ms alone. `c706d27` and `678a751` failed the same way. New task **P5.18** (run next) finds the cause; model sonnet.
 
-**Next:** P5.13 (stores and prices).
+**Next:** P5.18 (steady the admin e2e), then P5.13.
 
 ---
 
