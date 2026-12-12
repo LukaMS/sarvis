@@ -2114,6 +2114,15 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** `app/src/app/(admin)/admin/runs/**`, `app/src/components/admin/runs/**`, `e2e/admin-runs.spec.ts`.
 - **Verification:** screenshots next to `docs/baseline/admin/19-catalog-jobs.png` and `20-catalog-job-details.png`; e2e opens a completed and a failed run and downloads one raw file; a non-admin gets no signed URL.
 
+### P5.9 Sources page
+- **Slice:** sources.
+- **Goal:** an admin sees each source's verdict, licence, terms and last run in one place.
+- **Deps:** P5.8.
+- **In:** one row per `sources` row: kind, verdict, licence, terms URL, access method, rate limit, auto-approve rule, the last run of each mode with its status (linking to P5.8), and the share of the catalog it provides. Values from the table, with SOURCES.md linked; nothing hard-coded.
+- **Out:** editing sources (SOURCES.md and a migration stay the way to change one).
+- **Files:** `app/src/app/(admin)/admin/sources/**`, `app/src/components/admin/sources/**`, `e2e/admin-sources.spec.ts`.
+- **Verification:** the page lists every `sources` row (count checked in SQL); screenshot; e2e opens a source's last run.
+
 ### P4B.3 Barcode scan
 - **Slice:** scan.
 - **Goal:** scanning a barcode opens its product.
