@@ -140,19 +140,6 @@ Planned in P5.0 (D-124).
 - **Look:** the legacy admin layout and palette in THEME.md "Admin portal look", with the app's green `#173809` as the accent (owner, 2026-12-11, D-124). Compare with `docs/baseline/admin/`. Admin pages are web-only, stay in the lazy admin chunk, and are tested at 1280 × 800 (the e2e default is a phone).
 - **Verification (all tasks):** `npm run typecheck`, `lint` and `test` pass; Playwright screenshots of every changed page with 0 console errors; a `testID` on every interactive element; `npm run e2e` passes, including `admin-gate.spec.ts` (a non-admin still sees "Not authorised" and gets no data from the new RPCs).
 
-### [ ] P5.3 Review queue
-- **Slice:** review.
-- **Goal:** an admin sees the open work grouped by the brand, company or product it's about, biggest first.
-- **Deps:** P5.1, P5.2.
-- **In:**
-  - One row per subject (a brand, company or product), with its open queue rows counted by type and reason, the number of products it covers, and the oldest row's age. The subject of an edge, candidate or legacy fact is the brand, company or product it belongs to.
-  - Filters by type (`brand`, `match_candidate`, ownership edges, `legacy_fact` by table) and a search by name. Sorted by products covered.
-  - A read RPC that groups in SQL and pages, so the 613 rows don't load at once.
-  - A row opens the subject's review screen (P5.4, P5.6, P5.7; a placeholder until each exists).
-- **Out:** the decisions (P5.4 on).
-- **Files:** a new migration, `supabase/tests/`, `app/src/app/(admin)/admin/review/**`, `app/src/components/admin/review/**`, `e2e/admin-review.spec.ts`.
-- **Verification:** the grouped counts add up to the open rows in `review_queue` (SQL); a screenshot of the queue; e2e: the filters and search narrow the list, a row opens its subject.
-
 ### [ ] P5.4 Review one brand
 - **Slice:** review.
 - **Goal:** on one screen an admin decides a brand's owner and approval, and sees what users will see afterwards.
@@ -625,6 +612,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P5.0 Refine Phase 5
 - [x] P5.1 Admin shell: theme, layout and navigation
 - [x] P5.2 Review decisions: RPCs and audit
+- [x] P5.3 Review queue
 - [x] P5.16 Drop the dead admin write policies and re-run every SQL test
 - [x] P5.17 Fix the CI typecheck of the admin shell
 

@@ -24,7 +24,7 @@ export const ADMIN_NAV: NavSection[] = [
   {
     title: 'Review',
     items: [
-      { key: 'queue', label: 'Queue', href: '/admin/queue', icon: 'tray-full', task: 'P5.3' },
+      { key: 'queue', label: 'Queue', href: '/admin/review', icon: 'tray-full', task: 'P5.3' },
     ],
   },
   {

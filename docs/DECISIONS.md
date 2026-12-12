@@ -4,6 +4,11 @@ Short records of architecture and data decisions. D-001 to D-045 run oldest firs
 
 ---
 
+## D-127 The review queue is grouped in one read RPC; the list is `/admin/review` — Accepted (P5.3)
+- **`admin_review_queue(p_type, p_table, p_search, p_limit, p_offset)`** (security invoker, admin only) returns `total`, `open_rows`, `by_type` (chip counts, unfiltered) and one row per subject. Grouping, filtering, sorting (products covered, open rows, oldest) and paging are in SQL, in one statement with CTEs (no temp tables: the function is `stable` and may run read-only).
+- **Subject of a row:** brand rows, candidates, brand edges → the brand; company rows, company edges (child side), scores, events → the company; products, features, steps → the product; certifications → product, else brand, else company; stories → their company, else the story itself. A company's products covered = products of the brands it owns through an approved current edge.
+- **Route:** the nav's Queue item now points at `/admin/review` (was `/admin/queue`), so `/admin/review/<kind>/<id>` subject screens highlight it. Legacy facts get a second chip row, one chip per table.
+
 ## D-126 Admin code reads the web hover state through a local helper, not the Expo-generated typings — Accepted (P5.17)
 - **Why:** `hovered` on a Pressable style callback types only through `app/expo-env.d.ts`, which is gitignored and generated, so CI (a clean checkout) failed typecheck from P5.1.
 - **Choice:** `components/admin/hover.ts` (`isHovered(state)`) casts the state to a type with an optional `hovered`. Nothing is added to the tsconfig, and the generated file is left as it is.

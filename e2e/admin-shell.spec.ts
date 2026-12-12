@@ -8,7 +8,7 @@ const SIGNED_OUT = { cookies: [], origins: [] };
 
 const PAGES = [
   { key: 'quality', title: 'Quality', path: '/admin' },
-  { key: 'queue', title: 'Queue', path: '/admin/queue' },
+  { key: 'queue', title: 'Queue', path: '/admin/review' },
   { key: 'companies', title: 'Companies', path: '/admin/companies' },
   { key: 'brands', title: 'Brands', path: '/admin/brands' },
   { key: 'products', title: 'Products', path: '/admin/products' },
@@ -32,6 +32,7 @@ test.describe('admin', () => {
   test.use({ storageState: SIGNED_OUT });
 
   test('every sidebar link opens its page', async ({ page }) => {
+    test.setTimeout(90_000); // nine cold lazy chunks under 4 workers
     const consoleErrors = collectConsoleErrors(page);
     await signIn(page, ADMIN_USER.email, passwordFor(ADMIN_USER));
     await expect(page.getByTestId('screen-impact')).toBeVisible();

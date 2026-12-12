@@ -13,6 +13,7 @@ export function FilterBar({
   options,
   selected,
   onSelect,
+  hideSearch,
   testID,
 }: {
   search: string;
@@ -22,22 +23,26 @@ export function FilterBar({
   /** The chosen option's value, or null for "All". */
   selected?: string | null;
   onSelect?: (value: string | null) => void;
+  /** Chips only. */
+  hideSearch?: boolean;
   testID: string;
 }) {
   return (
     <View style={s.bar} testID={testID}>
-      <View style={s.search}>
-        <MaterialCommunityIcons name="magnify" size={16} color={AdminColors.textFaint} />
-        <TextInput
-          value={search}
-          onChangeText={onSearch}
-          placeholder={placeholder}
-          placeholderTextColor={AdminColors.textFaint}
-          style={s.input}
-          accessibilityLabel={placeholder}
-          testID={`${testID}-search`}
-        />
-      </View>
+      {hideSearch ? null : (
+        <View style={s.search}>
+          <MaterialCommunityIcons name="magnify" size={16} color={AdminColors.textFaint} />
+          <TextInput
+            value={search}
+            onChangeText={onSearch}
+            placeholder={placeholder}
+            placeholderTextColor={AdminColors.textFaint}
+            style={s.input}
+            accessibilityLabel={placeholder}
+            testID={`${testID}-search`}
+          />
+        </View>
+      )}
       {options && onSelect ? (
         <View style={s.chips}>
           {[{ value: '', label: 'All' }, ...options].map((o) => {
