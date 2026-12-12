@@ -62,6 +62,7 @@ const ADMIN_RPCS: [string, Record<string, unknown>][] = [
   ['admin_resolve_queue_row', { p_queue_id: 0, p_status: 'dismissed', p_note: 'e2e' }],
   ['admin_brand_review', { p_brand_id: NO_ID }],
   ['admin_company_review', { p_company_id: NO_ID }],
+  ['admin_review_queue', {}],
 ];
 
 /** Every review RPC is refused with 42501 and returns no data. */

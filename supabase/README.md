@@ -106,6 +106,7 @@ Run `generate_typescript_types` on the `supabase-dev` MCP and save the output ve
 | 20261111234232 | corporate_top_parent | `company_ultimate_parent` stops below an `individual` or `nonprofit` parent, and individuals get no row (`product_ownership_chain` follows). Five families and Hershey Trust Company get the right `kind`, locked, with one cited `audit_log` row each. Checks in `tests/ownership.sql` (P4.27, D-097) |
 | 20261211211307 | admin_review_rpcs | Audited admin decision RPCs (`private` definers behind `public` invoker wrappers) and the read RPCs `admin_brand_review` / `admin_company_review`; `INSERT`/`UPDATE`/`DELETE`/`TRUNCATE` on 32 catalog tables revoked from `anon` and `authenticated`. Checks in `tests/admin_review.sql` (P5.2, D-125) |
 | 20261212005239 | drop_admin_write_policies | Drops the dead `*_insert_admin` / `*_update_admin` / `*_delete_admin` policies on 27 catalog tables and turns the `for all` admin policies on `edge_sources`, `company_sources`, `product_sources`, `match_candidates` and `review_queue` into `*_select_admin`. Every file in `tests/` passes (P5.16, D-125) |
+| 20261212014811 | admin_review_queue | `admin_review_queue()`: the open review queue grouped by brand, company or product, filtered by type and name, paged. Admin only (P5.3, D-127) |
 
 ## Edge functions
 

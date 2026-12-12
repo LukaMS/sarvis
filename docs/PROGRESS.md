@@ -3,6 +3,19 @@
 
 Newest entry first.
 
+## 2026-12-12 — P5.3 Review queue (done)
+
+**What changed** (D-127)
+- Migration `20261212014811_admin_review_queue` (applied on dev): `admin_review_queue()` groups the open `review_queue` rows by the brand, company or product they are about, with counts by type, the top reasons, products covered and the oldest row. Filter by type (and legacy table), search by name or slug, 25 per page, sorted by products covered. Types file updated by hand (one function added).
+- `/admin/review` (Queue in the sidebar; was `/admin/queue`): search, type chips, a second chip row for legacy tables, a server-paged table; a row opens `/admin/review/<kind>/<id>` (placeholder until P5.4, P5.6, P5.7). `lib/admin/queueLogic.ts` (+ tests), `queue.ts`, `components/admin/review/`. `FilterBar` got `hideSearch`.
+- `e2e/admin-review.spec.ts` (read only, decides nothing); `admin-gate.spec.ts` also checks that `admin_review_queue` refuses anon and a normal user. The shell and review specs got longer timeouts: cold lazy chunks under 4 workers hit 30 s.
+
+**Verification:** `supabase/tests/admin_review_queue.sql` 17/17 on dev: subject counts add up to the 618 open rows (paged 7 at a time), chips add up, type and legacy-table filters match their chip counts, search by name and slug, fixture brand with queue row + candidate + edge is one subject, anon and a user refused. `typecheck`, `lint`, `format:check`, `npm test` (1473 pass), `npm run e2e` 60/60 (earlier runs flaked once each, a different test each time, before the timeouts were raised; the final run was clean). Screenshots `.screenshots/p53-queue.png`, `p53-queue-candidates.png`, `p53-subject.png`; 0 console errors.
+
+**Next:** P5.4 (review one brand).
+
+---
+
 ## 2026-12-12 — P5.17 Fix the CI typecheck of the admin shell (done)
 
 **What changed** (D-126)

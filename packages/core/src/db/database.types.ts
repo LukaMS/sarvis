@@ -4571,6 +4571,16 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_review_queue: {
+        Args: {
+          p_limit?: number
+          p_offset?: number
+          p_search?: string
+          p_table?: string
+          p_type?: string
+        }
+        Returns: Json
+      }
       brand_company_subjects: {
         Args: { after_id: string; max_rows: number }
         Returns: {
