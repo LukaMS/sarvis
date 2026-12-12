@@ -8,6 +8,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../../lib/auth/AuthProvider';
 import { ADMIN_SIDEBAR_WIDTH, AdminColors, AdminRadius, AdminType } from '../../theme/admin';
 import { ADMIN_NAV, activeNavItem } from './nav';
+import { isHovered } from './hover';
 import { ToastProvider } from './Toast';
 
 export default function AdminShell({ children }: { children: ReactNode }) {
@@ -37,10 +38,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                       onPress={() => router.push(item.href as never)}
                       accessibilityRole="link"
                       aria-current={on ? 'page' : undefined}
-                      style={({ hovered }: { hovered?: boolean }) => [
-                        s.item,
-                        (on || hovered) && s.itemOn,
-                      ]}
+                      style={(state) => [s.item, (on || isHovered(state)) && s.itemOn]}
                       testID={`admin-nav-${item.key}`}
                     >
                       <MaterialCommunityIcons

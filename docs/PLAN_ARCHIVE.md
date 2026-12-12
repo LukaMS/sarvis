@@ -2022,6 +2022,17 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Verification:** every `supabase/tests/*.sql` file returns all rows `ok = true`; `pg_policies` shows no insert, update, delete or `for all` policy on the 32 tables; `get_advisors` shows no new warning; `npm run e2e` passes.
 - **Result:** done 2026-12-12. Migration `20261212005239_drop_admin_write_policies` (81 policies dropped, 5 `for all` made select-only); all 13 test files pass (513 checks); `entity_review.sql`'s legacy checks now count only `legacy-import` rows against the owner's own count.
 
+### P5.17 Fix the CI typecheck of the admin shell
+- **Slice:** admin-shell.
+- **Origin:** found in P5.2. CI has failed since P5.1 (`3b38df1`): `AdminShell.tsx:40` and `DataTable.tsx:136` use the web-only `hovered` Pressable state, which types only through the gitignored, Expo-generated `app/expo-env.d.ts`. Locally it exists, so `npm run typecheck` passes; on a clean checkout it fails.
+- **Goal:** `npm run typecheck` passes on a clean checkout, and CI is green.
+- **Deps:** P5.1.
+- **In:** type the hover state without the generated file (for example a small local type for the web Pressable state, or commit the reference the generated file adds), keeping the hover look. Check on a clean clone or with `app/expo-env.d.ts` moved away.
+- **Out:** other admin shell changes.
+- **Files:** `app/src/components/admin/AdminShell.tsx`, `app/src/components/admin/DataTable.tsx`, maybe `app/tsconfig.json`.
+- **Verification:** typecheck passes with `app/expo-env.d.ts` absent; CI green after the push; hover still shows on `/admin` (Playwright screenshot, 0 console errors).
+- **Result:** done 2026-12-12. `AdminShell.tsx` and `DataTable.tsx` read the hover state through a local helper, `components/admin/hover.ts` (D-126), so typecheck passes with `app/expo-env.d.ts` absent. Hover checked on `/admin/queue` (Companies row turns `#e5eede` under the pointer, 0 console errors, `.screenshots/p517-hover.png`).
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P4B.3 Barcode scan

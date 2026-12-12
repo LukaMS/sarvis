@@ -3,6 +3,19 @@
 
 Newest entry first.
 
+## 2026-12-12 — P5.17 Fix the CI typecheck of the admin shell (done)
+
+**What changed** (D-126)
+- `components/admin/hover.ts` (new): `isHovered(state)` reads the web `hovered` flag without the generated typings. `AdminShell.tsx` (nav items) and `DataTable.tsx` (clickable rows) use it.
+- `eslint.config.mjs`: `.screenshots/**` ignored. Local builds there made `npm run lint` report about 13,000 errors; a clean checkout had none.
+- `docs/PLAN.md`, `PLAN_ARCHIVE.md`, `DECISIONS.md` updated.
+
+**Verification:** `tsc --noEmit` passes with `app/expo-env.d.ts` moved aside (restored afterwards). `npm run lint`, `format:check` and `npm test` (1467 pass) pass. `npm run e2e -- admin-shell.spec.ts` 2/2. A throwaway Playwright check (removed afterwards) showed the Companies nav item's background change from transparent to `rgb(229, 238, 222)` on hover, with 0 console errors; screenshot `.screenshots/p517-hover.png`. Row hover uses the same helper but was not checked separately.
+
+**Next:** P5.3 (review queue).
+
+---
+
 ## 2026-12-12 — P5.16 Drop the dead admin write policies and re-run every SQL test (done)
 
 **What changed** (D-125 updated)

@@ -4,6 +4,11 @@ Short records of architecture and data decisions. D-001 to D-045 run oldest firs
 
 ---
 
+## D-126 Admin code reads the web hover state through a local helper, not the Expo-generated typings — Accepted (P5.17)
+- **Why:** `hovered` on a Pressable style callback types only through `app/expo-env.d.ts`, which is gitignored and generated, so CI (a clean checkout) failed typecheck from P5.1.
+- **Choice:** `components/admin/hover.ts` (`isHovered(state)`) casts the state to a type with an optional `hovered`. Nothing is added to the tsconfig, and the generated file is left as it is.
+- **Local lint:** `eslint.config.mjs` now ignores `.screenshots/**`, so the gitignored web builds kept there don't fail `npm run lint`.
+
 ## D-001 Legacy reference location — Accepted (2026-10-26)
 The path configured in `.claude/settings.json` (`Coding Projects/Ethical-App`) held only an empty folder skeleton. The real legacy app is `C:/Users/lukam/Coding Projects/MobileDev/Ethical-App` (package `ethical-app`, Expo SDK 54, plus `admin/` Vite SPA and `catalog-worker/`). An earlier rebuild attempt at `MobileDev/Sarvis` is **ignored**. `settings.json` now points at `MobileDev/Ethical-App`.
 **Why:** owner's choice; one reference avoids conflicting specs.
