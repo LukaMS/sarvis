@@ -1,0 +1,242 @@
+// The brand review screen (P5.4) at desktop width. Decisions are made only on fixture rows created
+// here under the `fixture` source and deleted afterwards; the real queue is opened read only.
+import { createClient } from '@supabase/supabase-js';
+import { expect, test } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+
+import { devAdminEnv } from '../scripts/dev-create-test-user';
+import { collectConsoleErrors, signIn, tap } from './helpers';
+import { ADMIN_USER, passwordFor } from './users';
+
+test.use({ viewport: { width: 1280, height: 800 } });
+
+const { url, key } = devAdminEnv();
+const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+const anon = createClient(url, process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '', {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+
+const tag = randomUUID().slice(0, 8);
+const ids = {
+  brand: randomUUID(),
+  product: randomUUID(),
+  coA: randomUUID(),
+  coB: randomUUID(),
+  parent: randomUUID(),
+};
+let candA = 0;
+let candB = 0;
+let queueId = 0;
+
+async function ok<T>(
+  p: PromiseLike<{ data: T; error: { message: string } | null }>,
+): Promise<NonNullable<T>> {
+  const { data, error } = await p;
+  if (error) throw new Error(error.message);
+  return data as NonNullable<T>;
+}
+
+test.beforeAll(async () => {
+  const src = await ok(db.from('sources').select('id').eq('key', 'fixture').single());
+  const base = {
+    source_id: src.id,
+    fetched_at: new Date().toISOString(),
+    method: 'api',
+    method_version: 'fixture@e2e',
+  };
+  const approved = {
+    review_status: 'approved',
+    reviewed_at: new Date().toISOString(),
+    decision_method: 'auto',
+  };
+  await ok(
+    db.from('companies').insert([
+      { id: ids.coA, slug: `e2e-rb-a-${tag}`, name: `E2E Owner A ${tag}`, ...approved, ...base },
+      { id: ids.coB, slug: `e2e-rb-b-${tag}`, name: `E2E Owner B ${tag}`, ...approved, ...base },
+      { id: ids.parent, slug: `e2e-rb-p-${tag}`, name: `E2E Parent ${tag}`, ...approved, ...base },
+    ]),
+  );
+  await ok(
+    db.from('company_ownership').insert({
+      parent_company_id: ids.parent,
+      child_company_id: ids.coA,
+      relation: 'subsidiary',
+      ...approved,
+      ...base,
+    }),
+  );
+  await ok(
+    db.from('brands').insert({
+      id: ids.brand,
+      slug: `e2e-rb-brand-${tag}`,
+      name: `E2E Brand ${tag}`,
+      ...approved,
+      ...base,
+    }),
+  );
+  await ok(
+    db.from('products').insert({
+      id: ids.product,
+      external_id: `e2e-rb-${tag}`,
+      name: `E2E Product ${tag}`,
+      brand_id: ids.brand,
+      ...approved,
+      ...base,
+    }),
+  );
+  const cands = await ok(
+    db
+      .from('match_candidates')
+      .insert(
+        [ids.coA, ids.coB].map((c, i) => ({
+          kind: 'brand_company',
+          subject_type: 'brands',
+          subject_id: ids.brand,
+          candidate_type: 'companies',
+          candidate_id: c,
+          score: i === 0 ? 0.8 : 0.6,
+          match_method: 'trigram',
+          match_method_version: 'e2e@1',
+          reason: `fixture candidate ${i}`,
+        })),
+      )
+      .select('id, candidate_id'),
+  );
+  candA = cands.find((c) => c.candidate_id === ids.coA)!.id;
+  candB = cands.find((c) => c.candidate_id === ids.coB)!.id;
+  const q = await ok(
+    db
+      .from('review_queue')
+      .insert({
+        item_type: 'brand',
+        item_table: 'brands',
+        item_id: ids.brand,
+        priority: 99,
+        reason: 'fixture: no owner',
+      })
+      .select('id')
+      .single(),
+  );
+  queueId = q.id;
+});
+
+test.afterAll(async () => {
+  const rowIds = [ids.brand, ids.coA, ids.coB, ids.parent, ids.product];
+  await db
+    .from('audit_log')
+    .delete()
+    .in('row_id', [...rowIds, String(candA), String(candB), String(queueId)]);
+  const edges = await db.from('brand_ownership').select('id').eq('brand_id', ids.brand);
+  const edgeIds = (edges.data ?? []).map((e) => e.id);
+  if (edgeIds.length) {
+    await db.from('audit_log').delete().in('row_id', edgeIds);
+    await db.from('review_queue').delete().in('item_id', edgeIds);
+    await db.from('edge_sources').delete().in('brand_ownership_id', edgeIds);
+  }
+  await db
+    .from('review_queue')
+    .delete()
+    .in('item_id', [ids.brand, String(candA), String(candB)]);
+  await db.from('brand_ownership').delete().eq('brand_id', ids.brand);
+  await db.from('match_candidates').delete().eq('subject_id', ids.brand);
+  await db.from('products').delete().eq('id', ids.product);
+  await db.from('brands').delete().eq('id', ids.brand);
+  await db.from('company_ownership').delete().eq('parent_company_id', ids.parent);
+  await db.from('companies').delete().in('id', [ids.coA, ids.coB, ids.parent]);
+});
+
+test.describe('admin', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test('accepting a candidate approves its edge, supersedes the other and shows the chain', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const consoleErrors = collectConsoleErrors(page);
+    await signIn(page, ADMIN_USER.email, passwordFor(ADMIN_USER));
+    await expect(page.getByTestId('screen-impact')).toBeVisible();
+    await page.goto(`/admin/review/brand/${ids.brand}`, { waitUntil: 'networkidle' });
+    await expect(page.getByTestId('brand-review-title')).toHaveText(`E2E Brand ${tag}`, {
+      timeout: 20_000,
+    });
+    await expect(page.getByTestId(`brand-review-candidate-${candA}`)).toBeVisible();
+    await expect(page.getByTestId(`brand-review-candidate-${candB}`)).toBeVisible();
+    await expect(page.getByTestId('brand-review-userview-chain')).toHaveText('No owner shown.');
+    await page.screenshot({ path: '.screenshots/p54-brand-fixture.png' });
+
+    await tap(page.getByTestId(`brand-review-candidate-accept-${candA}`));
+    await expect(page.getByTestId('brand-review-confirm')).toBeVisible();
+    await page.screenshot({ path: '.screenshots/p54-brand-confirm.png' });
+    await tap(page.getByTestId('brand-review-confirm-ok'));
+    await expect(page.getByTestId('brand-review-confirm')).toHaveCount(0, { timeout: 20_000 });
+    await expect(page.getByTestId('brand-review-userview-chain')).toContainText(
+      `E2E Owner A ${tag} → E2E Parent ${tag}`,
+      { timeout: 20_000 },
+    );
+    await expect(page.getByTestId('admin-toast')).toContainText('Accepted');
+    await page.screenshot({ path: '.screenshots/p54-brand-accepted.png' });
+
+    // The database agrees.
+    const edge = await ok(
+      db
+        .from('brand_ownership')
+        .select('id, company_id, review_status')
+        .eq('brand_id', ids.brand)
+        .single(),
+    );
+    expect(edge).toMatchObject({ company_id: ids.coA, review_status: 'approved' });
+    const cands = await ok(
+      db.from('match_candidates').select('id, status').eq('subject_id', ids.brand),
+    );
+    expect(Object.fromEntries(cands.map((c) => [c.id, c.status]))).toMatchObject({
+      [candA]: 'accepted',
+      [candB]: 'superseded',
+    });
+    const q = await ok(db.from('review_queue').select('status').eq('id', queueId).single());
+    expect(q.status).not.toBe('open');
+    const admin = await ok(db.from('profiles').select('id').eq('role', 'admin').limit(50));
+    const audit = await ok(db.from('audit_log').select('actor_id').eq('row_id', edge.id));
+    expect(audit.length).toBeGreaterThan(0);
+    expect(admin.map((a) => a.id)).toContain(audit[0]!.actor_id);
+
+    // Anon sees the new chain through get_product.
+    const { data } = await anon.rpc('get_product', { p_id: ids.product });
+    expect((data?.[0]?.chain as { name: string }[]).map((c) => c.name)).toEqual([
+      `E2E Owner A ${tag}`,
+      `E2E Parent ${tag}`,
+    ]);
+
+    // Closing the owner as wrong needs a note, then leaves the brand without one.
+    await tap(page.getByTestId(`brand-review-edge-close-${edge.id}`));
+    await tap(page.getByTestId('brand-review-confirm-ok'));
+    await expect(page.getByTestId('brand-review-confirm-error')).toBeVisible();
+    await page.getByTestId('brand-review-confirm-note').fill('e2e: wrong owner');
+    await tap(page.getByTestId('brand-review-confirm-ok'));
+    await expect(page.getByTestId('brand-review-userview-chain')).toHaveText('No owner shown.', {
+      timeout: 20_000,
+    });
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test('a real brand from the queue opens read only, with next and previous', async ({ page }) => {
+    test.setTimeout(120_000);
+    const consoleErrors = collectConsoleErrors(page);
+    await signIn(page, ADMIN_USER.email, passwordFor(ADMIN_USER));
+    await expect(page.getByTestId('screen-impact')).toBeVisible();
+    await page.goto('/admin/review', { waitUntil: 'networkidle' });
+    await tap(page.getByTestId('queue-filter-chip-brand'));
+    const rows = page.locator('[data-testid^="queue-table-row-"]');
+    await expect(rows.first()).toBeVisible({ timeout: 20_000 });
+    await tap(rows.first());
+    await expect(page).toHaveURL(/\/admin\/review\/brand\//);
+    await expect(page.getByTestId('brand-review-facts')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('brand-review-candidates')).toBeVisible();
+    await expect(page.getByTestId('brand-review-next')).toBeEnabled({ timeout: 30_000 });
+    const before = page.url();
+    await tap(page.getByTestId('brand-review-next'));
+    await expect(page).not.toHaveURL(before);
+    await expect(page.getByTestId('brand-review-facts')).toBeVisible({ timeout: 20_000 });
+    await page.screenshot({ path: '.screenshots/p54-brand-real.png' });
+    expect(consoleErrors).toEqual([]);
+  });
+});

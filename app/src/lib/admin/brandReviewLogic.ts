@@ -1,0 +1,110 @@
+// Pure helpers for the brand review screen (P5.4): what each owner edge and candidate allows, the
+// plain-language summary of a decision's result, and the next/previous subject. No Supabase import.
+import type { BrandReview } from './review';
+import type { DecisionResult } from './reviewLogic';
+
+type Row = Record<string, unknown>;
+const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
+
+export interface EdgeView {
+  id: string;
+  companyName: string;
+  companySlug: string;
+  relation: string;
+  reviewStatus: string;
+  /** No end date: the edge users would see (once approved). */
+  current: boolean;
+  sourceKey: string;
+  sourceUrl: string | null;
+  method: string;
+  sources: { url: string | null; key: string }[];
+  actions: ('approve' | 'reject' | 'close')[];
+}
+
+export function edgeViews(review: BrandReview): EdgeView[] {
+  return review.owner_edges.map((e) => {
+    const reviewStatus = str(e.review_status) ?? 'pending';
+    const current = e.valid_to == null;
+    const company = e.company as Row;
+    const sources = Array.isArray(e.sources) ? (e.sources as Row[]) : [];
+    return {
+      id: e.id,
+      companyName: str(company.name) ?? '?',
+      companySlug: str(company.slug) ?? '',
+      relation: str(e.relation) ?? 'owner',
+      reviewStatus,
+      current,
+      sourceKey: str(e.source_key) ?? '',
+      sourceUrl: str(e.source_url),
+      method: str(e.method) ?? '',
+      sources: sources.map((s) => ({ url: str(s.source_url), key: str(s.source_key) ?? '' })),
+      actions:
+        reviewStatus === 'pending'
+          ? ['approve', 'reject']
+          : reviewStatus === 'approved' && current
+            ? ['close']
+            : [],
+    };
+  });
+}
+
+export interface CandidateView {
+  id: number;
+  companyName: string;
+  companySlug: string;
+  companyReview: string;
+  score: number;
+  method: string;
+  tiers: string | null;
+  reason: string | null;
+  status: string;
+  decidable: boolean;
+}
+
+export function candidateViews(review: BrandReview): CandidateView[] {
+  return review.candidates.map((c) => {
+    const company = c.company as Row;
+    const features = (c.features ?? {}) as Row;
+    const status = str(c.status) ?? 'pending';
+    return {
+      id: c.id,
+      companyName: str(company.name) ?? '?',
+      companySlug: str(company.slug) ?? '',
+      companyReview: str(company.review_status) ?? '',
+      score: Number(c.score) || 0,
+      method: str(c.match_method) ?? '',
+      tiers: str(features.tiers) ?? str(features.tier),
+      reason: str(c.reason),
+      status,
+      decidable: status === 'pending',
+    };
+  });
+}
+
+/** The open queue row that says the brand has no owner, if any: "no owner findable" closes it. */
+export function brandQueueRow(review: BrandReview): { id: number; reason: string | null } | null {
+  const row = review.queue.find((q) => q.item_table === 'brands');
+  return row ? { id: row.id, reason: row.reason } : null;
+}
+
+/** One line for the toast after a decision: what the RPC changed. */
+export function describeResult(r: DecisionResult, what: string): string {
+  if (!r.changed) return `${what}: nothing to change, it was already decided.`;
+  const parts: string[] = [what];
+  if (r.resolvedQueueIds.length) parts.push(`${r.resolvedQueueIds.length} queue row(s) resolved`);
+  if (r.supersededCandidateIds.length)
+    parts.push(`${r.supersededCandidateIds.length} other candidate(s) superseded`);
+  if (r.requeuedQueueId != null) parts.push('the brand is back in the queue');
+  if (r.auditId != null) parts.push(`audit #${r.auditId}`);
+  return parts.join('; ');
+}
+
+/** The ids on both sides of `id` in a list of subject ids; null at the ends or when absent. */
+export function neighbours(
+  ids: string[],
+  id: string,
+): { previous: string | null; next: string | null } {
+  const i = ids.indexOf(id);
+  if (i < 0) return { previous: null, next: null };
+  return { previous: ids[i - 1] ?? null, next: ids[i + 1] ?? null };
+}

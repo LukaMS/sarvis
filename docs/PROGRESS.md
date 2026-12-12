@@ -3,6 +3,18 @@
 
 Newest entry first.
 
+## 2026-12-12 — P5.4 Review one brand (done)
+
+**What changed** (D-128)
+- `/admin/review/brand/<id>` (`BrandReviewPage.tsx`): brand facts and review status; owner edges with sources and evidence (approve, reject, or close as wrong); candidates with score, method and reason (accept, reject); add an owner by company search plus citation URL; approve or reject the brand; "no owner findable" dismisses the queue row with a note; "What users see" (via `get_product`), sample products, open queue rows; Previous / Next brand. Every action confirms, then toasts what changed.
+- `lib/admin/brandReviewLogic.ts` (+ tests), `brandReview.ts`; the `[kind]/[id]` route picks the brand screen. `admin-review.spec.ts` now accepts either subject screen.
+
+**Verification:** `typecheck`, `lint`, `format:check`, `npm test` (1478 pass). `e2e/admin-review-brand.spec.ts`: on a fixture brand with two candidates, accepting one approves the edge, supersedes the other, resolves the queue row, writes an audit row by an admin, and `anon` `get_product` shows the new chain (owner → parent); closing as wrong needs a note and removes the chain. A real queue brand (read only) opens, and Next moves on. Fixtures deleted (checked: 0 left). `npm run e2e` 60/62 in the full run (two flakes: auth.spec and the queue spec that the new screen changed); the queue spec was fixed and both passed on re-run. Screenshots `.screenshots/p54-brand-*.png`, 0 console errors.
+
+**Next:** P5.5 (quality dashboard).
+
+---
+
 ## 2026-12-12 — P5.3 Review queue (done)
 
 **What changed** (D-127)
