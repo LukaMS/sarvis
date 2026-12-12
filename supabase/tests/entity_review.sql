@@ -1,8 +1,9 @@
 -- P2.22 RLS and constraint checks for the review block on companies, brands and products (D-050).
 -- Run the whole file with the supabase-dev MCP `execute_sql`. Everything happens inside one
 -- transaction that is rolled back, so it leaves no rows behind. The last select lists every check;
--- each row must have ok = true. The "dev data" checks count the rows already on the dev project
--- (the legacy import: 11 companies, 49 brands, 13 products, all pending).
+-- each row must have ok = true. The "legacy" checks look only at the rows of the `legacy-import`
+-- source already on the dev project, and compare what each role sees with the owner's own count, so
+-- they hold as the catalog grows and as admins review legacy rows (P5.16).
 -- Since P5.2 (D-125) the API roles cannot write catalog tables directly: writes by anon, a user or an
 -- admin raise 42501; admin writes go through audited RPCs (see admin_review.sql).
 
@@ -31,6 +32,10 @@ declare
   v_brands constant uuid[] := array[v_ba, v_bp];
   v_products constant uuid[] := array[v_pa, v_pp, v_pd, v_pb];
   v_src uuid;
+  v_legacy uuid;
+  lc bigint;
+  lb bigint;
+  lp bigint;
   v_chain record;
   n bigint;
   c bigint;
@@ -46,6 +51,7 @@ begin
   update public.profiles set role = 'admin' where id = v_admin;
 
   select id into v_src from public.sources where key = 'fixture';
+  select id into v_legacy from public.sources where key = 'legacy-import';
 
   -- Rows written without review columns arrive pending.
   insert into public.companies (id, slug, name, source_id, fetched_at, method, method_version)
@@ -110,22 +116,27 @@ begin
   exception when others then state := sqlstate; end;
   res := res || format('pending product with a decision method rejected|%s|%s', state = '23514', state);
 
-  -- Dev data (as owner): every legacy row is pending ---------------------------
-  select (select count(*) from public.companies where not (id = any (v_companies)) and review_status <> 'pending'),
-         (select count(*) from public.brands where not (id = any (v_brands)) and review_status <> 'pending'),
-         (select count(*) from public.products where not (id = any (v_products)) and review_status <> 'pending')
+  -- Legacy data (as owner): no legacy row was decided by anything but an admin -----
+  select (select count(*) from public.companies where source_id = v_legacy),
+         (select count(*) from public.brands where source_id = v_legacy),
+         (select count(*) from public.products where source_id = v_legacy)
+  into lc, lb, lp;
+  res := res || format('legacy rows exist on dev|%s|%s / %s / %s', lc > 0 and lb > 0 and lp > 0, lc, lb, lp);
+  select (select count(*) from public.companies where source_id = v_legacy and decision_method is distinct from 'admin' and review_status <> 'pending'),
+         (select count(*) from public.brands where source_id = v_legacy and decision_method is distinct from 'admin' and review_status <> 'pending'),
+         (select count(*) from public.products where source_id = v_legacy and decision_method is distinct from 'admin' and review_status <> 'pending')
   into c, b, p;
-  res := res || format('dev data: no company, brand or product is reviewed yet|%s|%s / %s / %s', c + b + p = 0, c, b, p);
+  res := res || format('legacy: no row decided except by an admin|%s|%s / %s / %s', c + b + p = 0, c, b, p);
 
   -- anon --------------------------------------------------------------------
   set local role anon;
   perform set_config('request.jwt.claims', '{"role":"anon"}', true);
 
-  select (select count(*) from public.companies where not (id = any (v_companies))),
-         (select count(*) from public.brands where not (id = any (v_brands))),
-         (select count(*) from public.products where not (id = any (v_products)))
+  select (select count(*) from public.companies where source_id = v_legacy and review_status <> 'approved'),
+         (select count(*) from public.brands where source_id = v_legacy and review_status <> 'approved'),
+         (select count(*) from public.products where source_id = v_legacy and review_status <> 'approved')
   into c, b, p;
-  res := res || format('anon sees 0 dev companies, brands and products|%s|%s / %s / %s', c + b + p = 0, c, b, p);
+  res := res || format('anon sees no unapproved legacy company, brand or product|%s|%s / %s / %s', c + b + p = 0, c, b, p);
   select count(*) into n from public.companies where id = any (v_companies);
   res := res || format('anon sees only the approved active company|%s|%s rows', n = 1, n);
   select count(*) into n from public.brands where id = any (v_brands);
@@ -156,11 +167,11 @@ begin
   set local role authenticated;
   perform set_config('request.jwt.claims', json_build_object('sub', v_user, 'role', 'authenticated')::text, true);
 
-  select (select count(*) from public.companies where not (id = any (v_companies))),
-         (select count(*) from public.brands where not (id = any (v_brands))),
-         (select count(*) from public.products where not (id = any (v_products)))
+  select (select count(*) from public.companies where source_id = v_legacy and review_status <> 'approved'),
+         (select count(*) from public.brands where source_id = v_legacy and review_status <> 'approved'),
+         (select count(*) from public.products where source_id = v_legacy and review_status <> 'approved')
   into c, b, p;
-  res := res || format('user sees 0 dev companies, brands and products|%s|%s / %s / %s', c + b + p = 0, c, b, p);
+  res := res || format('user sees no unapproved legacy company, brand or product|%s|%s / %s / %s', c + b + p = 0, c, b, p);
   select (select count(*) from public.companies where id = any (v_companies)),
          (select count(*) from public.brands where id = any (v_brands)),
          (select count(*) from public.products where id = any (v_products))
@@ -179,12 +190,12 @@ begin
   set local role authenticated;
   perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
 
-  select (select count(*) from public.companies where not (id = any (v_companies))),
-         (select count(*) from public.brands where not (id = any (v_brands))),
-         (select count(*) from public.products where not (id = any (v_products)))
+  select (select count(*) from public.companies where source_id = v_legacy),
+         (select count(*) from public.brands where source_id = v_legacy),
+         (select count(*) from public.products where source_id = v_legacy)
   into c, b, p;
-  res := res || format('admin sees 11 / 49 / 13 dev companies, brands and products|%s|%s / %s / %s',
-    c = 11 and b = 49 and p = 13, c, b, p);
+  res := res || format('admin sees every legacy company, brand and product|%s|%s / %s / %s',
+    c = lc and b = lb and p = lp, c, b, p);
   select (select count(*) from public.companies where id = any (v_companies)),
          (select count(*) from public.brands where id = any (v_brands)),
          (select count(*) from public.products where id = any (v_products))
