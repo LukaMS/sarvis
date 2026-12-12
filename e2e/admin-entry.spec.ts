@@ -1,7 +1,8 @@
 // Manual entry (P5.14) at desktop width: add a certification, a KnowTheChain rating and a company
 // event to a fixture company with their citations, edit one, retract one, and check the rows, the
 // stored pages and the audit rows. A form without a citation is refused before it is sent. The
-// fixture company is under the `fixture` source; everything is deleted afterwards.
+// fixture company is under the `fixture` source; everything is deleted afterwards. The manual-entry
+// page (P5.19) finds a second fixture company, adds a certification there and lists it.
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
@@ -17,6 +18,8 @@ const db = createClient(url, key, { auth: { persistSession: false, autoRefreshTo
 
 const tag = randomUUID().slice(0, 8);
 const company = randomUUID();
+const company2 = randomUUID();
+const hubUrl = `https://www.fairtrade.ca/e2e-${tag}-hub`;
 const certUrl = `https://www.bcorporation.net/en-us/find-a-b-corp/company/e2e-${tag}/`;
 const ktcUrl = `https://www.business-humanrights.org/e2e-${tag}-ktc`;
 const eventUrl = `https://www.example-news.test/e2e-${tag}-recall`;
@@ -31,30 +34,32 @@ async function ok<T>(
 
 test.beforeAll(async () => {
   const src = await ok(db.from('sources').select('id').eq('key', 'fixture').single());
+  const base = {
+    source_id: src.id,
+    fetched_at: new Date().toISOString(),
+    method: 'api',
+    method_version: 'fixture@e2e',
+  };
   await ok(
-    db.from('companies').insert({
-      id: company,
-      slug: `e2e-entry-${tag}`,
-      name: `E2E Entry Co ${tag}`,
-      source_id: src.id,
-      fetched_at: new Date().toISOString(),
-      method: 'api',
-      method_version: 'fixture@e2e',
-    }),
+    db.from('companies').insert([
+      { ...base, id: company, slug: `e2e-entry-${tag}`, name: `E2E Entry Co ${tag}` },
+      { ...base, id: company2, slug: `e2e-hub-${tag}`, name: `E2E Hub Co ${tag}` },
+    ]),
   );
 });
 
 test.afterAll(async () => {
-  const certs = await db.from('certifications').select('id').eq('company_id', company);
-  const rates = await db.from('external_ratings').select('id').eq('company_id', company);
-  const evs = await db.from('company_events').select('id').eq('company_id', company);
+  const ids = [company, company2];
+  const certs = await db.from('certifications').select('id').in('company_id', ids);
+  const rates = await db.from('external_ratings').select('id').in('company_id', ids);
+  const evs = await db.from('company_events').select('id').in('company_id', ids);
   const rowIds = [certs.data, rates.data, evs.data].flatMap((r) => (r ?? []).map((x) => x.id));
   if (rowIds.length > 0) await db.from('audit_log').delete().in('row_id', rowIds);
-  await db.from('certifications').delete().eq('company_id', company);
-  await db.from('external_ratings').delete().eq('company_id', company);
-  await db.from('company_events').delete().eq('company_id', company);
-  await db.from('documents').delete().in('url', [certUrl, ktcUrl, eventUrl]);
-  await db.from('companies').delete().eq('id', company);
+  await db.from('certifications').delete().in('company_id', ids);
+  await db.from('external_ratings').delete().in('company_id', ids);
+  await db.from('company_events').delete().in('company_id', ids);
+  await db.from('documents').delete().in('url', [certUrl, ktcUrl, eventUrl, hubUrl]);
+  await db.from('companies').delete().in('id', ids);
 });
 
 async function signInAdmin(page: Page) {
@@ -182,5 +187,67 @@ test.describe('admin manual entry', () => {
       timeout: 20_000,
     });
     await expect(page.getByTestId('brand-detail-entries-company_events')).toHaveCount(0);
+  });
+
+  test('the manual-entry page finds a company, adds an entry and lists it', async ({ page }) => {
+    test.setTimeout(120_000);
+    const consoleErrors = collectConsoleErrors(page);
+    await signInAdmin(page);
+    await page.goto('/admin/manual-entry', { waitUntil: 'networkidle' });
+    await expect(page.getByTestId('admin-page-manual-entry')).toHaveText('Manual entry', {
+      timeout: 20_000,
+    });
+    await expect(page.getByTestId('manual-entry-recent-table')).toBeVisible({ timeout: 20_000 });
+    await page.screenshot({ path: '.screenshots/p519-page.png' });
+
+    // Find the fixture company by part of its name; a product search for it finds nothing.
+    await tap(page.getByTestId('manual-entry-kind-products'));
+    await page.getByTestId('manual-entry-search').fill(`hub co ${tag}`);
+    await expect(page.getByTestId('manual-entry-search-empty')).toBeVisible({ timeout: 20_000 });
+    await tap(page.getByTestId('manual-entry-kind-companies'));
+    const hit = page.getByTestId(`manual-entry-hit-${company2}`);
+    await expect(hit).toBeVisible({ timeout: 20_000 });
+    await page.screenshot({ path: '.screenshots/p519-search.png' });
+    await tap(hit);
+    await expect(page.getByTestId('manual-entry-subject-name')).toHaveText(`E2E Hub Co ${tag}`);
+    const P2 = 'manual-entry-entries';
+    await expect(page.getByTestId(`${P2}-company_events`)).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId(`${P2}-certifications-empty`)).toBeVisible();
+
+    // Add a certification here; it shows in the panel and at the top of the latest entries.
+    await tap(page.getByTestId(`${P2}-add-certifications`));
+    await tap(page.getByTestId(`${P2}-form-scheme-fairtrade`));
+    await page.getByTestId(`${P2}-form-source_url`).fill(hubUrl);
+    await tap(page.getByTestId(`${P2}-form-save`));
+    await expect(page.getByTestId(`${P2}-certifications`)).toContainText(hubUrl, {
+      timeout: 20_000,
+    });
+    const cert = await ok(
+      db
+        .from('certifications')
+        .select('id, review_status, method')
+        .eq('company_id', company2)
+        .single(),
+    );
+    expect(cert).toMatchObject({ review_status: 'approved', method: 'manual' });
+    const row = page.getByTestId(`manual-entry-recent-table-row-${cert.id}`);
+    await expect(row).toContainText(`E2E Hub Co ${tag}`, { timeout: 20_000 });
+    await expect(row).toContainText(hubUrl);
+    await page.screenshot({ path: '.screenshots/p519-added.png', fullPage: true });
+
+    // Back to the finder, then the row opens its subject again.
+    await tap(page.getByTestId('manual-entry-subject-clear'));
+    await expect(page.getByTestId('manual-entry-finder')).toBeVisible();
+    await tap(row);
+    await expect(page.getByTestId('manual-entry-subject-name')).toHaveText(`E2E Hub Co ${tag}`);
+
+    // The legacy filter lists only legacy-import rows.
+    await tap(page.getByTestId('filter-manual-entry-origin-chip-legacy'));
+    await expect(page.getByTestId(`manual-entry-recent-table-row-${cert.id}`)).toHaveCount(0, {
+      timeout: 20_000,
+    });
+    await page.screenshot({ path: '.screenshots/p519-legacy.png' });
+
+    expect(consoleErrors).toEqual([]);
   });
 });

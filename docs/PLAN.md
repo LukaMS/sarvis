@@ -140,16 +140,6 @@ Planned in P5.0 (D-124).
 - **Look:** the legacy admin layout and palette in THEME.md "Admin portal look", with the app's green `#173809` as the accent (owner, 2026-12-11, D-124). Compare with `docs/baseline/admin/`. Admin pages are web-only, stay in the lazy admin chunk, and are tested at 1280 × 800 (the e2e default is a phone).
 - **Verification (all tasks):** `npm run typecheck`, `lint` and `test` pass; Playwright screenshots of every changed page with 0 console errors; a `testID` on every interactive element; `npm run e2e` passes, including `admin-gate.spec.ts` (a non-admin still sees "Not authorised" and gets no data from the new RPCs).
 
-### [ ] P5.19 Manual entry page: replace the placeholder
-- **Slice:** manual-entry.
-- **Origin:** found in P5.15. The sidebar's "Manual entry" (`/admin/manual-entry`) still shows the P5.1 placeholder ("This page is built in P5.14"). P5.14 put the forms on the company, brand and product pages instead.
-- **Goal:** the "Manual entry" page is useful, or gone.
-- **Deps:** P5.14.
-- **In:** a page that finds a company, brand or product by name and opens its `EntriesPanel` (add a certification, KnowTheChain rating or company event), plus the latest manual entries with their citations (read through `admin_entries` or a new read RPC in the P5.2 shape). If that adds nothing over the detail pages, drop the nav item and the route instead, and record why in DECISIONS.
-- **Out:** new entry kinds.
-- **Files:** `app/src/app/(admin)/admin/manual-entry.tsx`, `app/src/components/admin/entry/**`, `app/src/components/admin/nav.ts`, `e2e/admin-entry.spec.ts`.
-- **Verification:** the Phase 5 rules (typecheck, lint, test; screenshot with 0 console errors; `testID`s; `npm run e2e` with `admin-gate`).
-
 ### [ ] P5.20 Cold-start speed of the review queue and quality RPCs; a full e2e run that passes
 - **Slice:** admin-api.
 - **Origin:** found in P5.15. `admin_review_queue` (no filter) took 3.5 s on its first call on an idle dev database (150 ms warm); in the full admin e2e it twice passed the 8 s statement timeout (500), so `admin-review-company.spec.ts:218` failed there and passed alone (14 s). `admin_quality_stats` took 5.4 s cold in `tests/admin_quality_stats.sql` (budget 2 s; 581 and 303 ms warm). Separately, `auth.spec.ts:19` (ten signed-out page loads) hit its 90 s timeout in two full runs in a row (P5.14, P5.15) and passed alone in 47 s; because `npm run e2e` chains the projects with `&&`, that one failure skips the admin project.
@@ -514,6 +504,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P5.16 Drop the dead admin write policies and re-run every SQL test
 - [x] P5.17 Fix the CI typecheck of the admin shell
 - [x] P5.18 Steady the admin e2e under parallel load
+- [x] P5.19 Manual entry page: replace the placeholder
 
 ### Phase 6 — Scheduling and operations
 

@@ -229,3 +229,67 @@ export function parseEntries(data: unknown): Entries {
     events: list(d.events),
   };
 }
+
+// --- The manual-entry page (P5.19) ---------------------------------------------------------------
+
+/** Which entry tables each kind of subject has (ratings and events belong to companies only). */
+export const SUBJECT_ENTRY_TABLES: Record<SubjectTable, EntryTable[]> = {
+  companies: ['certifications', 'external_ratings', 'company_events'],
+  brands: ['certifications'],
+  products: ['certifications'],
+};
+
+export const SUBJECT_LABEL: Record<SubjectTable, string> = {
+  companies: 'company',
+  brands: 'brand',
+  products: 'product',
+};
+
+/** The catalog browser's page for a subject. */
+export function subjectDetailHref(table: SubjectTable, id: string): string {
+  return `/admin/${table}/${encodeURIComponent(id)}`;
+}
+
+/** `manual`: entered by an admin; `legacy`: legacy-import rows; null: both. */
+export type EntryOrigin = 'manual' | 'legacy' | null;
+
+export interface RecentEntry {
+  entryTable: EntryTable;
+  subjectTable: SubjectTable;
+  subjectId: string;
+  subjectName: string | null;
+  row: EntryRow;
+}
+
+export interface RecentEntries {
+  rows: RecentEntry[];
+  total: number;
+}
+
+const ENTRY_TABLES: readonly string[] = ['certifications', 'external_ratings', 'company_events'];
+const SUBJECT_TABLES: readonly string[] = ['companies', 'brands', 'products'];
+
+/** Reads `admin_recent_entries`; rows with an unknown table or no id are dropped. */
+export function parseRecentEntries(data: unknown): RecentEntries {
+  const d = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>;
+  const raw = Array.isArray(d.rows) ? (d.rows as Record<string, unknown>[]) : [];
+  const rows: RecentEntry[] = [];
+  for (const r of raw) {
+    const entry = (r?.entry && typeof r.entry === 'object' ? r.entry : null) as EntryRow | null;
+    const et = str(r?.entry_table);
+    const st = str(r?.subject_table);
+    const sid = str(r?.subject_id);
+    if (!entry || !str(entry.id) || !ENTRY_TABLES.includes(et) || !SUBJECT_TABLES.includes(st))
+      continue;
+    if (!sid) continue;
+    rows.push({
+      entryTable: et as EntryTable,
+      subjectTable: st as SubjectTable,
+      subjectId: sid,
+      subjectName: str(r.subject_name) || null,
+      row: entry,
+    });
+  }
+  const total = Number(d.total);
+  return { rows, total: Number.isFinite(total) ? total : rows.length };
+}

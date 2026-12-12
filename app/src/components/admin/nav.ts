@@ -1,5 +1,5 @@
 // The admin sidebar: sections and pages (P5.1). Each page's route is a thin lazy wrapper under
-// app/(admin)/admin/; later tasks replace the placeholder body.
+// app/(admin)/admin/. `task` names the task that built the page.
 import type { ComponentProps } from 'react';
 import type { MaterialCommunityIcons } from '@expo/vector-icons';
 

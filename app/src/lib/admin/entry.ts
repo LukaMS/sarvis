@@ -2,11 +2,15 @@
 // page it came from. The server checks the caller is an admin, stores the page as a document,
 // approves the entry as a manual one and writes one audit row; retracting rejects it (no delete).
 import { supabase } from '../supabase';
+import { likeTerm, productTerm } from './catalogLogic';
 import {
   parseEntries,
+  parseRecentEntries,
   type Entries,
+  type EntryOrigin,
   type EntryTable,
   type JsonObject,
+  type RecentEntries,
   type SubjectTable,
 } from './entryLogic';
 import { parseDecisionResult, toAdminError, type DecisionResult } from './reviewLogic';
@@ -77,4 +81,71 @@ export async function retractEntry(
   });
   if (error) throw toAdminError(error);
   return parseDecisionResult(data);
+}
+
+export const RECENT_PAGE_SIZE = 25;
+
+/** The latest entries across every subject, newest first (P5.19). */
+export async function fetchRecentEntries(
+  origin: EntryOrigin,
+  page: number,
+): Promise<RecentEntries> {
+  const { data, error } = await supabase.rpc('admin_recent_entries', {
+    p_origin: origin ?? 'all',
+    p_limit: RECENT_PAGE_SIZE,
+    p_offset: page * RECENT_PAGE_SIZE,
+  });
+  if (error) throw toAdminError(error);
+  return parseRecentEntries(data);
+}
+
+export interface SubjectHit {
+  id: string;
+  name: string;
+  /** Slug, or barcode and brand for a product. */
+  detail: string;
+  reviewStatus: string;
+}
+
+const SEARCH_LIMIT = 8;
+type Row = Record<string, unknown>;
+const text = (v: unknown): string => (typeof v === 'string' ? v : '');
+
+/** Up to 8 companies, brands or products whose name (or slug, or barcode) matches. */
+export async function searchSubjects(table: SubjectTable, input: string): Promise<SubjectHit[]> {
+  if (table === 'products') {
+    // The catalog browser's search path: a barcode matches `gtin`, a name fragment `name_key`
+    // (trigram index), so this never scans the table.
+    const term = productTerm(input);
+    if (!term) return [];
+    let q = supabase.from('products').select('id, name, gtin, review_status, brands(name)');
+    q =
+      term.kind === 'gtin'
+        ? q.or(`gtin.eq.${term.value},gtin.eq.${term.value.padStart(14, '0')}`)
+        : q.ilike('name_key', `%${likeTerm(term.value)}%`);
+    const { data, error } = await q.order('name').order('id').limit(SEARCH_LIMIT);
+    if (error) throw toAdminError(error);
+    return ((data ?? []) as unknown as Row[]).map((r) => ({
+      id: String(r.id),
+      name: text(r.name),
+      detail: [text((r.brands as Row | null)?.name), text(r.gtin)].filter(Boolean).join(' · '),
+      reviewStatus: text(r.review_status),
+    }));
+  }
+  const term = likeTerm(input);
+  if (!term) return [];
+  const { data, error } = await supabase
+    .from(table)
+    .select('id, slug, name, review_status')
+    .or(`name.ilike.%${term}%,slug.ilike.%${term}%`)
+    .order('name')
+    .order('id')
+    .limit(SEARCH_LIMIT);
+  if (error) throw toAdminError(error);
+  return ((data ?? []) as unknown as Row[]).map((r) => ({
+    id: String(r.id),
+    name: text(r.name),
+    detail: text(r.slug),
+    reviewStatus: text(r.review_status),
+  }));
 }
