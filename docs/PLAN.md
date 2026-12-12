@@ -140,20 +140,35 @@ Planned in P5.0 (D-124).
 - **Look:** the legacy admin layout and palette in THEME.md "Admin portal look", with the app's green `#173809` as the accent (owner, 2026-12-11, D-124). Compare with `docs/baseline/admin/`. Admin pages are web-only, stay in the lazy admin chunk, and are tested at 1280 × 800 (the e2e default is a phone).
 - **Verification (all tasks):** `npm run typecheck`, `lint` and `test` pass; Playwright screenshots of every changed page with 0 console errors; a `testID` on every interactive element; `npm run e2e` passes, including `admin-gate.spec.ts` (a non-admin still sees "Not authorised" and gets no data from the new RPCs).
 
-### [ ] P5.15 Phase 5 exit check
-- **Slice:** release-check.
-- **Goal:** prove the exit line.
-- **Deps:** every Phase 5 task.
-- **In:**
-  - A Playwright walk through every admin page at 1280 × 800, with screenshots in `.screenshots/` and a comparison with `docs/baseline/admin/` per page.
-  - Review: one decision of each kind on fixture rows, each with its audit row naming the admin.
-  - Browse and edit: one edit per entity type on fixture rows, each surviving a pipeline re-run.
-  - Security: every admin RPC refused as `anon` and as a user (SQL); `get_advisors` clean; no service-role key in the web bundle (search the export).
-  - The quality dashboard's numbers against SQL, and the open queue count compared with the start of the phase.
-  - `npm run e2e` and the latest CI and Dev DB checks runs.
-- **Out:** fixing what it finds. Each gap becomes a task.
-- **Files:** `docs/PLAN.md`, `docs/PROGRESS.md`.
-- **Verification:** every item above is in PROGRESS with its result. Failures are reported as they are, and the phase closes only when the exit line passes or the owner accepts the gap.
+### [ ] P5.19 Manual entry page: replace the placeholder
+- **Slice:** manual-entry.
+- **Origin:** found in P5.15. The sidebar's "Manual entry" (`/admin/manual-entry`) still shows the P5.1 placeholder ("This page is built in P5.14"). P5.14 put the forms on the company, brand and product pages instead.
+- **Goal:** the "Manual entry" page is useful, or gone.
+- **Deps:** P5.14.
+- **In:** a page that finds a company, brand or product by name and opens its `EntriesPanel` (add a certification, KnowTheChain rating or company event), plus the latest manual entries with their citations (read through `admin_entries` or a new read RPC in the P5.2 shape). If that adds nothing over the detail pages, drop the nav item and the route instead, and record why in DECISIONS.
+- **Out:** new entry kinds.
+- **Files:** `app/src/app/(admin)/admin/manual-entry.tsx`, `app/src/components/admin/entry/**`, `app/src/components/admin/nav.ts`, `e2e/admin-entry.spec.ts`.
+- **Verification:** the Phase 5 rules (typecheck, lint, test; screenshot with 0 console errors; `testID`s; `npm run e2e` with `admin-gate`).
+
+### [ ] P5.20 Cold-start speed of the review queue and quality RPCs; a full e2e run that passes
+- **Slice:** admin-api.
+- **Origin:** found in P5.15. `admin_review_queue` (no filter) took 3.5 s on its first call on an idle dev database (150 ms warm); in the full admin e2e it twice passed the 8 s statement timeout (500), so `admin-review-company.spec.ts:218` failed there and passed alone (14 s). `admin_quality_stats` took 5.4 s cold in `tests/admin_quality_stats.sql` (budget 2 s; 581 and 303 ms warm). Separately, `auth.spec.ts:19` (ten signed-out page loads) hit its 90 s timeout in two full runs in a row (P5.14, P5.15) and passed alone in 47 s; because `npm run e2e` chains the projects with `&&`, that one failure skips the admin project.
+- **Goal:** the first call of each heavy admin read stays well under the statement timeout, and `npm run e2e` passes in one go.
+- **Deps:** P5.18.
+- **In:** `explain (analyze, buffers)` of both RPCs on a cold cache to find what reads from disk; fix with indexes, a cheaper count or a precomputed summary, as the evidence says. Make the signed-out e2e walk fit its budget (split it, or warm the bundle in global setup), and decide whether the admin project should run even when the app project fails.
+- **Out:** raising the 8 s statement timeout.
+- **Files:** a new migration if needed, `supabase/tests/`, `e2e/auth.spec.ts`, `e2e/global-setup.ts`, `package.json`.
+- **Verification:** cold timings before and after in PROGRESS; `tests/admin_quality_stats.sql` and `admin_review_queue.sql` pass on a cold first run; `npm run e2e` passes twice in a row, both projects.
+
+### [ ] P5.21 Admin look polish from the exit check
+- **Slice:** admin-shell.
+- **Origin:** found in P5.15 (the per-page comparison with `docs/baseline/admin/` is in PROGRESS). The layout and palette match; these are the drifts.
+- **Goal:** the admin pages fit 1280 px and use one control style, as the legacy admin did.
+- **Deps:** P5.13.
+- **In:** the last column is cut off at 1280 px on Brands ("Updated") and Runs ("Counts"); the Stores tabs are square boxed buttons while every other page uses pill chips; the reference-price value wraps ("$23.17 / per ⏎ kilogram") and the Sources page's "checked" date wraps over three lines; price rows are ~80 px tall with the "Checked against" cell top-aligned. Check density against THEME.md (13.5 px body, 32 px buttons): controls look about 1 px larger. The legacy has a full-width top bar with a global search and the rebuild has none; keep it out unless it is cheap, and say which in DECISIONS.
+- **Out:** new features.
+- **Files:** `app/src/components/admin/**`, `app/src/theme/admin.ts`.
+- **Verification:** the Phase 5 rules, plus screenshots of Brands, Runs, the four Stores tabs and Sources at 1280 × 800 next to their baselines.
 
 ## Phase 6 — Scheduling and operations (outline)
 
@@ -495,6 +510,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P5.12 Merge two brands
 - [x] P5.13 Stores and prices
 - [x] P5.14 Manual entry: certifications, external ratings and company events
+- [x] P5.15 Phase 5 exit check
 - [x] P5.16 Drop the dead admin write policies and re-run every SQL test
 - [x] P5.17 Fix the CI typecheck of the admin shell
 - [x] P5.18 Steady the admin e2e under parallel load

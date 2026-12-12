@@ -3,6 +3,44 @@
 
 Newest entry first.
 
+## 2026-12-12 — P5.15 Phase 5 exit check (done)
+
+**Result:** the exit line passes. An admin can review matches and ownership, see the quality dashboard, and browse and edit every catalog entity with its provenance, verified with Playwright screenshots. The gaps found became P5.19 to P5.21 (below). No code changed in this task.
+
+**1. Page walk** (throwaway spec in `.screenshots/p515/`, its own admin user, deleted afterwards). 21 pages at 1280 × 800, every one loaded with **0 console errors**: quality, queue, review brand / company / product (real queue rows, read only), companies, Nestlé, brands, Kit Kat, products, a product, the four stores tabs, a Metro store, manual entry, runs, a completed and a failed run, sources. Screenshots `.screenshots/p515/01-quality.png` … `21-sources.png`.
+- **Next to `docs/baseline/admin/`** (a separate read of every pair): the layout and palette match on all pages (232 px sidebar with section headings, white cards, tinted small-caps table headers, pill chips, soft badges, green `#173809` accent). The run detail pages and the store page match. The rest show minor drift: the legacy full-width top bar with global search is missing; type and controls are about 1 px larger than THEME.md's density; the last column is cut off at 1280 px on Brands ("Updated") and Runs ("Counts"); the Stores tabs are square boxed buttons while other pages use pills; reference-price values and the Sources "checked" date wrap; price rows are tall. "Approve brand" looks faded on the brand review screen because that brand is already approved (the button is disabled, correctly). → **P5.21**.
+- **`/admin/manual-entry` is still the P5.1 placeholder** ("This page is built in P5.14"). P5.14 put the forms on the detail pages. → **P5.19**.
+
+**2. Review decisions on fixture rows, each with an audit row naming the admin.** Every admin write RPC is covered by an admin SQL file on fixture rows (in a transaction that is rolled back), which checks `reviewed_by` / `resolved_by` and the audit `actor_id`. Re-run on dev with `supabase db query --linked` (linked ref checked = dev): admin_review 78/78 (accept / reject candidate, approve / reject entity and edge, close edge, add owner, add parent, resolve queue row), admin_legacy_facts 26/26, admin_product_review 17/17, admin_review_queue 17/17, admin_edit 43/43, admin_store_edit 18/18, admin_brand_merge 28/28, admin_manual_entry 37/37, admin_quality_stats 24/25. **288/289.** The miss: "the RPC answers in under 2 s" took 5,364 ms on the first (cold) run; two re-runs passed 25/25 at 581 and 303 ms. → **P5.20**. The UI decisions (brand, company and product review specs) passed in the admin e2e.
+
+**3. Edits on fixture rows surviving a pipeline re-run** (throwaway script; edits through the RPCs as the e2e admin, then the real pipeline):
+- Product: a fixture product renamed. `pipeline run fixture`: unchanged 17; with the hash cleared, `skipped_locked 1`; the name kept.
+- Brand: renamed, so the old name became a locked alias. An OFF product with the old name as its brand string, then `job link-brands`: linked to the renamed brand, 0 brands inserted, name kept. (The first try used a pending fixture brand. link-brands doesn't link to pending non-OFF brands (D-077), so it minted a new brand; once the brand was approved through `admin_review_entity`, it linked correctly. This is D-077 behaviour, not a rename bug.)
+- Company: country set to CA with a citation. The company writer upserted the same slug with country US: `updated 1`, country still CA (locked).
+- Store: banner cleared and renamed. `job banner-seed` left it alone; the store writer upserted the same slug with banner No Frills and another name: banner still null, name kept.
+- Each edit has its audit row with `actor_id` = the admin, `[old, new]`, `source` / `method` `manual` and the note. All fixtures (and the 17 fixture products the fixture run made) deleted afterwards; the fixture and job run rows stay as run history.
+
+**4. Security.**
+- All **30** public `admin_*` RPCs called with null arguments as `anon` and as a signed-in non-admin (each call in a sub-transaction that always rolls back): **60/60 refused with 42501** (anon: "permission denied", no EXECUTE; user: "Admin only"). Control: `admin_ping` as the admin goes through. No admin function exists outside the `admin_` prefix.
+- `get_advisors` security: nothing on the admin functions. The only items are the 3 known definer read RPCs (`find_product_by_gtin`, `get_product`, `search_products`, on purpose, D-117 to D-119), leaked-password protection (needs a paid plan) and the `off_lookups` INFO (no policies, D-121). Performance: 12 INFO unused indexes only.
+- Web export (`expo export --platform web`, 115 files, 8.1 MB) searched for the service-role key (full and tail): 0 hits. No `service_role` string, no JWT. The one `sb_secret_` string is supabase-js's own key-format check. The anon key is in one file, as expected. Export deleted.
+
+**5. Quality dashboard against SQL** (independent queries, same minute): active 96,484; with brand 83,779; with owner chain 35,940; with category 48,542; leaf 30,342; size 20,590; leaf + size 11,217; leaf + owner 9,422; unowned brands on 20+ products 327 / 13,810 products; unscored owner companies 1,203; open queue 547 (202 legacy); prices 528 on 424 products at 82 stores, ≤30 days 1, over 180 days 490, not confirmed in 90 days 500; OFF 96,292 products and 16,277 brands; manual 31 brands and 25 companies. **All match.** DB size 140 MB on the dashboard = 133 MiB in `pg_size_pretty` (decimal vs binary units).
+- **Open queue:** 613 at the start of the phase → **547** now. The −66 is exactly the owner's decision A (66 legacy scores dismissed through `admin_dismiss_legacy_scores`, P5.6). No other real row was decided by a person, and no queue rows were created during the phase.
+
+**6. e2e and CI.**
+- `npm run e2e`: app project **51/52**. `auth.spec.ts:19` (ten signed-out page loads) hit its 90 s timeout on the 10th load, the same test as in P5.14; it passed alone in 47 s. Because the script chains the projects with `&&`, the admin project then ran on its own: **27/28**. `admin-review-company.spec.ts:218` timed out: its trace shows `admin_review_queue` answering 500 after 8.8 and 10.4 s (statement timeout). It passed alone in 14 s. On an idle database the unfiltered queue call takes 3.5 s cold and 150 ms warm. → **P5.20**.
+- GitHub: latest `CI` and `Dev DB checks` on `f280059` (P5.14) both green; both green on the two pushes before it.
+
+**Notes for Luka**
+- Every review decision on dev so far names `e2e-admin@example.com`, the only admin. Make a real admin account (`npm run dev:test-user -- --role admin`) before deciding more real rows. Removing test users at launch is already in P6.0's inputs.
+- New tasks, all `sonnet` on the dashboard: **P5.19** manual-entry page (placeholder → hub, or drop it), **P5.20** cold-start speed of the queue and quality RPCs plus a full e2e that passes in one go, **P5.21** admin look polish (overflow at 1280 px, one tab style, wrapping, density, top bar decision). They sit in Phase 5, so they run before P6.0.
+- Nestlé shows `pending` in the catalog browser; it's one of the open review rows, not an admin bug.
+
+**Next:** P5.19 (manual entry page).
+
+---
+
 ## 2026-12-12 — P5.14 Manual entry (done)
 
 **What changed** (D-139)
