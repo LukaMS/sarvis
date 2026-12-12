@@ -140,18 +140,6 @@ Planned in P5.0 (D-124).
 - **Look:** the legacy admin layout and palette in THEME.md "Admin portal look", with the app's green `#173809` as the accent (owner, 2026-12-11, D-124). Compare with `docs/baseline/admin/`. Admin pages are web-only, stay in the lazy admin chunk, and are tested at 1280 × 800 (the e2e default is a phone).
 - **Verification (all tasks):** `npm run typecheck`, `lint` and `test` pass; Playwright screenshots of every changed page with 0 console errors; a `testID` on every interactive element; `npm run e2e` passes, including `admin-gate.spec.ts` (a non-admin still sees "Not authorised" and gets no data from the new RPCs).
 
-### [ ] P5.18 Steady the admin e2e under parallel load
-- **Slice:** release-check.
-- **Origin:** found in P5.12 (Dev DB checks on `484142f` failed twice; `c706d27` and `678a751` failed twice the same way).
-- **Goal:** the `Dev DB checks` workflow and a local `npm run e2e` pass without the admin specs timing out.
-- **Deps:** P5.12.
-- **In:**
-  - Under 4 workers, `admin_review_queue` (and once `admin_brand_review`) hit the 8 s statement timeout and answer 500, although alone they take 80–200 ms (P5.12, dev logs 2026-12-12 18:56–18:58 UTC). The queue, review, runs, sources, quality and shell specs then fail or need retries. Each new admin spec adds load.
-  - Find out what the parallel calls contend on (plans under concurrency, `pg_stat_statements`, locks from other specs' fixture writes and deletes), then fix the cause: a faster query or index, a lighter page load, or running the admin specs in a serial project, whichever the evidence supports.
-- **Out:** new e2e coverage. Raising the statement timeout without finding the cause.
-- **Files:** `playwright.config.ts`, `e2e/admin-*.spec.ts`, a migration if a query changes, `docs/DECISIONS.md`.
-- **Verification:** `npm run e2e` passes twice in a row locally, and the `Dev DB checks` workflow is green on the push with no failed admin spec.
-
 ### [ ] P5.13 Stores and prices
 - **Slice:** catalog-editor.
 - **Goal:** an admin can browse stores and prices with their sources, and fix a store's banner.
@@ -530,6 +518,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P5.12 Merge two brands
 - [x] P5.16 Drop the dead admin write policies and re-run every SQL test
 - [x] P5.17 Fix the CI typecheck of the admin shell
+- [x] P5.18 Steady the admin e2e under parallel load
 
 ### Phase 6 — Scheduling and operations
 

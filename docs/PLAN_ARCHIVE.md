@@ -2089,6 +2089,18 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Verification:** e2e on a fixture company with a fixture parent edge and a fixture legacy certification: approve the edge, dismiss the certification, the queue rows resolve with audit rows, `anon` sees the parent through `get_company` and not the dismissed certification. Screenshot of a real company (read only).
 - ✅ 2026-12-12: `/admin/review/company/<id>` and the legacy-fact RPCs (D-130). Owner chose A: all 66 legacy scores dismissed as re-scored in Phase 7. `supabase/tests/admin_legacy_facts.sql` 26 checks; `e2e/admin-review-company.spec.ts`.
 
+### P5.18 Steady the admin e2e under parallel load
+- **Slice:** release-check.
+- **Origin:** found in P5.12 (Dev DB checks on `484142f` failed twice; `c706d27` and `678a751` failed twice the same way).
+- **Goal:** the `Dev DB checks` workflow and a local `npm run e2e` pass without the admin specs timing out.
+- **Deps:** P5.12.
+- **In:**
+  - Under 4 workers, `admin_review_queue` (and once `admin_brand_review`) hit the 8 s statement timeout and answer 500, although alone they take 80–200 ms (P5.12, dev logs 2026-12-12 18:56–18:58 UTC). The queue, review, runs, sources, quality and shell specs then fail or need retries. Each new admin spec adds load.
+  - Find out what the parallel calls contend on (plans under concurrency, `pg_stat_statements`, locks from other specs' fixture writes and deletes), then fix the cause: a faster query or index, a lighter page load, or running the admin specs in a serial project, whichever the evidence supports.
+- **Out:** new e2e coverage. Raising the statement timeout without finding the cause.
+- **Files:** `playwright.config.ts`, `e2e/admin-*.spec.ts`, a migration if a query changes, `docs/DECISIONS.md`.
+- **Verification:** `npm run e2e` passes twice in a row locally, and the `Dev DB checks` workflow is green on the push with no failed admin spec.
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P5.7 Review one product, with its legacy facts
