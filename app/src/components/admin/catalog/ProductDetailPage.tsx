@@ -51,7 +51,7 @@ export default function ProductDetailPage() {
       </View>
       {data.mergedInto ? (
         <Banner tone="info" testID="product-detail-merged">
-          Merged into {data.mergedInto.name}.
+          {`Merged into ${data.mergedInto.name}.`}
         </Banner>
       ) : null}
       <TwoColumns

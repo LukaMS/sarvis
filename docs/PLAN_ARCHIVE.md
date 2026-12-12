@@ -2148,6 +2148,19 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Verification:** SQL tests: an edit as admin writes the value, the lock and the audit row; `anon` and a user are refused; a field outside the allow-list is refused. Then a pipeline proof: edit a `fixture` product's name in the portal, run `npm run pipeline -- run fixture`, the name stays. e2e edits a fixture brand. Screenshots next to `docs/baseline/admin/04-product-editor-existing.png` and `08-company-editor-existing.png`.
 - ✅ 2026-12-12 (D-135): migration `20261212174610_admin_catalog_edit`; `supabase/tests/admin_edit.sql` 43/43; Edit card on the three detail pages; `e2e/admin-edit.spec.ts` 3/3; a fixture product renamed in the portal kept its name through `pipeline run fixture` (`skipped_locked 1` with the hash cleared).
 
+### P5.12 Merge two brands
+- **Slice:** catalog-editor.
+- **Goal:** an admin can merge a duplicate brand into another from the portal, with the same result as a `brand-fix` merge.
+- **Deps:** P5.11.
+- **In:**
+  - Read how `brand-fix` merges (P4.25, `pipeline/src/jobs/brand-fix-list.ts`): products move, the duplicate's names become aliases, its edges close, `status = merged` and `merged_into_id` set, and `link-brands` keeps sending the strings to the survivor.
+  - One admin RPC doing the same in one transaction with an audit row, and a preview of what moves (products, aliases, edges, open queue rows) before the admin confirms.
+  - Entry points from the brand review screen and the brand detail page.
+- **Out:** company merges (add a task if review shows a need). Undoing a merge.
+- **Files:** a new migration, `supabase/tests/`, `app/src/components/admin/**`, `e2e/admin-merge.spec.ts`, `docs/DECISIONS.md`.
+- **Verification:** SQL test on two fixture brands: the products move, the aliases and edges match what `brand-fix` produces for the same input, a second merge is refused; then `npm run pipeline -- job link-brands` on a fixture string of the merged brand links it to the survivor.
+- ✅ 2026-12-12 (D-136): migration `20261212182953_admin_brand_merge` (`admin_brand_merge_preview` and `admin_merge_brand`, one private function); `supabase/tests/admin_brand_merge.sql` 28/28. brand-fix's merge only sets `status`/`merged_into_id` (link-brands moves the OFF products later), so the RPC sets the same and does the rest at once: products move, the duplicate's names become locked aliases, edges move or close as `superseded`, candidates and queue rows are superseded and dismissed. A fixture OFF string of a brand merged in the portal: `job link-brands` linked it to the survivor "through a merge". "Merge into…" on the brand detail page and review screen; `e2e/admin-merge.spec.ts` 2/2.
+
 
 ### P4B.3 Barcode scan
 - **Slice:** scan.

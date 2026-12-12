@@ -40,6 +40,7 @@ import {
 import { subjectHref } from '../../../lib/admin/queueLogic';
 import { AdminColors, AdminRadius, AdminType } from '../../../theme/admin';
 import { AdminLoading } from '../AdminLoading';
+import { MergeBrandDialog } from '../catalog/MergeBrandDialog';
 import { AdminModal } from '../Modal';
 import { useToast } from '../Toast';
 import {
@@ -81,6 +82,7 @@ export default function BrandReviewPage() {
   const [busy, setBusy] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [mergeOpen, setMergeOpen] = useState(false);
   const latest = useRef(0);
 
   const load = useCallback(async () => {
@@ -259,6 +261,15 @@ export default function BrandReviewPage() {
               onPress={() => router.push(`/admin/brands/${id}` as never)}
               testID="brand-review-catalog"
             />
+            {brand.status !== 'merged' && brand.status !== 'rejected' ? (
+              <AdminButton
+                label="Merge into…"
+                variant="secondary"
+                icon="call-merge"
+                onPress={() => setMergeOpen(true)}
+                testID="brand-review-merge"
+              />
+            ) : null}
             <AdminButton
               label="Queue"
               variant="secondary"
@@ -269,6 +280,18 @@ export default function BrandReviewPage() {
           </View>
         }
       />
+      {mergeOpen ? (
+        <MergeBrandDialog
+          brand={{ id: brand.id, name: brand.name, slug: brand.slug }}
+          onClose={() => setMergeOpen(false)}
+          onMerged={(plan) => {
+            setMergeOpen(false);
+            toast.show(`${plan.from.name} merged into ${plan.into.name}.`, 'accent');
+            router.push(subjectHref('brand', plan.into.id) as never);
+          }}
+          testID="brand-review-merge-dialog"
+        />
+      ) : null}
       <View style={s.cols}>
         <View style={s.main}>
           <Card title="Brand">
