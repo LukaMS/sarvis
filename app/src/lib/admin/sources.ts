@@ -29,21 +29,24 @@ export async function fetchSources(): Promise<{ rows: SourceRow[]; catalogTotal:
     ),
     Promise.all(
       sources.map(async (s) => {
-        const [all, auto] = await Promise.all([
-          supabase
-            .from('products')
-            .select('id', { count: 'exact', head: true })
-            .eq('source_id', s.id),
-          supabase
+        const all = await supabase
+          .from('products')
+          .select('id', { count: 'exact', head: true })
+          .eq('source_id', s.id);
+        if (all.error) throw toAdminError(all.error);
+        // The unreviewed-approved count scans the source's rows, so only sources with products pay.
+        let autoCount = 0;
+        if ((all.count ?? 0) > 0) {
+          const auto = await supabase
             .from('products')
             .select('id', { count: 'exact', head: true })
             .eq('source_id', s.id)
             .eq('review_status', 'approved')
-            .is('reviewed_by', null),
-        ]);
-        if (all.error) throw toAdminError(all.error);
-        if (auto.error) throw toAdminError(auto.error);
-        return { id: s.id, all: all.count ?? 0, auto: auto.count ?? 0 };
+            .is('reviewed_by', null);
+          if (auto.error) throw toAdminError(auto.error);
+          autoCount = auto.count ?? 0;
+        }
+        return { id: s.id, all: all.count ?? 0, auto: autoCount };
       }),
     ),
   ]);
