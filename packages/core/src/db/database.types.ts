@@ -4544,6 +4544,15 @@ export type Database = {
         Returns: Json
       }
       admin_company_review: { Args: { p_company_id: string }; Returns: Json }
+      admin_company_facts: { Args: { p_company_id: string }; Returns: Json }
+      admin_dismiss_legacy_scores: {
+        Args: { p_company_id: string | null; p_note: string }
+        Returns: Json
+      }
+      admin_review_legacy_fact: {
+        Args: { p_decision: string; p_id: string; p_note: string; p_table: string }
+        Returns: Json
+      }
       admin_ping: { Args: Record<PropertyKey, never>; Returns: boolean }
       admin_reject_candidate: {
         Args: { p_candidate_id: number; p_note?: string }

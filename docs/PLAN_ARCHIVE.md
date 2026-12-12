@@ -2075,6 +2075,20 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Verification:** every number checked against a direct SQL query in PROGRESS; the RPC's time from `explain analyze`; screenshot next to `docs/baseline/admin/01-dashboard.png` and `15-catalog-overview.png`.
 - ✅ 2026-12-12: `admin_quality_stats` RPC and `/admin` dashboard (D-129). Every number matches a direct query (`supabase/tests/admin_quality_stats.sql`, 27 checks).
 
+### P5.6 🟡 Review one company, with its legacy facts
+- **Slice:** review.
+- **Goal:** on one screen an admin decides a company's approval, its parent and the legacy facts attached to it.
+- **Deps:** P5.4.
+- **In:**
+  - The company: names, kind, country, identifiers, review status, brands it owns and products covered, its open queue rows.
+  - Parent: current and pending parent edges with sources, the chain to the top parent, add or close a parent edge with a citation (P5.2 RPCs).
+  - Legacy facts on the company (11 companies, 20 certifications, 7 events, 66 scores): each shown with the legacy value and note, approve or dismiss with a note.
+  - 🟡 **Legacy scores:** approving one publishes a legacy rating that Phase 7 will replace with a cited, rubric-based score. Ask the owner whether to review the 66 one by one or dismiss them all as "re-scored in Phase 7". Recommended: dismiss them all. Build the screen either way; the bulk dismiss runs only if the owner chooses it.
+- **Out:** editing company fields (P5.11). Company merges.
+- **Files:** a new migration if the P5.2 RPCs don't cover legacy facts, `app/src/app/(admin)/admin/review/company/**`, `app/src/components/admin/review/**`, `e2e/admin-review-company.spec.ts`.
+- **Verification:** e2e on a fixture company with a fixture parent edge and a fixture legacy certification: approve the edge, dismiss the certification, the queue rows resolve with audit rows, `anon` sees the parent through `get_company` and not the dismissed certification. Screenshot of a real company (read only).
+- ✅ 2026-12-12: `/admin/review/company/<id>` and the legacy-fact RPCs (D-130). Owner chose A: all 66 legacy scores dismissed as re-scored in Phase 7. `supabase/tests/admin_legacy_facts.sql` 26 checks; `e2e/admin-review-company.spec.ts`.
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P4B.3 Barcode scan

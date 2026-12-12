@@ -8,13 +8,21 @@ import { AdminLoading } from '../../../../../components/admin/AdminLoading';
 const BrandReviewPage = lazy(
   () => import('../../../../../components/admin/review/BrandReviewPage'),
 );
+const CompanyReviewPage = lazy(
+  () => import('../../../../../components/admin/review/CompanyReviewPage'),
+);
 const SubjectPlaceholder = lazy(
   () => import('../../../../../components/admin/review/SubjectPlaceholder'),
 );
 
 export default function AdminReviewSubject() {
   const { kind } = useLocalSearchParams<{ kind: string }>();
-  const Screen = kind === 'brand' ? BrandReviewPage : SubjectPlaceholder;
+  const Screen =
+    kind === 'brand'
+      ? BrandReviewPage
+      : kind === 'company'
+        ? CompanyReviewPage
+        : SubjectPlaceholder;
   return (
     <Suspense fallback={<AdminLoading testID="admin-loading" />}>
       <Screen />

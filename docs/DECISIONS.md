@@ -4,6 +4,12 @@ Short records of architecture and data decisions. D-001 to D-045 run oldest firs
 
 ---
 
+## D-130 Legacy facts are decided through one RPC; legacy scores are dismissed, never approved — Accepted (P5.6)
+- **`admin_review_legacy_fact`** (company_scores, certifications, company_events): approve or dismiss with a required note. Dismiss = `review_status rejected`, `decision_method admin`, the queue row `dismissed`; approve resolves it `done`. Refused where the table's own constraint would refuse: a legacy score has no rubric or confidence, an approved certification needs a citing document.
+- **Owner's choice (A, 2026-12-12):** the 66 legacy scores were dismissed as "re-scored in Phase 7" with `admin_dismiss_legacy_scores(null, note)`. The screen keeps a per-company bulk button and a per-score dismiss; there is no approve for scores. Phase 7 writes new, cited scores.
+- Parent edges reuse the P5.2 RPCs; `admin_company_facts` is a separate read RPC so `admin_company_review` is unchanged.
+**Why:** one audited path for the three fact tables, and no way to publish an uncited rating.
+
 ## D-129 The quality dashboard reads one admin RPC; `catalog_quality` is not built — Accepted (P5.5)
 - **One RPC, `admin_quality_stats(p_stale_days)`**, a `public` invoker wrapper over a `private` definer reader (the D-125 shape): `pg_database_size` and `storage.objects` aren't readable by `authenticated`. It replaces the `catalog_quality` view that DATA_MODEL §4 named. It returns coverage, brands on 20+ products with no owner, unscored owner companies (weighted by products), prices by age, open queue rows by type, rows and last run per source, and the budget numbers, in one call.
 - **Definitions are the P4.23 ones** (active approved products; owner chain = an approved current edge; leaf = category level 2; size = `unit_parse_status = 'ok'`). "Catalog tables" for BUDGET §6 = every public table except `profiles`, `receipt*` and `user_*`.
