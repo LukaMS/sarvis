@@ -1,14 +1,14 @@
-// /admin/stores. A thin lazy wrapper, like index.tsx; the page body replaces the placeholder in its task.
+// /admin/stores (P5.13): a thin lazy wrapper, like index.tsx.
 import { lazy, Suspense } from 'react';
 
 import { AdminLoading } from '../../../components/admin/AdminLoading';
 
-const AdminPlaceholder = lazy(() => import('../../../components/admin/AdminPlaceholder'));
+const Page = lazy(() => import('../../../components/admin/catalog/StoresPage'));
 
-export default function AdminStoresPage() {
+export default function Route() {
   return (
     <Suspense fallback={<AdminLoading testID="admin-loading" />}>
-      <AdminPlaceholder navKey="stores" />
+      <Page />
     </Suspense>
   );
 }

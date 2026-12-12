@@ -3,6 +3,28 @@
 
 Newest entry first.
 
+## 2026-12-12 — P5.13 Stores and prices (done)
+
+**What changed** (D-138)
+- Migration `20261212203239_admin_store_edit` (applied on dev): `stores.locked_fields`; `admin_edit_store` (name or banner, locks the field, one audit row naming the admin, optional citation) and `admin_unlock_store_field`. Types file updated by hand.
+- `/admin/stores` now has four tabs: banners (operator, store count), stores (search, banner, status, source, "no banner" filters), prices (source and kind filters, scoped by `?store=` or `?product=`; unit price, the sanity bound it is checked against with an above/below badge, source page link) and StatCan reference prices. `/admin/stores/<id>`: edit name and banner with unlock, provenance, every field, prices at the store, audit history.
+- The store writer reads `locked_fields`, and `banner-seed` skips a store whose `banner_id` is locked (so an admin's "no banner" survives too).
+
+**Verification**
+- `supabase/tests/admin_store_edit.sql` 18/18 on dev (anon and a user refused, lock and audit, bad field, banner, name and citation refused, rejected store frozen, external-id store keeps its banner, unlock).
+- Pipeline proof: two fixture stores named "No Frills Proof…", one with `banner_id` locked. `job banner-seed` linked the free one to `no-frills` and left the locked one null. Fixtures deleted. `check:writers` 9/9.
+- `typecheck`, `lint`, `format:check`, `npm test` (1542 pass). `e2e/admin-stores.spec.ts` (list, detail, banner edit with DB and audit checks, clear banner, unlock, prices and reference tabs; 0 console errors); `admin-gate` refuses both new RPCs. Screenshots `.screenshots/p513-*.png`.
+- `npm run e2e`: app project 52/52; admin project 25/26 in the full run (`admin-shell` saw one 500, the known load flake); the admin project alone then passed 26/26, and `admin-shell` alone twice.
+
+**Notes for Luka**
+- The sanity bound shown is recomputed from the product's category (own row, else nearest ancestor); the price row doesn't store which bound it passed.
+- The price table is narrow in the store page's right column and scrolls sideways; the full prices tab shows every column.
+- No manual unlock exists for the other tables' locks beyond P5.11; stores got its own unlock RPC.
+
+**Next:** P5.14 (manual entry: certifications, external ratings and company events).
+
+---
+
 ## 2026-12-12 — P5.18 Steady the admin e2e under parallel load (done)
 
 **What changed** (D-137)

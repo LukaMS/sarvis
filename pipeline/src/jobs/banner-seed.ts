@@ -422,6 +422,8 @@ export function supabaseBannerSeedDeps(db: ServiceClient): BannerSeedDeps {
         .select('id, name')
         .is('banner_id', null)
         .neq('status', 'rejected')
+        // An admin's choice (P5.13, D-138), even "no banner", stays.
+        .not('locked_fields', 'cs', '{banner_id}')
         .order('id')
         .limit(limit);
       if (after) q = q.gt('id', after);
@@ -481,6 +483,7 @@ export function supabaseBannerSeedDeps(db: ServiceClient): BannerSeedDeps {
           .update({ banner_id: bannerId })
           .in('id', ids)
           .is('banner_id', null)
+          .not('locked_fields', 'cs', '{banner_id}')
           .select('id, banner_id');
         if (error) throw fail(error);
         done.push(...((data ?? []) as { id: string; banner_id: string }[]));

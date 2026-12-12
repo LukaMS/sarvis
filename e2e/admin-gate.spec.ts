@@ -82,6 +82,9 @@ const ADMIN_RPCS: [string, Record<string, unknown>][] = [
   // P5.12 brand merge.
   ['admin_brand_merge_preview', { p_from: NO_ID, p_into: NO_ID }],
   ['admin_merge_brand', { p_from: NO_ID, p_into: NO_ID }],
+  // P5.13 stores.
+  ['admin_edit_store', { p_id: NO_ID, p_field: 'name', p_value: 'e2e' }],
+  ['admin_unlock_store_field', { p_id: NO_ID, p_field: 'name' }],
 ];
 
 /** Every review RPC is refused with 42501 and returns no data. */
