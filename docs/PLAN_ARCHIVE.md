@@ -2480,3 +2480,15 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** `docs/PLAN.md`, `docs/PROGRESS.md`.
 - **Verification:** the 30 results are in PROGRESS, each with a verdict. The phase closes when the owner accepts the list.
 - ✅ 2026-12-11: the owner had no time to look up the 30 products and approved the phase as it stands (Control Center). Android pass done (Search "nutella" and the Product page, `.screenshots/p4b5-a6.png`, `p4b5-a7.png`). `npm run e2e` 55/55, CI and Dev DB checks green on `d068279`. No wrong results logged, because no 30-product list was made.
+
+### P5.13 Stores and prices
+- **Slice:** catalog-editor.
+- **Goal:** an admin can browse stores and prices with their sources, and fix a store's banner.
+- **Deps:** P5.10.
+- **In:**
+  - Stores: list and detail with banner, operator, address and source; prices at the store. Edit the banner link and name through an audited RPC (the P5.11 pattern), locking the field so `banner-seed` doesn't undo it.
+  - Prices: list by product, store or source, with unit price, the sanity bound it was checked against, date and source; reference prices (StatCan) by category.
+- **Out:** hiding or editing a price observation (see "Not in Phase 5").
+- **Files:** a new migration, `supabase/tests/`, `app/src/app/(admin)/admin/catalog/stores/**`, `app/src/components/admin/catalog/**`, `e2e/admin-stores.spec.ts`.
+- **Verification:** screenshots next to `docs/baseline/admin/16-catalog-retailers.png` and `17-catalog-stores.png`; e2e changes a fixture store's banner and checks the audit row; a re-run of `banner-seed` leaves it.
+- ✅ 2026-12-12 (D-138): migration `20261212203239_admin_store_edit` (`stores.locked_fields`, `admin_edit_store`, `admin_unlock_store_field`); `supabase/tests/admin_store_edit.sql` 18/18; `/admin/stores` (banners, stores, prices with the bound, StatCan reference prices) and `/admin/stores/<id>` (edit name and banner, provenance, prices here, audit); `e2e/admin-stores.spec.ts`; banner-seed and the store writer skip a locked `banner_id`, checked with a fixture store.

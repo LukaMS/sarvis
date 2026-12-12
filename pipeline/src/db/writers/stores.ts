@@ -21,7 +21,7 @@ type StorePayload = TablesInsert<'stores'>;
 
 const STORE_COLUMNS =
   'id, banner_id, slug, name, address, city, province, postal_code, lat, lon, osm_type, osm_id, ' +
-  'external_store_id, status, source_id, source_url, method';
+  'external_store_id, status, locked_fields, source_id, source_url, method';
 
 export const storeSpec: KeyedSpec<StorePayload> = {
   table: 'stores',

@@ -3781,6 +3781,7 @@ export type Database = {
           id: string
           ingestion_run_id: string | null
           lat: number | null
+          locked_fields: string[]
           lon: number | null
           method: string
           method_version: string
@@ -3807,6 +3808,7 @@ export type Database = {
           id?: string
           ingestion_run_id?: string | null
           lat?: number | null
+          locked_fields?: string[]
           lon?: number | null
           method: string
           method_version: string
@@ -3832,6 +3834,7 @@ export type Database = {
           id?: string
           ingestion_run_id?: string | null
           lat?: number | null
+          locked_fields?: string[]
           lon?: number | null
           method?: string
           method_version?: string
@@ -4582,6 +4585,20 @@ export type Database = {
           p_source_url?: string
           p_value: Json
         }
+        Returns: Json
+      }
+      admin_edit_store: {
+        Args: {
+          p_field: string
+          p_id: string
+          p_note?: string
+          p_source_url?: string
+          p_value: Json
+        }
+        Returns: Json
+      }
+      admin_unlock_store_field: {
+        Args: { p_field: string; p_id: string; p_note?: string }
         Returns: Json
       }
       admin_unlock_field: {

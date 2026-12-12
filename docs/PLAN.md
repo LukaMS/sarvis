@@ -140,17 +140,6 @@ Planned in P5.0 (D-124).
 - **Look:** the legacy admin layout and palette in THEME.md "Admin portal look", with the app's green `#173809` as the accent (owner, 2026-12-11, D-124). Compare with `docs/baseline/admin/`. Admin pages are web-only, stay in the lazy admin chunk, and are tested at 1280 × 800 (the e2e default is a phone).
 - **Verification (all tasks):** `npm run typecheck`, `lint` and `test` pass; Playwright screenshots of every changed page with 0 console errors; a `testID` on every interactive element; `npm run e2e` passes, including `admin-gate.spec.ts` (a non-admin still sees "Not authorised" and gets no data from the new RPCs).
 
-### [ ] P5.13 Stores and prices
-- **Slice:** catalog-editor.
-- **Goal:** an admin can browse stores and prices with their sources, and fix a store's banner.
-- **Deps:** P5.10.
-- **In:**
-  - Stores: list and detail with banner, operator, address and source; prices at the store. Edit the banner link and name through an audited RPC (the P5.11 pattern), locking the field so `banner-seed` doesn't undo it.
-  - Prices: list by product, store or source, with unit price, the sanity bound it was checked against, date and source; reference prices (StatCan) by category.
-- **Out:** hiding or editing a price observation (see "Not in Phase 5").
-- **Files:** a new migration, `supabase/tests/`, `app/src/app/(admin)/admin/catalog/stores/**`, `app/src/components/admin/catalog/**`, `e2e/admin-stores.spec.ts`.
-- **Verification:** screenshots next to `docs/baseline/admin/16-catalog-retailers.png` and `17-catalog-stores.png`; e2e changes a fixture store's banner and checks the audit row; a re-run of `banner-seed` leaves it.
-
 ### [ ] P5.14 Manual entry: certifications, external ratings and company events
 - **Slice:** manual-entry.
 - **Goal:** an admin can record a B Corp, Fairtrade or KnowTheChain fact, or a company event, with the page it came from.
@@ -516,6 +505,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P5.10 Catalog browser with provenance
 - [x] P5.11 Catalog editor: field edits with locks and manual provenance
 - [x] P5.12 Merge two brands
+- [x] P5.13 Stores and prices
 - [x] P5.16 Drop the dead admin write policies and re-run every SQL test
 - [x] P5.17 Fix the CI typecheck of the admin shell
 - [x] P5.18 Steady the admin e2e under parallel load
