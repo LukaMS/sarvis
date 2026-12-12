@@ -2135,6 +2135,20 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** `app/src/app/(admin)/admin/catalog/**`, `app/src/components/admin/catalog/**`, a new migration if a read RPC is needed, `e2e/admin-catalog.spec.ts`.
 - **Verification:** screenshots next to `docs/baseline/admin/02-products.png`, `05-brands.png`, `06-companies.png`; e2e finds a known product, brand and company and opens the chain from one to the next; the provenance panel shows a source URL that matches SQL.
 
+### P5.11 Catalog editor: field edits with locks and manual provenance
+- **Slice:** catalog-editor.
+- **Goal:** an admin can correct a company, brand or product field, and the next import doesn't undo it.
+- **Deps:** P5.2, P5.10.
+- **In:**
+  - Edit RPCs per table with an allow-list of editable fields (no dynamic column names from the client). Each edit: `is_admin()`, the value, the field added to `locked_fields`, `method = manual` and `source = manual` with a citation URL where the field is a fact (owner, country, identifiers), and one `audit_log` row with `[old, new]`. Unlocking a field is an edit too.
+  - Editable: company name, kind, country, website, Wikipedia title, Corporations Canada number (D-077 left this to the editor); brand name, aliases, private label; product name, brand, category (taxonomy picker), size text (re-parsed by `parseSize`), active.
+  - Forms in the detail pages from P5.10, with validation through the `@sarvis/core` record schemas.
+- **Out:** merges (P5.12). Creating companies or brands from nothing (P5.4's "add an owner" covers the case the review needs; add a task if browsing shows a need).
+- **Files:** a new migration, `supabase/tests/admin_edit.sql`, `packages/core/src/db/database.types.ts`, `app/src/components/admin/catalog/**`, `e2e/admin-edit.spec.ts`, `docs/DECISIONS.md`.
+- **Verification:** SQL tests: an edit as admin writes the value, the lock and the audit row; `anon` and a user are refused; a field outside the allow-list is refused. Then a pipeline proof: edit a `fixture` product's name in the portal, run `npm run pipeline -- run fixture`, the name stays. e2e edits a fixture brand. Screenshots next to `docs/baseline/admin/04-product-editor-existing.png` and `08-company-editor-existing.png`.
+- ✅ 2026-12-12 (D-135): migration `20261212174610_admin_catalog_edit`; `supabase/tests/admin_edit.sql` 43/43; Edit card on the three detail pages; `e2e/admin-edit.spec.ts` 3/3; a fixture product renamed in the portal kept its name through `pipeline run fixture` (`skipped_locked 1` with the hash cleared).
+
+
 ### P4B.3 Barcode scan
 - **Slice:** scan.
 - **Goal:** scanning a barcode opens its product.

@@ -6,6 +6,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { fetchCompanyDetail } from '../../../lib/admin/catalog';
 import { subjectHref } from '../../../lib/admin/queueLogic';
 import { AdminColors, AdminType } from '../../../theme/admin';
+import { isFrozen } from '../../../lib/admin/editLogic';
 import { AdminLoading } from '../AdminLoading';
 import { Banner, Card, ErrorPanel, PageHeader, StatusPill } from '../primitives';
 import {
@@ -17,6 +18,7 @@ import {
   TwoColumns,
   useLoaded,
 } from './parts';
+import { EditPanel } from './EditPanel';
 
 export default function CompanyDetailPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -61,6 +63,15 @@ export default function CompanyDetailPage() {
       <TwoColumns
         left={
           <>
+            <EditPanel
+              table="companies"
+              id={data.id}
+              fields={data.fields}
+              locked={data.provenance.lockedFields}
+              frozen={isFrozen(data.fields)}
+              onSaved={reload}
+              testID="company-detail-edit"
+            />
             <FieldsPanel
               fields={data.fields}
               locked={data.provenance.lockedFields}

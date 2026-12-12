@@ -112,6 +112,7 @@ Run `generate_typescript_types` on the `supabase-dev` MCP and save the output ve
 | 20261212033001 | admin_legacy_facts | `admin_review_legacy_fact` (approve or dismiss a legacy company score, certification or event), `admin_dismiss_legacy_scores`, read RPC `admin_company_facts`. Checks in `tests/admin_legacy_facts.sql` (P5.6, D-130) |
 | 20261212145541 | admin_product_review | `admin_review_legacy_fact` also decides product features and transparency steps; `admin_product_review(id)` reads one product for the review screen. Checks in `tests/admin_product_review.sql` (P5.7, D-131) |
 | 20261212150213 | admin_product_review_no_twin | Drops the same-GTIN list from `admin_product_review` (`products.gtin` is unique) |
+| 20261212174610 | admin_catalog_edit | `admin_edit_company` / `admin_edit_brand` / `admin_edit_product` (one allow-listed field per call, static SQL, the field locked, one audit row with `source`/`method` `manual` and the citation; a company's country, Wikipedia title and Corporations Canada number need a citation, kept on its `manual` `company_sources` row) and `admin_unlock_field`. Checks in `tests/admin_edit.sql` (P5.11, D-135) |
 
 ## Edge functions
 

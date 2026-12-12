@@ -3,6 +3,26 @@
 
 Newest entry first.
 
+## 2026-12-12 — P5.11 Catalog editor: field edits with locks and manual provenance (done)
+
+**What changed** (D-135)
+- Migration `20261212174610_admin_catalog_edit` (applied on dev): `admin_edit_company`, `admin_edit_brand`, `admin_edit_product` (one allow-listed field per call, static SQL, the field and the columns derived from it locked, one audit row with `[old, new]`, `source`/`method` `manual` and the citation) and `admin_unlock_field`. Company country, Wikipedia title and Corporations Canada number need a citation, also kept on the company's `manual` `company_sources` row. Renames keep the old name as an alias. Types file updated by hand (four functions).
+- An Edit card on `/admin/companies|brands|products/<id>` (`catalog/EditPanel.tsx`, `lib/admin/edit.ts` + `editLogic.ts`, 16 unit tests): value, lock badge, Edit and Unlock per field; dialogs with a brand search, a taxonomy picker, and a live `parseSize` preview for sizes; values are checked with the `@sarvis/core` record schemas. `AdminModal` now renders through RN `Modal` (a portal on web), so a dialog inside a column isn't covered by the next column.
+
+**Verification**
+- `supabase/tests/admin_edit.sql` 43/43 on dev: anon and a user are refused (and can't update directly); fields outside the allow-list, including an injected name, are refused; edits write the value, lock and one audit row; a fact needs a citation; a repeat changes nothing; merged and rejected rows are frozen; unlock works; `set_product_brands` skips a locked brand.
+- Pipeline proof: `run fixture` (17 inserted), "Rolled Oats" renamed in the portal, then `run fixture` again: `unchanged 17`, name kept. With that row's hash cleared: `skipped_locked 1`, name kept. Fixture products, runs and raw files deleted afterwards.
+- `typecheck`, `lint`, `format:check`, `npm test` (1532 pass). `e2e/admin-edit.spec.ts` 3/3 (brand rename, aliases and unlock checked in the DB and audit; company country refused without a citation then saved with one; product size and category). `admin-gate` also refuses the four new RPCs. Screenshots `.screenshots/p511-*.png`, 0 console errors.
+- `npm run e2e` 73/75. The two failures (`admin-review`, `admin-review-product`) passed on re-run, which is the known load flake. A later re-run of the four review specs hit failures only because my own Metro server was stopped mid-run; on a clean re-run all passed (`admin-review-company` alone).
+
+**Notes for Luka**
+- Edits save one field at a time (the legacy editor saved a whole form), so each audit row has one reason and one citation (D-135).
+- The dev MCP won't run a `delete` inside a migration without an interactive confirmation, so clearing a company fact leaves its manual `company_sources` row in place when that was its only field.
+
+**Next:** P5.12 (merge two brands).
+
+---
+
 ## 2026-12-12 — P5.10 Catalog browser with provenance (done)
 
 **What changed** (D-134)

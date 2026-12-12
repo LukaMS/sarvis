@@ -74,6 +74,11 @@ const ADMIN_RPCS: [string, Record<string, unknown>][] = [
     'admin_review_legacy_fact',
     { p_table: 'product_features', p_id: NO_ID, p_decision: 'dismiss', p_note: 'e2e' },
   ],
+  // P5.11 catalog editor.
+  ['admin_edit_company', { p_id: NO_ID, p_field: 'name', p_value: 'e2e' }],
+  ['admin_edit_brand', { p_id: NO_ID, p_field: 'name', p_value: 'e2e' }],
+  ['admin_edit_product', { p_id: NO_ID, p_field: 'name', p_value: 'e2e' }],
+  ['admin_unlock_field', { p_table: 'products', p_id: NO_ID, p_field: 'name' }],
 ];
 
 /** Every review RPC is refused with 42501 and returns no data. */

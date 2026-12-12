@@ -4550,6 +4550,40 @@ export type Database = {
         Args: { p_company_id: string | null; p_note: string }
         Returns: Json
       }
+      admin_edit_brand: {
+        Args: {
+          p_field: string
+          p_id: string
+          p_note?: string
+          p_source_url?: string
+          p_value: Json
+        }
+        Returns: Json
+      }
+      admin_edit_company: {
+        Args: {
+          p_field: string
+          p_id: string
+          p_note?: string
+          p_source_url?: string
+          p_value: Json
+        }
+        Returns: Json
+      }
+      admin_edit_product: {
+        Args: {
+          p_field: string
+          p_id: string
+          p_note?: string
+          p_source_url?: string
+          p_value: Json
+        }
+        Returns: Json
+      }
+      admin_unlock_field: {
+        Args: { p_field: string; p_id: string; p_note?: string; p_table: string }
+        Returns: Json
+      }
       admin_review_legacy_fact: {
         Args: { p_decision: string; p_id: string; p_note: string; p_table: string }
         Returns: Json

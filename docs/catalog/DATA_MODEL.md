@@ -57,7 +57,7 @@ Every table that holds a **fact** carries these columns (CLAUDE.md "Provenance")
 
 Facts that an AI produced also carry `ai_call_id` → `ai_calls`. Rows also get `created_at` / `updated_at` with a trigger, as in legacy.
 
-Admin edits to a field that an import also writes add the field name to the row's `locked_fields text[]`. Imports skip locked fields. Each edit writes an `audit_log` row (old → new, actor, time) with `method = manual`.
+Admin edits to a field that an import also writes add the field name to the row's `locked_fields text[]`. Imports skip locked fields. Each edit writes an `audit_log` row (old → new, actor, time) with `method = manual`. Since P5.11 the edits go through `admin_edit_company` / `admin_edit_brand` / `admin_edit_product` (D-135): a fact's citation (company country, Wikipedia title, Corporations Canada number) is also kept on the company's `manual` `company_sources` row.
 
 ### 1.3 Slugs (companies, brands, categories, banners)
 - **Build:** NFKD-normalize, drop accents, lower-case, `&` → `and`, apostrophes dropped, every other non-`[a-z0-9]` run → `-`, trim `-`, at most 64 characters. Example: "Ben's Original" → `bens-original`.
