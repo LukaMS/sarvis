@@ -2123,6 +2123,18 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** `app/src/app/(admin)/admin/sources/**`, `app/src/components/admin/sources/**`, `e2e/admin-sources.spec.ts`.
 - **Verification:** the page lists every `sources` row (count checked in SQL); screenshot; e2e opens a source's last run.
 
+### P5.10 Catalog browser with provenance
+- **Slice:** catalog-editor.
+- **Goal:** an admin can find any company, brand or product and see where every fact on it came from.
+- **Deps:** P5.1.
+- **In:**
+  - Lists for companies, brands and products: search, filters (review status, status, source, has owner, has category, private label), sorting, paging. Products use the existing search path, not a full scan.
+  - Detail pages: every field, the review block, `locked_fields`, links between product, brand, owner and parent, and a provenance panel per fact (source, URL, `fetched_at`, method and version, run link) plus the edge evidence (`edge_sources`) and the item's `audit_log` history.
+  - Links from P5.4, P5.6, P5.7 and the dashboard land here.
+- **Out:** edits (P5.11). Stores and prices (P5.13).
+- **Files:** `app/src/app/(admin)/admin/catalog/**`, `app/src/components/admin/catalog/**`, a new migration if a read RPC is needed, `e2e/admin-catalog.spec.ts`.
+- **Verification:** screenshots next to `docs/baseline/admin/02-products.png`, `05-brands.png`, `06-companies.png`; e2e finds a known product, brand and company and opens the chain from one to the next; the provenance panel shows a source URL that matches SQL.
+
 ### P4B.3 Barcode scan
 - **Slice:** scan.
 - **Goal:** scanning a barcode opens its product.

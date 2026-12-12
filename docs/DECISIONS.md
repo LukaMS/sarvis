@@ -1161,3 +1161,10 @@ The independent review (`docs/REVIEW.md`) ended with eight questions. The owner 
 ## D-133 Sources page is read only and derives everything from the data — Accepted (P5.9)
 - **No new RPC or migration.** Admins read `sources`, `ingestion_runs` and `products` through RLS. The last run per mode is the newest of the latest 400 runs of each mode; catalog share is `products.source_id` counts over all products (one head count per source, 36 today).
 - **"Auto-approve rule" is shown as an outcome, not a rule.** The rule lives in pipeline code (`AUTO_APPROVE`), not the database, and the app can't import it without hard-coding a copy. The column counts each source's approved products with no reviewer (OFF today), which is what the rule produced.
+
+## D-134 The catalog browser reads the tables directly and shows provenance per row — Accepted (P5.10)
+- **No migration.** Admins already read every row of `companies`, `brands`, `products`, the edge tables, `edge_sources`, `product_sources`, `product_identifiers` and `audit_log` through RLS, so the lists and detail pages use the client with the admin's session. Sort columns are checked against an allow-list before they reach the query.
+- **Provenance is per row, not per field.** The schema keeps one source, URL, `fetched_at`, method, version and run per row (plus `locked_fields`, and `product_sources` / `edge_sources` for further sources), so the panel shows that block and the fields table marks locked fields. Per-field provenance would need a schema change.
+- **Search.** Products: digits are a barcode (exact `gtin`, with and without 14-digit padding), anything else is an `ilike` on `name_key` (trigram index). Companies and brands: `ilike` on name or slug (small tables). "Has owner" / "has parent" are PostgREST anti-joins over open, non-rejected edges.
+- **Filters not offered:** product "has owner" (it is the brand's edge; the detail page shows the chain) and the `search_products` RPC (approved-only; the admin browser has to find pending and rejected rows too).
+

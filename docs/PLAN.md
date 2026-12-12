@@ -140,18 +140,6 @@ Planned in P5.0 (D-124).
 - **Look:** the legacy admin layout and palette in THEME.md "Admin portal look", with the app's green `#173809` as the accent (owner, 2026-12-11, D-124). Compare with `docs/baseline/admin/`. Admin pages are web-only, stay in the lazy admin chunk, and are tested at 1280 × 800 (the e2e default is a phone).
 - **Verification (all tasks):** `npm run typecheck`, `lint` and `test` pass; Playwright screenshots of every changed page with 0 console errors; a `testID` on every interactive element; `npm run e2e` passes, including `admin-gate.spec.ts` (a non-admin still sees "Not authorised" and gets no data from the new RPCs).
 
-### [ ] P5.10 Catalog browser with provenance
-- **Slice:** catalog-editor.
-- **Goal:** an admin can find any company, brand or product and see where every fact on it came from.
-- **Deps:** P5.1.
-- **In:**
-  - Lists for companies, brands and products: search, filters (review status, status, source, has owner, has category, private label), sorting, paging. Products use the existing search path, not a full scan.
-  - Detail pages: every field, the review block, `locked_fields`, links between product, brand, owner and parent, and a provenance panel per fact (source, URL, `fetched_at`, method and version, run link) plus the edge evidence (`edge_sources`) and the item's `audit_log` history.
-  - Links from P5.4, P5.6, P5.7 and the dashboard land here.
-- **Out:** edits (P5.11). Stores and prices (P5.13).
-- **Files:** `app/src/app/(admin)/admin/catalog/**`, `app/src/components/admin/catalog/**`, a new migration if a read RPC is needed, `e2e/admin-catalog.spec.ts`.
-- **Verification:** screenshots next to `docs/baseline/admin/02-products.png`, `05-brands.png`, `06-companies.png`; e2e finds a known product, brand and company and opens the chain from one to the next; the provenance panel shows a source URL that matches SQL.
-
 ### [ ] P5.11 Catalog editor: field edits with locks and manual provenance
 - **Slice:** catalog-editor.
 - **Goal:** an admin can correct a company, brand or product field, and the next import doesn't undo it.
@@ -549,6 +537,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P5.7 Review one product, with its legacy facts
 - [x] P5.8 Ingestion runs list and detail
 - [x] P5.9 Sources page
+- [x] P5.10 Catalog browser with provenance
 - [x] P5.16 Drop the dead admin write policies and re-run every SQL test
 - [x] P5.17 Fix the CI typecheck of the admin shell
 

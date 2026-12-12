@@ -14,6 +14,7 @@ export function FilterBar({
   selected,
   onSelect,
   hideSearch,
+  label,
   testID,
 }: {
   search: string;
@@ -25,6 +26,8 @@ export function FilterBar({
   onSelect?: (value: string | null) => void;
   /** Chips only. */
   hideSearch?: boolean;
+  /** A small caption before the chips. */
+  label?: string;
   testID: string;
 }) {
   return (
@@ -45,6 +48,7 @@ export function FilterBar({
       )}
       {options && onSelect ? (
         <View style={s.chips}>
+          {label ? <Text style={s.caption}>{label}</Text> : null}
           {[{ value: '', label: 'All' }, ...options].map((o) => {
             const on = (selected ?? '') === o.value;
             return (
@@ -86,7 +90,8 @@ const s = StyleSheet.create({
     color: AdminColors.text,
     outlineStyle: 'none',
   } as object,
-  chips: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
+  caption: { ...AdminType.small, color: AdminColors.textDim, alignSelf: 'center', marginRight: 2 },
+  chips: { flexDirection: 'row', gap: 6, flexWrap: 'wrap', flexShrink: 1, maxWidth: '100%' },
   chip: {
     borderWidth: 1,
     borderColor: AdminColors.border,

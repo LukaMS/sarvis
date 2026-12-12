@@ -296,6 +296,13 @@ export default function CompanyReviewPage() {
               testID="company-review-next"
             />
             <AdminButton
+              label="Catalog entry"
+              variant="secondary"
+              icon="open-in-new"
+              onPress={() => router.push(`/admin/companies/${id}` as never)}
+              testID="company-review-catalog"
+            />
+            <AdminButton
               label="Queue"
               variant="secondary"
               icon="arrow-left"
