@@ -19,6 +19,7 @@ import {
   useLoaded,
 } from './parts';
 import { EditPanel } from './EditPanel';
+import { EntriesPanel } from '../entry/EntriesPanel';
 
 export default function CompanyDetailPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -71,6 +72,11 @@ export default function CompanyDetailPage() {
               frozen={isFrozen(data.fields)}
               onSaved={reload}
               testID="company-detail-edit"
+            />
+            <EntriesPanel
+              subject={{ table: 'companies', id: data.id }}
+              tables={['certifications', 'external_ratings', 'company_events']}
+              testID="company-detail-entries"
             />
             <FieldsPanel
               fields={data.fields}

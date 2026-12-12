@@ -85,6 +85,40 @@ const ADMIN_RPCS: [string, Record<string, unknown>][] = [
   // P5.13 stores.
   ['admin_edit_store', { p_id: NO_ID, p_field: 'name', p_value: 'e2e' }],
   ['admin_unlock_store_field', { p_id: NO_ID, p_field: 'name' }],
+  // P5.14 manual entry.
+  [
+    'admin_save_certification',
+    {
+      p_id: null,
+      p_subject_table: 'companies',
+      p_subject_id: NO_ID,
+      p_values: {},
+      p_source_url: 'https://example.com',
+      p_seen_on: '2026-12-01',
+    },
+  ],
+  [
+    'admin_save_external_rating',
+    {
+      p_id: null,
+      p_company_id: NO_ID,
+      p_values: {},
+      p_source_url: 'https://example.com',
+      p_seen_on: '2026-12-01',
+    },
+  ],
+  [
+    'admin_save_company_event',
+    {
+      p_id: null,
+      p_company_id: NO_ID,
+      p_values: {},
+      p_source_url: 'https://example.com',
+      p_seen_on: '2026-12-01',
+    },
+  ],
+  ['admin_retract_entry', { p_table: 'certifications', p_id: NO_ID, p_note: 'e2e' }],
+  ['admin_entries', { p_subject_table: 'companies', p_subject_id: NO_ID }],
 ];
 
 /** Every review RPC is refused with 42501 and returns no data. */

@@ -3,6 +3,26 @@
 
 Newest entry first.
 
+## 2026-12-12 — P5.14 Manual entry (done)
+
+**What changed** (D-139)
+- Migration `20261212220000_admin_manual_entry` (applied on dev with `supabase db query --linked`, then recorded in the migrations table; types file updated by hand): `admin_save_certification`, `admin_save_external_rating`, `admin_save_company_event`, `admin_retract_entry`, `admin_entries`. Each entry cites a page (required URL plus date seen) that is stored as a `manual` document; the entry is approved by the admin with `source = method = manual`. Retract rejects, never deletes; re-adding the same key revives it; saving a pending legacy row with a citation approves it.
+- `EntriesPanel` (add, edit, retract, citation link) on the company page (certifications, KnowTheChain ratings, events) and on brand and product pages (certifications).
+
+**Verification**
+- `supabase/tests/admin_manual_entry.sql` 37/37 on dev (anon and a user refused on all five RPCs; no citation, bad URL, no date, bad field, missing subject refused; add, duplicate, brand certification, edit with `[old, new]`, one document per page, retract, frozen, revive, legacy approve with queue resolved; ratings and events; reads).
+- `typecheck`, `lint`, `format:check`, `npm test` (1551 pass). `e2e/admin-entry.spec.ts` 2/2 (form refused without a citation; certification, rating and event added; edit; retract with note; DB and audit checks; 0 console errors) and `admin-gate` with the five new RPCs. Screenshots `.screenshots/p514-*.png`.
+- `npm run e2e`: app project 51/52 in the full run (`auth.spec.ts:19` hit its 90 s timeout on a cold bundle; it passed alone in 30 s, so the admin project did not start in that run); admin project alone 28/28 (includes `admin-entry` and `admin-gate`).
+
+**Notes for Luka**
+- The earlier "In progress" mark on P5.14 in PLAN.md was an uncommitted edit; it is now ticked.
+- I applied the migration with the Supabase CLI linked to the dev project instead of the MCP (the file was too long to paste); the dev project ref was checked first. The migration file keeps my timestamp.
+- Entries use the `manual` source, not `b-corp` / `fairtrade-canada` / `knowthechain` (those rows describe directories we don't scrape).
+
+**Next:** P5.15 (Phase 5 exit check).
+
+---
+
 ## 2026-12-12 — P5.13 Stores and prices (done)
 
 **What changed** (D-138)

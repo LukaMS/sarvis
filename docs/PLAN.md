@@ -140,18 +140,6 @@ Planned in P5.0 (D-124).
 - **Look:** the legacy admin layout and palette in THEME.md "Admin portal look", with the app's green `#173809` as the accent (owner, 2026-12-11, D-124). Compare with `docs/baseline/admin/`. Admin pages are web-only, stay in the lazy admin chunk, and are tested at 1280 × 800 (the e2e default is a phone).
 - **Verification (all tasks):** `npm run typecheck`, `lint` and `test` pass; Playwright screenshots of every changed page with 0 console errors; a `testID` on every interactive element; `npm run e2e` passes, including `admin-gate.spec.ts` (a non-admin still sees "Not authorised" and gets no data from the new RPCs).
 
-### [ ] P5.14 Manual entry: certifications, external ratings and company events
-- **Slice:** manual-entry.
-- **Goal:** an admin can record a B Corp, Fairtrade or KnowTheChain fact, or a company event, with the page it came from.
-- **Deps:** P5.2, P5.10.
-- **In:**
-  - Forms for `certifications`, `external_ratings` and `company_events` on a company (and a brand or product for certifications), with a required citation URL, the date seen, and the scheme's own fields. B Corp, Fairtrade and KnowTheChain are manual-only (D-013 D6).
-  - An admin RPC per table: `source = manual`, `method = manual`, `source_url` the citation, `fetched_at` the date given, approved with `decision_method = admin` and `reviewed_by` the admin, plus an audit row. Edit and retract (rejected, never deleted) the same way.
-  - The entries show on the company detail page (P5.10) with their citation.
-- **Out:** showing certifications or ratings in the user app (Phase 8). Scraping any of these schemes.
-- **Files:** a new migration, `supabase/tests/`, `app/src/components/admin/entry/**`, `e2e/admin-entry.spec.ts`.
-- **Verification:** SQL tests: an entry without a citation URL is refused; `anon` and a user are refused. e2e adds a certification to a fixture company and retracts it. Screenshot of each form.
-
 ### [ ] P5.15 Phase 5 exit check
 - **Slice:** release-check.
 - **Goal:** prove the exit line.
@@ -506,6 +494,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P5.11 Catalog editor: field edits with locks and manual provenance
 - [x] P5.12 Merge two brands
 - [x] P5.13 Stores and prices
+- [x] P5.14 Manual entry: certifications, external ratings and company events
 - [x] P5.16 Drop the dead admin write policies and re-run every SQL test
 - [x] P5.17 Fix the CI typecheck of the admin shell
 - [x] P5.18 Steady the admin e2e under parallel load

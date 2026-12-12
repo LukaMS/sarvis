@@ -2492,3 +2492,17 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** a new migration, `supabase/tests/`, `app/src/app/(admin)/admin/catalog/stores/**`, `app/src/components/admin/catalog/**`, `e2e/admin-stores.spec.ts`.
 - **Verification:** screenshots next to `docs/baseline/admin/16-catalog-retailers.png` and `17-catalog-stores.png`; e2e changes a fixture store's banner and checks the audit row; a re-run of `banner-seed` leaves it.
 - ✅ 2026-12-12 (D-138): migration `20261212203239_admin_store_edit` (`stores.locked_fields`, `admin_edit_store`, `admin_unlock_store_field`); `supabase/tests/admin_store_edit.sql` 18/18; `/admin/stores` (banners, stores, prices with the bound, StatCan reference prices) and `/admin/stores/<id>` (edit name and banner, provenance, prices here, audit); `e2e/admin-stores.spec.ts`; banner-seed and the store writer skip a locked `banner_id`, checked with a fixture store.
+
+### P5.14 Manual entry: certifications, external ratings and company events
+- **Slice:** manual-entry.
+- **Goal:** an admin can record a B Corp, Fairtrade or KnowTheChain fact, or a company event, with the page it came from.
+- **Deps:** P5.2, P5.10.
+- **In:**
+  - Forms for `certifications`, `external_ratings` and `company_events` on a company (and a brand or product for certifications), with a required citation URL, the date seen, and the scheme's own fields. B Corp, Fairtrade and KnowTheChain are manual-only (D-013 D6).
+  - An admin RPC per table: `source = manual`, `method = manual`, `source_url` the citation, `fetched_at` the date given, approved with `decision_method = admin` and `reviewed_by` the admin, plus an audit row. Edit and retract (rejected, never deleted) the same way.
+  - The entries show on the company detail page (P5.10) with their citation.
+- **Out:** showing certifications or ratings in the user app (Phase 8). Scraping any of these schemes.
+- **Files:** a new migration, `supabase/tests/`, `app/src/components/admin/entry/**`, `e2e/admin-entry.spec.ts`.
+- **Verification:** SQL tests: an entry without a citation URL is refused; `anon` and a user are refused. e2e adds a certification to a fixture company and retracts it. Screenshot of each form.
+- ✅ 2026-12-12 (D-139): migration `20261212220000_admin_manual_entry` (`admin_save_certification`, `admin_save_external_rating`, `admin_save_company_event`, `admin_retract_entry`, `admin_entries`); `supabase/tests/admin_manual_entry.sql` 37/37; `EntriesPanel` on the company page (all three) and the brand and product pages (certifications); `e2e/admin-entry.spec.ts` 2/2; `admin-gate` refuses the five new RPCs.
+
