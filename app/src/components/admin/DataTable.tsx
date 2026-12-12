@@ -5,6 +5,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AdminColors, AdminRadius, AdminType } from '../../theme/admin';
+import { isHovered } from './hover';
 import { AdminButton, EmptyState } from './primitives';
 import { pageCount, pageSlice, sortRows, type SortDir } from './tableLogic';
 
@@ -133,7 +134,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
               return onRowPress ? (
                 <Pressable
                   key={id}
-                  style={({ hovered }: { hovered?: boolean }) => [s.row, hovered && s.rowHover]}
+                  style={(state) => [s.row, isHovered(state) && s.rowHover]}
                   onPress={() => onRowPress(row)}
                   accessibilityRole="button"
                   testID={`${testID}-row-${id}`}

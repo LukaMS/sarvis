@@ -27,6 +27,7 @@ export default tseslint.config(
       '**/coverage/**',
       '**/.expo/**',
       '**/web-build/**',
+      '.screenshots/**',
       'app/expo-env.d.ts',
       'playwright-report/**',
       'test-results/**',
