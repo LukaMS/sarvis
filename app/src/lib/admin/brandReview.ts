@@ -81,13 +81,17 @@ export async function searchCompanies(text: string): Promise<CompanyHit[]> {
   }));
 }
 
-/** Brand subject ids in queue order (the list's default sort), scanning at most `maxPages` pages. */
-export async function brandQueueIds(aroundId: string, maxPages = 12): Promise<string[]> {
+/** Subject ids of one kind in queue order (the list's default sort), scanning at most `maxPages` pages. */
+export async function brandQueueIds(
+  aroundId: string,
+  maxPages = 12,
+  kind: 'brand' | 'company' | 'product' = 'brand',
+): Promise<string[]> {
   const ids: string[] = [];
   let pagesAfterFound = 0;
   for (let page = 0; page < maxPages; page++) {
     const d = await fetchReviewQueue({ type: null, search: '' }, page);
-    for (const r of d.rows) if (r.kind === 'brand') ids.push(r.id);
+    for (const r of d.rows) if (r.kind === kind) ids.push(r.id);
     if (ids.includes(aroundId) && pagesAfterFound++ >= 1) break; // one more page, for the next brand
     if ((page + 1) * QUEUE_PAGE_SIZE >= d.total) break;
   }

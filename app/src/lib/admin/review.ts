@@ -180,3 +180,39 @@ export async function getCompanyReview(companyId: string): Promise<CompanyReview
   if (error) throw toAdminError(error);
   return data as unknown as CompanyReview;
 }
+
+/** Approve or dismiss one legacy company score, certification or event, with a note. */
+export function reviewLegacyFact(
+  table: 'company_scores' | 'certifications' | 'company_events',
+  id: string,
+  decision: 'approve' | 'dismiss',
+  note: string,
+) {
+  return decide(
+    supabase.rpc('admin_review_legacy_fact', {
+      p_table: table,
+      p_id: id,
+      p_decision: decision,
+      p_note: note,
+    }),
+  );
+}
+
+/** Dismiss every pending legacy score of one company as "re-scored in Phase 7" (null: all). */
+export function dismissLegacyScores(companyId: string | null, note: string) {
+  return decide(
+    supabase.rpc('admin_dismiss_legacy_scores', { p_company_id: companyId, p_note: note }),
+  );
+}
+
+export async function getCompanyFacts(companyId: string) {
+  const { data, error } = await supabase.rpc('admin_company_facts', { p_company_id: companyId });
+  if (error) throw toAdminError(error);
+  const d = (data ?? {}) as Record<string, unknown>;
+  const list = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]) : []);
+  return {
+    scores: list(d.scores),
+    certifications: list(d.certifications),
+    events: list(d.events),
+  };
+}

@@ -140,19 +140,6 @@ Planned in P5.0 (D-124).
 - **Look:** the legacy admin layout and palette in THEME.md "Admin portal look", with the app's green `#173809` as the accent (owner, 2026-12-11, D-124). Compare with `docs/baseline/admin/`. Admin pages are web-only, stay in the lazy admin chunk, and are tested at 1280 × 800 (the e2e default is a phone).
 - **Verification (all tasks):** `npm run typecheck`, `lint` and `test` pass; Playwright screenshots of every changed page with 0 console errors; a `testID` on every interactive element; `npm run e2e` passes, including `admin-gate.spec.ts` (a non-admin still sees "Not authorised" and gets no data from the new RPCs).
 
-### [ ] P5.6 🟡 Review one company, with its legacy facts
-- **Slice:** review.
-- **Goal:** on one screen an admin decides a company's approval, its parent and the legacy facts attached to it.
-- **Deps:** P5.4.
-- **In:**
-  - The company: names, kind, country, identifiers, review status, brands it owns and products covered, its open queue rows.
-  - Parent: current and pending parent edges with sources, the chain to the top parent, add or close a parent edge with a citation (P5.2 RPCs).
-  - Legacy facts on the company (11 companies, 20 certifications, 7 events, 66 scores): each shown with the legacy value and note, approve or dismiss with a note.
-  - 🟡 **Legacy scores:** approving one publishes a legacy rating that Phase 7 will replace with a cited, rubric-based score. Ask the owner whether to review the 66 one by one or dismiss them all as "re-scored in Phase 7". Recommended: dismiss them all. Build the screen either way; the bulk dismiss runs only if the owner chooses it.
-- **Out:** editing company fields (P5.11). Company merges.
-- **Files:** a new migration if the P5.2 RPCs don't cover legacy facts, `app/src/app/(admin)/admin/review/company/**`, `app/src/components/admin/review/**`, `e2e/admin-review-company.spec.ts`.
-- **Verification:** e2e on a fixture company with a fixture parent edge and a fixture legacy certification: approve the edge, dismiss the certification, the queue rows resolve with audit rows, `anon` sees the parent through `get_company` and not the dismissed certification. Screenshot of a real company (read only).
-
 ### [ ] P5.7 Review one product, with its legacy facts
 - **Slice:** review.
 - **Goal:** an admin decides the 10 pending legacy products and their legacy features and transparency steps.
@@ -589,6 +576,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P5.3 Review queue
 - [x] P5.4 Review one brand
 - [x] P5.5 Quality dashboard
+- [x] P5.6 Review one company, with its legacy facts
 - [x] P5.16 Drop the dead admin write policies and re-run every SQL test
 - [x] P5.17 Fix the CI typecheck of the admin shell
 

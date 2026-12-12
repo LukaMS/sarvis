@@ -3,12 +3,22 @@
 
 Newest entry first.
 
-## Waiting on Luka
+## 2026-12-12 — P5.6 Review one company, with its legacy facts (done)
 
-**P5.6 (review one company): what to do with the 66 legacy company scores?** Approving one publishes a legacy rating that Phase 7 will replace with a cited, rubric-based score.
-- **A (recommended):** dismiss all 66 as "re-scored in Phase 7". Nothing legacy is shown as a rating; Phase 7 scores everything with sources.
-- **B:** review the 66 one by one in the new screen and approve the ones you trust.
-- The screen is built either way, and the bulk dismiss runs only if you pick A. Reply A or B; P5.6 starts once it's answered.
+**What changed** (D-130)
+- Migration `20261212033001_admin_legacy_facts` (applied on dev): `admin_review_legacy_fact(table, id, approve|dismiss, note)` for legacy company scores, certifications and events (note required, queue rows resolved, one audit row); `admin_dismiss_legacy_scores(company or null, note)`; read RPC `admin_company_facts`. Types file updated by hand (three functions).
+- `/admin/review/company/<id>` (`CompanyReviewPage.tsx`, `lib/admin/companyReviewLogic.ts` + tests): company facts and approve / reject; parent edges with sources (approve, reject, close as wrong, add a parent with a citation) and the chain to the top; legacy scores, certifications and events each with approve or dismiss; brands it owns; open queue rows. `brandQueueIds` takes a `kind`.
+- **Owner's answer A applied:** all 66 legacy scores were dismissed on dev through the new RPC ("Owner decision (Control Center, 2026-12-12)"; 66 queue rows dismissed). The audit rows name the e2e admin account, the only admin on dev.
+
+**Verification**
+- `supabase/tests/admin_legacy_facts.sql` 26/26 on dev: anon and a user refused; a legacy score can't be approved and an uncited certification can't; dismiss records the admin, resolves the queue row and writes one audit row; repeats change nothing; bulk dismiss per company and for all; anon sees the approved certification and event, not the dismissed ones.
+- `typecheck`, `lint`, `format:check`, `npm test` (1493 pass), `npm run e2e` 65/65. `e2e/admin-review-company.spec.ts`: on a fixture company, approving the parent edge, dismissing a certification, approving an event and the per-company score dismissal resolve their queue rows with audit rows by an admin; `anon` sees the parent through `get_company` and not the dismissed certification or score. A real company opens read only. `admin-gate.spec.ts` also refuses the three new RPCs (it flaked once on the admin home test, passed on re-run). Screenshots `.screenshots/p56-company-*.png`, 0 console errors.
+
+**Notes for Luka**
+- Legacy scores can't be approved at all (no rubric or confidence; the table refuses it), so "approve" is offered only for events and cited certifications. 6 legacy certifications on companies have no citing page, so only dismiss works for them today.
+- Next / Previous on a company with 0 products may be disabled: the queue is sorted by products covered and the screen scans 12 pages.
+
+**Next:** P5.7 (review one product).
 
 ---
 
