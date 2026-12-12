@@ -4545,6 +4545,7 @@ export type Database = {
       }
       admin_company_review: { Args: { p_company_id: string }; Returns: Json }
       admin_company_facts: { Args: { p_company_id: string }; Returns: Json }
+      admin_product_review: { Args: { p_product_id: string }; Returns: Json }
       admin_dismiss_legacy_scores: {
         Args: { p_company_id: string | null; p_note: string }
         Returns: Json

@@ -140,17 +140,6 @@ Planned in P5.0 (D-124).
 - **Look:** the legacy admin layout and palette in THEME.md "Admin portal look", with the app's green `#173809` as the accent (owner, 2026-12-11, D-124). Compare with `docs/baseline/admin/`. Admin pages are web-only, stay in the lazy admin chunk, and are tested at 1280 × 800 (the e2e default is a phone).
 - **Verification (all tasks):** `npm run typecheck`, `lint` and `test` pass; Playwright screenshots of every changed page with 0 console errors; a `testID` on every interactive element; `npm run e2e` passes, including `admin-gate.spec.ts` (a non-admin still sees "Not authorised" and gets no data from the new RPCs).
 
-### [ ] P5.7 Review one product, with its legacy facts
-- **Slice:** review.
-- **Goal:** an admin decides the 10 pending legacy products and their legacy features and transparency steps.
-- **Deps:** P5.6.
-- **In:**
-  - The product: name, GTIN, brand, category, size, image, sources, and any OFF product with the same GTIN or a high matcher score (`match_product_candidates`), so a legacy duplicate is visible.
-  - Legacy features (30) and transparency steps (20) attached to it, each approve or dismiss with a note; approve or reject the product.
-- **Out:** product merges (no product merge exists; P4.0 left near-duplicates unmerged). Editing product fields (P5.11).
-- **Files:** `app/src/app/(admin)/admin/review/product/**`, `app/src/components/admin/review/**`, `e2e/admin-review-product.spec.ts`.
-- **Verification:** e2e on a fixture product with a fixture feature: dismiss the feature, approve the product, audit rows written, `anon` reads the product through `get_product` without the feature. Screenshot of a real legacy product (read only).
-
 ### [ ] P5.8 Ingestion runs list and detail
 - **Slice:** runs.
 - **Goal:** an admin can see every pipeline run, what it wrote, what failed, and open its raw files.
@@ -577,6 +566,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P5.4 Review one brand
 - [x] P5.5 Quality dashboard
 - [x] P5.6 Review one company, with its legacy facts
+- [x] P5.7 Review one product, with its legacy facts
 - [x] P5.16 Drop the dead admin write policies and re-run every SQL test
 - [x] P5.17 Fix the CI typecheck of the admin shell
 

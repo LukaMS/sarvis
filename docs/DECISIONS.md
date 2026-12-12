@@ -4,6 +4,12 @@ Short records of architecture and data decisions. D-001 to D-045 run oldest firs
 
 ---
 
+## D-131 Products are reviewed through the legacy-fact RPC and one read RPC; there is no same-GTIN list — Accepted (P5.7)
+- **`admin_review_legacy_fact`** now also takes `product_features` and `transparency_steps` (approve or dismiss, note required, queue rows resolved, one audit row), with the P5.6 rules. The product itself uses `admin_review_entity('products', …)`.
+- **`admin_product_review(id)`** (invoker, admin only) returns the product with brand, category and source, its features and steps with their open queue rows, and the open queue rows. `products.gtin` is unique, so a legacy product and an OFF product can't share a GTIN; the plan's "OFF product with the same GTIN" can't occur. Near-duplicates come from `match_product_candidates` (approved products only), run from the client on the product's brand, name and size, with the product itself left out.
+- "What users see" calls `get_product`: null while the product is hidden. The public product page doesn't show features or steps yet; they stay hidden until approved (RLS).
+**Why:** one audited path for every legacy fact, and the duplicate check uses the same matcher that links receipts.
+
 ## D-130 Legacy facts are decided through one RPC; legacy scores are dismissed, never approved — Accepted (P5.6)
 - **`admin_review_legacy_fact`** (company_scores, certifications, company_events): approve or dismiss with a required note. Dismiss = `review_status rejected`, `decision_method admin`, the queue row `dismissed`; approve resolves it `done`. Refused where the table's own constraint would refuse: a legacy score has no rubric or confidence, an approved certification needs a citing document.
 - **Owner's choice (A, 2026-12-12):** the 66 legacy scores were dismissed as "re-scored in Phase 7" with `admin_dismiss_legacy_scores(null, note)`. The screen keeps a per-company bulk button and a per-score dismiss; there is no approve for scores. Phase 7 writes new, cited scores.

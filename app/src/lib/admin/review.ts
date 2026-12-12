@@ -183,7 +183,12 @@ export async function getCompanyReview(companyId: string): Promise<CompanyReview
 
 /** Approve or dismiss one legacy company score, certification or event, with a note. */
 export function reviewLegacyFact(
-  table: 'company_scores' | 'certifications' | 'company_events',
+  table:
+    | 'company_scores'
+    | 'certifications'
+    | 'company_events'
+    | 'product_features'
+    | 'transparency_steps',
   id: string,
   decision: 'approve' | 'dismiss',
   note: string,
@@ -214,5 +219,25 @@ export async function getCompanyFacts(companyId: string) {
     scores: list(d.scores),
     certifications: list(d.certifications),
     events: list(d.events),
+  };
+}
+
+/** One product for the review screen: the row, its facts and the open queue rows (P5.7). */
+export interface ProductReview {
+  product: Record<string, unknown> & { id: string; name: string; source_key: string };
+  features: Record<string, unknown>[];
+  steps: Record<string, unknown>[];
+  queue: (Record<string, unknown> & { id: number; item_type: string; reason: string | null })[];
+}
+
+export async function getProductReview(productId: string): Promise<ProductReview> {
+  const { data, error } = await supabase.rpc('admin_product_review', { p_product_id: productId });
+  if (error) throw toAdminError(error);
+  const d = (data ?? {}) as unknown as ProductReview;
+  return {
+    ...d,
+    features: d.features ?? [],
+    steps: d.steps ?? [],
+    queue: d.queue ?? [],
   };
 }

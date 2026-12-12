@@ -3,6 +3,24 @@
 
 Newest entry first.
 
+## 2026-12-12 — P5.7 Review one product, with its legacy facts (done)
+
+**What changed** (D-131)
+- Migrations `20261212145541_admin_product_review` and `20261212150213_admin_product_review_no_twin` (applied on dev): `admin_review_legacy_fact` also decides `product_features` and `transparency_steps`; `admin_product_review(id)` reads one product. Types file updated by hand (one function).
+- `/admin/review/product/<id>` (`ProductReviewPage.tsx`, `lib/admin/productReview*.ts` + tests): product facts, brand, category, source and why users can't see it; legacy features and steps each with approve or dismiss (note required); approve or reject the product; similar approved products from the matcher; "What users see" (`get_product`); open queue rows; Previous / Next.
+
+**Verification**
+- `supabase/tests/admin_product_review.sql` 17/17 on dev: anon and a user refused; a note is required; dismiss records the admin, resolves the queue row and writes one audit row; repeats change nothing; a dismissed feature can't be approved; anon sees the approved step but not the dismissed or pending feature, and gets the approved product from `get_product`.
+- `typecheck`, `lint`, `format:check`, `npm test` (1496 pass), `npm run e2e` 64/67 in the full run; the 3 failures (two admin review specs and one search spec) passed on re-run. `e2e/admin-review-product.spec.ts`: on a fixture product, dismissing a feature (note required), approving a step and the product resolve their queue rows with audit rows by an admin, and `anon` gets the product from `get_product`, the step, and not the feature. A real legacy product opens read only. `admin-gate.spec.ts` also refuses the two RPC paths. Screenshots `.screenshots/p57-product-*.png`, 0 console errors.
+
+**Notes for Luka**
+- `products.gtin` is unique, so the plan's "OFF product with the same GTIN" can't exist; duplicates are found by the matcher instead. The 3 legacy products whose barcode failed the check are queued with their original barcode in the reason.
+- The public product page doesn't show features or steps yet, so approving them changes nothing users see until that page does.
+
+**Next:** P5.8 (ingestion runs list and detail).
+
+---
+
 ## 2026-12-12 — P5.6 Review one company, with its legacy facts (done)
 
 **What changed** (D-130)
