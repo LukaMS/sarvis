@@ -4,6 +4,12 @@ Short records of architecture and data decisions. D-001 to D-045 run oldest firs
 
 ---
 
+## D-128 The brand review screen reads through existing RPCs and previews with `get_product` — Accepted (P5.4)
+- **No new migration.** The screen uses `admin_brand_review` plus plain selects (sample products, company search) and the P5.2 decision RPCs. "What users see" calls `get_product` on the brand's first active product, so it shows exactly the public chain (or that the brand is hidden), and refreshes after every decision.
+- **Confirm first:** every action opens one dialog saying what will change; closing an edge as wrong requires a note, "no owner findable" (dismisses the brand's queue row) requires where you looked. Adding an owner is disabled while a current owner exists: close it first (one current owner, D-052).
+- **Next and previous** scan the queue's subject list (up to 12 pages of 25, brands only) around the open brand, so they follow the list's default order.
+**Why:** no schema change keeps the write path audited in one place, and the preview can't drift from what users get.
+
 ## D-127 The review queue is grouped in one read RPC; the list is `/admin/review` — Accepted (P5.3)
 - **`admin_review_queue(p_type, p_table, p_search, p_limit, p_offset)`** (security invoker, admin only) returns `total`, `open_rows`, `by_type` (chip counts, unfiltered) and one row per subject. Grouping, filtering, sorting (products covered, open rows, oldest) and paging are in SQL, in one statement with CTEs (no temp tables: the function is `stable` and may run read-only).
 - **Subject of a row:** brand rows, candidates, brand edges → the brand; company rows, company edges (child side), scores, events → the company; products, features, steps → the product; certifications → product, else brand, else company; stories → their company, else the story itself. A company's products covered = products of the brands it owns through an approved current edge.

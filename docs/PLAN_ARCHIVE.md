@@ -2047,6 +2047,20 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Verification:** typecheck passes with `app/expo-env.d.ts` absent; CI green after the push; hover still shows on `/admin` (Playwright screenshot, 0 console errors).
 - **Result:** done 2026-12-12. `AdminShell.tsx` and `DataTable.tsx` read the hover state through a local helper, `components/admin/hover.ts` (D-126), so typecheck passes with `app/expo-env.d.ts` absent. Hover checked on `/admin/queue` (Companies row turns `#e5eede` under the pointer, 0 console errors, `.screenshots/p517-hover.png`).
 
+### P5.4 Review one brand
+- **Slice:** review.
+- **Goal:** on one screen an admin decides a brand's owner and approval, and sees what users will see afterwards.
+- **Deps:** P5.3.
+- **In:**
+  - The brand: names and aliases, private label, review status, products count with a few sample products and images, its open queue rows and their reasons.
+  - Owner: current and pending edges with their sources (`edge_sources`), the candidates with score, tier and reason, and the chain to the top parent that users would see.
+  - Actions through the P5.2 RPCs: accept a candidate, reject it, pick another company by search, add an owner with a citation, close the current edge, approve or reject the brand, mark "no owner findable" with a note. Each action confirms what it will change and shows the result.
+  - Next and previous subject, so the 279 brand rows can be worked through without going back to the list.
+- **Out:** merging a duplicate brand (P5.12). Editing brand fields (P5.11).
+- **Files:** `app/src/app/(admin)/admin/review/brand/**`, `app/src/components/admin/review/**`, `e2e/admin-review-brand.spec.ts`.
+- **Verification:** e2e on a fixture brand with two fixture candidates: accept one, the edge is approved, the other candidate superseded, the queue row resolved, an audit row names the admin, and `anon` sees the new chain through `get_product`. Screenshot of a real brand from the queue (read only, no decision).
+- **Result:** done 2026-12-12 (D-128). `/admin/review/brand/<id>`: facts, owner edges with evidence, candidates, what users see (`get_product` as anon), sample products, queue rows; every action confirms and toasts what changed. e2e on a fixture brand with two candidates, plus a read-only open of a real queue brand.
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P4B.3 Barcode scan

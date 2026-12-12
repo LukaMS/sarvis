@@ -65,10 +65,12 @@ test.describe('admin', () => {
 
     await tap(rows.first());
     await expect(page).toHaveURL(/\/admin\/review\/(brand|company|product|story|other)\//);
-    await expect(page.getByTestId('admin-review-subject')).toBeVisible({ timeout: 20_000 });
+    await expect(
+      page.getByTestId('admin-review-subject').or(page.getByTestId('brand-review-title')),
+    ).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId('admin-nav-queue')).toHaveAttribute('aria-current', 'page');
     await page.screenshot({ path: '.screenshots/p53-subject.png' });
-    await tap(page.getByTestId('review-subject-back'));
+    await tap(page.getByTestId('review-subject-back').or(page.getByTestId('brand-review-back')));
     await expect(page.getByTestId('queue-table')).toBeVisible({ timeout: 20_000 });
 
     expect(consoleErrors).toEqual([]);
