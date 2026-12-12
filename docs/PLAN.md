@@ -140,18 +140,6 @@ Planned in P5.0 (D-124).
 - **Look:** the legacy admin layout and palette in THEME.md "Admin portal look", with the app's green `#173809` as the accent (owner, 2026-12-11, D-124). Compare with `docs/baseline/admin/`. Admin pages are web-only, stay in the lazy admin chunk, and are tested at 1280 × 800 (the e2e default is a phone).
 - **Verification (all tasks):** `npm run typecheck`, `lint` and `test` pass; Playwright screenshots of every changed page with 0 console errors; a `testID` on every interactive element; `npm run e2e` passes, including `admin-gate.spec.ts` (a non-admin still sees "Not authorised" and gets no data from the new RPCs).
 
-### [ ] P5.11 Catalog editor: field edits with locks and manual provenance
-- **Slice:** catalog-editor.
-- **Goal:** an admin can correct a company, brand or product field, and the next import doesn't undo it.
-- **Deps:** P5.2, P5.10.
-- **In:**
-  - Edit RPCs per table with an allow-list of editable fields (no dynamic column names from the client). Each edit: `is_admin()`, the value, the field added to `locked_fields`, `method = manual` and `source = manual` with a citation URL where the field is a fact (owner, country, identifiers), and one `audit_log` row with `[old, new]`. Unlocking a field is an edit too.
-  - Editable: company name, kind, country, website, Wikipedia title, Corporations Canada number (D-077 left this to the editor); brand name, aliases, private label; product name, brand, category (taxonomy picker), size text (re-parsed by `parseSize`), active.
-  - Forms in the detail pages from P5.10, with validation through the `@sarvis/core` record schemas.
-- **Out:** merges (P5.12). Creating companies or brands from nothing (P5.4's "add an owner" covers the case the review needs; add a task if browsing shows a need).
-- **Files:** a new migration, `supabase/tests/admin_edit.sql`, `packages/core/src/db/database.types.ts`, `app/src/components/admin/catalog/**`, `e2e/admin-edit.spec.ts`, `docs/DECISIONS.md`.
-- **Verification:** SQL tests: an edit as admin writes the value, the lock and the audit row; `anon` and a user are refused; a field outside the allow-list is refused. Then a pipeline proof: edit a `fixture` product's name in the portal, run `npm run pipeline -- run fixture`, the name stays. e2e edits a fixture brand. Screenshots next to `docs/baseline/admin/04-product-editor-existing.png` and `08-company-editor-existing.png`.
-
 ### [ ] P5.12 Merge two brands
 - **Slice:** catalog-editor.
 - **Goal:** an admin can merge a duplicate brand into another from the portal, with the same result as a `brand-fix` merge.
@@ -538,6 +526,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P5.8 Ingestion runs list and detail
 - [x] P5.9 Sources page
 - [x] P5.10 Catalog browser with provenance
+- [x] P5.11 Catalog editor: field edits with locks and manual provenance
 - [x] P5.16 Drop the dead admin write policies and re-run every SQL test
 - [x] P5.17 Fix the CI typecheck of the admin shell
 

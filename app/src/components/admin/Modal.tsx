@@ -1,6 +1,8 @@
-// A centred dialog over a scrim. Escape and a scrim press close it.
+// A centred dialog over a scrim. Escape and a scrim press close it. RN's Modal renders it in a portal
+// on web, so a dialog opened from inside a column isn't painted over by the next one (every RN Web
+// view is its own stacking context, which traps a fixed child's z-index; P5.11).
 import { useEffect, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AdminColors, AdminRadius, AdminShadow, AdminType } from '../../theme/admin';
 import { AdminButton } from './primitives';
@@ -29,28 +31,30 @@ export function AdminModal({
 
   if (!visible) return null;
   return (
-    <View style={s.overlay} testID={testID}>
-      <Pressable
-        style={s.scrim}
-        onPress={onClose}
-        accessibilityLabel="Close dialog"
-        testID={`${testID}-scrim`}
-      />
-      <View style={s.dialog} accessibilityRole="none" aria-modal aria-label={title} role="dialog">
-        <Text style={s.title}>{title}</Text>
-        <View style={s.content}>{children}</View>
-        <View style={s.footer}>
-          {footer ?? (
-            <AdminButton
-              label="Close"
-              variant="secondary"
-              onPress={onClose}
-              testID={`${testID}-close`}
-            />
-          )}
+    <Modal visible transparent animationType="none" onRequestClose={onClose}>
+      <View style={s.overlay} testID={testID}>
+        <Pressable
+          style={s.scrim}
+          onPress={onClose}
+          accessibilityLabel="Close dialog"
+          testID={`${testID}-scrim`}
+        />
+        <View style={s.dialog} accessibilityRole="none" aria-modal aria-label={title} role="dialog">
+          <Text style={s.title}>{title}</Text>
+          <View style={s.content}>{children}</View>
+          <View style={s.footer}>
+            {footer ?? (
+              <AdminButton
+                label="Close"
+                variant="secondary"
+                onPress={onClose}
+                testID={`${testID}-close`}
+              />
+            )}
+          </View>
         </View>
       </View>
-    </View>
+    </Modal>
   );
 }
 

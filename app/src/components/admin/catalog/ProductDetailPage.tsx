@@ -7,9 +7,11 @@ import { fetchProductDetail } from '../../../lib/admin/catalog';
 import { formatTime, isHttp } from '../../../lib/admin/catalogLogic';
 import { subjectHref } from '../../../lib/admin/queueLogic';
 import { AdminColors, AdminType } from '../../../theme/admin';
+import { isFrozen } from '../../../lib/admin/editLogic';
 import { AdminLoading } from '../AdminLoading';
 import { Banner, Card, ErrorPanel, PageHeader, StatusPill } from '../primitives';
 import { AuditHistory, FieldsPanel, Link, ProvenancePanel, TwoColumns, useLoaded } from './parts';
+import { EditPanel } from './EditPanel';
 
 export default function ProductDetailPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -55,6 +57,16 @@ export default function ProductDetailPage() {
       <TwoColumns
         left={
           <>
+            <EditPanel
+              table="products"
+              id={data.id}
+              fields={data.fields}
+              locked={data.provenance.lockedFields}
+              names={{ brand: data.brand?.name ?? null, category: data.category?.name ?? null }}
+              frozen={isFrozen(data.fields)}
+              onSaved={reload}
+              testID="product-detail-edit"
+            />
             <FieldsPanel
               fields={data.fields}
               locked={data.provenance.lockedFields}

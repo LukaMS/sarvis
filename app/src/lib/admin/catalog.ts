@@ -1,5 +1,5 @@
 // The admin catalog browser's data (P5.10). Admins read the catalog tables directly (their RLS
-// policies let an admin see every row, D-005); nothing here writes. Edits are P5.11.
+// policies let an admin see every row, D-005); nothing here writes. Edits are in edit.ts (P5.11).
 import { supabase } from '../supabase';
 import {
   BRAND_SORTS,
