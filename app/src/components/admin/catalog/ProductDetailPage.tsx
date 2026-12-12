@@ -12,6 +12,7 @@ import { AdminLoading } from '../AdminLoading';
 import { Banner, Card, ErrorPanel, PageHeader, StatusPill } from '../primitives';
 import { AuditHistory, FieldsPanel, Link, ProvenancePanel, TwoColumns, useLoaded } from './parts';
 import { EditPanel } from './EditPanel';
+import { EntriesPanel } from '../entry/EntriesPanel';
 
 export default function ProductDetailPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -66,6 +67,11 @@ export default function ProductDetailPage() {
               frozen={isFrozen(data.fields)}
               onSaved={reload}
               testID="product-detail-edit"
+            />
+            <EntriesPanel
+              subject={{ table: 'products', id: data.id }}
+              tables={['certifications']}
+              testID="product-detail-entries"
             />
             <FieldsPanel
               fields={data.fields}

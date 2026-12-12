@@ -4597,6 +4597,49 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_entries: {
+        Args: { p_subject_id: string; p_subject_table: string }
+        Returns: Json
+      }
+      admin_retract_entry: {
+        Args: { p_id: string; p_note: string; p_table: string }
+        Returns: Json
+      }
+      admin_save_certification: {
+        Args: {
+          p_id: string | null
+          p_note?: string
+          p_seen_on: string
+          p_source_url: string
+          p_subject_id: string | null
+          p_subject_table: string | null
+          p_values: Json
+        }
+        Returns: Json
+      }
+      admin_save_external_rating: {
+        Args: {
+          p_company_id: string | null
+          p_id: string | null
+          p_note?: string
+          p_seen_on: string
+          p_source_url: string
+          p_values: Json
+        }
+        Returns: Json
+      }
+      admin_save_company_event: {
+        Args: {
+          p_company_id: string | null
+          p_id: string | null
+          p_note?: string
+          p_page_kind?: string
+          p_seen_on: string
+          p_source_url: string
+          p_values: Json
+        }
+        Returns: Json
+      }
       admin_unlock_store_field: {
         Args: { p_field: string; p_id: string; p_note?: string }
         Returns: Json

@@ -21,6 +21,7 @@ import {
   useLoaded,
 } from './parts';
 import { EditPanel } from './EditPanel';
+import { EntriesPanel } from '../entry/EntriesPanel';
 import { MergeBrandDialog } from './MergeBrandDialog';
 
 export default function BrandDetailPage() {
@@ -99,6 +100,11 @@ export default function BrandDetailPage() {
               frozen={isFrozen(data.fields)}
               onSaved={reload}
               testID="brand-detail-edit"
+            />
+            <EntriesPanel
+              subject={{ table: 'brands', id: data.id }}
+              tables={['certifications']}
+              testID="brand-detail-entries"
             />
             <FieldsPanel
               fields={data.fields}
