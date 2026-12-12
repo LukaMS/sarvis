@@ -499,7 +499,7 @@ Receipt prices reach the public catalog **only** as `price_points_weekly` aggreg
 | `published_company_scores` | Latest `approved`, not superseded score per company × category, with its rubric version. | Public. |
 | `current_prices` | Per store × product: the latest observation or weekly point, with the effective-price rule applied and `fetched_at`. | Public. |
 | `products_with_source_url`, `price_observations_with_source_url` | Rebuild `source_url` from `sources.url_template` where it's stored as null (§1.2). | Same as the base tables. |
-| `catalog_quality` | Counts for the P5 dashboard: rows per source, match rate, stale prices, unscored companies, unresolved brands, `pg_database_size`, storage bytes. | Admin. |
+| `catalog_quality` (built as the `admin_quality_stats()` RPC, P5.5, D-129) | Counts for the P5 dashboard: rows per source, match rate, stale prices, unscored companies, unresolved brands, `pg_database_size`, storage bytes. | Admin. |
 
 ---
 

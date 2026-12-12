@@ -4549,6 +4549,10 @@ export type Database = {
         Args: { p_candidate_id: number; p_note?: string }
         Returns: Json
       }
+      admin_quality_stats: {
+        Args: { p_stale_days?: number }
+        Returns: Json
+      }
       admin_resolve_queue_row: {
         Args: { p_note: string; p_queue_id: number; p_status: string }
         Returns: Json

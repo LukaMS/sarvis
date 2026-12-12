@@ -120,7 +120,8 @@ test('a normal user sees "Not authorised" and the server refuses admin_ping', as
 });
 
 test.describe('admin', () => {
-  test.use({ storageState: SIGNED_OUT });
+  // Admin pages are desktop width (P5 rule); the dashboard is too dense for a phone viewport.
+  test.use({ storageState: SIGNED_OUT, viewport: { width: 1280, height: 800 } });
 
   test('the admin user sees the admin home', async ({ page }) => {
     const consoleErrors = collectConsoleErrors(page);

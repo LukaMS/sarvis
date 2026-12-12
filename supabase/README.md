@@ -107,6 +107,8 @@ Run `generate_typescript_types` on the `supabase-dev` MCP and save the output ve
 | 20261211211307 | admin_review_rpcs | Audited admin decision RPCs (`private` definers behind `public` invoker wrappers) and the read RPCs `admin_brand_review` / `admin_company_review`; `INSERT`/`UPDATE`/`DELETE`/`TRUNCATE` on 32 catalog tables revoked from `anon` and `authenticated`. Checks in `tests/admin_review.sql` (P5.2, D-125) |
 | 20261212005239 | drop_admin_write_policies | Drops the dead `*_insert_admin` / `*_update_admin` / `*_delete_admin` policies on 27 catalog tables and turns the `for all` admin policies on `edge_sources`, `company_sources`, `product_sources`, `match_candidates` and `review_queue` into `*_select_admin`. Every file in `tests/` passes (P5.16, D-125) |
 | 20261212014811 | admin_review_queue | `admin_review_queue()`: the open review queue grouped by brand, company or product, filtered by type and name, paged. Admin only (P5.3, D-127) |
+| 20261212025817 | admin_quality_stats | `admin_quality_stats(p_stale_days)`: the quality dashboard's numbers in one admin-only call (private definer, public invoker wrapper). Checks in `tests/admin_quality_stats.sql` (P5.5, D-129) |
+| 20261212030025 | admin_quality_stats_price_age | Price age counts from `coalesce(last_confirmed_on, observed_on)` (P5.5) |
 
 ## Edge functions
 

@@ -1,6 +1,6 @@
-// /admin: the Quality dashboard's place (P5.5 builds it). Lazy chunk; the shell is in AdminShell.
-import AdminPlaceholder from './AdminPlaceholder';
+// /admin: the Quality dashboard (P5.5). Lazy chunk; the shell is in AdminShell.
+import QualityPage from './quality/QualityPage';
 
 export default function AdminHome() {
-  return <AdminPlaceholder navKey="quality" />;
+  return <QualityPage />;
 }
