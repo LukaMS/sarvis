@@ -4670,6 +4670,10 @@ export type Database = {
         Args: { p_stale_days?: number }
         Returns: Json
       }
+      admin_recent_entries: {
+        Args: { p_limit?: number; p_offset?: number; p_origin?: string }
+        Returns: Json
+      }
       admin_resolve_queue_row: {
         Args: { p_note: string; p_queue_id: number; p_status: string }
         Returns: Json

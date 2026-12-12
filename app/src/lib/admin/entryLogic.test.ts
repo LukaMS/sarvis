@@ -9,6 +9,9 @@ import {
   formFromRow,
   isIsoDate,
   parseEntries,
+  parseRecentEntries,
+  SUBJECT_ENTRY_TABLES,
+  subjectDetailHref,
   type EntryRow,
 } from './entryLogic';
 
@@ -126,5 +129,42 @@ describe('reading rows', () => {
   });
   it('parseEntries tolerates junk', () => {
     expect(parseEntries(null)).toEqual({ certifications: [], ratings: [], events: [] });
+  });
+});
+
+describe('parseRecentEntries', () => {
+  it('reads rows and drops ones with an unknown table or no id', () => {
+    const out = parseRecentEntries({
+      total: 3,
+      rows: [
+        {
+          entry_table: 'certifications',
+          subject_table: 'brands',
+          subject_id: 'b1',
+          subject_name: 'Kit Kat',
+          entry: { id: 'c1', review_status: 'approved', scheme: 'b_corp' },
+        },
+        { entry_table: 'stories', subject_table: 'companies', subject_id: 'x', entry: { id: 'y' } },
+        { entry_table: 'company_events', subject_table: 'companies', subject_id: 'c', entry: {} },
+      ],
+    });
+    expect(out.total).toBe(3);
+    expect(out.rows).toEqual([
+      {
+        entryTable: 'certifications',
+        subjectTable: 'brands',
+        subjectId: 'b1',
+        subjectName: 'Kit Kat',
+        row: { id: 'c1', review_status: 'approved', scheme: 'b_corp' },
+      },
+    ]);
+  });
+  it('copes with an empty answer', () => {
+    expect(parseRecentEntries(null)).toEqual({ rows: [], total: 0 });
+  });
+  it('links each subject to its catalog page and lists its entry tables', () => {
+    expect(subjectDetailHref('products', 'a b')).toBe('/admin/products/a%20b');
+    expect(SUBJECT_ENTRY_TABLES.companies).toHaveLength(3);
+    expect(SUBJECT_ENTRY_TABLES.brands).toEqual(['certifications']);
   });
 });

@@ -111,10 +111,13 @@ export function EntriesPanel({
   subject,
   tables,
   testID,
+  onChanged,
 }: {
   subject: { table: SubjectTable; id: string };
   tables: EntryTable[];
   testID: string;
+  /** Called after an entry is added, edited or retracted. */
+  onChanged?: () => void;
 }) {
   const toast = useToast();
   const { data, error, loading, reload } = useLoaded(
@@ -132,7 +135,7 @@ export function EntriesPanel({
           : data.events;
 
   return (
-    <View testID={testID}>
+    <View style={s.stack} testID={testID}>
       {error ? (
         <Banner tone="danger" testID={`${testID}-error`}>
           {error}
@@ -181,6 +184,7 @@ export function EntriesPanel({
             setDialog(null);
             toast.show(created ? `${cap(ENTRY_LABEL[dialog.table])} added.` : 'Saved.', 'accent');
             reload();
+            onChanged?.();
           }}
           testID={`${testID}-form`}
         />
@@ -194,6 +198,7 @@ export function EntriesPanel({
             setDialog(null);
             toast.show(`${cap(ENTRY_LABEL[dialog.table])} retracted.`, 'accent');
             reload();
+            onChanged?.();
           }}
           testID={`${testID}-retract`}
         />
@@ -503,6 +508,7 @@ function Choice({
 
 const s = StyleSheet.create({
   flex1: { flex: 1 },
+  stack: { gap: 16 },
   row: {
     flexDirection: 'row',
     alignItems: 'flex-start',

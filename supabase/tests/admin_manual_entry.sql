@@ -1,5 +1,5 @@
--- P5.14 checks for the manual-entry RPCs (D-139). Run the whole file with the supabase-dev MCP
--- `execute_sql` (or `supabase db query --linked -f`). One transaction, rolled back; rows are under
+-- P5.14 checks for the manual-entry RPCs (D-139), plus admin_recent_entries (P5.19). Run the whole
+-- file with the supabase-dev MCP `execute_sql` (or `supabase db query --linked -f`). One transaction, rolled back; rows are under
 -- fixture subjects. Each result must be ok = true.
 
 begin;
@@ -44,6 +44,12 @@ begin
   exception when others then
     res := res || format('anon is refused (read)|%s|%s', true, sqlstate);
   end;
+  begin
+    perform public.admin_recent_entries();
+    res := res || 'anon is refused (recent)|false|no error';
+  exception when others then
+    res := res || format('anon is refused (recent)|%s|%s', true, sqlstate);
+  end;
   reset role;
 
   set local role authenticated;
@@ -77,6 +83,12 @@ begin
     res := res || 'a user is refused (read)|false|no error';
   exception when others then
     res := res || format('a user is refused (read)|%s|%s', sqlstate = '42501', sqlstate);
+  end;
+  begin
+    perform public.admin_recent_entries();
+    res := res || 'a user is refused (recent)|false|no error';
+  exception when others then
+    res := res || format('a user is refused (recent)|%s|%s', sqlstate = '42501', sqlstate);
   end;
   reset role;
 
@@ -276,6 +288,38 @@ begin
   r := public.admin_entries('brands', v_br);
   res := res || format('admin_entries reads a brand|%s|%s',
     jsonb_array_length(r -> 'certifications') = 2 and jsonb_array_length(r -> 'ratings') = 0, '');
+
+  -- P5.19: the latest entries across subjects
+  r := public.admin_recent_entries('manual', 200);
+  res := res || format('admin_recent_entries lists the manual entries of both subjects|%s|%s',
+    (select count(*) from jsonb_array_elements(r -> 'rows') x where (x ->> 'subject_id')::uuid in (v_co, v_br)) = 5
+    and (select count(*) from jsonb_array_elements(r -> 'rows') x
+          where (x ->> 'subject_id')::uuid = v_br and x ->> 'subject_name' = 'Me Brand' and x ->> 'subject_table' = 'brands') = 2
+    and exists (select 1 from jsonb_array_elements(r -> 'rows') x
+          where (x ->> 'subject_id')::uuid = v_co and x ->> 'entry_table' = 'company_events'
+            and x ->> 'subject_name' = 'Me Company' and x -> 'entry' ->> 'document_url' like 'https://%'
+            and x -> 'entry' ->> 'source_key' = 'manual')
+    and exists (select 1 from jsonb_array_elements(r -> 'rows') x
+          where (x ->> 'subject_id')::uuid = v_co and x ->> 'entry_table' = 'external_ratings'
+            and x -> 'entry' ->> 'review_status' = 'rejected')
+    and (r ->> 'total')::int >= 5, (r ->> 'total'));
+  res := res || format('admin_recent_entries is newest first|%s|%s',
+    not exists (select 1 from jsonb_array_elements(r -> 'rows') with ordinality a(x, i)
+                  join jsonb_array_elements(r -> 'rows') with ordinality b(y, j) on j = i + 1
+                 where (a.x -> 'entry' ->> 'updated_at')::timestamptz < (b.y -> 'entry' ->> 'updated_at')::timestamptz), '');
+  r := public.admin_recent_entries('legacy', 200);
+  res := res || format('admin_recent_entries legacy leaves out manual rows|%s|%s',
+    not exists (select 1 from jsonb_array_elements(r -> 'rows') x where x -> 'entry' ->> 'method' <> 'legacy-import')
+    and not exists (select 1 from jsonb_array_elements(r -> 'rows') x where (x ->> 'subject_id')::uuid in (v_co, v_br)), (r ->> 'total'));
+  r := public.admin_recent_entries('all', 1, 0);
+  res := res || format('admin_recent_entries pages|%s|%s',
+    jsonb_array_length(r -> 'rows') = 1 and (r ->> 'total')::int >= 5, (r ->> 'total'));
+  begin
+    perform public.admin_recent_entries('nope');
+    res := res || 'admin_recent_entries refuses an unknown origin|false|no error';
+  exception when others then
+    res := res || format('admin_recent_entries refuses an unknown origin|%s|%s', sqlstate = '22023', sqlstate);
+  end;
   reset role;
 
   insert into results (check_name, ok, detail)

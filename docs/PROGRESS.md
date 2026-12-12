@@ -3,6 +3,28 @@
 
 Newest entry first.
 
+## 2026-12-12 — P5.19 Manual entry page (done)
+
+**What changed** (D-140)
+- `/admin/manual-entry` is a real page now (`components/admin/entry/ManualEntryPage.tsx`). **Find a company, brand or product** (pills plus one search box; products match by barcode or name) opens its `EntriesPanel`, the same add / edit / cite-and-approve / retract forms as the detail page, with a link to that page. **Latest entries** lists certifications, ratings and events across the catalog, newest first, with subject, status and citation. Filters: entered here (default), legacy import, all. Pressing a row opens its subject above.
+- Migration `20261212223307_admin_recent_entries` (applied on dev with the MCP; types file updated by hand): the read RPC `admin_recent_entries(p_origin, p_limit, p_offset)`, admin only.
+- `EntriesPanel`: an `onChanged` callback, and a 16 px gap between its cards (also on the detail pages). `AdminPlaceholder` is deleted (no users left).
+
+**Verification**
+- `supabase/tests/admin_manual_entry.sql` **44/44** on dev (`supabase db query --linked`, linked ref checked = dev). That is 37 P5.14 checks plus 7 new ones: anon and a user refused, both fixture subjects' manual rows listed with names and citations, newest first, the legacy filter leaves out manual rows, paging, an unknown origin refused.
+- `typecheck`, `lint`, `format:check`; `npm test` 1554 pass (3 new unit tests for the parser and helpers).
+- `e2e/admin-entry.spec.ts` 3/3, including the new page test: a product search finds nothing, the company search finds the fixture, the panel opens, a Fairtrade certification is added with its citation (approved, `manual`), it shows at the top of the latest entries with its URL, the row reopens the subject, the legacy filter hides it, **0 console errors**. `admin-gate` has `admin_recent_entries` in its refused list (4/4). Screenshots `.screenshots/p519-page.png`, `p519-search.png`, `p519-added.png`, `p519-legacy.png` (1280 px; the table fits after narrowing its columns).
+- `npm run e2e`, first try: app project **50/52**. `auth.spec.ts:19` (the known 90 s walk, P5.20) and `company.spec.ts:49` (page.goto timeout) failed, and both passed alone (53 s and 15 s). The `&&` then skipped the admin project. The first admin-project run lost the Expo server at test 14 (connection refused), so it doesn't count. The re-run: **28/29**. `admin-review-company.spec.ts:218` hit its 120 s timeout, the same test as in P5.15 (queue RPC under load, P5.20), and passed alone in 13 s.
+- Dev left clean: 0 e2e companies, 0 manual certifications, 0 fixture documents.
+
+**Notes for Luka**
+- The "Legacy import" filter is a worklist: the 27 legacy certifications and events wait there for a citation, and "Cite and approve" works from this page.
+- I kept the page rather than dropping it. D-140 says why.
+
+**Next:** P5.20 (cold-start speed of the queue and quality RPCs; a full e2e that passes).
+
+---
+
 ## 2026-12-12 — P5.15 Phase 5 exit check (done)
 
 **Result:** the exit line passes. An admin can review matches and ownership, see the quality dashboard, and browse and edit every catalog entity with its provenance, verified with Playwright screenshots. The gaps found became P5.19 to P5.21 (below). No code changed in this task.

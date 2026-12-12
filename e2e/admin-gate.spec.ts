@@ -119,6 +119,7 @@ const ADMIN_RPCS: [string, Record<string, unknown>][] = [
   ],
   ['admin_retract_entry', { p_table: 'certifications', p_id: NO_ID, p_note: 'e2e' }],
   ['admin_entries', { p_subject_table: 'companies', p_subject_id: NO_ID }],
+  ['admin_recent_entries', {}],
 ];
 
 /** Every review RPC is refused with 42501 and returns no data. */

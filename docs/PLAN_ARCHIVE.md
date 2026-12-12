@@ -2101,6 +2101,17 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** `playwright.config.ts`, `e2e/admin-*.spec.ts`, a migration if a query changes, `docs/DECISIONS.md`.
 - **Verification:** `npm run e2e` passes twice in a row locally, and the `Dev DB checks` workflow is green on the push with no failed admin spec.
 
+### P5.19 Manual entry page: replace the placeholder
+- **Slice:** manual-entry.
+- **Origin:** found in P5.15. The sidebar's "Manual entry" (`/admin/manual-entry`) still shows the P5.1 placeholder ("This page is built in P5.14"). P5.14 put the forms on the company, brand and product pages instead.
+- **Goal:** the "Manual entry" page is useful, or gone.
+- **Deps:** P5.14.
+- **In:** a page that finds a company, brand or product by name and opens its `EntriesPanel` (add a certification, KnowTheChain rating or company event), plus the latest manual entries with their citations (read through `admin_entries` or a new read RPC in the P5.2 shape). If that adds nothing over the detail pages, drop the nav item and the route instead, and record why in DECISIONS.
+- **Out:** new entry kinds.
+- **Files:** `app/src/app/(admin)/admin/manual-entry.tsx`, `app/src/components/admin/entry/**`, `app/src/components/admin/nav.ts`, `e2e/admin-entry.spec.ts`.
+- **Verification:** the Phase 5 rules (typecheck, lint, test; screenshot with 0 console errors; `testID`s; `npm run e2e` with `admin-gate`).
+- **Result (2026-12-12):** built the page (D-140): a finder for a company, brand or product that opens its `EntriesPanel`, and the latest entries from the new read RPC `admin_recent_entries` (entered here, legacy import, or all; a row opens its subject). See PROGRESS.
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P5.7 Review one product, with its legacy facts
