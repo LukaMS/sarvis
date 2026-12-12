@@ -35,6 +35,7 @@ export function Badge({
 const STATUS_TONES: Record<string, AdminTone> = {
   approved: 'accent',
   completed: 'accent',
+  completed_with_errors: 'warning',
   open: 'warning',
   pending: 'warning',
   running: 'info',
@@ -51,7 +52,7 @@ export function StatusPill({ status, testID }: { status: string; testID?: string
   return (
     <View style={[s.pill, { backgroundColor: t.bg }]} testID={testID}>
       <View style={[s.dot, { backgroundColor: t.fg }]} />
-      <Text style={[s.badgeText, { color: t.fg }]}>{status}</Text>
+      <Text style={[s.badgeText, { color: t.fg }]}>{status.replace(/_/g, ' ')}</Text>
     </View>
   );
 }
