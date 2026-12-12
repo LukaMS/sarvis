@@ -140,15 +140,6 @@ Planned in P5.0 (D-124).
 - **Look:** the legacy admin layout and palette in THEME.md "Admin portal look", with the app's green `#173809` as the accent (owner, 2026-12-11, D-124). Compare with `docs/baseline/admin/`. Admin pages are web-only, stay in the lazy admin chunk, and are tested at 1280 × 800 (the e2e default is a phone).
 - **Verification (all tasks):** `npm run typecheck`, `lint` and `test` pass; Playwright screenshots of every changed page with 0 console errors; a `testID` on every interactive element; `npm run e2e` passes, including `admin-gate.spec.ts` (a non-admin still sees "Not authorised" and gets no data from the new RPCs).
 
-### [ ] P5.9 Sources page
-- **Slice:** sources.
-- **Goal:** an admin sees each source's verdict, licence, terms and last run in one place.
-- **Deps:** P5.8.
-- **In:** one row per `sources` row: kind, verdict, licence, terms URL, access method, rate limit, auto-approve rule, the last run of each mode with its status (linking to P5.8), and the share of the catalog it provides. Values from the table, with SOURCES.md linked; nothing hard-coded.
-- **Out:** editing sources (SOURCES.md and a migration stay the way to change one).
-- **Files:** `app/src/app/(admin)/admin/sources/**`, `app/src/components/admin/sources/**`, `e2e/admin-sources.spec.ts`.
-- **Verification:** the page lists every `sources` row (count checked in SQL); screenshot; e2e opens a source's last run.
-
 ### [ ] P5.10 Catalog browser with provenance
 - **Slice:** catalog-editor.
 - **Goal:** an admin can find any company, brand or product and see where every fact on it came from.
@@ -557,6 +548,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P5.6 Review one company, with its legacy facts
 - [x] P5.7 Review one product, with its legacy facts
 - [x] P5.8 Ingestion runs list and detail
+- [x] P5.9 Sources page
 - [x] P5.16 Drop the dead admin write policies and re-run every SQL test
 - [x] P5.17 Fix the CI typecheck of the admin shell
 

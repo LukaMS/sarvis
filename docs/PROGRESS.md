@@ -3,6 +3,22 @@
 
 Newest entry first.
 
+## 2026-12-12 — P5.9 Sources page (done)
+
+**What changed** (D-133)
+- `/admin/sources` (`SourcesPage.tsx`, `lib/admin/sources.ts` + `sourcesLogic.ts` + 3 unit tests): one row per `sources` row with kind, verdict (and disabled), licence and terms links, rate limit, products approved without review, the last full / delta / sample run (each links to its P5.8 run page) and catalog share. SOURCES.md is linked. Read only; no migration.
+
+**Verification**
+- `typecheck`, `lint`, `npm test` (1506 pass). `e2e/admin-sources.spec.ts`: the page lists as many sources as the table has (count from the DB), OFF's share matches a DB count, a fixture source's last sample run opens its run page; 0 console errors. Screenshot `.screenshots/p59-sources.png`.
+- `npm run e2e` 66/70; the 4 failures (`admin-quality`, `admin-review-product`, `admin-review`, `company`) passed on re-run alone, the known load flake.
+
+**Notes for Luka**
+- "Auto-approve rule" is shown as the count of approved products with no reviewer, since the rule itself is only in pipeline code (D-133).
+
+**Next:** P5.10 (catalog browser with provenance).
+
+---
+
 ## 2026-12-12 — P5.8 Ingestion runs list and detail (done)
 
 **What changed** (D-132)

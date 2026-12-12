@@ -1157,3 +1157,7 @@ The independent review (`docs/REVIEW.md`) ended with eight questions. The owner 
 ## D-132 Runs pages read the bookkeeping tables directly; the source cell is the link — Accepted (P5.8)
 - **No new RPC.** `ingestion_runs`, `ingestion_run_events`, `validation_failures` and `raw_objects` already have admin-only RLS, and `raw_bucket_admin_read` covers signed URLs, so the pages use the client with the admin's session. A non-admin gets no rows and no signed URL (tested).
 - **No pressable row.** The Actions button sits in the same row, and a button inside a pressable row is invalid HTML on web, so the source cell opens the run instead.
+
+## D-133 Sources page is read only and derives everything from the data — Accepted (P5.9)
+- **No new RPC or migration.** Admins read `sources`, `ingestion_runs` and `products` through RLS. The last run per mode is the newest of the latest 400 runs of each mode; catalog share is `products.source_id` counts over all products (one head count per source, 36 today).
+- **"Auto-approve rule" is shown as an outcome, not a rule.** The rule lives in pipeline code (`AUTO_APPROVE`), not the database, and the app can't import it without hard-coding a copy. The column counts each source's approved products with no reviewer (OFF today), which is what the rule produced.
