@@ -1,5 +1,5 @@
-// /admin/review/<kind>/<id>. A thin lazy wrapper: brands have their screen (P5.4); P5.6 and P5.7
-// replace the placeholder for companies and products.
+// /admin/review/<kind>/<id>. A thin lazy wrapper: brands (P5.4), companies (P5.6) and products
+// (P5.7) have their screens; other subjects get the placeholder.
 import { useLocalSearchParams } from 'expo-router';
 import { lazy, Suspense } from 'react';
 
@@ -10,6 +10,9 @@ const BrandReviewPage = lazy(
 );
 const CompanyReviewPage = lazy(
   () => import('../../../../../components/admin/review/CompanyReviewPage'),
+);
+const ProductReviewPage = lazy(
+  () => import('../../../../../components/admin/review/ProductReviewPage'),
 );
 const SubjectPlaceholder = lazy(
   () => import('../../../../../components/admin/review/SubjectPlaceholder'),
@@ -22,7 +25,9 @@ export default function AdminReviewSubject() {
       ? BrandReviewPage
       : kind === 'company'
         ? CompanyReviewPage
-        : SubjectPlaceholder;
+        : kind === 'product'
+          ? ProductReviewPage
+          : SubjectPlaceholder;
   return (
     <Suspense fallback={<AdminLoading testID="admin-loading" />}>
       <Screen />

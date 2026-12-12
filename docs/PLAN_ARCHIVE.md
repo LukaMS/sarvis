@@ -2091,6 +2091,18 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
+### P5.7 Review one product, with its legacy facts
+- **Slice:** review.
+- **Goal:** an admin decides the 10 pending legacy products and their legacy features and transparency steps.
+- **Deps:** P5.6.
+- **In:**
+  - The product: name, GTIN, brand, category, size, image, sources, and any OFF product with the same GTIN or a high matcher score (`match_product_candidates`), so a legacy duplicate is visible.
+  - Legacy features (30) and transparency steps (20) attached to it, each approve or dismiss with a note; approve or reject the product.
+- **Out:** product merges (no product merge exists; P4.0 left near-duplicates unmerged). Editing product fields (P5.11).
+- **Files:** `app/src/app/(admin)/admin/review/product/**`, `app/src/components/admin/review/**`, `e2e/admin-review-product.spec.ts`.
+- **Verification:** e2e on a fixture product with a fixture feature: dismiss the feature, approve the product, audit rows written, `anon` reads the product through `get_product` without the feature. Screenshot of a real legacy product (read only).
+- **Result:** done 2026-12-12 (D-131). Migrations `20261212145541_admin_product_review` and `20261212150213_admin_product_review_no_twin`: `admin_review_legacy_fact` also decides `product_features` and `transparency_steps`; `admin_product_review` reads one product. 17/17 checks in `supabase/tests/admin_product_review.sql`. `products.gtin` is unique, so there is no same-GTIN twin to list; near-duplicates come from the matcher. `e2e/admin-review-product.spec.ts`.
+
 ### P4B.3 Barcode scan
 - **Slice:** scan.
 - **Goal:** scanning a barcode opens its product.
