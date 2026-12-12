@@ -3,6 +3,24 @@
 
 Newest entry first.
 
+## 2026-12-12 — P5.8 Ingestion runs list and detail (done)
+
+**What changed** (D-132)
+- `/admin/runs` (`RunsPage.tsx`): every run newest first, filters by source and status, paged on the server (25), columns for source, job, mode, status, start, duration, counts, trigger and the Actions link. The source cell opens the run.
+- `/admin/runs/<id>` (`RunDetailPage.tsx`): summary, error summary, counts, events, validation failures grouped by rule with sample payloads, raw files with Download through a 60-second signed URL (deleted files show as deleted, no button).
+- `lib/admin/runs.ts` + `runsLogic.ts` (+ 7 unit tests). `completed_with_errors` gets a tone in `StatusPill`. No migration: admins read the bookkeeping tables through RLS.
+
+**Verification**
+- `typecheck`, `lint`, `format:check`, `npm test` (1503 pass). `e2e/admin-runs.spec.ts`: on fixture runs (one completed with errors, one failed, raw files incl. a deleted one) the list filters by source and status, the failed run shows its error summary and events, the other shows counts, failures grouped by rule and downloads a real raw file; a non-admin session and an anonymous client get no signed URL and no run rows. Screenshots `.screenshots/p58-*.png`, 0 console errors.
+- `npm run e2e` 68/69; the one failure (`admin-quality`, first wait) passed on every re-run alone, a known load flake.
+
+**Notes for Luka**
+- A failure list shows at most the 50 examples the pipeline keeps per run; the heading shows the real total.
+
+**Next:** P5.9 (Sources page).
+
+---
+
 ## 2026-12-12 — P5.7 Review one product, with its legacy facts (done)
 
 **What changed** (D-131)

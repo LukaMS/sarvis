@@ -2103,6 +2103,17 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Verification:** e2e on a fixture product with a fixture feature: dismiss the feature, approve the product, audit rows written, `anon` reads the product through `get_product` without the feature. Screenshot of a real legacy product (read only).
 - **Result:** done 2026-12-12 (D-131). Migrations `20261212145541_admin_product_review` and `20261212150213_admin_product_review_no_twin`: `admin_review_legacy_fact` also decides `product_features` and `transparency_steps`; `admin_product_review` reads one product. 17/17 checks in `supabase/tests/admin_product_review.sql`. `products.gtin` is unique, so there is no same-GTIN twin to list; near-duplicates come from the matcher. `e2e/admin-review-product.spec.ts`.
 
+### P5.8 Ingestion runs list and detail
+- **Slice:** runs.
+- **Goal:** an admin can see every pipeline run, what it wrote, what failed, and open its raw files.
+- **Deps:** P5.1.
+- **In:**
+  - List: source, job, mode, status, start, duration, counts, trigger and the Actions run link; filters by source and status; paged.
+  - Detail: counts, error summary, events (`ingestion_run_events`), validation failures by rule with a sample of payloads, raw objects with a download through a short-lived signed URL (the `raw_bucket_admin_read` policy), and a deleted raw file shown as deleted.
+- **Out:** starting or cancelling a run (deferred, D-080).
+- **Files:** `app/src/app/(admin)/admin/runs/**`, `app/src/components/admin/runs/**`, `e2e/admin-runs.spec.ts`.
+- **Verification:** screenshots next to `docs/baseline/admin/19-catalog-jobs.png` and `20-catalog-job-details.png`; e2e opens a completed and a failed run and downloads one raw file; a non-admin gets no signed URL.
+
 ### P4B.3 Barcode scan
 - **Slice:** scan.
 - **Goal:** scanning a barcode opens its product.

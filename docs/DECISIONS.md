@@ -1153,3 +1153,7 @@ The independent review (`docs/REVIEW.md`) ended with eight questions. The owner 
 - **Never delete.** A wrong approved edge is set to `rejected` (admin decision, `audit_log` row with the audit row number and citation). A dropped alias is removed and `aliases` locked; a wrong country is replaced and `country` locked. A merge sets `status = merged` and `merged_into_id`.
 - **Refuses to write** when the database disagrees with the list (brand or company not approved, another current owner the list doesn't close). A re-run reads nothing.
 - **`IGNORED_KEYS`** (brand key to brand slugs) lives in the list file; P4.13 must read it like the seeded keys of D-099, for wrong matches made through a brand's name rather than an alias.
+
+## D-132 Runs pages read the bookkeeping tables directly; the source cell is the link — Accepted (P5.8)
+- **No new RPC.** `ingestion_runs`, `ingestion_run_events`, `validation_failures` and `raw_objects` already have admin-only RLS, and `raw_bucket_admin_read` covers signed URLs, so the pages use the client with the admin's session. A non-admin gets no rows and no signed URL (tested).
+- **No pressable row.** The Actions button sits in the same row, and a button inside a pressable row is invalid HTML on web, so the source cell opens the run instead.

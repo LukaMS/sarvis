@@ -140,17 +140,6 @@ Planned in P5.0 (D-124).
 - **Look:** the legacy admin layout and palette in THEME.md "Admin portal look", with the app's green `#173809` as the accent (owner, 2026-12-11, D-124). Compare with `docs/baseline/admin/`. Admin pages are web-only, stay in the lazy admin chunk, and are tested at 1280 × 800 (the e2e default is a phone).
 - **Verification (all tasks):** `npm run typecheck`, `lint` and `test` pass; Playwright screenshots of every changed page with 0 console errors; a `testID` on every interactive element; `npm run e2e` passes, including `admin-gate.spec.ts` (a non-admin still sees "Not authorised" and gets no data from the new RPCs).
 
-### [~] P5.8 Ingestion runs list and detail
-- **Slice:** runs.
-- **Goal:** an admin can see every pipeline run, what it wrote, what failed, and open its raw files.
-- **Deps:** P5.1.
-- **In:**
-  - List: source, job, mode, status, start, duration, counts, trigger and the Actions run link; filters by source and status; paged.
-  - Detail: counts, error summary, events (`ingestion_run_events`), validation failures by rule with a sample of payloads, raw objects with a download through a short-lived signed URL (the `raw_bucket_admin_read` policy), and a deleted raw file shown as deleted.
-- **Out:** starting or cancelling a run (deferred, D-080).
-- **Files:** `app/src/app/(admin)/admin/runs/**`, `app/src/components/admin/runs/**`, `e2e/admin-runs.spec.ts`.
-- **Verification:** screenshots next to `docs/baseline/admin/19-catalog-jobs.png` and `20-catalog-job-details.png`; e2e opens a completed and a failed run and downloads one raw file; a non-admin gets no signed URL.
-
 ### [ ] P5.9 Sources page
 - **Slice:** sources.
 - **Goal:** an admin sees each source's verdict, licence, terms and last run in one place.
@@ -567,6 +556,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P5.5 Quality dashboard
 - [x] P5.6 Review one company, with its legacy facts
 - [x] P5.7 Review one product, with its legacy facts
+- [x] P5.8 Ingestion runs list and detail
 - [x] P5.16 Drop the dead admin write policies and re-run every SQL test
 - [x] P5.17 Fix the CI typecheck of the admin shell
 
