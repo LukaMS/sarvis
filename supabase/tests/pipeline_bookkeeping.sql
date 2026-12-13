@@ -76,7 +76,7 @@ begin
   perform set_config('request.jwt.claims', '{"role":"anon"}', true);
 
   select count(*) into n from public.sources where key like 'rls-test-%';
-  res := res || format('anon reads sources|%s|%s rows', n = 2, n);
+  res := res || format('anon reads sources, but not the avoid one (P5B.6)|%s|%s rows', n = 1, n);
   select count(*) into n from public.source_attributions where key like 'rls-test-%';
   res := res || format('anon attribution view hides avoided source|%s|%s rows', n = 1, n);
   begin insert into public.sources (key, name, access_method, verdict) values ('rls-test-anon', 'x', 'api', 'use'); state := 'none';
@@ -100,13 +100,15 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', v_user, 'role', 'authenticated')::text, true);
 
   select count(*) into n from public.sources where key like 'rls-test-%';
-  res := res || format('user reads sources|%s|%s rows', n = 2, n);
+  res := res || format('user reads sources, but not the avoid one (P5B.6)|%s|%s rows', n = 1, n);
   begin insert into public.sources (key, name, access_method, verdict) values ('rls-test-user', 'x', 'api', 'use'); state := 'none';
   exception when others then state := sqlstate; end;
   res := res || format('user cannot insert sources|%s|%s', state = '42501', state);
-  update public.sources set name = 'hacked' where key = 'rls-test-src';
-  get diagnostics n = row_count;
-  res := res || format('user cannot update sources|%s|%s rows updated', n = 0, n);
+  begin
+    update public.sources set name = 'hacked' where key = 'rls-test-src';
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('user cannot update sources|%s|%s', state = '42501', state);
   select (select count(*) from public.ingestion_runs) + (select count(*) from public.ingestion_run_events)
        + (select count(*) from public.raw_objects) + (select count(*) from public.validation_failures) into n;
   res := res || format('user sees no run bookkeeping rows|%s|%s rows', n = 0, n);
@@ -129,18 +131,31 @@ begin
        + (select count(*) from public.raw_objects where id = v_raw)
        + (select count(*) from public.validation_failures where validation_failures.run_id = v_run) into n;
   res := res || format('admin reads all four bookkeeping tables|%s|%s rows', n = 4, n);
-  update public.ingestion_runs set status = 'cancelled', finished_at = now() where id = v_run;
-  get diagnostics n = row_count;
-  res := res || format('admin updates a run|%s|%s rows', n = 1, n);
-  insert into public.ingestion_run_events (run_id, severity, event_type, message) values (v_run, 'warn', 'test', 'admin event');
-  res := res || 'admin inserts an event|true|ok'::text;
-  insert into public.sources (key, name, access_method, verdict) values ('rls-test-admin', 'x', 'manual', 'manual_only');
-  update public.sources set name = 'RLS test (renamed)' where key = 'rls-test-src';
-  get diagnostics n = row_count;
-  res := res || format('admin inserts and updates sources|%s|%s rows updated', n = 1, n);
-  delete from public.sources where key = 'rls-test-admin';
-  get diagnostics n = row_count;
-  res := res || format('admin deletes a source|%s|%s rows', n = 1, n);
+  begin
+    update public.ingestion_runs set status = 'cancelled', finished_at = now() where id = v_run;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot update a run directly (P5B.6)|%s|%s', state = '42501', state);
+  begin
+    insert into public.ingestion_run_events (run_id, severity, event_type, message) values (v_run, 'warn', 'test', 'admin event');
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot insert an event directly (P5B.6)|%s|%s', state = '42501', state);
+  begin
+    insert into public.sources (key, name, access_method, verdict) values ('rls-test-admin', 'x', 'manual', 'manual_only');
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot insert a source directly (P5B.6)|%s|%s', state = '42501', state);
+  begin
+    update public.sources set name = 'RLS test (renamed)' where key = 'rls-test-src';
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot update a source directly (P5B.6)|%s|%s', state = '42501', state);
+  begin
+    delete from public.sources where key = 'rls-test-src';
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot delete a source directly (P5B.6)|%s|%s', state = '42501', state);
   select count(*) into n from storage.objects where bucket_id = 'raw' and name like 'rls-test/%';
   res := res || format('admin can list the raw bucket|%s|%s objects', n = 1, n);
 
