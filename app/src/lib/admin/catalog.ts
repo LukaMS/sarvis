@@ -17,6 +17,7 @@ import {
   type Sort,
 } from './catalogLogic';
 import { toAdminError } from './reviewLogic';
+import { OWNER_RELATIONS } from './brandReviewLogic';
 
 type Row = Record<string, unknown>;
 const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
@@ -149,7 +150,11 @@ export async function fetchBrands(f: BrandFilter, page: number): Promise<Page<Br
   }`;
   let q = common(supabase.from('brands').select(select, { count: 'exact' }), f, 'name');
   if (f.hasOwner) {
-    q = q.is('brand_ownership.valid_to', null).neq('brand_ownership.review_status', 'rejected');
+    // One meaning of "owner" (P5B.5): a current owner or private-label edge, not rejected or superseded.
+    q = q
+      .is('brand_ownership.valid_to', null)
+      .in('brand_ownership.review_status', ['pending', 'approved'])
+      .in('brand_ownership.relation', ['owner', 'private_label_of']);
     if (f.hasOwner === 'no') q = q.is('brand_ownership', null);
   }
   if (f.privateLabel) q = q.eq('is_private_label', f.privateLabel === 'yes');
@@ -412,8 +417,17 @@ export async function fetchCompanyDetail(id: string): Promise<CompanyDetail | nu
             depth: up.depth ?? 0,
           }
         : null,
+    // Only brands this company owns today (approved, current, owner or private label) and only
+    // active products, the same count the brand review screen shows (P5B.5).
     productCount: await countProductsOfCompany(
-      bRows.map((r) => String((r.brand as Row | null)?.id)),
+      bRows
+        .filter(
+          (r) =>
+            r.review_status === 'approved' &&
+            r.valid_to == null &&
+            (OWNER_RELATIONS as readonly string[]).includes(String(r.relation)),
+        )
+        .map((r) => String((r.brand as Row | null)?.id)),
     ),
   };
 }
@@ -450,6 +464,7 @@ async function countProductsOfCompany(brandIds: string[]): Promise<number> {
   const { count, error } = await supabase
     .from('products')
     .select('id', { count: 'exact', head: true })
+    .eq('status', 'active')
     .in('brand_id', ids.slice(0, 200));
   if (error) throw toAdminError(error);
   return count ?? 0;

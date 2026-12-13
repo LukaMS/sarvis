@@ -114,7 +114,8 @@ export default function QueuePage() {
       },
       (e: unknown) => {
         if (id !== latest.current) return;
-        setError(e instanceof Error ? e.message : 'Could not load the queue.');
+        const m = (e as { message?: unknown } | null)?.message;
+        setError(typeof m === 'string' && m ? m : 'Could not load the queue.');
       },
     );
   }, [type, debounced, page]);

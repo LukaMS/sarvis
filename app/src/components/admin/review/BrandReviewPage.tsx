@@ -7,6 +7,7 @@ import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-nativ
 
 import {
   brandQueueRow,
+  isCurrentOwner,
   candidateViews,
   describeResult,
   edgeViews,
@@ -150,7 +151,7 @@ export default function BrandReviewPage() {
   const edges = edgeViews(review);
   const candidates = candidateViews(review);
   const queueRow = brandQueueRow(review);
-  const hasCurrentOwner = edges.some((e) => e.current && e.reviewStatus === 'approved');
+  const hasCurrentOwner = edges.some(isCurrentOwner);
   const nb = neighbours(ids, id);
   const go = (to: string | null) => to && router.push(subjectHref('brand', to) as never);
 

@@ -160,21 +160,17 @@ Planned in P5.0 (D-124).
 - The Phase 4 rules (provenance, idempotent, decisions don't get overwritten) and the Phase 5 rules (writes go through audited RPCs; tests never decide real rows) still apply.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P5B.5 Review screens: certifications, ended ownership and one meaning of "owner"
+### [ ] P5B.18 Review screens: certifications and ended ownership
 - **Slice:** review.
-- **Origin:** 2026-12-12 review of the admin client.
-- **Goal:** every open queue row can be decided from the screen it opens, and the screens agree on what an owner is.
-- **Deps:** P5B.4.
+- **Origin:** split from P5B.5 (2026-12-13).
+- **Goal:** every open queue row can be decided from the screen it opens, and a sold brand can be closed without blocking its old owner as a candidate.
+- **Deps:** P5B.5.
 - **In:**
   - 14 open queue rows for certifications on products open a product review page that neither lists nor decides them (`20261212232425_admin_reads_cold_start.sql:189-204`, `20261212150213_admin_product_review_no_twin.sql:32-60`, `ProductReviewPage.tsx`). `admin_brand_review` has the same gap for brand certifications. Show them with cite-and-approve and dismiss, as the entries panel does.
   - No screen passes `validTo` to `admin_close_edge`, so a brand that was sold can only be "closed as wrong", which blocks that brand and company pair from `brand-candidates` for good. Add "Ownership ended" with a date and a citation.
-  - "Owner" is counted three ways: `BrandReviewPage.tsx:153` counts any relation (a `licensee` edge would disable "Add an owner"); `owned_brands` and the Brands "has owner" filter count licensees, and the filter counts superseded edges (`lib/admin/catalog.ts:151-153`); `get_product` counts `owner` and `private_label_of`. Use `get_product`'s meaning everywhere.
-  - "No owner findable" shows for any `brands` queue row; on the 49 legacy brands it dismisses the legacy-review row instead (`lib/admin/brandReviewLogic.ts:85-88`).
-  - Queue load errors always read "Could not load the queue." because the thrown `AdminError` is a plain object (`QueuePage.tsx:117`).
-  - `fetchGeographies` reads the first 1,000 of 25,960 rows with no order (`lib/admin/stores.ts:397-401`); the two it needs are in that slice by luck.
-  - The company detail product count includes brands on rejected or ended edges and every product status (`lib/admin/catalog.ts:415-455`), so it disagrees with the review screen.
+  - `owned_brands` (a read RPC) still counts licensee edges as owners; use `get_product`'s meaning (`owner`, `private_label_of`), as P5B.5 did in the client.
 - **Out:** company merges, undoing a merge, a global search.
-- **Files:** `app/src/components/admin/review/**`, `app/src/lib/admin/**`, a migration for the two read RPCs, `supabase/tests/admin_product_review.sql`, `e2e/admin-review-product.spec.ts`, `e2e/admin-review-brand.spec.ts`.
+- **Files:** `app/src/components/admin/review/**`, `app/src/lib/admin/**`, a migration for the read RPCs, `supabase/tests/admin_product_review.sql`, `e2e/admin-review-product.spec.ts`, `e2e/admin-review-brand.spec.ts`.
 - **Verification:** screenshots at 1280 × 800 with 0 console errors; e2e decides a fixture certification from the product review page and ends a fixture ownership with a date; the unit tests for the logic files; `admin-gate`.
 
 ### [ ] P5B.6 Grants and policies: close what is open by default
@@ -735,6 +731,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P5B.2 E2E runs against the exported web build
 - [x] P5B.3 The migrations rebuild the schema from zero, and the SQL tests run in CI
 - [x] P5B.4 Review decisions that lose a brand's owner
+- [x] P5B.5 Review screens: one meaning of "owner", queue and geography fixes (rest in P5B.18)
 - [x] P5B.17 E2E fixtures left by an interrupted run are swept
 
 ### Phase 6 — Scheduling and operations

@@ -395,7 +395,7 @@ export async function fetchReferencePrices(
 }
 
 export async function fetchGeographies(): Promise<string[]> {
-  const { data, error } = await supabase.from('reference_prices').select('geography').limit(1000);
+  const { data, error } = await supabase.rpc('admin_reference_geographies');
   if (error) throw toAdminError(error);
-  return [...new Set((data ?? []).map((r) => r.geography))].sort();
+  return data ?? [];
 }
