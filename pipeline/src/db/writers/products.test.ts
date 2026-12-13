@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { Tables } from '@sarvis/core';
 
 import { byteaHash, changedColumns } from '../change.ts';
-import { isOlder, productSpec, resolvedRefs, takeoverPatch, takesOver } from './products.ts';
+import {
+  isOlder,
+  productSpec,
+  resolvedRefs,
+  takeoverPatch,
+  takesOver,
+  unseenProducts,
+} from './products.ts';
 
 describe('older readings (P3.7)', () => {
   it('is older only when both times are known and the new one is strictly earlier', () => {
@@ -167,5 +174,46 @@ describe('legacy takeover (P4.4)', () => {
 
   it('the product name is left for the record write, which always sends one', () => {
     expect(takeoverPatch(payload)).not.toHaveProperty('name');
+  });
+});
+
+describe('which products a full run discontinues (P5B.14)', () => {
+  const row = (id: string, over: Partial<Parameters<typeof unseenProducts>[0][number]> = {}) => ({
+    id,
+    external_id: id,
+    locked_fields: null,
+    created_at: '2026-11-01 00:00:00+00',
+    source_modified_at: '2026-11-01 00:00:00+00',
+    ...over,
+  });
+  const ids = (rows: { id: string }[]) => rows.map((r) => r.id);
+
+  it('an unseen row goes; a seen or status-locked one stays', () => {
+    const active = [row('a'), row('b'), row('c', { locked_fields: ['status'] })];
+    expect(ids(unseenProducts(active, [], new Set(['a'])))).toEqual(['b']);
+  });
+
+  it('a row whose first code left but whose same-source second code stayed is seen', () => {
+    // The row keeps the first-stored code; the second code with the same GTIN is in product_sources.
+    const active = [row('p1', { external_id: '0001234500003' }), row('p2')];
+    const secondaries = [{ product_id: 'p1', external_id: '01234503' }];
+    expect(ids(unseenProducts(active, secondaries, new Set(['01234503'])))).toEqual(['p2']);
+    // A secondary that left too doesn't keep the row.
+    expect(ids(unseenProducts(active, secondaries, new Set()))).toEqual(['p1', 'p2']);
+  });
+
+  it('a row stored or changed after the dump snapshot stays', () => {
+    const snapshot = '2026-12-10T03:00:00.000Z';
+    const active = [
+      row('old'),
+      // A delta stored it after the dump was taken.
+      row('new', { created_at: '2026-12-10 09:00:00+00', source_modified_at: null }),
+      // An older row a later delta changed (e.g. made it Canadian again).
+      row('changed', { source_modified_at: '2026-12-11 00:00:00+00' }),
+      row('at-snapshot', { source_modified_at: '2026-12-10 03:00:00+00' }),
+    ];
+    expect(ids(unseenProducts(active, [], new Set(), snapshot))).toEqual(['old', 'at-snapshot']);
+    // Without a snapshot only the seen set decides.
+    expect(ids(unseenProducts(active, [], new Set()))).toEqual(ids(active));
   });
 });

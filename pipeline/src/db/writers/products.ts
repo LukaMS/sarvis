@@ -184,33 +184,75 @@ export async function productPayloads(
  */
 export const MAX_DEACTIVATION_SHARE = 0.1;
 
+/** What `unseenProducts` needs of an active product row. */
+export interface ActiveProduct {
+  id: string;
+  external_id: string;
+  locked_fields: string[] | null;
+  created_at: string;
+  source_modified_at: string | null;
+}
+
 /**
- * Discontinues the source's active products whose external_id the run didn't see. Products are
- * never deleted, rows with `status` locked are left alone, and the cleared content_hash makes the
- * next sighting rewrite the row, which brings it back to `active`. Products this source only
- * contributes to (product_sources) belong to another source and aren't touched. A GTIN that a
- * later rule restricts (an EAN-8 with prefix 0 or 2, D-078) would fail the `products` check, so
- * it's cleared with the status.
+ * The active rows a full run may discontinue (P5B.14). A row counts as seen when its own code or
+ * one of its same-source codes in product_sources (a UPC-E and its UPC-A, D-081) was in the run.
+ * A row first stored, or changed at the source, after `snapshotAt` (the newest change the dump
+ * holds) came from a later delta, so the dump can't say it's gone. `status` locked stays.
+ */
+export function unseenProducts<R extends ActiveProduct>(
+  active: readonly R[],
+  secondaries: readonly { product_id: string; external_id: string }[],
+  seen: ReadonlySet<string>,
+  snapshotAt: string | null = null,
+): R[] {
+  const seenVia = new Set(
+    secondaries.filter((s) => seen.has(s.external_id)).map((s) => s.product_id),
+  );
+  return active.filter(
+    (r) =>
+      !seen.has(r.external_id) &&
+      !seenVia.has(r.id) &&
+      !(r.locked_fields ?? []).includes('status') &&
+      !isOlder(snapshotAt, r.created_at) &&
+      !isOlder(snapshotAt, r.source_modified_at),
+  );
+}
+
+/**
+ * Discontinues the source's active products the run didn't see (`unseenProducts`). Products are
+ * never deleted, and the cleared content_hash makes the next sighting rewrite the row, which
+ * brings it back to `active`. Products this source only contributes to (product_sources) belong
+ * to another source and aren't touched. A GTIN that a later rule restricts (an EAN-8 with prefix
+ * 0 or 2, D-078) would fail the `products` check, so it's cleared with the status.
  */
 export async function deactivateUnseenProducts(
   db: ServiceClient,
   sourceId: string,
   seen: ReadonlySet<string>,
   maxShare = MAX_DEACTIVATION_SHARE,
+  snapshotAt: string | null = null,
 ): Promise<number> {
-  const active = await selectIn(
+  const active = (await selectIn(
     db,
     'products',
-    'id, gtin, external_id, locked_fields',
+    'id, gtin, external_id, locked_fields, created_at, source_modified_at',
     'source_id',
     [sourceId],
     (q) => q.eq('status', 'active'),
-  );
-  const gone = active.filter(
-    (r) =>
-      !seen.has(r.external_id as string) &&
-      !((r.locked_fields as string[] | null) ?? []).includes('status'),
-  );
+  )) as (AnyRow & ActiveProduct)[];
+  const candidates = unseenProducts(active, [], seen, snapshotAt);
+  const secondaries =
+    candidates.length === 0
+      ? []
+      : ((await selectIn(
+          db,
+          'product_sources',
+          'product_id, external_id',
+          'product_id',
+          candidates.map((r) => r.id),
+          (q) => q.eq('source_id', sourceId),
+        )) as { product_id: string; external_id: string }[]);
+  const gone = unseenProducts(candidates, secondaries, seen, snapshotAt);
   if (gone.length === 0) return 0;
   if (gone.length > maxShare * active.length) {
     throw new CatalogError(
@@ -429,7 +471,8 @@ const HELD_COLUMNS =
 
 export function productWriter(db: ServiceClient): DomainWriter<'product'> {
   return {
-    deactivateUnseen: ({ source, seen }) => deactivateUnseenProducts(db, source.id, seen),
+    deactivateUnseen: ({ source, seen, snapshotAt }) =>
+      deactivateUnseenProducts(db, source.id, seen, MAX_DEACTIVATION_SHARE, snapshotAt ?? null),
     async upsert(records, ctx) {
       const { payloads, rejected, notes, refs } = await productPayloads(db, records, ctx);
       const autoSources = autoSourceIds(refs, 'products');

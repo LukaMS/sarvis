@@ -5,8 +5,10 @@
 //   npm run pipeline -- raw cleanup [--dry-run]
 //
 // The plan is a pure function of the live rows and the time, so it is unit-tested without a
-// database. Two guards override every limit: the files of a run still `running`, and those of each
-// source's newest `completed` full run (P4.9 re-parses the latest OFF full extract).
+// database. Three guards override every limit: the files of a run still `running`, those of each
+// source's newest `completed` full run (P4.9 re-parses the latest OFF full extract), and those of
+// every delta run started after it (P5B.14: the tag job reads them on top of that extract, so a
+// delta past its 30 days stays until a newer full run replaces it).
 import type { ServiceClient } from '../db/client.ts';
 import { DatabaseError } from '../errors.ts';
 import { type Logger, logger as rootLogger } from '../log.ts';
@@ -41,7 +43,10 @@ export interface SourceSummary {
 
 export interface CleanupPlan {
   delete: Doomed[];
-  /** Runs whose files no limit may delete (still running, or the source's newest completed full run). */
+  /**
+   * Runs whose files no limit may delete: still running, the source's newest completed full run,
+   * or a delta run after it.
+   */
   protectedRuns: { sourceKey: string; runId: string; why: string }[];
   bySource: Record<string, SourceSummary>;
 }
@@ -154,7 +159,7 @@ export function planRawCleanup(files: readonly RawFile[], now: Date): CleanupPla
     }
   }
 
-  // Guards: a running run, and each source's newest completed full run.
+  // Guards: a running run, each source's newest completed full run, and the deltas after it.
   const protectedRuns = new Map<string, { sourceKey: string; runId: string; why: string }>();
   const latestFull = new Map<string, RawFile>();
   for (const file of files) {
@@ -179,6 +184,17 @@ export function planRawCleanup(files: readonly RawFile[], now: Date): CleanupPla
         sourceKey,
         runId: file.runId,
         why: 'newest completed full run',
+      });
+    }
+  }
+  for (const file of files) {
+    const full = latestFull.get(file.sourceKey);
+    if (!file.runId || file.runMode !== 'delta' || !full || protectedRuns.has(file.runId)) continue;
+    if (ms(file.runStartedAt) > ms(full.runStartedAt)) {
+      protectedRuns.set(file.runId, {
+        sourceKey: file.sourceKey,
+        runId: file.runId,
+        why: 'delta after the newest full run',
       });
     }
   }

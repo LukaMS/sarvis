@@ -48,6 +48,7 @@ const row = (over: Partial<CategorizeRow> = {}): CategorizeRow => ({
   category_id: null,
   category_rule: null,
   locked_fields: [],
+  source_modified_at: null,
   ...over,
 });
 const cheddar = {
@@ -104,15 +105,15 @@ interface Product extends CategorizeRow {
 /** A memory catalog and extract: `extract` rows are visited in order (later wins). */
 function memory(
   products: Product[],
-  extract: [code: string, tags: string][],
-  opts: { writeFails?: boolean } = {},
+  extract: [code: string, tags: string, modified?: number][],
+  opts: { writeFails?: boolean; deltaPartsMissing?: number } = {},
 ) {
   const scans: (string | null)[] = [];
   const writes: CategorizeChange[][] = [];
   const deps: CategorizeTagsDeps = {
     loadLookups: async () => ({ mappings: MAPPINGS, categoryIds: CATS }),
     async loadTags(visit) {
-      for (const [code, tags] of extract) visit(code, tags);
+      for (const [code, tags, modified] of extract) visit(code, tags, modified ?? null);
       return {
         fullRunId: 'run-full',
         fullFrom: 'raw',
@@ -121,7 +122,7 @@ function memory(
         deltaRuns: 0,
         deltaParts: 0,
         deltaRows: 0,
-        deltaPartsMissing: 0,
+        deltaPartsMissing: opts.deltaPartsMissing ?? 0,
         lookupRows: 0,
       };
     },
@@ -156,6 +157,7 @@ const product = (id: string, code: string, over: Partial<Product> = {}): Product
   category_id: null,
   category_rule: null,
   locked_fields: [],
+  source_modified_at: null,
   status: 'active',
   ...over,
 });
@@ -167,7 +169,7 @@ const categoriesOf = (products: Product[]) =>
       .map((p) => [p.id, p.category_id]),
   );
 
-function catalog(): { products: Product[]; extract: [string, string][] } {
+function catalog(): { products: Product[]; extract: [string, string, number?][] } {
   return {
     products: [
       product('p01', '01'), // cheddar
@@ -325,6 +327,64 @@ describe('categorize-tags job', () => {
     expect(result.errorSummary).toMatch(/No approved OFF category mappings/);
   });
 
+  it('leaves a row alone when its tags are older than the row (a delta part was deleted, P5B.14)', async () => {
+    // Each row was last written from a delta (Dec 10); the delta's part is gone, so the newest tags
+    // the job can read are the full extract's (Dec 1).
+    const dec1 = Date.parse('2026-12-01T00:00:00Z') / 1000;
+    const dec10 = '2026-12-10 00:00:00+00';
+    const products = [
+      // Its delta tags mapped to chips; the full extract's don't map: clearing would be wrong.
+      product('p1', '1', { category_id: 'c-chips', category_rule: 1, source_modified_at: dec10 }),
+      // The full extract says cheddar; the delta changed its tags to crisps.
+      product('p2', '2', { category_id: 'c-chips', category_rule: 1, source_modified_at: dec10 }),
+      // New in the delta, not in the full extract at all: untouched as before.
+      product('p3', '3', { source_modified_at: dec10 }),
+      // Written from the full extract itself: tags are current, so the job still works.
+      product('p4', '4', { source_modified_at: '2026-12-01 00:00:00+00' }),
+    ];
+    const extract: [string, string, number][] = [
+      ['1', 'en:plant-based-foods', dec1],
+      ['2', 'en:cheddar-cheese', dec1],
+      ['4', 'en:crisps', dec1],
+    ];
+    const store = createMemoryRunStore({ sources: [JOB_SOURCE] });
+    const m = memory(products, extract, { deltaPartsMissing: 1 });
+    const dry = await runJob(
+      createCategorizeTagsJob(m.deps),
+      { ...full, mode: 'dry_run' },
+      { store, log: silent },
+    );
+    // Only p4 needs work; p1 and p2 keep their categories.
+    expect(dry.counts).toMatchObject({ fetched: 1, updated: 0 });
+    expect(m.writes).toEqual([]);
+    const result = await runJob(createCategorizeTagsJob(m.deps), full, { store, log: silent });
+    expect(result.counts).toMatchObject({ fetched: 1, updated: 1 });
+    expect(products.map((p) => p.category_id)).toEqual(['c-chips', 'c-chips', null, 'c-chips']);
+    const summary = store.events.filter((e) => e.event_type === 'categorize_tags_summary').at(-1);
+    expect(summary?.severity).toBe('warn');
+    expect(summary?.details).toMatchObject({ stale: 2, set: 1, cleared: 0 });
+    const again = await runJob(createCategorizeTagsJob(m.deps), full, { store, log: silent });
+    expect(again.counts).toMatchObject({ fetched: 0, updated: 0 });
+  });
+
+  it('keeps the newer of two readings of a code, whatever the order (P5B.14)', async () => {
+    const products = [product('p1', '1'), product('p2', '2')];
+    const extract: [string, string, number][] = [
+      // A lookup answer newer than the dump, visited first: the dump's older row doesn't win.
+      ['1', 'en:crisps', 2000],
+      ['1', 'en:cheddar-cheese', 1000],
+      // Same time: the later reading wins, as before.
+      ['2', 'en:crisps', 1000],
+      ['2', 'en:cheddar-cheese', 1000],
+    ];
+    const store = createMemoryRunStore({ sources: [JOB_SOURCE] });
+    await runJob(createCategorizeTagsJob(memory(products, extract).deps), full, {
+      store,
+      log: silent,
+    });
+    expect(products.map((p) => p.category_id)).toEqual(['c-chips', 'c-cheddar']);
+  });
+
   it('is registered', () => {
     expect(listJobNames()).toContain('categorize-tags');
   });
@@ -343,7 +403,10 @@ describe('categorize-tags job', () => {
     expect(lookupTags(response)).toEqual({
       code: '3017620422003',
       tags: 'en:spreads,en:hazelnut-spreads',
+      modified: null,
     });
+    const dated = { ...response, product: { ...response.product, last_modified_t: 1796000000 } };
+    expect(lookupTags(dated)?.modified).toBe('1796000000');
     expect(lookupTags({ status: 0 })).toBeNull();
     expect(lookupTags(null)).toBeNull();
   });

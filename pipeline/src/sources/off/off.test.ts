@@ -333,6 +333,7 @@ describe('OFF source through the driver', () => {
     const store = createMemoryRunStore({ sources: [SOURCE_ROW] });
     const written: unknown[] = [];
     const seen: string[] = [];
+    const snapshots: (string | null | undefined)[] = [];
     const writer: RecordWriter<'product'> = {
       async upsert(records) {
         written.push(...records);
@@ -340,6 +341,7 @@ describe('OFF source through the driver', () => {
       },
       async deactivateUnseen(ctx) {
         seen.push(...ctx.seen);
+        snapshots.push(ctx.snapshotAt);
         return 0;
       },
     };
@@ -361,11 +363,11 @@ describe('OFF source through the driver', () => {
         log: silent,
       },
     );
-    return { result, store, written, raws, seen };
+    return { result, store, written, raws, seen, snapshots };
   }
 
   it('a full run splits the extract into parts and logs the filter counts', async () => {
-    const { result, store, written, raws, seen } = await run('full', null);
+    const { result, store, written, raws, seen, snapshots } = await run('full', null);
     expect(result.status).toBe('completed');
     // Every kept code counts as seen, so deactivation only touches products that left the set.
     expect(result.deactivated).toBe(0);
@@ -388,6 +390,13 @@ describe('OFF source through the driver', () => {
       },
     });
     expect(store.runs[0]?.dump_url).toBe(FIXTURE);
+    // The dump's snapshot is the newest change among the kept rows (P5B.14).
+    const newest = Math.max(
+      ...(written as { source_modified_at: string | null }[]).map((r) =>
+        Date.parse(r.source_modified_at ?? ''),
+      ),
+    );
+    expect(snapshots).toEqual([new Date(newest).toISOString()]);
     // One size event, after the last part, over every kept row.
     const size = store.events.filter((e) => e.event_type === 'off_size');
     expect(size).toHaveLength(1);

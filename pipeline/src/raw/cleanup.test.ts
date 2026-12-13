@@ -117,6 +117,26 @@ describe('planRawCleanup: OFF', () => {
     ]);
   });
 
+  it('keeps every delta after the newest full extract past its 30 days (P5B.14)', () => {
+    const files = [
+      ...fulls,
+      ...run('off', 'd-before', '2026-11-03T12:00:00Z', 2, { runMode: 'delta' }),
+      ...run('off', 'd-after', '2026-11-05T00:00:00Z', 2, { runMode: 'delta' }),
+      ...run('off', 'd-failed', '2026-11-06T00:00:00Z', 2, {
+        runMode: 'delta',
+        runStatus: 'failed',
+      }),
+    ];
+    // 45 days after the deltas: all three are past 30 days.
+    const plan = planRawCleanup(files, new Date('2026-12-20T00:00:00Z'));
+    expect(runsDeleted(plan)).toEqual(['d-before', 'o1']);
+    expect(plan.protectedRuns).toEqual([
+      { sourceKey: 'off', runId: 'o4', why: 'newest completed full run' },
+      { sourceKey: 'off', runId: 'd-after', why: 'delta after the newest full run' },
+      { sourceKey: 'off', runId: 'd-failed', why: 'delta after the newest full run' },
+    ]);
+  });
+
   it('never deletes the files of a run that is still running', () => {
     const files = [
       ...fulls,
