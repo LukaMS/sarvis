@@ -69,13 +69,19 @@ export const StoreListingRecordSchema = z
   });
 export type StoreListingRecord = z.infer<typeof StoreListingRecordSchema>;
 
+/** A price can't be seen before 2000 or after tomorrow (a day of slack for time zones). */
+const ObservedOnSchema = DateSchema.refine(
+  (d) => d >= '2000-01-01' && d <= new Date(Date.now() + 86_400_000).toISOString().slice(0, 10),
+  { message: 'observed_on is outside 2000-01-01 to tomorrow' },
+);
+
 export const PriceObservationRecordSchema = z
   .strictObject({
     external_id: textField(200).nullish(),
     store: StoreRefSchema,
     product: ProductRefSchema.nullish(),
     listing: ListingRefSchema.nullish(),
-    observed_on: DateSchema,
+    observed_on: ObservedOnSchema,
     last_confirmed_on: DateSchema.nullish(),
     price: PriceSchema,
     currency: CurrencySchema.default('CAD'),

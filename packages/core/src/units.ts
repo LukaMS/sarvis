@@ -243,6 +243,8 @@ interface MeasureAtom extends Base {
   kind: 'measure';
   /** The number as written, before unit conversion (for the range check). */
   n: number;
+  /** The number's text ("1.500"), to spot a point that may be a thousands separator. */
+  numText: string;
   def: UnitDef;
   /** Total in base units (oz resolved later). */
   amount: number;
@@ -281,9 +283,25 @@ function stickyAt(re: RegExp, s: string, i: number): RegExpExecArray | null {
   return re.exec(s);
 }
 
+const VULGAR: Record<string, string> = {
+  '¼': '1/4',
+  '½': '1/2',
+  '¾': '3/4',
+  '⅓': '1/3',
+  '⅔': '2/3',
+  '⅛': '1/8',
+  '⅜': '3/8',
+  '⅝': '5/8',
+  '⅞': '7/8',
+};
+
 /** Lower case, NFKC, decimal commas to points, multiplication signs to "x", no ℮ or prices. */
 export function normalizeSizeText(text: string): { s: string; thousands: boolean } {
-  let s = text.normalize('NFKC').toLowerCase();
+  // Vulgar fractions first: NFKC would turn "1½" into "11/2".
+  let s = text
+    .replace(/(\d)\s*([¼½¾⅓⅔⅛⅜⅝⅞])/g, (_m, d: string, f: string) => `${d} ${VULGAR[f]}`)
+    .replace(/[¼½¾⅓⅔⅛⅜⅝⅞]/g, (f) => VULGAR[f] as string);
+  s = s.normalize('NFKC').toLowerCase();
   s = s
     .replace(/&quot;/g, '"')
     .replace(/&amp;/g, '&')
@@ -296,13 +314,19 @@ export function normalizeSizeText(text: string): { s: string; thousands: boolean
   // Prices aren't sizes: "600 g, $0.50/100g", "454 g/1.63€", "$4.99".
   s = s.replace(/[$€£]\s*\d+(?:[.,]\d+)?\s*\/\s*\d*(?:\.\d+)?\s*\p{L}+/gu, ' ');
   s = s.replace(/[$€£]\s*\d+(?:[.,]\d+)?|\d+(?:[.,]\d+)?\s*[€£]/g, ' ');
-  // "0,140 kg" can only be a decimal.
-  s = s.replace(/(?<![\d.])0,(\d{3})(?!\d)/g, '0.$1');
+  // "100% juice", "2% milk": a percentage is neither a count nor a size.
+  s = s.replace(/\d+(?:\.\d+)?\s*%/g, ' ');
+  // "1-1/2 lb" is one and a half.
+  s = s.replace(/(\d)-(\d{1,2}\/\d{1,2})(?!\d)/g, '$1 $2');
+  // "0,140 kg", "0,1250 kg" can only be decimals.
+  s = s.replace(/(?<![\d.,])0,(\d+)(?!\d)/g, '0.$1');
   let thousands = false;
   s = s.replace(/(\d),(\d{3})(?!\d)/g, (_m, a: string, b: string) => {
     thousands = true;
     return `${a}${b}`;
   });
+  // "1,2500 kg": four or more digits after a comma is neither a decimal nor a thousands group.
+  if (/\d,\d{4,}/.test(s)) thousands = true;
   // "1,75 litre" → 1.75, but not "1,1.18L" (a count, then a size).
   s = s.replace(/(\d),(\d{1,2})(?![\d.])/g, '$1.$2');
   return { s, thousands };
@@ -356,7 +380,9 @@ function scan(s: string): Atom[] {
       continue;
     }
 
-    if (/[\d.]/.test(ch) && !(ch === '.' && !/\d/.test(s[i + 1] ?? ''))) {
+    // "net wt.16 oz": a point glued to the letters before it is punctuation, not a decimal point.
+    const pointAfterLetter = ch === '.' && prevIsLetter;
+    if (/[\d.]/.test(ch) && !pointAfterLetter && !(ch === '.' && !/\d/.test(s[i + 1] ?? ''))) {
       let m = stickyAt(NUMBER, s, i);
       let parsed = m ? parseNumber(m[0]) : null;
       if (m && !parsed) {
@@ -411,6 +437,7 @@ function readAfterNumber(
         return {
           kind: 'measure',
           n,
+          numText: s.slice(start, numEnd),
           def,
           amount,
           items: 1,
@@ -490,14 +517,43 @@ interface Flags {
   unknownCount?: boolean;
 }
 
+/** Count nouns for containers that each hold the size that follows ("6 cans 355 ml"). */
+const CONTAINER = /(?:cans?|bottles?|bouteilles?|jars?|pots?|tubes?|bo[iî]tes?)$/u;
+
 /** In "N x M pieces", M at or above this is a size with its unit missing. */
 const MAX_ITEMS_PER_PACK = 100;
 
 /** Joins "4 x 100 g", "2 x 6 x 355 mL", "12 bags x 2g", "130g x 4", "4 pots de 100 g", "10-68g". */
-function joinProducts(atoms: Atom[], flags: Flags): Atom[] {
+function joinProducts(s: string, atoms: Atom[], flags: Flags): Atom[] {
   const out: Atom[] = [];
   for (let k = 0; k < atoms.length; k++) {
     const a = atoms[k] as Atom;
+
+    // "6 cans 355 ml": a container count straight before a size is a pack, as in "6 x 355 ml" (D-143).
+    if (
+      a.kind === 'count' &&
+      !a.serving &&
+      a.items === 1 &&
+      a.n >= 2 &&
+      CONTAINER.test(s.slice(a.start, a.end))
+    ) {
+      const right = atoms[k + 1];
+      if (
+        right?.kind === 'measure' &&
+        right.items === 1 &&
+        /^\s*$/.test(s.slice(a.end, right.start))
+      ) {
+        out.push({
+          ...right,
+          items: a.n,
+          amount: right.amount * a.n,
+          perItem: right.amount,
+          start: a.start,
+        });
+        k += 1;
+        continue;
+      }
+    }
 
     // Left factor: an integer, or a count ("12 bags"), optionally followed by up to two words.
     // A serving count joins too: "10 portions de 25 g" is 250 g.
@@ -573,8 +629,21 @@ function joinProducts(atoms: Atom[], flags: Flags): Atom[] {
     }
 
     // Right factor: "130g x 4", "60 g x 6 packs", "40ml x 7本".
-    if (a.kind === 'measure' && a.items === 1 && isX(atoms[k + 1])) {
-      const right = atoms[k + 2];
+    // "355 ml (12 oz) x 12": a bracketed alternate size may sit between the size and the "x".
+    let altAt = -1;
+    if (
+      a.kind === 'measure' &&
+      atoms[k + 1]?.kind === 'sep' &&
+      (atoms[k + 1] as SepAtom).text === '('
+    ) {
+      const alt = atoms[k + 2];
+      let c = k + 3;
+      if (atoms[c]?.kind === 'sep' && (atoms[c] as SepAtom).text === ')') c++;
+      if (alt?.kind === 'measure' && isX(atoms[c])) altAt = c;
+    }
+    const skipAlt = altAt >= 0 ? altAt - (k + 1) : 0;
+    if (a.kind === 'measure' && a.items === 1 && isX(atoms[k + 1 + skipAlt])) {
+      const right = atoms[k + 2 + skipAlt];
       const n =
         right?.kind === 'num' && right.integer
           ? right.n
@@ -589,7 +658,8 @@ function joinProducts(atoms: Atom[], flags: Flags): Atom[] {
           perItem: a.amount,
           end: (right as Atom).end,
         });
-        k += 2;
+        if (skipAlt) out.push(atoms[k + 2] as Atom);
+        k += 2 + skipAlt;
         continue;
       }
     }
@@ -735,7 +805,7 @@ export function parseSize(text: string | null | undefined): SizeParse {
   if (/^\s*per(?![\p{L}])/u.test(s)) return result('unparsed', 'serving_only');
 
   const flags: Flags = {};
-  const atoms = joinProducts(mergeCompounds(s, scan(s)), flags);
+  const atoms = joinProducts(s, mergeCompounds(s, scan(s)), flags);
   tagMeasures(s, atoms);
   const loose = readLooseNumbers(s, atoms);
 
@@ -838,6 +908,14 @@ export function parseSize(text: string | null | undefined): SizeParse {
     if (!agrees(m.amount, chosen.amount, tol)) return result('ambiguous', 'sizes_disagree');
   }
   if (thousands) return result('ambiguous', 'thousands_separator');
+  // "1.500 g" is 1.5 g or 1,500 g; in kg, L and the rest it can only be a decimal.
+  if (
+    candidates.some(
+      (m) => m.def.metric && m.def.factor === 1 && /^[1-9]\d{0,2}\.\d{3}$/.test(m.numText),
+    )
+  ) {
+    return result('ambiguous', 'thousands_separator');
+  }
 
   const product = chosen.items > 1 ? chosen : candidates.find((m) => m.items > 1);
   const pack = product?.items ?? packFromCounts;
@@ -872,6 +950,20 @@ export interface UnitPriceBasis {
  * rounds to 0.
  */
 export function unitPrice(price: number, basis: UnitPriceBasis = {}): UnitPrice | null {
+  const raw = unitPriceUnrounded(price, basis);
+  if (!raw) return null;
+  const rounded = Math.round(raw.value * 1e5) / 1e5;
+  return rounded > 0 ? { unit_price: rounded, unit_basis: raw.unit_basis } : null;
+}
+
+/**
+ * The same price per base unit before rounding. The sanity check uses it, so a price that
+ * rounds to 0 ($0.01 for 4000 ml) is still checked.
+ */
+export function unitPriceUnrounded(
+  price: number,
+  basis: UnitPriceBasis = {},
+): { value: number; unit_basis: NetUnit } | null {
   if (!Number.isFinite(price) || price <= 0) return null;
   let value: number;
   let unit: NetUnit;
@@ -886,6 +978,5 @@ export function unitPrice(price: number, basis: UnitPriceBasis = {}): UnitPrice 
     value = price / qty;
     unit = size.net_unit;
   }
-  const rounded = Math.round(value * 1e5) / 1e5;
-  return rounded > 0 ? { unit_price: rounded, unit_basis: unit } : null;
+  return { value, unit_basis: unit };
 }

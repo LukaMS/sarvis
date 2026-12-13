@@ -3,6 +3,19 @@
 
 Newest entry first.
 
+## 2026-12-13 — P5B.16 Size parser: wrong sizes marked `ok` (done)
+
+**What changed** (`packages/core` only, no migration)
+- `parseSize`: "NET WT.16 OZ" 453.592 g and "Net Wt.340g" 340 g (a point after letters isn't a decimal); "1½ kg" 1500 g and "1-1/2 lb" 680.389 g (fractions read before NFKC); "0,1250 kg" 125 g; "1.500 g" and "1,2500 kg" are `ambiguous` (`thousands_separator`; "1.500 kg" stays 1500 g); "355 ml (12 oz) x 12" 4260 ml, pack 12; "6 cans 355 ml" 2130 ml, pack 6 (container nouns only, D-143; "20 tea bags 40 g" stays 40 g); percentages are dropped ("100% juice, 1 L" pack none).
+- `parsePrice("4,5")` 4.5. The unit-price sanity check uses the unrounded value (`unitPriceUnrounded`), so $0.01 for 4000 ml is checked. `observed_on` must fall in 2000-01-01 to tomorrow.
+- `slugify`: œ æ ø ß đ ł ð þ transliterated, ™ ® © removed. Stored slugs untouched: dev has 20 rows whose name has one of those characters (2 companies, 18 brands), so at most 20 slugs would differ.
+
+**Verification:** new vectors in `units.test.ts`, `slug.test.ts`, `price.test.ts`, `batch.test.ts` (core 751 pass); `typecheck`, `lint`, `format` clean. `check:units` on dev, before and after: 4525 distinct strings, ok 4134 (91.4%), ambiguous 64, unparsed 327, the same; only one string changed: "8%" `bare_number` to `no_size` (both unparsed; case updated). So the fixes touch no stored size today.
+
+**Next:** see the top of `docs/PLAN.md`.
+
+---
+
 ## 2026-12-13 — P5B.15 Seed jobs and rejections respect what an admin decided (done)
 
 **What changed** (pipeline only, no migration; `brand-seed@1.1.0`, `brand-fix@1.3.0`, `brand-resolver@1.1.0`; D-153)

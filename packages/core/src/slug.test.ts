@@ -11,7 +11,7 @@ describe('slugify', () => {
     ['Häagen-Dazs', 'haagen-dazs'],
     ['  Kraft   Heinz  ', 'kraft-heinz'],
     ['The Coca-Cola Company', 'the-coca-cola-company'],
-    ['Œuvre ﬁne', 'uvre-fine'],
+    ['Œuvre ﬁne', 'oeuvre-fine'],
     ['7UP', '7up'],
     ['!!!', ''],
   ])('%j → %j', (name, slug) => {
@@ -55,5 +55,18 @@ describe('uniqueSlug', () => {
 
   it('rejects a base that is not a slug', () => {
     expect(() => uniqueSlug('Bad Slug', new Set())).toThrow();
+  });
+});
+
+describe('slugify transliteration (P5B.16)', () => {
+  it.each([
+    ['Cœur de Lion', 'coeur-de-lion'],
+    ['Smørrebrød', 'smorrebrod'],
+    ['Straße', 'strasse'],
+    ['Æble Łódź', 'aeble-lodz'],
+    ['Brand™ Foods®', 'brand-foods'],
+    ['Crème Brûlée', 'creme-brulee'],
+  ])('%s', (name, slug) => {
+    expect(slugify(name)).toBe(slug);
   });
 });

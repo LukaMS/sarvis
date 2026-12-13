@@ -10,7 +10,7 @@ export function parsePrice(value: unknown): number | null {
   if (value == null) return null;
   if (typeof value === 'number') return Number.isFinite(value) && value >= 0 ? value : null;
   if (typeof value === 'string') {
-    const cleaned = value.replace(/[^0-9.,-]/g, '').replace(/,(?=\d{2}$)/, '.');
+    const cleaned = value.replace(/[^0-9.,-]/g, '').replace(/,(?=\d{1,2}$)/, '.');
     const normalized = cleaned.replace(/,/g, '');
     if (normalized === '' || normalized === '-') return null;
     const n = Number(normalized);

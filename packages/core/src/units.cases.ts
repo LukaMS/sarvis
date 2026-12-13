@@ -188,7 +188,7 @@ export const SIZE_CASES: SizeCase[] = [
   ['75 wipes, no lbs listed', 75, 'ct'],
   ['750 g, 850 ml', 'ambiguous', 'mass_and_volume'],
   ['8 and 440', 'unparsed', 'bare_number'],
-  ['8%', 'unparsed', 'bare_number'],
+  ['8%', 'unparsed', 'no_size'],
   ['80 Tablets/Caplets', 80, 'ct'],
   ['90 + 30', 'unparsed', 'bare_number'],
   ['Emballage de 4', 4, 'ct'],
