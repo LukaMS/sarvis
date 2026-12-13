@@ -1,4 +1,4 @@
-// The brand review screen (P5.4) at desktop width. Decisions are made only on fixture rows created
+// The brand review screen (P5.4; ownership ended P5B.18) at desktop width. Decisions are made only on fixture rows created
 // here under the `fixture` source and deleted afterwards; the real queue is opened read only.
 import { createClient } from '@supabase/supabase-js';
 import { expect, test } from '@playwright/test';
@@ -28,7 +28,12 @@ const ids = {
   hiddenBrand: randomUUID(),
   hiddenProduct: randomUUID(),
   hiddenEdge: randomUUID(),
+  // P5B.18: a sold brand whose approved owner edge is ended on a date.
+  soldBrand: randomUUID(),
+  soldProduct: randomUUID(),
+  soldEdge: randomUUID(),
 };
+const saleUrl = `https://example.com/e2e-sale-${tag}`;
 let candA = 0;
 let candB = 0;
 let queueId = 0;
@@ -125,6 +130,36 @@ test.beforeAll(async () => {
       ...base,
     }),
   );
+  await ok(
+    db.from('brands').insert({
+      id: ids.soldBrand,
+      slug: `e2e-rb-sold-${tag}`,
+      name: `E2E Sold Brand ${tag}`,
+      ...approved,
+      ...base,
+    }),
+  );
+  await ok(
+    db.from('products').insert({
+      id: ids.soldProduct,
+      external_id: `e2e-rb-s-${tag}`,
+      name: `E2E Sold Product ${tag}`,
+      brand_id: ids.soldBrand,
+      ...approved,
+      ...base,
+    }),
+  );
+  await ok(
+    db.from('brand_ownership').insert({
+      id: ids.soldEdge,
+      brand_id: ids.soldBrand,
+      company_id: ids.coB,
+      relation: 'owner',
+      valid_from: '2010-01-01',
+      ...approved,
+      ...base,
+    }),
+  );
   const cands = await ok(
     db
       .from('match_candidates')
@@ -172,6 +207,9 @@ test.afterAll(async () => {
     ids.hiddenBrand,
     ids.hiddenProduct,
     ids.hiddenEdge,
+    ids.soldBrand,
+    ids.soldProduct,
+    ids.soldEdge,
   ];
   await db
     .from('audit_log')
@@ -180,7 +218,7 @@ test.afterAll(async () => {
   const edges = await db
     .from('brand_ownership')
     .select('id')
-    .in('brand_id', [ids.brand, ids.hiddenBrand]);
+    .in('brand_id', [ids.brand, ids.hiddenBrand, ids.soldBrand]);
   const edgeIds = (edges.data ?? []).map((e) => e.id);
   if (edgeIds.length) {
     await db.from('audit_log').delete().in('row_id', edgeIds);
@@ -191,11 +229,17 @@ test.afterAll(async () => {
     .from('review_queue')
     .delete()
     .in('item_id', [ids.brand, String(candA), String(candB)]);
-  await db.from('brand_ownership').delete().in('brand_id', [ids.brand, ids.hiddenBrand]);
+  await db
+    .from('brand_ownership')
+    .delete()
+    .in('brand_id', [ids.brand, ids.hiddenBrand, ids.soldBrand]);
   await db.from('match_candidates').delete().eq('subject_id', ids.brand);
-  await db.from('review_queue').delete().in('item_id', [ids.hiddenCo, ids.hiddenBrand]);
-  await db.from('products').delete().in('id', [ids.product, ids.hiddenProduct]);
-  await db.from('brands').delete().in('id', [ids.brand, ids.hiddenBrand]);
+  await db
+    .from('review_queue')
+    .delete()
+    .in('item_id', [ids.hiddenCo, ids.hiddenBrand, ids.soldBrand]);
+  await db.from('products').delete().in('id', [ids.product, ids.hiddenProduct, ids.soldProduct]);
+  await db.from('brands').delete().in('id', [ids.brand, ids.hiddenBrand, ids.soldBrand]);
   await db.from('company_ownership').delete().eq('parent_company_id', ids.parent);
   await db.from('companies').delete().in('id', [ids.coA, ids.coB, ids.parent, ids.hiddenCo]);
 });
@@ -340,6 +384,70 @@ test.describe('admin', () => {
     }[];
     expect(found.map((r) => r.product_id)).toContain(ids.hiddenProduct);
     expect(found.find((r) => r.product_id === ids.hiddenProduct)?.owner_company_slug).toBeNull();
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("a sold brand's ownership is ended on a date with a citation and stays as history", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const consoleErrors = collectConsoleErrors(page);
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await expect(page.getByTestId('screen-impact')).toBeVisible();
+    await page.goto(`/admin/review/brand/${ids.soldBrand}`, { waitUntil: 'networkidle' });
+    await expect(page.getByTestId('brand-review-userview-chain')).toContainText(
+      `E2E Owner B ${tag}`,
+      { timeout: 20_000 },
+    );
+
+    await tap(page.getByTestId(`brand-review-edge-end-${ids.soldEdge}`));
+    await expect(page.getByTestId('brand-review-end')).toContainText('goes back to the queue');
+    // No date, then a date before the start: refused in the form.
+    await tap(page.getByTestId('brand-review-end-submit'));
+    await expect(page.getByTestId('brand-review-end-error')).toContainText('YYYY-MM-DD');
+    await page.getByTestId('brand-review-end-date').fill('2009-12-31');
+    await page.getByTestId('brand-review-end-url').fill(saleUrl);
+    await tap(page.getByTestId('brand-review-end-submit'));
+    await expect(page.getByTestId('brand-review-end-error')).toContainText('2010-01-01');
+    await page.getByTestId('brand-review-end-date').fill('2024-05-31');
+    await page.getByTestId('brand-review-end-note').fill('e2e: sold');
+    await page.screenshot({ path: '.screenshots/p5b18-brand-end-dialog.png' });
+    await tap(page.getByTestId('brand-review-end-submit'));
+    await expect(page.getByTestId('brand-review-end')).toHaveCount(0, { timeout: 20_000 });
+    await expect(page.getByTestId(`brand-review-edge-${ids.soldEdge}`)).toContainText(
+      'ended 2024-05-31',
+      { timeout: 20_000 },
+    );
+    await expect(page.getByTestId('brand-review-userview-chain')).toHaveText('No owner shown.', {
+      timeout: 20_000,
+    });
+    await expect(page.getByTestId('brand-review-queue')).toContainText('ended on 2024-05-31');
+    await expect(page.getByTestId('brand-review-add-owner')).toBeEnabled();
+    await page.screenshot({ path: '.screenshots/p5b18-brand-ended.png' });
+
+    // The database agrees: still approved, with the end date; the brand is queued again; the
+    // audit row names the admin and keeps the citation.
+    const edge = await ok(
+      db.from('brand_ownership').select('review_status, valid_to').eq('id', ids.soldEdge).single(),
+    );
+    expect(edge).toEqual({ review_status: 'approved', valid_to: '2024-05-31' });
+    const q = await ok(
+      db
+        .from('review_queue')
+        .select('item_type, status')
+        .eq('item_table', 'brands')
+        .eq('item_id', ids.soldBrand),
+    );
+    expect(q).toEqual([{ item_type: 'brand', status: 'open' }]);
+    const audit = await ok(
+      db.from('audit_log').select('actor_id, changes, note').eq('row_id', ids.soldEdge),
+    );
+    expect(audit).toHaveLength(1);
+    expect((audit[0]!.changes as { citation_url?: string }).citation_url).toBe(saleUrl);
+    const admin = await ok(db.from('profiles').select('id').eq('role', 'admin').limit(50));
+    expect(admin.map((a) => a.id)).toContain(audit[0]!.actor_id);
+    const { data } = await anon.rpc('get_product', { p_id: ids.soldProduct });
+    expect(data?.[0]?.chain).toEqual([]);
     expect(consoleErrors).toEqual([]);
   });
 

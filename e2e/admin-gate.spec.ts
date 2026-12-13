@@ -59,6 +59,15 @@ const ADMIN_RPCS: [string, Record<string, unknown>][] = [
     { p_child_id: NO_ID, p_parent_id: NO_ID, p_source_url: 'https://example.com' },
   ],
   ['admin_close_edge', { p_table: 'brand_ownership', p_id: NO_ID }],
+  [
+    'admin_end_edge',
+    {
+      p_table: 'brand_ownership',
+      p_id: NO_ID,
+      p_valid_to: '2024-01-01',
+      p_source_url: 'https://example.com/a',
+    },
+  ],
   ['admin_resolve_queue_row', { p_queue_id: 0, p_status: 'dismissed', p_note: 'e2e' }],
   ['admin_brand_review', { p_brand_id: NO_ID }],
   ['admin_company_review', { p_company_id: NO_ID }],

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isCitationUrl, parseDecisionResult, toAdminError } from './reviewLogic';
+import { endEdgeProblem, isCitationUrl, parseDecisionResult, toAdminError } from './reviewLogic';
 
 describe('parseDecisionResult', () => {
   it('maps the RPC JSON', () => {
@@ -70,5 +70,32 @@ describe('toAdminError', () => {
     expect(e.message).not.toContain('permission denied');
     expect(toAdminError(new TypeError('Failed to fetch')).kind).toBe('offline');
     expect(toAdminError(undefined)).toMatchObject({ kind: 'unknown', code: null });
+  });
+});
+
+describe('endEdgeProblem', () => {
+  const ok = {
+    validTo: '2025-06-30',
+    sourceUrl: 'https://example.com/sale',
+    validFrom: null,
+    today: '2026-12-13',
+  };
+  it('accepts a past date with a citation', () => {
+    expect(endEdgeProblem(ok)).toBeNull();
+    expect(endEdgeProblem({ ...ok, validTo: '2026-12-13' })).toBeNull();
+    expect(endEdgeProblem({ ...ok, validFrom: '2025-06-30' })).toBeNull();
+  });
+  it('refuses a missing, malformed or impossible date', () => {
+    expect(endEdgeProblem({ ...ok, validTo: '' })).toMatch(/YYYY-MM-DD/);
+    expect(endEdgeProblem({ ...ok, validTo: '30/06/2025' })).toMatch(/YYYY-MM-DD/);
+    expect(endEdgeProblem({ ...ok, validTo: '2025-02-30' })).toMatch(/YYYY-MM-DD/);
+  });
+  it('refuses a future date and one before the start', () => {
+    expect(endEdgeProblem({ ...ok, validTo: '2026-12-14' })).toMatch(/future/);
+    expect(endEdgeProblem({ ...ok, validFrom: '2025-07-01' })).toMatch(/2025-07-01/);
+  });
+  it('needs a citation URL', () => {
+    expect(endEdgeProblem({ ...ok, sourceUrl: '' })).toMatch(/citation/);
+    expect(endEdgeProblem({ ...ok, sourceUrl: 'example.com/sale' })).toMatch(/citation/);
   });
 });

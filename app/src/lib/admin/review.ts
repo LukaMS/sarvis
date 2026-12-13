@@ -113,21 +113,29 @@ export async function addCompanyParent(input: {
   );
 }
 
+/** Close an approved edge as wrong: it becomes rejected (kept, never deleted). */
+export function closeEdge(table: EdgeTable, id: string, opts: { note?: string } = {}) {
+  return decide(supabase.rpc('admin_close_edge', { p_table: table, p_id: id, p_note: opts.note }));
+}
+
 /**
- * Close an approved edge. Without `validTo` the edge was wrong and becomes rejected; with it the
- * edge ended on that date and stays as history. Never deleted.
+ * The ownership ended on `validTo` (YYYY-MM-DD), with the page that says so (P5B.18). The edge stays
+ * approved as history, so its company isn't blocked as a future candidate; a brand left with no
+ * owner goes back to the queue.
  */
-export function closeEdge(
+export function endEdge(
   table: EdgeTable,
   id: string,
-  opts: { note?: string; validTo?: string } = {},
+  input: { validTo: string; sourceUrl: string; note?: string },
 ) {
+  if (!isCitationUrl(input.sourceUrl)) throw citationError();
   return decide(
-    supabase.rpc('admin_close_edge', {
+    supabase.rpc('admin_end_edge', {
       p_table: table,
       p_id: id,
-      p_note: opts.note,
-      p_valid_to: opts.validTo,
+      p_valid_to: input.validTo,
+      p_source_url: input.sourceUrl,
+      p_note: input.note,
     }),
   );
 }

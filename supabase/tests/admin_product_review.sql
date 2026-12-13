@@ -1,5 +1,6 @@
 -- P5.7 checks for admin_review_legacy_fact on product_features / transparency_steps and for
--- admin_product_review. Run the whole file with the supabase-dev MCP `execute_sql`. One
+-- admin_product_review. P5B.18: the product's certification queue rows show in the review and are
+-- decided with the entry RPCs (cite and approve, retract). Run the whole file with the supabase-dev MCP `execute_sql`. One
 -- transaction, rolled back; fixtures are under the `fixture` source. Each result must be ok = true.
 
 begin;
@@ -14,6 +15,8 @@ declare
   v_f1 constant uuid := '00000000-0000-4000-8000-0000005d0f01';
   v_f2 constant uuid := '00000000-0000-4000-8000-0000005d0f02';
   v_s1 constant uuid := '00000000-0000-4000-8000-0000005d0a01';
+  v_c1 constant uuid := '00000000-0000-4000-8000-0000005d0c01';
+  v_c2 constant uuid := '00000000-0000-4000-8000-0000005d0c02';
   v_src uuid;
   r jsonb;
   r2 jsonb;
@@ -39,6 +42,12 @@ begin
          ('legacy_fact', 'product_features', v_f1::text, 50, 'pr: feature 1'),
          ('legacy_fact', 'product_features', v_f2::text, 50, 'pr: feature 2'),
          ('legacy_fact', 'transparency_steps', v_s1::text, 50, 'pr: step');
+  insert into public.certifications (id, product_id, scheme, review_status, source_id, fetched_at, method, method_version)
+  values (v_c1, v_p1, 'fairtrade', 'pending', v_src, now(), 'legacy-import', 'fixture@test'),
+         (v_c2, v_p1, 'rspo', 'pending', v_src, now(), 'legacy-import', 'fixture@test');
+  insert into public.review_queue (item_type, item_table, item_id, priority, reason)
+  values ('legacy_fact', 'certifications', v_c1::text, 50, 'pr: cert 1'),
+         ('legacy_fact', 'certifications', v_c2::text, 50, 'pr: cert 2');
 
   -- Refused callers
   set local role anon;
@@ -65,10 +74,11 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
 
   r := public.admin_product_review(v_p1);
-  res := res || format('review: the product, 2 features, 1 step, 4 open queue rows|%s|%s/%s/%s',
+  res := res || format('review: the product, 2 features, 1 step, 6 open queue rows (2 certifications)|%s|%s/%s/%s',
     r -> 'product' ->> 'name' = 'PR Product One' and r -> 'product' ->> 'source_key' = 'fixture'
       and jsonb_array_length(r -> 'features') = 2 and jsonb_array_length(r -> 'steps') = 1
-      and jsonb_array_length(r -> 'queue') = 4
+      and jsonb_array_length(r -> 'queue') = 6
+      and (select count(*) from jsonb_array_elements(r -> 'queue') x where x ->> 'item_table' = 'certifications') = 2
       and (select bool_and((x ->> 'queue_id') is not null) from jsonb_array_elements(r -> 'features') x),
     jsonb_array_length(r -> 'features'), jsonb_array_length(r -> 'steps'), jsonb_array_length(r -> 'queue'));
   begin perform public.admin_product_review('00000000-0000-4000-8000-0000005d00ff'); state := 'none';
@@ -101,6 +111,15 @@ begin
   res := res || format('the product can be approved|%s|%s',
     (select review_status = 'approved' from public.products where id = v_p1)
       and (select status = 'done' from public.review_queue where item_id = v_p1::text and item_table = 'products'), r);
+  -- Certifications: cite and approve one, retract (dismiss) the other.
+  r := public.admin_save_certification(v_c1, null, null, '{}', 'https://www.fairtrade.ca/pr-product', current_date);
+  res := res || format('cite and approve: the certification is approved with a document and its row done|%s|%s',
+    (select review_status = 'approved' and document_id is not null from public.certifications where id = v_c1)
+      and (select status = 'done' from public.review_queue where item_id = v_c1::text and item_table = 'certifications'), r);
+  r := public.admin_retract_entry('certifications', v_c2, 'no evidence');
+  res := res || format('retract: the certification is rejected and its row dismissed|%s|%s',
+    (select review_status = 'rejected' from public.certifications where id = v_c2)
+      and (select status = 'dismissed' from public.review_queue where item_id = v_c2::text and item_table = 'certifications'), r);
   r := public.admin_product_review(v_p1);
   res := res || format('review after: 1 open queue row left (the second feature)|%s|%s', jsonb_array_length(r -> 'queue') = 1, jsonb_array_length(r -> 'queue'));
   reset role;

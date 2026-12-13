@@ -42,8 +42,10 @@ import { subjectHref } from '../../../lib/admin/queueLogic';
 import { AdminColors, AdminRadius, AdminType } from '../../../theme/admin';
 import { AdminLoading } from '../AdminLoading';
 import { MergeBrandDialog } from '../catalog/MergeBrandDialog';
+import { EntriesPanel } from '../entry/EntriesPanel';
 import { AdminModal } from '../Modal';
 import { useToast } from '../Toast';
+import { EndEdgeDialog, type EndEdgeTarget } from './EndEdgeDialog';
 import {
   AdminButton,
   Badge,
@@ -84,6 +86,7 @@ export default function BrandReviewPage() {
   const [modalError, setModalError] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [mergeOpen, setMergeOpen] = useState(false);
+  const [ending, setEnding] = useState<EndEdgeTarget | null>(null);
   const latest = useRef(0);
 
   const load = useCallback(async () => {
@@ -200,6 +203,7 @@ export default function BrandReviewPage() {
             ? ['The edge is kept as rejected, never deleted.']
             : [
                 'The edge was wrong: it becomes rejected (kept, never deleted) and the brand has no current owner.',
+                'If the brand was sold, use “Ownership ended” instead: a rejected owner is never proposed for this brand again.',
               ],
       confirm: a === 'approve' ? 'Approve' : a === 'reject' ? 'Reject' : 'Close as wrong',
       danger: a !== 'approve',
@@ -209,6 +213,20 @@ export default function BrandReviewPage() {
         a === 'close'
           ? closeEdge('brand_ownership', e.id, { note: n })
           : reviewEdge('brand_ownership', e.id, a, n || undefined),
+    });
+
+  const endOwnership = (e: EdgeView) =>
+    setEnding({
+      table: 'brand_ownership',
+      id: e.id,
+      label: `${e.companyName} → ${brand.name}`,
+      validFrom: e.validFrom,
+      lines: [
+        `${e.companyName} owned ${brand.name} until the date you enter. The link stays approved as history, so ${e.companyName} can still be proposed as an owner later.`,
+        isCurrentOwner(e)
+          ? 'The brand has no current owner afterwards and goes back to the queue to find its new owner.'
+          : 'This isn’t the brand’s owner link, so the brand’s owner doesn’t change.',
+      ],
     });
 
   const decideBrand = (d: 'approve' | 'reject') =>
@@ -362,9 +380,12 @@ export default function BrandReviewPage() {
                   <Text style={s.name}>{e.companyName}</Text>
                   <StatusPill status={e.reviewStatus} />
                   <Badge label={e.relation} />
-                  {!e.current ? <Badge label="ended" tone="warning" /> : null}
+                  {!e.current ? (
+                    <Badge label={e.validTo ? `ended ${e.validTo}` : 'ended'} tone="warning" />
+                  ) : null}
                 </View>
                 <Text style={s.dim}>
+                  {e.validFrom ? `since ${e.validFrom} · ` : ''}
                   {e.sourceKey} · {e.method}
                   {e.sourceUrl ? ` · ${e.sourceUrl}` : ''}
                 </Text>
@@ -406,6 +427,14 @@ export default function BrandReviewPage() {
                       testID={`brand-review-edge-reject-${e.id}`}
                     />
                   ) : null}
+                  {e.actions.includes('end') ? (
+                    <AdminButton
+                      label="Ownership ended…"
+                      variant="secondary"
+                      onPress={() => endOwnership(e)}
+                      testID={`brand-review-edge-end-${e.id}`}
+                    />
+                  ) : null}
                   {e.actions.includes('close') ? (
                     <AdminButton
                       label="Close as wrong"
@@ -426,7 +455,7 @@ export default function BrandReviewPage() {
               testID="brand-review-add-owner"
             />
             {hasCurrentOwner ? (
-              <Text style={s.small}>Close the current owner first to add another.</Text>
+              <Text style={s.small}>End or close the current owner first to add another.</Text>
             ) : null}
           </Card>
 
@@ -462,6 +491,13 @@ export default function BrandReviewPage() {
               </View>
             ))}
           </Card>
+
+          <EntriesPanel
+            subject={{ table: 'brands', id: brand.id }}
+            tables={['certifications']}
+            onChanged={() => load()}
+            testID="brand-review-certs"
+          />
         </View>
 
         <View style={s.side}>
@@ -558,6 +594,18 @@ export default function BrandReviewPage() {
           </Banner>
         ) : null}
       </AdminModal>
+
+      <EndEdgeDialog
+        target={ending}
+        onClose={() => setEnding(null)}
+        onDone={async (r) => {
+          const label = ending?.label ?? 'ownership';
+          setEnding(null);
+          toast.show(describeResult(r, `Ended ${label}`), r.changed ? 'accent' : 'neutral');
+          await load();
+        }}
+        testID="brand-review-end"
+      />
 
       <AddOwnerModal
         visible={addOpen}

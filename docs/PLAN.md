@@ -160,19 +160,6 @@ Planned in P5.0 (D-124).
 - The Phase 4 rules (provenance, idempotent, decisions don't get overwritten) and the Phase 5 rules (writes go through audited RPCs; tests never decide real rows) still apply.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P5B.18 Review screens: certifications and ended ownership
-- **Slice:** review.
-- **Origin:** split from P5B.5 (2026-12-13).
-- **Goal:** every open queue row can be decided from the screen it opens, and a sold brand can be closed without blocking its old owner as a candidate.
-- **Deps:** P5B.5.
-- **In:**
-  - 14 open queue rows for certifications on products open a product review page that neither lists nor decides them (`20261212232425_admin_reads_cold_start.sql:189-204`, `20261212150213_admin_product_review_no_twin.sql:32-60`, `ProductReviewPage.tsx`). `admin_brand_review` has the same gap for brand certifications. Show them with cite-and-approve and dismiss, as the entries panel does.
-  - No screen passes `validTo` to `admin_close_edge`, so a brand that was sold can only be "closed as wrong", which blocks that brand and company pair from `brand-candidates` for good. Add "Ownership ended" with a date and a citation.
-  - `owned_brands` (a read RPC) still counts licensee edges as owners; use `get_product`'s meaning (`owner`, `private_label_of`), as P5B.5 did in the client.
-- **Out:** company merges, undoing a merge, a global search.
-- **Files:** `app/src/components/admin/review/**`, `app/src/lib/admin/**`, a migration for the read RPCs, `supabase/tests/admin_product_review.sql`, `e2e/admin-review-product.spec.ts`, `e2e/admin-review-brand.spec.ts`.
-- **Verification:** screenshots at 1280 × 800 with 0 console errors; e2e decides a fixture certification from the product review page and ends a fixture ownership with a date; the unit tests for the logic files; `admin-gate`.
-
 ### [ ] P5B.8 Scan and search: small fixes
 - **Slice:** search.
 - **Origin:** 2026-12-12 review of the user app. Each item is a few lines.
@@ -703,6 +690,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P5B.5 Review screens: one meaning of "owner", queue and geography fixes (rest in P5B.18)
 - [x] P5B.6 Grants and policies: close what is open by default
 - [x] P5B.7 Owners that no longer exist
+- [x] P5B.18 Review screens: certifications and ended ownership
 - [x] P5B.17 E2E fixtures left by an interrupted run are swept
 
 ### Phase 6 — Scheduling and operations

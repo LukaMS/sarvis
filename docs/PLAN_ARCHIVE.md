@@ -2683,3 +2683,17 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** a new migration, `supabase/tests/search.sql`, `app/src/app/company/**`, `app/src/components/company/**`, `pipeline/src/jobs/**`, `e2e/company.spec.ts`.
 - **Verification:** `get_company('h-j-heinz-company')` as `anon` returns the row; web and Android screenshots of that page with the label; the queue gained the rows (count in PROGRESS) and a second run adds 0; `e2e/company.spec.ts` and `product.spec.ts`.
 - ✅ 2026-12-13: done. `get_company` serves `defunct` with `status`; `h-j-heinz-company` as anon returns the row; web and Android screenshots show "No longer operating"; `defunct-owners` queued 50 rows (45 brand, 5 parent), re-run 0; `company.spec` 6/6 (new defunct case), `product.spec` 5/5. Details in PROGRESS.
+
+### P5B.18 Review screens: certifications and ended ownership
+- **Slice:** review.
+- **Origin:** split from P5B.5 (2026-12-13).
+- **Goal:** every open queue row can be decided from the screen it opens, and a sold brand can be closed without blocking its old owner as a candidate.
+- **Deps:** P5B.5.
+- **In:**
+  - 14 open queue rows for certifications on products open a product review page that neither lists nor decides them (`20261212232425_admin_reads_cold_start.sql:189-204`, `20261212150213_admin_product_review_no_twin.sql:32-60`, `ProductReviewPage.tsx`). `admin_brand_review` has the same gap for brand certifications. Show them with cite-and-approve and dismiss, as the entries panel does.
+  - No screen passes `validTo` to `admin_close_edge`, so a brand that was sold can only be "closed as wrong", which blocks that brand and company pair from `brand-candidates` for good. Add "Ownership ended" with a date and a citation.
+  - `owned_brands` (a read RPC) still counts licensee edges as owners; use `get_product`'s meaning (`owner`, `private_label_of`), as P5B.5 did in the client.
+- **Out:** company merges, undoing a merge, a global search.
+- **Files:** `app/src/components/admin/review/**`, `app/src/lib/admin/**`, a migration for the read RPCs, `supabase/tests/admin_product_review.sql`, `e2e/admin-review-product.spec.ts`, `e2e/admin-review-brand.spec.ts`.
+- **Verification:** screenshots at 1280 × 800 with 0 console errors; e2e decides a fixture certification from the product review page and ends a fixture ownership with a date; the unit tests for the logic files; `admin-gate`.
+- ✅ 2026-12-13: done. Product and brand review pages embed the certifications panel (cite and approve, dismiss); their RPCs list certification queue rows. New `admin_end_edge` (date + citation, stays approved, re-queues a brand left with no owner); "Ownership ended…" on brand owner and company parent edges; `admin_close_edge` no longer takes a date. `owned_brands` read as `admin_company_review`.brand_edges "current" (no RPC of that name exists). SQL 738 pass; e2e 16/16. Details in PROGRESS, D-147.

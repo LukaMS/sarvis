@@ -61,6 +61,7 @@ declare
     format('select public.admin_add_brand_owner(%L, %L, ''https://example.com/a'')', v_bo, v_ca),
     format('select public.admin_add_company_parent(%L, %L, ''https://example.com/a'')', v_cp, v_ca),
     format('select public.admin_close_edge(''brand_ownership'', %L)', v_ec),
+    format('select public.admin_end_edge(''brand_ownership'', %L, date ''2026-01-01'', ''https://example.com/a'')', v_ec),
     format('select public.admin_resolve_queue_row(%s, ''dismissed'', ''x'')', 0),
     format('select public.admin_brand_review(%L)', v_bn),
     format('select public.admin_company_review(%L)', v_ca)];
@@ -361,12 +362,42 @@ begin
   -- With the wrong owner closed, the other pending edge can be approved.
   r := public.admin_review_edge('brand_ownership', v_ec2, 'approve');
   res := res || format('after closing, the pending owner edge is approved|%s|%s', (r ->> 'changed')::boolean, r ->> 'changed');
-  -- Ending an approved edge with a date keeps it approved as history.
-  r := public.admin_close_edge('brand_ownership', v_ec2, 'Brand sold.', date '2026-01-31');
+  -- Ending an approved edge on a date (P5B.18): admin_end_edge, with a citation; it stays approved.
+  begin
+    perform public.admin_close_edge('brand_ownership', v_ec2, 'Brand sold.', date '2026-01-31');
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('close edge with a date is refused (end it with a citation)|%s|%s', state = '22023', state);
+  begin
+    perform public.admin_end_edge('brand_ownership', v_ec2, date '2026-01-31', null, 'Brand sold.');
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('end edge without a citation is refused|%s|%s', state = '22023', state);
+  begin
+    perform public.admin_end_edge('brand_ownership', v_ec2, current_date + 30, 'https://example.com/sale', 'Brand sold.');
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('end edge in the future is refused|%s|%s', state = '22023', state);
+  select count(*) into n from public.brand_ownership where id = v_ec2 and review_status = 'approved' and valid_to is null;
+  res := res || format('refused ends change nothing|%s|%s', n = 1, n);
+  r := public.admin_end_edge('brand_ownership', v_ec2, date '2026-01-31', 'https://example.com/sale', 'Brand sold.');
   select count(*) into n from public.brand_ownership where id = v_ec2 and review_status = 'approved' and valid_to = date '2026-01-31';
   res := res || format('end edge: approved with valid_to|%s|%s', n = 1, r);
-  r := public.admin_close_edge('brand_ownership', v_ec2, 'Brand sold.', date '2026-01-31');
-  res := res || format('end edge again: no change|%s|%s', not (r ->> 'changed')::boolean, r ->> 'changed');
+  select count(*) into n from public.audit_log where table_name = 'brand_ownership' and row_id = v_ec2::text
+     and actor_id = v_admin and changes ? 'valid_to' and changes ->> 'citation_url' = 'https://example.com/sale';
+  res := res || format('end edge: one audit row with the citation|%s|%s', n = 1, n);
+  select count(*) into n from public.review_queue
+   where status = 'open' and item_table = 'brands' and item_id = v_bc::text and item_type = 'brand'
+     and id = (r ->> 'requeued_queue_id')::bigint and reason like '%ended on 2026-01-31%';
+  res := res || format('end edge: the brand with no owner left is queued again|%s|%s', n = 1, r ->> 'requeued_queue_id');
+  r := public.admin_end_edge('brand_ownership', v_ec2, date '2026-01-31', 'https://example.com/sale', 'Brand sold.');
+  select count(*) into n from public.audit_log where table_name = 'brand_ownership' and row_id = v_ec2::text and changes ? 'citation_url';
+  res := res || format('end edge again: no change|%s|%s, %s audit', not (r ->> 'changed')::boolean and n = 1, r ->> 'changed', n);
+  begin
+    perform public.admin_end_edge('brand_ownership', v_ec2, date '2026-02-28', 'https://example.com/sale', null);
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('ending an ended edge again is refused|%s|%s', state = '55000', state);
 
   -- 8. Add an owner by hand with a citation.
   begin
@@ -475,6 +506,18 @@ begin
     jsonb_array_length(r -> 'candidates') = 1 and r -> 'candidates' -> 0 ->> 'status' = 'rejected'
       and jsonb_array_length(r -> 'queue') = 0,
     jsonb_array_length(r -> 'candidates'), jsonb_array_length(r -> 'queue'));
+  -- P5B.18: a brand's certification queue row shows on its review.
+  reset role;
+  insert into public.certifications (id, brand_id, scheme, review_status, source_id, fetched_at, method, method_version)
+  values ('00000000-0000-4000-8000-0000005a0f01', v_br, 'fairtrade', 'pending', v_src, now(), 'legacy-import', 'fixture@test');
+  insert into public.review_queue (item_type, item_table, item_id, priority, reason)
+  values ('legacy_fact', 'certifications', '00000000-0000-4000-8000-0000005a0f01', 50, 'ar: brand cert');
+  set local role authenticated;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
+  r := public.admin_brand_review(v_br);
+  res := res || format('brand review: the brand''s certification queue row is listed|%s|%s queue',
+    jsonb_array_length(r -> 'queue') = 1 and r -> 'queue' -> 0 ->> 'item_table' = 'certifications',
+    jsonb_array_length(r -> 'queue'));
   r := public.admin_company_review(v_ca);
   res := res || format('company review: brands owned, child edges, the parent edge''s child|%s|brand_count %s, brand_edges %s, child_edges %s',
     (r ->> 'brand_count')::int = 3 and jsonb_array_length(r -> 'brand_edges') = 4

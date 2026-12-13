@@ -3,6 +3,21 @@
 
 Newest entry first.
 
+## 2026-12-13 — P5B.18 Review screens: certifications and ended ownership (done)
+
+**What changed** (migration `20261213182738_review_certifications_end_edge`, applied on dev; D-147)
+- Product and brand review pages embed the certifications panel (P5.14 `EntriesPanel`): "Cite and approve" or "Dismiss" (was "Retract" for a pending row). `admin_product_review` and `admin_brand_review` list the certification queue rows, so the 14 open product certification rows on dev now show on the page they open.
+- New `admin_end_edge` (date + required citation): the edge stays approved with `valid_to`, the citation goes in the audit row, and a brand left with no owner is queued again. "Ownership ended…" on brand owner edges and company parent edges (`EndEdgeDialog`); "ended YYYY-MM-DD" and "since …" shown on edges. `admin_close_edge` refuses a date now.
+- `owned_brands`: no RPC has that name. Read as `admin_company_review`'s `brand_edges` "current" (order and the 200-row cut), which counted licensees; it now uses `owner` / `private_label_of`. `brand_count` and `get_company` were already right.
+
+**Verification:** local `npm run test:sql` 24 files, 738 pass (new: end edge refusals, citation in audit, re-queue; product and brand certification queue rows). `typecheck`, `lint`, `format:check`; `npm test` 1573 pass (new `endEdgeProblem` tests). e2e `admin-review-product`, `admin-review-brand`, `admin-review-company`, `admin-entry`, `admin-gate`: 16/16, incl. a fixture certification cited and approved plus one dismissed from the product page, and a fixture ownership ended on 2024-05-31 with a citation. Screenshots at 1280 × 800, 0 console errors: `.screenshots/p5b18-*.png`. Fixtures cleaned up (0 left); the 20 real open certification rows are untouched.
+
+**Files:** the migration, `supabase/tests/{admin_review,admin_product_review}.sql`, `app/src/components/admin/review/{EndEdgeDialog,BrandReviewPage,CompanyReviewPage,ProductReviewPage}.tsx`, `app/src/components/admin/entry/EntriesPanel.tsx`, `app/src/lib/admin/{review,reviewLogic,brandReviewLogic,companyReviewLogic}.ts` and tests, `e2e/{admin-review-product,admin-review-brand,admin-gate}.spec.ts`, `database.types.ts`, PLAN, PLAN_ARCHIVE, DECISIONS.
+
+**Next:** P5B.8.
+
+---
+
 ## 2026-12-13 — P5B.7 Owners that no longer exist (done)
 
 **What changed** (two migrations, both applied on dev; files renamed to dev's versions `20261213174907_defunct_owners` and `20261213180249_get_company_defunct`)

@@ -49,6 +49,34 @@ export function isCitationUrl(url: string | null | undefined): url is string {
   return !!url && url.length <= 2000 && /^https?:\/\/\S+$/.test(url);
 }
 
+/** A calendar date as YYYY-MM-DD that exists (2026-02-30 doesn't). */
+export function isIsoDate(v: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const d = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+}
+
+/**
+ * Why an "Ownership ended" form can't be sent, or null when it can. Same rules as
+ * admin_end_edge (P5B.18): a real date, not after today, not before the edge's start, and a
+ * citation URL. `today` is YYYY-MM-DD.
+ */
+export function endEdgeProblem(input: {
+  validTo: string;
+  sourceUrl: string;
+  validFrom?: string | null;
+  today: string;
+}): string | null {
+  const validTo = input.validTo.trim();
+  if (!isIsoDate(validTo)) return 'Enter the date the ownership ended as YYYY-MM-DD.';
+  if (validTo > input.today) return 'The end date can’t be in the future.';
+  if (input.validFrom && validTo < input.validFrom)
+    return `The end date is before the ownership started (${input.validFrom}).`;
+  if (!isCitationUrl(input.sourceUrl.trim()))
+    return 'A citation URL (http or https) is required: the page that says it ended.';
+  return null;
+}
+
 export type AdminErrorKind =
   'notAdmin' | 'invalid' | 'notFound' | 'frozen' | 'conflict' | 'check' | 'offline' | 'unknown';
 
