@@ -1,4 +1,4 @@
--- P2.3 RLS and constraint checks for the matching and review domain.
+-- P2.3 RLS and constraint checks for the matching and review domain; P5B.11 product matcher checks.
 -- Run the whole file with the supabase-dev MCP `execute_sql`. Everything happens inside one
 -- transaction that is rolled back, so it leaves no rows behind. The last select lists every check;
 -- each row must have ok = true.
@@ -187,6 +187,131 @@ begin
   exception when others then state := sqlstate; end;
   res := res || format('admin cannot delete a queue row directly (D-125)|%s|%s', state = '42501', state);
 
+  reset role;
+
+  insert into results (check_name, ok, detail)
+  select split_part(r, '|', 1), split_part(r, '|', 2)::boolean, split_part(r, '|', 3) from unnest(res) as r;
+end;
+$$;
+
+-- P5B.11 (D-149): match_product_candidates runs as its owner with the caller's visibility spelled
+-- out, bounds its inputs, and is closed to anon. Uses the users created above.
+do $$
+declare
+  v_admin constant uuid := '00000000-0000-4000-8000-00000000a001';
+  v_user constant uuid := '00000000-0000-4000-8000-00000000a002';
+  v_brand_ok constant uuid := '00000000-0000-4000-8000-0000000b1001';
+  v_brand_pending constant uuid := '00000000-0000-4000-8000-0000000b1002';
+  v_p_ok constant uuid := '00000000-0000-4000-8000-0000000b1003';
+  v_p_pending constant uuid := '00000000-0000-4000-8000-0000000b1004';
+  v_p_hidden_brand constant uuid := '00000000-0000-4000-8000-0000000b1005';
+  v_gtin constant text := '00999991234566';
+  v_src uuid;
+  v_line jsonb;
+  v_ch text[];
+  v_brand_name text;
+  n bigint;
+  state text;
+  res text[] := '{}';
+begin
+  select id into v_src from public.sources where key = 'fixture';
+  insert into public.brands (id, slug, name, review_status, reviewed_at, decision_method, source_id, fetched_at, method, method_version)
+  values (v_brand_ok, 'zqmatch-brand', 'Zqmatchbrand', 'approved', now(), 'admin', v_src, now(), 'manual', 'manual@test');
+  insert into public.brands (id, slug, name, source_id, fetched_at, method, method_version)
+  values (v_brand_pending, 'zqmatchpending', 'Zqmatchpending', v_src, now(), 'manual', 'manual@test');
+  insert into public.products
+    (id, external_id, name, gtin, brand_id, brand_text, status, review_status, reviewed_at, decision_method, source_id, fetched_at, method, method_version)
+  values
+    (v_p_ok, 'zqm-ok', 'Zqmatch Oat Crackers', v_gtin, v_brand_ok, null, 'active', 'approved', now(), 'admin', v_src, now(), 'manual', 'manual@test'),
+    (v_p_hidden_brand, 'zqm-hb', 'Zqmatch Oat Biscuits', null, v_brand_pending, 'Zqtextbrand', 'active', 'approved', now(), 'admin', v_src, now(), 'manual', 'manual@test');
+  insert into public.products (id, external_id, name, brand_id, status, source_id, fetched_at, method, method_version)
+  values (v_p_pending, 'zqm-pending', 'Zqmatch Oat Wafers', v_brand_ok, 'active', v_src, now(), 'manual', 'manual@test');
+  v_line := jsonb_build_object('text', 'zqmatch oat crackers', 'key', 'ZQMATCH OAT CRACKERS', 'gtins', jsonb_build_array(v_gtin));
+
+  -- anon ----------------------------------------------------------------------
+  set local role anon;
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  begin perform 1 from public.match_product_candidates(jsonb_build_array(v_line)); state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('matcher: anon refused|%s|%s', state = '42501', state);
+  reset role;
+
+  -- a signed-in user ----------------------------------------------------------
+  set local role authenticated;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_user, 'role', 'authenticated')::text, true);
+
+  select m.channels into v_ch from public.match_product_candidates(jsonb_build_array(v_line)) m where m.product_id = v_p_ok;
+  res := res || format('matcher: user finds the product by gtin and name|%s|%s',
+    coalesce(v_ch @> array['gtin', 'name'], false), v_ch);
+  select count(*) into n from public.match_product_candidates(
+    jsonb_build_array(jsonb_build_object('text', 'zqmatch oat wafers', 'key', '')), include_unreviewed => true) m
+  where m.product_id = v_p_pending;
+  res := res || format('matcher: user gets no unreviewed product, even when asking|%s|%s', n = 0, n);
+  select m.brand_name, m.channels into v_brand_name, v_ch from public.match_product_candidates(
+    jsonb_build_array(jsonb_build_object('text', 'zqmatchpending oat biscuits', 'key', ''))) m
+  where m.product_id = v_p_hidden_brand;
+  res := res || format('matcher: user sees brand_text for an unreviewed brand, no brand channel|%s|%s %s',
+    v_brand_name = 'Zqtextbrand' and not ('brand' = any (v_ch)), v_brand_name, v_ch);
+
+  -- bounds
+  begin perform 1 from public.match_product_candidates((select jsonb_agg(v_line) from generate_series(1, 51))); state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('matcher: 51 lines refused|%s|%s', state = '22023', state);
+  select count(distinct m.ord) into n from public.match_product_candidates((select jsonb_agg(v_line) from generate_series(1, 50))) m;
+  res := res || format('matcher: 50 lines answered|%s|%s lines', n = 50, n);
+  begin perform 1 from public.match_product_candidates('{"text":"x"}'::jsonb); state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('matcher: non-array refused|%s|%s', state = '22023', state);
+  begin perform 1 from public.match_product_candidates(jsonb_build_array(jsonb_build_object('text', repeat('a', 301)))); state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('matcher: 301-character text refused|%s|%s', state = '22023', state);
+  begin perform 1 from public.match_product_candidates(jsonb_build_array(jsonb_build_object('text', 'x',
+    'gtins', (select jsonb_agg(v_gtin) from generate_series(1, 11))))); state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('matcher: 11 gtins refused|%s|%s', state = '22023', state);
+  begin perform 1 from public.match_product_candidates(jsonb_build_array(v_line), max_per_channel => 0); state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('matcher: max_per_channel 0 refused|%s|%s', state = '22023', state);
+  begin perform 1 from public.match_product_candidates(jsonb_build_array(v_line), max_per_channel => 51); state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('matcher: max_per_channel 51 refused|%s|%s', state = '22023', state);
+  begin perform 1 from public.match_product_candidates(jsonb_build_array(v_line), min_similarity => 0); state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('matcher: min_similarity 0 refused|%s|%s', state = '22023', state);
+  begin perform 1 from public.match_product_candidates(jsonb_build_array(v_line), min_word_similarity => 0.1); state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('matcher: min_word_similarity 0.1 refused|%s|%s', state = '22023', state);
+  reset role;
+
+  -- an admin ------------------------------------------------------------------
+  set local role authenticated;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
+  select count(*) into n from public.match_product_candidates(
+    jsonb_build_array(jsonb_build_object('text', 'zqmatch oat wafers', 'key', ''))) m
+  where m.product_id = v_p_pending;
+  res := res || format('matcher: admin gets no unreviewed product by default|%s|%s', n = 0, n);
+  select count(*) into n from public.match_product_candidates(
+    jsonb_build_array(jsonb_build_object('text', 'zqmatch oat wafers', 'key', '')), include_unreviewed => true) m
+  where m.product_id = v_p_pending;
+  res := res || format('matcher: admin gets it with include_unreviewed|%s|%s', n = 1, n);
+  select m.brand_name, m.channels into v_brand_name, v_ch from public.match_product_candidates(
+    jsonb_build_array(jsonb_build_object('text', 'zqmatchpending oat biscuits', 'key', ''))) m
+  where m.product_id = v_p_hidden_brand;
+  res := res || format('matcher: admin sees the unreviewed brand and its channel|%s|%s %s',
+    v_brand_name = 'Zqmatchpending' and 'brand' = any (v_ch), v_brand_name, v_ch);
+  reset role;
+
+  -- the service role (the pipeline) -------------------------------------------
+  set local role service_role;
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  select count(*) into n from public.match_product_candidates(
+    jsonb_build_array(jsonb_build_object('text', 'zqmatch oat wafers', 'key', '')), include_unreviewed => true) m
+  where m.product_id = v_p_pending;
+  res := res || format('matcher: service role gets an unreviewed product with include_unreviewed|%s|%s', n = 1, n);
+  select m.brand_name into v_brand_name from public.match_product_candidates(
+    jsonb_build_array(jsonb_build_object('text', 'zqmatchpending oat biscuits', 'key', ''))) m
+  where m.product_id = v_p_hidden_brand;
+  res := res || format('matcher: service role sees the unreviewed brand|%s|%s', v_brand_name = 'Zqmatchpending', v_brand_name);
   reset role;
 
   insert into results (check_name, ok, detail)

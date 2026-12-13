@@ -515,8 +515,8 @@ export interface LineMatches {
   matches: ProductMatch[];
 }
 
-/** The RPC takes at most 100 lines per call. */
-export const MAX_LINES_PER_CALL = 100;
+/** The RPC takes at most 50 lines per call (P5B.11, D-149). */
+export const MAX_LINES_PER_CALL = 50;
 
 /** Prepare, fetch candidates for, and rank each line. Order follows the input. */
 export async function matchProductLines(
