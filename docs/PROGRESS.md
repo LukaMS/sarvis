@@ -3,6 +3,30 @@
 
 Newest entry first.
 
+## 2026-12-12 — Second full review: code, process and the remaining plan (D-143)
+
+**What was reviewed:** four independent read-only code reviews (database security against the live grants, the user app and edge function, the pipeline and core, the admin portal), the build process (CI timings, e2e, the task commands), and the outlines of Phases 6 to 10.
+
+**Result:** no critical bug and nothing leaks today. 16 fix tasks are in the new **Phase 5B** of PLAN.md, each with file and line; P6.4 (backups) is pulled ahead of P6.0; the P6.0, P7.0, P8.0 and P10.0 outlines got new inputs.
+
+**Changed now**
+- CI: a commit that touches only the plan and log documents starts no workflow; a red `Dev DB checks` run on `main` opens a `pipeline-failure` issue.
+- `/next` and `/auto-next`: the verification budget (affected e2e specs locally, the full suite once on GitHub, watch only the fast `CI`), shorter PROGRESS entries, no "CI result" commits.
+- `CLAUDE.md` is 10 KB (was 22.5 KB): the full command table moved to `docs/COMMANDS.md`.
+
+**Measured:** full e2e 10.6 min locally and 7 min on GitHub for 90 tests; Metro's dev bundle is 7.1 MB per test against 2.6 MB exported; `expo export -p web` takes 23 s; `CI` is 1 min 50 s. About 20 to 25 of a task's 40 minutes were waiting on e2e and workflows.
+
+**Models** (set on the dashboard): opus for P5B.1, P5B.3, P5B.10, P5B.11, P5B.12, P5B.14, P5B.15; sonnet for P5B.2, P5B.4 to P5B.9, P5B.13, P5B.16 and P6.4.
+
+**Notes for Luka**
+- **Don't approve legacy ownership edges in the portal until P5B.1 lands.** Approving an edge whose company is still pending would show that company on product pages.
+- Nothing was verified by running the fixes: every finding came from reading code, some with read-only queries. Each task reproduces its finding first.
+- P6.4 has an owner step: where the second copy of the backup lives.
+
+**Next:** P5B.1 (hidden companies stay hidden in the ownership chain).
+
+---
+
 ## 2026-12-12 — P5.21 Admin look polish (done)
 
 **What changed** (D-142)
