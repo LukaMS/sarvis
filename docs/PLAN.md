@@ -174,6 +174,7 @@ Planned in P5.0 (D-124).
 - **Verification:** screenshots at 1280 × 800 with 0 console errors; e2e decides a fixture certification from the product review page and ends a fixture ownership with a date; the unit tests for the logic files; `admin-gate`.
 
 ### [~] P5B.6 Grants and policies: close what is open by default
+- ⏸ 2026-12-13: migration written and tested locally, not applied to dev: `apply_migration` needs an interactive confirmation (drop policy). Left: apply, verify on dev, e2e, README. See PROGRESS.
 - **Slice:** visibility.
 - **Origin:** 2026-12-12 database security review, checked against the live grants on dev. All low or latent; nothing is exploitable for hidden catalog rows today.
 - **Goal:** what `anon` and a signed-in user can reach is what a migration says, not what a default left open.
