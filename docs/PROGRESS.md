@@ -5,12 +5,24 @@ Newest entry first.
 
 ## Waiting on Luka
 
-**P6.4 (backups): where does the second copy of the weekly export live?** A bucket in the same Supabase project disappears with the project, and the free plan keeps no backups. Options, all free:
-1. You download the latest export by hand, monthly.
-2. The weekly job also pushes it to a private GitHub repository. **Recommended**: no manual step, and it fits the "no manual steps" exit of Phase 6. Note the repo would hold admin decisions and `profiles` (user emails), so it must be private.
-3. Nothing: accept the risk.
+**P6.4: the deploy key for the backup repository.** The private repository `LukaMS/sarvis-backups` exists. Still to do: a write deploy key on it, with its private half as the Actions secret `BACKUP_REPO_DEPLOY_KEY` on `LukaMS/sarvis` (my call to do that was held for your approval). Until then the weekly `backup` job uploads to the bucket, then fails at the push step and opens a "Backup failed" issue. By hand: `ssh-keygen -t ed25519 -N "" -f key`, `gh repo deploy-key add key.pub --repo LukaMS/sarvis-backups --allow-write`, `gh secret set BACKUP_REPO_DEPLOY_KEY --repo LukaMS/sarvis < key`, delete both files, then dispatch `Pipeline OFF` with `task=backup`.
 
-Reply with 1, 2 or 3 (I'll build the rest of P6.4 either way).
+---
+
+## 2026-12-13 — P6.4 Back up what the sources can't rebuild (done)
+
+**Owner decision:** option 2, the weekly job also pushes to a private GitHub repository (D-154).
+
+**What changed** (migration `backups_bucket`, applied to dev; D-154)
+- `npm run pipeline -- export backup [--out <dir>]`: admin-decided, reviewed, locked and `manual` rows of every table with those columns, decided candidates, resolved queue rows, `audit_log`, `profiles`, and `companies` and `brands` whole (so the decisions' uuids survive a rebuild), plus `product_keys` for products a kept row names. NDJSON.gz per table + `manifest.json` (sha256 per file) to the private `backups` bucket, `<UTC date>/`, latest 8.
+- `npm run pipeline -- restore backup [<dir>]`: loads into the local stack only (docker psql, one transaction, FKs and triggers off), then compares exported / present / `to_jsonb`-equal rows per table.
+- Weekly `backup` job in `Pipeline OFF` (Sundays 11:17 UTC, dispatch `task=backup`): export, then a force-pushed single commit with the latest 8 folders to the private `LukaMS/sarvis-backups`, failure issue "Backup failed".
+
+**Verification:** export on dev: 1,962,141 B; brands 18,149, companies 1,764, audit_log 379, review_queue 69, company_scores 66, brand_ownership 105, company_ownership 39, banners 40, profiles 7, edge_sources 1, product_keys 3, other tables 0. Restore into a freshly reset local stack: all 26 tables equal (exported = present = equal), 11.6 s from the folder, 8.9 s from the bucket download. Bucket: 1.96 MB × 8 = 15.7 MB against the new 40 MB line in BUDGET §5 (storage total now ≈ 331 MB of 700). `backups_bucket.sql` 7/7 (private; no policy; anon, user and admin list 0 and can't upload). `typecheck`, `lint`, `format:check`, `npm test` pass (new `backup.test.ts`, `restore.test.ts`, CLI and workflow cases).
+
+**Not verified yet:** the push to the backup repository (needs the deploy key above).
+
+**Next:** P6.0.
 
 ---
 

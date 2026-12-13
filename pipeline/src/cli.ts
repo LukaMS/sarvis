@@ -3,6 +3,8 @@
 //   npm run pipeline -- run <source> [--sample N] [--dry-run] [--mode full|delta]
 //   npm run pipeline -- job <name> [--sample N] [--dry-run]
 //   npm run pipeline -- export odbl
+//   npm run pipeline -- export backup [--out <dir>]
+//   npm run pipeline -- restore backup [<dir>]
 //   npm run pipeline -- raw cleanup [--dry-run]
 //   npm run pipeline -- eval <set>
 //   npm run pipeline -- match <line>... [--banner <slug>]
@@ -11,11 +13,13 @@
 // catalog rows or raw files (the run row and its events are still recorded). Without either, the
 // run is `--mode` (default full; `auto` picks delta or full, P6.1). Exit codes: 0 completed, 2
 // completed with errors, 1 failed or a bad command, 130 cancelled. `export odbl` publishes the
-// ODbL extract (P3.8): exit 0 or 1. `job` runs a derived job over our own tables (P4.7), with the
+// ODbL extract (P3.8): exit 0 or 1. `export backup` writes the weekly backup (P6.4) and `restore
+// backup` loads one into the local stack and compares it: exit 0 or 1. `job` runs a derived job over our own tables (P4.7), with the
 // same exit codes as `run`. `raw cleanup` deletes the raw files past their retention (P6.3): exit 0
 // or 1. `match` prints the product matcher's ranked results for each line (P4.18): exit 0 or 1.
 import { readFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { PRODUCT_AUTO_ACCEPT, type RunMode, type RunTrigger, brandMajority } from '@sarvis/core';
@@ -62,7 +66,15 @@ import {
   scorePairs,
 } from './eval/product-catalog.ts';
 import { bannerIdForSlug, formatMatches, matchLines } from './eval/product.ts';
+import { exportBackup } from './exports/backup.ts';
 import { exportOdbl } from './exports/odbl.ts';
+import {
+  downloadBackup,
+  failedChecks,
+  readBackupDir,
+  readManifest,
+  restoreToLocal,
+} from './exports/restore.ts';
 import { cleanupRaw, describePlan, kb } from './raw/cleanup.ts';
 import { ConfigurationError, classifyError } from './errors.ts';
 import { type Job, createJob, listJobNames } from './jobs/index.ts';
@@ -77,6 +89,8 @@ import { type Source, createSource, listSourceKeys, registerAllSources } from '.
 export const USAGE = `Usage: npm run pipeline -- run <source> [--sample N] [--dry-run] [--mode full|delta]
        npm run pipeline -- job <name> [--sample N] [--dry-run]
        npm run pipeline -- export odbl
+       npm run pipeline -- export backup [--out <dir>]
+       npm run pipeline -- restore backup [<dir>]
        npm run pipeline -- raw cleanup [--dry-run]
        npm run pipeline -- eval <set>
        npm run pipeline -- match <line>... [--banner <slug>]
@@ -95,6 +109,15 @@ export const USAGE = `Usage: npm run pipeline -- run <source> [--sample N] [--dr
   export odbl  Publish the ODbL extract (OFF products, Open Prices stores and prices) to the
                public-exports bucket, keeping the latest 2 exports.
 
+  export backup  Back up what a re-import can't rebuild (admin decisions, manual rows, the
+               audit log, profiles, companies and brands whole) as NDJSON.gz to the private
+               backups bucket, <UTC date>/, keeping the latest 8. --out <dir> also writes
+               the folder there.
+
+  restore backup  Load a backup into the LOCAL Supabase stack (docker) and compare it with the
+               export, table by table. <dir> is a backup folder (with manifest.json); without
+               it, the newest backup in the dev bucket is downloaded to .cache/backups/.
+
   raw cleanup  Delete the raw files past their source's retention (DATA_MODEL §5) and mark
                their rows. With --dry-run, list what would go and delete nothing.
 
@@ -110,6 +133,8 @@ export const USAGE = `Usage: npm run pipeline -- run <source> [--sample N] [--dr
 export type CliCommand =
   | { command: 'help' }
   | { command: 'export'; target: 'odbl' }
+  | { command: 'export-backup'; outDir: string | null }
+  | { command: 'restore-backup'; dir: string | null }
   | { command: 'raw-cleanup'; dryRun: boolean }
   | { command: 'eval'; set: string }
   | { command: 'match'; lines: string[]; banner: string | null }
@@ -129,6 +154,7 @@ export function parseCliArgs(argv: string[]): CliCommand {
         'dry-run': { type: 'boolean' },
         mode: { type: 'string' },
         banner: { type: 'string' },
+        out: { type: 'string' },
         help: { type: 'boolean', short: 'h' },
       },
     });
@@ -150,9 +176,29 @@ ${USAGE}`);
     return { command: 'match', lines, banner: banner ?? null };
   }
   if (values.banner !== undefined) throw new ConfigurationError('--banner is for match only.');
+  if (command === 'export' && sourceKey === 'backup') {
+    if (extra.length > 0) throw new ConfigurationError(`Unexpected arguments: ${extra.join(' ')}`);
+    const { out, ...rest } = values;
+    if (Object.keys(rest).length > 0)
+      throw new ConfigurationError('export backup takes --out only.');
+    return { command: 'export-backup', outDir: out ?? null };
+  }
+  if (values.out !== undefined) throw new ConfigurationError('--out is for export backup only.');
+  if (command === 'restore') {
+    if (sourceKey !== 'backup') {
+      throw new ConfigurationError(`Unknown restore: ${sourceKey ?? '(none)'}. Restores: backup.`);
+    }
+    if (extra.length > 1)
+      throw new ConfigurationError(`Unexpected arguments: ${extra.slice(1).join(' ')}`);
+    if (Object.keys(values).length > 0)
+      throw new ConfigurationError('restore backup takes no options.');
+    return { command: 'restore-backup', dir: extra[0] ?? null };
+  }
   if (command === 'export') {
     if (sourceKey !== 'odbl') {
-      throw new ConfigurationError(`Unknown export: ${sourceKey ?? '(none)'}. Exports: odbl.`);
+      throw new ConfigurationError(
+        `Unknown export: ${sourceKey ?? '(none)'}. Exports: odbl, backup.`,
+      );
     }
     if (extra.length > 0) throw new ConfigurationError(`Unexpected arguments: ${extra.join(' ')}`);
     if (Object.keys(values).length > 0) {
@@ -229,6 +275,11 @@ ${USAGE}`);
       ? 'sample'
       : ((values.mode as 'full' | 'delta' | 'auto' | undefined) ?? 'full');
   return { command: 'run', sourceKey, mode, sampleSize };
+}
+
+/** The directory the user ran npm from (npm runs the workspace script in pipeline/). */
+function userCwd(): string {
+  return process.env.INIT_CWD ?? process.cwd();
 }
 
 /** The Actions run, when the CLI runs inside one. */
@@ -378,6 +429,70 @@ export async function main(argv: string[], log: Logger = rootLogger): Promise<nu
     } catch (err) {
       const c = classifyError(err);
       log.error('ODbL export failed', { errorType: c.type, err });
+      return 1;
+    }
+  }
+
+  if (cmd.command === 'export-backup') {
+    try {
+      const outDir = cmd.outDir ? resolve(userCwd(), cmd.outDir) : null;
+      const result = await exportBackup(getServiceClient(), {
+        log,
+        outDir,
+        gitSha: process.env.GITHUB_SHA ?? null,
+      });
+      const files = result.manifest.files.map(
+        (f) =>
+          `  ${f.name.padEnd(32)} ${String(f.rows).padStart(6)} rows ${String(f.bytes).padStart(9)} B`,
+      );
+      process.stdout.write(
+        [
+          '',
+          `export backup ${result.backupId}: completed, ${result.bytes} B`,
+          ...files,
+          `  kept    ${result.kept.join(', ')}`,
+          `  deleted ${result.pruned.join(', ') || '(none)'}`,
+          ...(result.outDir ? [`  written ${result.outDir}`] : []),
+          '',
+        ].join('\n'),
+      );
+      return 0;
+    } catch (err) {
+      const c = classifyError(err);
+      log.error('backup export failed', { errorType: c.type, err });
+      return 1;
+    }
+  }
+
+  if (cmd.command === 'restore-backup') {
+    try {
+      const dir = cmd.dir
+        ? resolve(userCwd(), cmd.dir)
+        : await downloadBackup(
+            getServiceClient(),
+            fileURLToPath(new URL('../../.cache/backups/', import.meta.url)),
+          );
+      const manifest = readManifest(dir);
+      const started = Date.now();
+      const checks = restoreToLocal(readBackupDir(dir, manifest));
+      const failed = failedChecks(manifest, checks);
+      process.stdout.write(
+        [
+          '',
+          `restore backup ${dir} (exported ${manifest.exportedAt}) into the local stack: ${failed.length === 0 ? 'ok' : 'MISMATCH'} in ${((Date.now() - started) / 1000).toFixed(1)} s`,
+          '  table                        exported  present    equal',
+          ...checks.map(
+            (c) =>
+              `  ${c.table.padEnd(26)} ${String(c.exported).padStart(10)} ${String(c.present).padStart(8)} ${String(c.equal).padStart(8)}`,
+          ),
+          ...failed.map((f) => `  FAIL ${f}`),
+          '',
+        ].join('\n'),
+      );
+      return failed.length === 0 ? 0 : 1;
+    } catch (err) {
+      const c = classifyError(err);
+      log.error('backup restore failed', { errorType: c.type, err });
       return 1;
     }
   }
