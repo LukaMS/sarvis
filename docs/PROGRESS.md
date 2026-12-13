@@ -3,6 +3,17 @@
 
 Newest entry first.
 
+## Waiting on Luka
+
+**P6.4 (backups): where does the second copy of the weekly export live?** A bucket in the same Supabase project disappears with the project, and the free plan keeps no backups. Options, all free:
+1. You download the latest export by hand, monthly.
+2. The weekly job also pushes it to a private GitHub repository. **Recommended**: no manual step, and it fits the "no manual steps" exit of Phase 6. Note the repo would hold admin decisions and `profiles` (user emails), so it must be private.
+3. Nothing: accept the risk.
+
+Reply with 1, 2 or 3 (I'll build the rest of P6.4 either way).
+
+---
+
 ## 2026-12-13 — P5B.16 Size parser: wrong sizes marked `ok` (done)
 
 **What changed** (`packages/core` only, no migration)
