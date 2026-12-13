@@ -246,7 +246,7 @@ function EntryRowView({
             testID={`${testID}-edit`}
           />
           <AdminButton
-            label="Retract"
+            label={row.review_status === 'pending' ? 'Dismiss' : 'Retract'}
             variant="danger"
             onPress={onRetract}
             testID={`${testID}-retract`}
@@ -438,7 +438,7 @@ function RetractDialog({
   return (
     <AdminModal
       visible
-      title={`Retract ${ENTRY_LABEL[table]}`}
+      title={`${row.review_status === 'pending' ? 'Dismiss' : 'Retract'} ${ENTRY_LABEL[table]}`}
       onClose={() => !busy && onClose()}
       testID={testID}
       footer={

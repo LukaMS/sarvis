@@ -39,7 +39,7 @@ describe('brand review logic', () => {
   it('offers the right actions per edge', () => {
     expect(edgeViews(review).map((e) => e.actions)).toEqual([
       ['approve', 'reject'],
-      ['close'],
+      ['end', 'close'],
       [],
       [],
     ]);

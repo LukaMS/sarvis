@@ -1,4 +1,4 @@
-// The product review screen (P5.7) at desktop width. Decisions are made only on fixture rows
+// The product review screen (P5.7; certifications P5B.18) at desktop width. Decisions are made only on fixture rows
 // created here under the `fixture` source and deleted afterwards; a real legacy product is opened read only.
 import { createClient } from '@supabase/supabase-js';
 import { expect, test } from '@playwright/test';
@@ -17,7 +17,15 @@ const anon = createClient(url, process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '', 
 });
 
 const tag = randomUUID().slice(0, 8);
-const ids = { product: randomUUID(), feature: randomUUID(), step: randomUUID() };
+const ids = {
+  product: randomUUID(),
+  feature: randomUUID(),
+  step: randomUUID(),
+  certProduct: randomUUID(),
+  cert: randomUUID(),
+  cert2: randomUUID(),
+};
+const certUrl = `https://example.com/e2e-cert-${tag}`;
 const queueIds: number[] = [];
 
 async function ok<T>(
@@ -75,12 +83,42 @@ test.beforeAll(async () => {
       .select('id'),
   );
   queueIds.push(...rows.map((r) => r.id));
+
+  // A second product with two legacy certifications in the queue (P5B.18).
+  await ok(
+    db.from('products').insert({
+      id: ids.certProduct,
+      external_id: `e2e-rpc-${tag}`,
+      name: `E2E Certified ${tag}`,
+      ...base,
+    }),
+  );
+  await ok(
+    db.from('certifications').insert([
+      { id: ids.cert, product_id: ids.certProduct, scheme: 'fairtrade', ...base },
+      { id: ids.cert2, product_id: ids.certProduct, scheme: 'rspo', ...base },
+    ]),
+  );
+  await ok(
+    db.from('review_queue').insert(
+      [ids.cert, ids.cert2].map((id) => ({
+        item_type: 'legacy_fact',
+        item_table: 'certifications',
+        item_id: id,
+        priority: 99,
+        reason: 'fixture',
+      })),
+    ),
+  );
 });
 
 test.afterAll(async () => {
-  const rowIds = [ids.product, ids.feature, ids.step];
+  const rowIds = [ids.product, ids.feature, ids.step, ids.certProduct, ids.cert, ids.cert2];
   await db.from('audit_log').delete().in('row_id', rowIds);
   await db.from('review_queue').delete().in('item_id', rowIds);
+  await db.from('certifications').delete().in('id', [ids.cert, ids.cert2]);
+  await db.from('documents').delete().eq('url', certUrl);
+  await db.from('products').delete().eq('id', ids.certProduct);
   await db.from('product_features').delete().eq('id', ids.feature);
   await db.from('transparency_steps').delete().eq('id', ids.step);
   await db.from('products').delete().eq('id', ids.product);
@@ -164,6 +202,66 @@ test.describe('admin', () => {
     expect(
       (await anon.from('transparency_steps').select('id').eq('id', ids.step)).data,
     ).toHaveLength(1);
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("a product's certifications are cited and approved, or dismissed, from its review", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const consoleErrors = collectConsoleErrors(page);
+    const P = 'product-review-certs';
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await expect(page.getByTestId('screen-impact')).toBeVisible();
+    await page.goto(`/admin/review/product/${ids.certProduct}`, { waitUntil: 'networkidle' });
+    await expect(page.getByTestId('product-review-title')).toHaveText(`E2E Certified ${tag}`, {
+      timeout: 20_000,
+    });
+    await expect(page.getByTestId('product-review-queue')).toContainText('certifications');
+    await expect(page.getByTestId(`${P}-certifications-${ids.cert}`)).toBeVisible();
+    await expect(page.getByTestId(`${P}-certifications-${ids.cert}-status`)).toContainText(
+      /pending/i,
+    );
+    await page.screenshot({ path: '.screenshots/p5b18-product-certs.png' });
+
+    // Cite and approve the first one.
+    await tap(page.getByTestId(`${P}-certifications-${ids.cert}-edit`));
+    await page.getByTestId(`${P}-form-source_url`).fill(certUrl);
+    await tap(page.getByTestId(`${P}-form-save`));
+    await expect(page.getByTestId(`${P}-form`)).toHaveCount(0, { timeout: 20_000 });
+    await expect(page.getByTestId(`${P}-certifications-${ids.cert}-status`)).toContainText(
+      /approved/i,
+      { timeout: 20_000 },
+    );
+
+    // Dismiss the second one, with a reason.
+    await tap(page.getByTestId(`${P}-certifications-${ids.cert2}-retract`));
+    await page.getByTestId(`${P}-retract-note`).fill('e2e: no evidence');
+    await tap(page.getByTestId(`${P}-retract-confirm`));
+    await expect(page.getByTestId(`${P}-retract`)).toHaveCount(0, { timeout: 20_000 });
+    await expect(page.getByTestId(`${P}-certifications-${ids.cert2}-status`)).toContainText(
+      /rejected/i,
+      { timeout: 20_000 },
+    );
+    await expect(page.getByTestId('product-review-queue')).not.toContainText('certifications', {
+      timeout: 20_000,
+    });
+    await page.screenshot({ path: '.screenshots/p5b18-product-certs-decided.png' });
+
+    const certs = await ok(
+      db
+        .from('certifications')
+        .select('id, review_status, document_id')
+        .in('id', [ids.cert, ids.cert2]),
+    );
+    const byId = new Map(certs.map((c) => [c.id, c]));
+    expect(byId.get(ids.cert)?.review_status).toBe('approved');
+    expect(byId.get(ids.cert)?.document_id).not.toBeNull();
+    expect(byId.get(ids.cert2)?.review_status).toBe('rejected');
+    const q = await ok(
+      db.from('review_queue').select('status').in('item_id', [ids.cert, ids.cert2]),
+    );
+    expect(q.map((r) => r.status).sort()).toEqual(['dismissed', 'done']);
     expect(consoleErrors).toEqual([]);
   });
 

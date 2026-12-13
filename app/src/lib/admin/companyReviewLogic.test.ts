@@ -57,7 +57,7 @@ const review = {
 describe('parent edges', () => {
   const v = parentEdgeViews(review);
   it('offers approve and reject on pending, close on approved current, nothing on ended', () => {
-    expect(v.map((e) => e.actions)).toEqual([['approve', 'reject'], ['close'], []]);
+    expect(v.map((e) => e.actions)).toEqual([['approve', 'reject'], ['end', 'close'], []]);
   });
   it('reads share and sources', () => {
     expect(v[1]).toMatchObject({ sharePct: 60, current: true });

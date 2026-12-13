@@ -1,6 +1,7 @@
 // /admin/review/product/<id> (P5.7): one product on one screen. Its facts and sources, the other
 // products with the same GTIN, near-duplicates from the matcher, and the legacy features and
-// transparency steps attached to it, each with approve or dismiss. Approve or reject the product.
+// transparency steps attached to it, each with approve or dismiss, and its certifications (cite and
+// approve, or retract to dismiss; P5B.18). Approve or reject the product.
 // Every decision goes through the P5.2 / P5.6 / P5.7 RPCs, asks for confirmation first and
 // reports what changed.
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -34,6 +35,7 @@ import {
 } from '../../../lib/admin/review';
 import { AdminColors, AdminRadius, AdminType } from '../../../theme/admin';
 import { AdminLoading } from '../AdminLoading';
+import { EntriesPanel } from '../entry/EntriesPanel';
 import { AdminModal } from '../Modal';
 import { useToast } from '../Toast';
 import {
@@ -346,6 +348,12 @@ export default function ProductReviewPage() {
 
           {factList('Legacy features', features, 'features')}
           {factList('Transparency steps', steps, 'steps')}
+          <EntriesPanel
+            subject={{ table: 'products', id: String(p.id) }}
+            tables={['certifications']}
+            onChanged={() => load()}
+            testID="product-review-certs"
+          />
         </View>
 
         <View style={s.side}>

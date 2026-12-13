@@ -4596,6 +4596,16 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_end_edge: {
+        Args: {
+          p_id: string
+          p_note?: string
+          p_source_url: string
+          p_table: string
+          p_valid_to: string
+        }
+        Returns: Json
+      }
       admin_entries: {
         Args: { p_subject_id: string; p_subject_table: string }
         Returns: Json

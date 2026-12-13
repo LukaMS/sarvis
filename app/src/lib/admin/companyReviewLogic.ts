@@ -21,7 +21,10 @@ export interface ParentEdgeView {
   sourceUrl: string | null;
   method: string;
   sources: { url: string | null; key: string }[];
-  actions: ('approve' | 'reject' | 'close')[];
+  /** The edge's start and end dates (YYYY-MM-DD), when known. */
+  validFrom: string | null;
+  validTo: string | null;
+  actions: ('approve' | 'reject' | 'end' | 'close')[];
 }
 
 export function parentEdgeViews(review: CompanyReview): ParentEdgeView[] {
@@ -44,11 +47,13 @@ export function parentEdgeViews(review: CompanyReview): ParentEdgeView[] {
       sourceUrl: str(e.source_url),
       method: str(e.method) ?? '',
       sources: sources.map((s) => ({ url: str(s.source_url), key: str(s.source_key) ?? '' })),
+      validFrom: str(e.valid_from),
+      validTo: str(e.valid_to),
       actions:
         reviewStatus === 'pending'
           ? ['approve', 'reject']
           : reviewStatus === 'approved' && current
-            ? ['close']
+            ? ['end', 'close']
             : [],
     };
   });

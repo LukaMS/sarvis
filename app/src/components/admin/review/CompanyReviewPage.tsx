@@ -43,6 +43,7 @@ import { AdminColors, AdminRadius, AdminType } from '../../../theme/admin';
 import { AdminLoading } from '../AdminLoading';
 import { AdminModal } from '../Modal';
 import { useToast } from '../Toast';
+import { EndEdgeDialog, type EndEdgeTarget } from './EndEdgeDialog';
 import {
   AdminButton,
   Badge,
@@ -86,6 +87,7 @@ export default function CompanyReviewPage() {
   const [busy, setBusy] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [ending, setEnding] = useState<EndEdgeTarget | null>(null);
   const latest = useRef(0);
 
   const load = useCallback(async () => {
@@ -199,6 +201,17 @@ export default function CompanyReviewPage() {
         a === 'close'
           ? closeEdge('company_ownership', e.id, { note: n })
           : reviewEdge('company_ownership', e.id, a, n || undefined),
+    });
+
+  const endLink = (e: ParentEdgeView) =>
+    setEnding({
+      table: 'company_ownership',
+      id: e.id,
+      label: `${e.parentName} → ${company.name}`,
+      validFrom: e.validFrom,
+      lines: [
+        `${e.parentName} was a parent of ${company.name} until the date you enter. The link stays approved as history; the chain stops at ${company.name} until a new parent is added.`,
+      ],
     });
 
   const factAction = (f: FactView, a: 'approve' | 'dismiss') =>
@@ -396,9 +409,12 @@ export default function CompanyReviewPage() {
                   <StatusPill status={e.reviewStatus} />
                   <Badge label={e.relation} />
                   {e.sharePct != null ? <Badge label={`${e.sharePct}%`} /> : null}
-                  {!e.current ? <Badge label="ended" tone="warning" /> : null}
+                  {!e.current ? (
+                    <Badge label={e.validTo ? `ended ${e.validTo}` : 'ended'} tone="warning" />
+                  ) : null}
                 </View>
                 <Text style={s.dim}>
+                  {e.validFrom ? `since ${e.validFrom} · ` : ''}
                   {e.sourceKey} · {e.method}
                   {e.sourceUrl ? ` · ${e.sourceUrl}` : ''}
                 </Text>
@@ -438,6 +454,14 @@ export default function CompanyReviewPage() {
                       variant="danger"
                       onPress={() => edgeAction(e, 'reject')}
                       testID={`company-review-edge-reject-${e.id}`}
+                    />
+                  ) : null}
+                  {e.actions.includes('end') ? (
+                    <AdminButton
+                      label="Ownership ended…"
+                      variant="secondary"
+                      onPress={() => endLink(e)}
+                      testID={`company-review-edge-end-${e.id}`}
                     />
                   ) : null}
                   {e.actions.includes('close') ? (
@@ -599,6 +623,18 @@ export default function CompanyReviewPage() {
           </Banner>
         ) : null}
       </AdminModal>
+
+      <EndEdgeDialog
+        target={ending}
+        onClose={() => setEnding(null)}
+        onDone={async (r) => {
+          const label = ending?.label ?? 'link';
+          setEnding(null);
+          toast.show(describeResult(r, `Ended ${label}`), r.changed ? 'accent' : 'neutral');
+          await load();
+        }}
+        testID="company-review-end"
+      />
 
       <AddParentModal
         visible={addOpen}
