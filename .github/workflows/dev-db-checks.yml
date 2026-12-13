@@ -10,10 +10,22 @@ name: Dev DB checks
 on:
   push:
     branches: [main]
+    # A commit that changes only the plan and log documents runs nothing (2026-12-12 review). Not
+    # all of docs/: the tests read docs/legacy/THEME.md, docs/legacy/data and docs/catalog/gold.
+    paths-ignore:
+      - CLAUDE.md
+      - docs/PLAN.md
+      - docs/PLAN_ARCHIVE.md
+      - docs/PROGRESS.md
+      - docs/DECISIONS.md
+      - docs/REVIEW.md
+      - docs/COMMANDS.md
+      - .claude/**
   workflow_dispatch:
 
 permissions:
   contents: read
+  issues: write
 
 # Shared with every workflow that writes to the dev project (P6.1), so they queue, not overlap.
 concurrency:
@@ -71,3 +83,12 @@ jobs:
       - name: Playwright e2e
         if: ${{ !cancelled() }}
         run: npm run e2e
+
+      # A red run on main opens one issue (or comments on the open one), so a session doesn't have
+      # to sit and watch this workflow: the next session reads the open issues first (2026-12-12
+      # review). The body holds links only.
+      - name: Open or update the failure issue
+        if: ${{ failure() && github.ref == 'refs/heads/main' }}
+        uses: ./.github/actions/failure-issue
+        with:
+          title: Dev DB checks failed

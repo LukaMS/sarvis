@@ -3,8 +3,28 @@
 name: CI
 
 on:
+  # A commit that changes only the plan and log documents runs nothing (2026-12-12 review). Not all
+  # of docs/: the tests read docs/legacy/THEME.md, docs/legacy/data and docs/catalog/gold.
   push:
+    paths-ignore:
+      - CLAUDE.md
+      - docs/PLAN.md
+      - docs/PLAN_ARCHIVE.md
+      - docs/PROGRESS.md
+      - docs/DECISIONS.md
+      - docs/REVIEW.md
+      - docs/COMMANDS.md
+      - .claude/**
   pull_request:
+    paths-ignore:
+      - CLAUDE.md
+      - docs/PLAN.md
+      - docs/PLAN_ARCHIVE.md
+      - docs/PROGRESS.md
+      - docs/DECISIONS.md
+      - docs/REVIEW.md
+      - docs/COMMANDS.md
+      - .claude/**
 
 permissions:
   contents: read
