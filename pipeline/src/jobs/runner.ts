@@ -19,7 +19,7 @@ import { CancelledError, ConfigurationError, classifyError } from '../errors.ts'
 import type { Logger } from '../log.ts';
 import { type RunResult, isFatal } from '../runs/driver.ts';
 import { addCounts, computeFinalStatus } from '../runs/progress.ts';
-import { checkSource, startRun } from '../runs/start.ts';
+import { checkSource, finishRun, startRun } from '../runs/start.ts';
 import type { RunStore } from '../runs/store.ts';
 import type { Job, JobContext } from './job.ts';
 
@@ -187,12 +187,17 @@ export async function runJob<Item, Change>(
   }
 
   const status = computeFinalStatus({ cancelled, failed, hadErrors });
-  await store.updateRun(runId, {
-    status,
-    finished_at: now().toISOString(),
-    counts,
-    error_summary: errorSummary,
-  });
+  await finishRun(
+    store,
+    runId,
+    {
+      status,
+      finished_at: now().toISOString(),
+      counts,
+      error_summary: errorSummary,
+    },
+    log,
+  );
   await event(
     status === 'completed' ? 'info' : status === 'failed' ? 'error' : 'warn',
     'run_finished',

@@ -168,6 +168,15 @@ export function createWikidataSource(
       return brands.length > 0 ? [{ kind: 'match', index: 0 }] : [];
     },
 
+    recover(step, ctx) {
+      // A failed 50-label query costs its own strings, not the rest.
+      if (step.kind !== 'match') return [];
+      const nextIndex = step.index + perQuery;
+      const more =
+        nextIndex < brands.length && (ctx.sampleSize === null || matched.size < ctx.sampleSize);
+      return more ? [{ kind: 'match', index: nextIndex }] : [];
+    },
+
     async fetch(step, ctx): Promise<FetchResult<WdStep>> {
       if (step.kind === 'match') {
         const batch = brands.slice(step.index, step.index + perQuery);

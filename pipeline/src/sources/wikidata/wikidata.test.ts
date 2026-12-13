@@ -796,11 +796,13 @@ describe('Wikidata source run', () => {
   };
   const EMPTY = { head: { vars: [] }, results: { bindings: [] } };
 
-  function fakeHttp(requests: HttpRequest[]): HttpClient {
+  function fakeHttp(requests: HttpRequest[], failMatch?: number): HttpClient {
+    let matches = 0;
     return {
       async request(req) {
         requests.push(req);
         const q = new URLSearchParams(req.body ?? '').get('query') ?? '';
+        if (q.includes('VALUES ?label') && ++matches === failMatch) throw new Error('HTTP 500');
         const items = /VALUES \?item \{([^}]*)\}/.exec(q)?.[1] ?? '';
         const body = q.includes('VALUES ?label')
           ? MATCH
@@ -826,7 +828,7 @@ describe('Wikidata source run', () => {
     };
   }
 
-  async function run(sampleSize: number | null, labelsPerQuery?: number) {
+  async function run(sampleSize: number | null, labelsPerQuery?: number, failMatch?: number) {
     const store = createMemoryRunStore({ sources: [SOURCE_ROW] });
     const written: { kind: RecordKind; records: unknown[] }[] = [];
     const writerOf = (kind: RecordKind): RecordWriter<RecordKind> => ({
@@ -870,7 +872,7 @@ describe('Wikidata source run', () => {
             return { id: `raw-${seq}` };
           },
         }),
-        http: fakeHttp(requests),
+        http: fakeHttp(requests, failMatch),
         log: silent,
       },
     );
@@ -918,6 +920,14 @@ describe('Wikidata source run', () => {
     expect(matches.map((e) => e.classQueries.length)).toEqual([1, 0, 0]);
     // Each envelope carries the flags it used, so a decision can be re-checked from storage.
     for (const e of matches) expect(Object.keys(e.classes)).toEqual(candidateClasses(e.result));
+  });
+
+  it('a failed match query costs its own strings, not the rest (P5B.13)', async () => {
+    // Three one-string queries; the first fails, the other two still run.
+    const { result, requests } = await run(null, 1, 1);
+    const bodies = requests.map((r) => new URLSearchParams(r.body ?? '').get('query') ?? '');
+    expect(bodies.filter((q) => q.includes('VALUES ?label'))).toHaveLength(3);
+    expect(result.status).toBe('completed_with_errors');
   });
 
   it('re-parses a stored envelope to the same records', async () => {

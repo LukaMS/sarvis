@@ -182,6 +182,12 @@ export interface Source<K extends RecordKind = RecordKind, Step = unknown> {
   /** The first steps: pages, files or queries. */
   plan(ctx: SourceRunContext): Promise<Step[]> | Step[];
   fetch(step: Step, ctx: SourceRunContext): Promise<FetchResult<Step>>;
+  /**
+   * Steps to queue after `step` failed to fetch, so a chain (the next page, the next query, the
+   * last flush) goes on without it. Only a source whose later steps are only reached through the
+   * failed one needs it. Called after the failure is recorded; must not throw.
+   */
+  recover?(step: Step, ctx: SourceRunContext): Step[];
   parse(raw: RawPayload): ParseResult;
   /** Price bounds and the unit parser for validateBatch. */
   validateOptions?(): ValidateOptions;

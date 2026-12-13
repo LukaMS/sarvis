@@ -269,6 +269,14 @@ export function createSecEdgarSource(
       return catalog.companies.length > 0 ? [{ kind: 'submissions', i: 0 }] : [];
     },
 
+    recover(step, ctx) {
+      // One company's failed submissions request (a bad CIK) costs that company, not the rest.
+      if (step.kind !== 'submissions') return [];
+      const more = step.i + 1 < catalog.companies.length;
+      const wanted = ctx.sampleSize === null || counts.filings < ctx.sampleSize;
+      return more && wanted ? [{ kind: 'submissions', i: step.i + 1 }] : [];
+    },
+
     async fetch(step, ctx): Promise<FetchResult<SecStep>> {
       if (step.kind === 'submissions') return fetchSubmissions(step, ctx);
 

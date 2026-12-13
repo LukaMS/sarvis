@@ -2198,6 +2198,23 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Verification:** a failing test for each item first; `npm run pipeline -- run wikidata --sample 100 --dry-run` then a real sample: 0 new `-2` slugs, held edges counted, a re-run writes nothing; the one-off check's row count and 5 examples in PROGRESS.
 - ✅ 2026-12-13: done. `brandSlugs` assigns slugs before the OFF reuse; `nextHop` carries a held match's hold; an "unknown value" end (a genid IRI) is ended and held with a note; a rejected pair drops new keys (`skipped_locked`). `wikidata@1.7.0`. Real sample: 0 inserted, 0 new `-N` slugs, re-run writes 0. Details in PROGRESS, D-150.
 
+### P5B.13 Runs that skip work or never go green
+- **Slice:** pipeline-runs.
+- **Origin:** 2026-12-12 pipeline review.
+- **Goal:** one bad record or one failed request costs that record, not the rest of the run or every run after it.
+- **Deps:** none.
+- **In:**
+  - A failed fetch on a chained step drops every later step: `runs/driver.ts:316-321` continues, and `next` is only returned on success (`sources/wikidata/index.ts:224-228`, `sources/sec-edgar/index.ts:222-224`). SEC: one company's CIK 404 skips every company after it by slug, on every run. Wikidata: one failed 50-label query drops the remaining strings.
+  - If `event()` or the final `updateRun` throws in the catch path, the run stays `running` and holds the lock until the 6-hour sweep (`driver.ts:500-533`, `jobs/runner.ts:175-195`).
+  - One record that is rejected every day makes every OFF run `completed_with_errors`: a failure issue daily, deltas fetched again, and after 13 days `auto` picks a full run every day (`runs/store.ts:183-196` counts only `completed`). Decide what counts as a clean enough run and say it in DECISIONS.
+  - Wikipedia: the last extract flush is skipped if any check step failed (`sources/wikipedia/index.ts:177-179`).
+  - Workflows: the `dev-db` concurrency group keeps one pending run, so two pushes while the daily OFF run waits cancel it with no issue (`pipeline-off.yml:43-45`, `dev-db-checks.yml`). GitHub added larger queues in May 2026; read the current docs before changing it. A job that hits `timeout-minutes` probably ends `cancelled`, so the `if: failure()` issue step doesn't run: confirm and cover it.
+  - The `check:*` scripts exit 0 when the key is missing locally: exit non-zero, as CI already guards.
+- **Out:** new schedules (P6.0).
+- **Files:** `pipeline/src/runs/**`, `pipeline/src/jobs/runner.ts`, `pipeline/src/sources/wikidata/index.ts`, `sec-edgar/index.ts`, `wikipedia/index.ts`, `.github/workflows/*.yml`, their tests.
+- **Verification:** unit tests with a failing step in the middle of a chain (the later steps run); the pipeline e2e; `gh workflow run pipeline-off.yml -f force_failure=true` still opens the issue; a dry SEC sample with a made-up bad CIK in the middle.
+- ✅ 2026-12-13: done. A source can name `recover(step)`: the steps to queue after a fetch fails (Wikidata's next label batch, SEC's next company, Wikipedia's extract flush). The event writer swallows a failed insert and `finishRun` falls back to status alone, so a run can't stay `running`. A run with at most 10 (or 0.1% of its valid records) unwritten ends `completed` (D-151). The `dev-db` group uses `queue: max`; failure issues also cover `cancelled()`; `check:*` fail without the dev keys.
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P5.7 Review one product, with its legacy facts

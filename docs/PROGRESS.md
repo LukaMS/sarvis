@@ -3,6 +3,23 @@
 
 Newest entry first.
 
+## 2026-12-13 — P5B.13 Runs that skip work or never go green (done)
+
+**What changed** (pipeline and workflows, no migration; D-151)
+- `Source.recover(step)`: steps to queue after a failed fetch. Wikidata continues with the next label batch, SEC with the next company (a bad CIK no longer skips every company after it), Wikipedia counts a failed check and flushes the waiting extracts.
+- The event writer swallows a failed insert; `finishRun` writes status alone if the full final update is refused. Both the driver and the job runner use them, so a run can't stay `running` through the catch path.
+- A run with at most `max(10, 0.1%)` valid records unwritten ends `completed` (warning `records_not_written_tolerated`); above that, `completed_with_errors`. `auto` still counts only `completed`.
+- Workflows: `dev-db` group has `queue: max` (read from the current GitHub docs); failure-issue steps run on `failure() || cancelled()`; the `report` job covers a cancelled checks job.
+- `check:*` fail without the dev URL, anon key or service key (vitest setup file).
+
+**Verification:** new tests failed first or are the failing-middle-step cases: driver (recover, no recover, throwing event store, refused final update, tolerated vs 11 unwritten), SEC (bad CIK in the middle: Kraft Heinz still read), Wikidata (first of three match queries fails, other two run), Wikipedia (last check fails, 5 pages still written). `typecheck`, `lint`, `format:check`, `npm test`. `check:gtin` without the keys exits 1.
+
+**Not verified:** a job past `timeout-minutes` ending `cancelled` (not reproduced; both cases are covered). The force-failure dispatch is run after the push (below). No live SEC sample with a bad CIK (the unit test covers it; dev has no company with one).
+
+**Next:** P5B.14.
+
+---
+
 ## 2026-12-13 — P5B.12 Wikidata: duplicate brands, dropped holds and owners that came back (done)
 
 **What changed** (pipeline only, no migration; `wikidata@1.7.0`; D-150)

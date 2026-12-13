@@ -39,10 +39,12 @@ permissions:
   issues: write
 
 # Shared with every workflow that writes to the dev project (P6.2), so they queue, not overlap.
-# A queued run waits; it is never cancelled mid-import.
+# A queued run waits; it is never cancelled mid-import. `queue: max` lets up to 100 wait: the
+# default keeps one pending run and cancels the older one when another arrives, so two pushes
+# while the daily run waited cancelled it with no issue (P5B.13).
 concurrency:
   group: dev-db
-  cancel-in-progress: false
+  queue: max
 
 jobs:
   off:
@@ -90,7 +92,8 @@ jobs:
 
       # Each job opens its own issue: a separate job that `needs` both hung when one was skipped.
       - name: Open or update the failure issue
-        if: ${{ failure() }}
+        # `cancelled()` too: a job that hits timeout-minutes ends cancelled, not failed.
+        if: ${{ failure() || cancelled() }}
         uses: ./.github/actions/failure-issue
         with:
           title: Pipeline OFF failed
@@ -116,7 +119,8 @@ jobs:
         run: npm run pipeline -- raw cleanup $DRY_RUN
 
       - name: Open or update the failure issue
-        if: ${{ failure() }}
+        # `cancelled()` too: a job that hits timeout-minutes ends cancelled, not failed.
+        if: ${{ failure() || cancelled() }}
         uses: ./.github/actions/failure-issue
         with:
           title: Raw cleanup failed
