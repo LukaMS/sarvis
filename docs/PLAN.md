@@ -160,19 +160,6 @@ Planned in P5.0 (D-124).
 - The Phase 4 rules (provenance, idempotent, decisions don't get overwritten) and the Phase 5 rules (writes go through audited RPCs; tests never decide real rows) still apply.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P5B.17 E2E fixtures left by an interrupted run are swept
-- **Slice:** ci.
-- **Origin:** found in P5B.2. A local run cut off by a dev database outage (2026-12-13 04:01 UTC) never reached `afterAll` in `admin-catalog` and `admin-review-brand`: 6 companies, 4 brands, 3 products and their edges stayed on the fixture source. The next push's `check:writers` and `Pipeline e2e` failed on them (both count the fixture source's active products) until they were deleted by hand.
-- **Goal:** a cut-off e2e run can't break the next run or the pipeline checks.
-- **Deps:** none.
-- **In:**
-  - The e2e fixtures share one recognisable mark (the `e2e-` slug and `external_id` prefix and the fixture source already do; check every spec that inserts rows).
-  - Global setup (or a teardown) deletes fixture rows older than an hour, in dependency order (edge sources, candidates, queue and audit rows, edges, products, brands, companies), so a run started while another is going isn't disturbed. Log what it removed.
-  - `check:writers` and the pipeline e2e assert on their own rows, not on every active product of the fixture source, or fail with a message that names the leftovers.
-- **Out:** moving the e2e off the dev database (P6.0).
-- **Files:** `e2e/global-setup.ts`, a small cleanup module in `e2e/`, `pipeline/src/db/writers.devdb.ts`, `pipeline/test/e2e/fixture-job-twice.test.ts`.
-- **Verification:** insert a stale fixture company, brand and product (`created_at` two hours back) on dev, run `npm run e2e -- e2e/admin-gate.spec.ts`: they are gone and the log names them; a fresh one is kept. `npm run check:writers --workspace @sarvis/pipeline` passes with a fresh e2e product present.
-
 ### [ ] P5B.4 Review decisions that lose a brand's owner
 - **Slice:** admin-api.
 - **Origin:** 2026-12-12 review of the Phase 5 RPCs (line numbers in `20261211211307_admin_review_rpcs.sql` unless named).
@@ -762,6 +749,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P5B.1 Hidden companies stay hidden in the ownership chain
 - [x] P5B.2 E2E runs against the exported web build
 - [x] P5B.3 The migrations rebuild the schema from zero, and the SQL tests run in CI
+- [x] P5B.17 E2E fixtures left by an interrupted run are swept
 
 ### Phase 6 — Scheduling and operations
 
