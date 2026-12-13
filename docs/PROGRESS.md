@@ -3,6 +3,23 @@
 
 Newest entry first.
 
+## 2026-12-13 — P5B.4 Review decisions that lose a brand's owner (done)
+
+**What changed** (migration `20261213164858_review_decisions_keep_owner`, applied on dev)
+- Close as wrong on the only current owner opens a "no owner" queue row (at the edge's priority).
+- Merge compares the survivor's same-key edge by status: pending → approved (duplicate's approval carries over, warned in the preview); rejected/superseded → merge refused with a message.
+- Accept candidate / add owner refuse (55000, with the end date) when an ended edge holds the same key; a start date writes a new period.
+- `admin_edit_company` clearing an already-null field is `changed: false`. `admin_normalize_url` drops every tracking parameter.
+
+**Verification:** new `supabase/tests/admin_owner_loss.sql`: 10 of 13 checks failed before the migration, 13/13 after. `npm run test:sql`: 22 files, 700 checks pass. `e2e/admin-review-brand` and `admin-merge`: 5/5. **Stored documents affected by the URL bug: 0** (no `documents.url_normalized` holds a tracking parameter).
+
+**Notes:** `admin_edit_brand` builds `v_new` the same way as the old company code (likely the same null-vs-null bug); not in this task's scope, worth a check in P5B.5/P5B.6. Ending an owner with a date (not "wrong") does not requeue the brand.
+Earlier `Dev DB checks` failure (issue #3, `admin-runs` non-admin check, commit a17373d) looked like a flake; the later runs decide.
+
+**Next:** P5B.5.
+
+---
+
 ## 2026-12-13 — P5B.17 E2E fixtures left by an interrupted run are swept (done)
 
 **What changed**
