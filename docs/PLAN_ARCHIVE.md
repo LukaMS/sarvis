@@ -2167,6 +2167,22 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Verification:** `npm run e2e` passes twice in a row locally, both projects (this task changes the e2e setup, so the full suite runs locally), with the times before and after in PROGRESS; the `Dev DB checks` run on the push is green, with its Playwright step time; the export holds no service-role key (search it).
 - **Result (2026-12-13):** `npm run e2e` exports the web app (~22 s) and serves it on :8082 with `scripts/e2e-static-server.mjs` (dynamic routes resolve); admin specs start from a saved admin session (`admin-gate` keeps one form sign-in); `gallery.spec` is a `dev` project on Metro; `dev-db-checks.yml` caches Chromium (D-145). Two local runs 91/91: 5.9 and 6.6 min, from 10.6 (app 4.0 min → ~53 s; admin 6.6 → 3.0–4.0; dev ~1.2). The "under 4 min" goal is not met: admin time is RPC time on the dev database, and 2 admin workers failed one run of two, so it stays at 1. No service-role key in the export. See PROGRESS.
 
+### P5B.3 The migrations rebuild the schema from zero, and the SQL tests run in CI
+- **Slice:** ci.
+- **Origin:** 2026-12-12 review. The 66 migrations have only been applied one at a time to dev: some through the MCP, some with `supabase db query --linked` and then recorded by hand (P5.20), and the types file was edited by hand at least once (P5.19). Nothing has ever replayed them on an empty database, so nobody knows that the files rebuild dev's schema, and the free plan has no backups: the files are the only way back. The 21 files in `supabase/tests/` are pasted in by hand, when a task remembers to.
+- **Goal:** every push proves that the migration files build the schema, that the SQL tests pass on it, and that the types file matches.
+- **Deps:** none.
+- **In:**
+  - A local stack: `supabase start` and `supabase db reset` (Docker 29.5 and CLI 2.106 are installed here; GitHub's runners have Docker). Fix what fails on replay (a missing extension, ordering, an object made by hand on dev). Correct a migration file only when dev already has the result; otherwise add a migration. List every fix.
+  - Drift: compare the replayed schema with dev (`supabase db diff --linked`, or a schema dump of `public`, `private` and the storage policies). Each difference is fixed by a migration or listed in PROGRESS with the reason it stays.
+  - `npm run test:sql` runs every `supabase/tests/*.sql` on the local stack and fails if any row has `ok = false`. Checks that need dev's data volume (the "under 2 s" timings) are marked and skipped there.
+  - Types: `supabase gen types --local` must equal `packages/core/src/db/database.types.ts`.
+  - A job in `ci.yml` (it needs no secrets): start the stack, reset, run the SQL tests, compare the types.
+- **Out:** moving the Playwright e2e and the pipeline checks to the local stack, and seeding catalog data into it (P6.0 plans both from this task's result).
+- **Files:** `supabase/config.toml`, `supabase/migrations/**`, `supabase/tests/**`, `scripts/test-sql.mjs`, `package.json`, `.github/workflows/ci.yml`, `supabase/README.md`, `docs/COMMANDS.md`.
+- **Verification:** the new job is green on the push. PROGRESS lists the replay failures and their fixes, the drift list, how many SQL files and checks pass locally, and the job's duration. Any change that would alter dev's schema is applied to dev with the MCP and recorded as usual.
+- **Result (2026-12-13):** all 67 files replay on an empty database with no failure. Drift against dev: the service role's grants (fixed by migration `service_role_grants`) and `anon`/`authenticated` default privileges that change no access (left for P5B.6). `npm run test:sql`: 21 files, 687 checks pass, 5 `[dev-data]` skipped. The types file had hand edits and is now generated from the local database (`npm run db:types`, postgres-meta v1.1.1). CI job `db`: 1 min 13 s, green on `a17373d` (D-146).
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P5.7 Review one product, with its legacy facts
