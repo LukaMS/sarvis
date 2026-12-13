@@ -7,8 +7,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
 import { devAdminEnv } from '../scripts/dev-create-test-user';
-import { collectConsoleErrors, signIn, tap } from './helpers';
-import { ADMIN_USER, passwordFor } from './users';
+import { collectConsoleErrors, tap } from './helpers';
+import { ADMIN_STORAGE_STATE } from './users';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -86,12 +86,12 @@ test.afterAll(async () => {
 });
 
 async function signInAdmin(page: Page) {
-  await signIn(page, ADMIN_USER.email, passwordFor(ADMIN_USER));
+  await page.goto('/', { waitUntil: 'networkidle' });
   await expect(page.getByTestId('screen-impact')).toBeVisible();
 }
 
 test.describe('admin stores and prices', () => {
-  test.use({ storageState: { cookies: [], origins: [] } });
+  test.use({ storageState: ADMIN_STORAGE_STATE });
 
   test('browses, edits a store banner and its audit row', async ({ page }) => {
     test.setTimeout(150_000);

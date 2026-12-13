@@ -2,7 +2,11 @@ import { expect, test, type Page } from '@playwright/test';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 
 import { ensureTestUser } from '../scripts/dev-create-test-user';
-import { generateRecoveryLink, recoverySessionJson } from '../scripts/dev-recovery-link';
+import {
+  DEFAULT_REDIRECT,
+  generateRecoveryLink,
+  recoverySessionJson,
+} from '../scripts/dev-recovery-link';
 import { collectConsoleErrors, signIn, tap } from './helpers';
 import { AUTH_USER, LINK_USER, RESET_USER, passwordFor } from './users';
 
@@ -223,6 +227,12 @@ async function serveCodeExchange(page: Page, reset: ResetRequest, email: string)
   return `${reset.redirectTo}${reset.redirectTo.includes('?') ? '&' : '?'}code=${code}`;
 }
 
+/** A real recovery link that sends the browser back to the server under test (8082 or Metro's 8081). */
+function recoveryLink(email: string): Promise<string> {
+  const base = test.info().project.use.baseURL;
+  return generateRecoveryLink(email, base ? `${base}/` : DEFAULT_REDIRECT);
+}
+
 /** Collects `window.alert` texts and accepts them. */
 function collectAlerts(page: Page): string[] {
   const alerts: string[] = [];
@@ -328,14 +338,14 @@ test.describe('password reset', () => {
     await page.unrouteAll();
 
     // A real used link: the auth server sends the browser back with an error.
-    const used = await generateRecoveryLink(RESET_USER.email);
+    const used = await recoveryLink(RESET_USER.email);
     await fetch(used, { redirect: 'manual' });
     await page.goto(used, { waitUntil: 'networkidle' });
     await expect(page.getByTestId('auth-error')).toHaveText(EXPIRED_COPY);
     expect(page.url()).not.toContain('error_description');
 
     // A real unused implicit-flow link (tokens in the fragment) no longer signs anyone in.
-    await page.goto(await generateRecoveryLink(RESET_USER.email), { waitUntil: 'networkidle' });
+    await page.goto(await recoveryLink(RESET_USER.email), { waitUntil: 'networkidle' });
     await expect(page.getByTestId('screen-auth')).toBeVisible();
     await expect(page.getByTestId('auth-error')).toContainText('That link is out of date');
     expect(page.url()).not.toContain('access_token');
@@ -383,7 +393,7 @@ test.describe('password reset', () => {
     await expectStillLinkUser();
 
     // RESET_USER's tokens in a URL: refused without being used.
-    await page.goto(await generateRecoveryLink(RESET_USER.email), { waitUntil: 'networkidle' });
+    await page.goto(await recoveryLink(RESET_USER.email), { waitUntil: 'networkidle' });
     await expect(page.getByTestId('screen-impact')).toBeVisible();
     await expect.poll(() => alerts.length).toBe(2);
     expect(alerts[1]).toContain('That link is out of date');

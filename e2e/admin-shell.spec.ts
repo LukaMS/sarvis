@@ -1,10 +1,8 @@
 // The admin shell at desktop width (P5.1): every sidebar link opens its page, a non-admin is refused.
 import { expect, test } from '@playwright/test';
 
-import { collectConsoleErrors, signIn, tap } from './helpers';
-import { ADMIN_USER, passwordFor } from './users';
-
-const SIGNED_OUT = { cookies: [], origins: [] };
+import { collectConsoleErrors, tap } from './helpers';
+import { ADMIN_STORAGE_STATE, ADMIN_USER } from './users';
 
 const PAGES = [
   { key: 'quality', title: 'Quality', path: '/admin' },
@@ -29,12 +27,12 @@ test('a normal user gets no shell on admin pages', async ({ page }) => {
 });
 
 test.describe('admin', () => {
-  test.use({ storageState: SIGNED_OUT });
+  test.use({ storageState: ADMIN_STORAGE_STATE });
 
   test('every sidebar link opens its page', async ({ page }) => {
     test.setTimeout(90_000); // nine cold lazy chunks under 4 workers
     const consoleErrors = collectConsoleErrors(page);
-    await signIn(page, ADMIN_USER.email, passwordFor(ADMIN_USER));
+    await page.goto('/', { waitUntil: 'networkidle' });
     await expect(page.getByTestId('screen-impact')).toBeVisible();
     await page.goto('/admin', { waitUntil: 'networkidle' });
     await expect(page.getByTestId('admin-shell')).toBeVisible({ timeout: 15_000 });

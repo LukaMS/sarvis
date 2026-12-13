@@ -8,8 +8,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
 import { devAdminEnv } from '../scripts/dev-create-test-user';
-import { collectConsoleErrors, signIn, tap } from './helpers';
-import { ADMIN_USER, passwordFor } from './users';
+import { collectConsoleErrors, tap } from './helpers';
+import { ADMIN_STORAGE_STATE } from './users';
 
 test.use({ viewport: { width: 1280, height: 1000 } });
 
@@ -63,14 +63,14 @@ test.afterAll(async () => {
 });
 
 async function signInAdmin(page: Page) {
-  await signIn(page, ADMIN_USER.email, passwordFor(ADMIN_USER));
+  await page.goto('/', { waitUntil: 'networkidle' });
   await expect(page.getByTestId('screen-impact')).toBeVisible();
 }
 
 const P = 'company-detail-entries';
 
 test.describe('admin manual entry', () => {
-  test.use({ storageState: { cookies: [], origins: [] } });
+  test.use({ storageState: ADMIN_STORAGE_STATE });
 
   test('adds, edits and retracts entries with citations', async ({ page }) => {
     test.setTimeout(180_000);

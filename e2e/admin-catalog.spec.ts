@@ -6,8 +6,8 @@ import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
 import { devAdminEnv } from '../scripts/dev-create-test-user';
-import { collectConsoleErrors, signIn, tap } from './helpers';
-import { ADMIN_USER, passwordFor } from './users';
+import { collectConsoleErrors, tap } from './helpers';
+import { ADMIN_STORAGE_STATE } from './users';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -152,14 +152,14 @@ test.afterAll(async () => {
 });
 
 test.describe('admin catalog', () => {
-  test.use({ storageState: { cookies: [], origins: [] } });
+  test.use({ storageState: ADMIN_STORAGE_STATE });
 
   test('finds a product, follows its chain, and shows provenance that matches SQL', async ({
     page,
   }) => {
     test.setTimeout(120_000);
     const consoleErrors = collectConsoleErrors(page);
-    await signIn(page, ADMIN_USER.email, passwordFor(ADMIN_USER));
+    await page.goto('/', { waitUntil: 'networkidle' });
     await expect(page.getByTestId('screen-impact')).toBeVisible();
 
     // Products: search by name, then by a real barcode.
@@ -249,7 +249,7 @@ test.describe('admin catalog', () => {
   test('company and brand lists filter by owner and parent', async ({ page }) => {
     test.setTimeout(120_000);
     const consoleErrors = collectConsoleErrors(page);
-    await signIn(page, ADMIN_USER.email, passwordFor(ADMIN_USER));
+    await page.goto('/', { waitUntil: 'networkidle' });
     await expect(page.getByTestId('screen-impact')).toBeVisible();
 
     await page.goto('/admin/companies', { waitUntil: 'networkidle' });

@@ -10,8 +10,15 @@ try {
   // No .env: global setup fails with a message naming the missing variables.
 }
 
-const PORT = 8081;
+// `npm run e2e` exports the web app once and serves it on its own port (P5B.2): pages load in about a
+// second, not the 3 to 12 s of Metro's 7 MB dev bundle, and a running Metro on 8081 is left alone.
+// E2E_METRO=1 runs against Metro instead, for debugging one spec and for the `dev` project, whose
+// routes (/dev/gallery) exist only when __DEV__ is true.
+const METRO = !!process.env.E2E_METRO;
+const PORT = METRO ? 8081 : 8082;
 const BASE_URL = `http://localhost:${PORT}`;
+
+const DEV_SPECS = /gallery\.spec\.ts/;
 
 export default defineConfig({
   testDir: './e2e',
@@ -30,9 +37,15 @@ export default defineConfig({
   },
   projects: [
     {
+      // Specs for routes that exist only in a dev build. `npm run e2e` runs them against Metro.
+      name: 'dev',
+      testMatch: DEV_SPECS,
+      use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } },
+    },
+    {
       // Baseline screenshots in docs/baseline/ are 390 × 844.
       name: 'mobile-web',
-      testIgnore: /admin-.*\.spec\.ts/,
+      testIgnore: [/admin-.*\.spec\.ts/, DEV_SPECS],
       use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } },
     },
     {
@@ -44,11 +57,19 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } },
     },
   ],
-  webServer: {
-    command: 'npm run web',
-    url: BASE_URL,
-    reuseExistingServer: !process.env.CI,
-    timeout: 180_000,
-    env: { BROWSER: 'none' },
-  },
+  webServer: METRO
+    ? {
+        command: 'npm run web',
+        url: BASE_URL,
+        reuseExistingServer: !process.env.CI,
+        timeout: 180_000,
+        env: { BROWSER: 'none' },
+      }
+    : {
+        // The export that scripts/e2e.mjs just built, with Expo Router's dynamic-route fallback.
+        command: `node scripts/e2e-static-server.mjs .e2e-dist ${PORT}`,
+        url: BASE_URL,
+        reuseExistingServer: false,
+        timeout: 30_000,
+      },
 });

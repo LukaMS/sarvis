@@ -5,8 +5,8 @@ import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
 import { devAdminEnv } from '../scripts/dev-create-test-user';
-import { collectConsoleErrors, signIn, tap } from './helpers';
-import { ADMIN_USER, passwordFor } from './users';
+import { collectConsoleErrors, tap } from './helpers';
+import { ADMIN_STORAGE_STATE } from './users';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -201,14 +201,14 @@ test.afterAll(async () => {
 });
 
 test.describe('admin', () => {
-  test.use({ storageState: { cookies: [], origins: [] } });
+  test.use({ storageState: ADMIN_STORAGE_STATE });
 
   test('accepting a candidate approves its edge, supersedes the other and shows the chain', async ({
     page,
   }) => {
     test.setTimeout(120_000);
     const consoleErrors = collectConsoleErrors(page);
-    await signIn(page, ADMIN_USER.email, passwordFor(ADMIN_USER));
+    await page.goto('/', { waitUntil: 'networkidle' });
     await expect(page.getByTestId('screen-impact')).toBeVisible();
     await page.goto(`/admin/review/brand/${ids.brand}`, { waitUntil: 'networkidle' });
     await expect(page.getByTestId('brand-review-title')).toHaveText(`E2E Brand ${tag}`, {
@@ -286,7 +286,7 @@ test.describe('admin', () => {
         names: (data?.[0]?.chain as { name: string }[]).map((c) => c.name),
       };
     };
-    await signIn(page, ADMIN_USER.email, passwordFor(ADMIN_USER));
+    await page.goto('/', { waitUntil: 'networkidle' });
     await expect(page.getByTestId('screen-impact')).toBeVisible();
     await page.goto(`/admin/review/brand/${ids.hiddenBrand}`, { waitUntil: 'networkidle' });
     await expect(page.getByTestId(`brand-review-edge-hidden-${ids.hiddenEdge}`)).toContainText(
@@ -346,7 +346,7 @@ test.describe('admin', () => {
   test('a real brand from the queue opens read only, with next and previous', async ({ page }) => {
     test.setTimeout(120_000);
     const consoleErrors = collectConsoleErrors(page);
-    await signIn(page, ADMIN_USER.email, passwordFor(ADMIN_USER));
+    await page.goto('/', { waitUntil: 'networkidle' });
     await expect(page.getByTestId('screen-impact')).toBeVisible();
     await page.goto('/admin/review', { waitUntil: 'networkidle' });
     await tap(page.getByTestId('queue-filter-chip-brand'));

@@ -5,8 +5,8 @@ import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
 import { devAdminEnv } from '../scripts/dev-create-test-user';
-import { collectConsoleErrors, signIn, tap } from './helpers';
-import { ADMIN_USER, passwordFor } from './users';
+import { collectConsoleErrors, tap } from './helpers';
+import { ADMIN_STORAGE_STATE } from './users';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -38,7 +38,7 @@ test.afterAll(async () => {
 });
 
 test.describe('admin sources', () => {
-  test.use({ storageState: { cookies: [], origins: [] } });
+  test.use({ storageState: ADMIN_STORAGE_STATE });
 
   test('lists every source and opens a last run', async ({ page }) => {
     test.setTimeout(90_000);
@@ -51,7 +51,7 @@ test.describe('admin sources', () => {
       .select('id, sources!inner(key)', { count: 'exact', head: true })
       .eq('sources.key', 'off');
 
-    await signIn(page, ADMIN_USER.email, passwordFor(ADMIN_USER));
+    await page.goto('/', { waitUntil: 'networkidle' });
     await expect(page.getByTestId('screen-impact')).toBeVisible();
     await page.goto('/admin/sources', { waitUntil: 'networkidle' });
     await expect(page.getByTestId('admin-page-sources')).toHaveText('Sources', { timeout: 20_000 });

@@ -2,20 +2,20 @@
 // the dev project are untouched.
 import { expect, test } from '@playwright/test';
 
-import { collectConsoleErrors, signIn, tap } from './helpers';
-import { ADMIN_USER, passwordFor } from './users';
+import { collectConsoleErrors, tap } from './helpers';
+import { ADMIN_STORAGE_STATE } from './users';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
 test.describe('admin', () => {
-  test.use({ storageState: { cookies: [], origins: [] } });
+  test.use({ storageState: ADMIN_STORAGE_STATE });
 
   test('the queue groups open rows by subject, filters, searches and opens a subject', async ({
     page,
   }) => {
     test.setTimeout(90_000); // cold lazy chunks under 4 workers
     const consoleErrors = collectConsoleErrors(page);
-    await signIn(page, ADMIN_USER.email, passwordFor(ADMIN_USER));
+    await page.goto('/', { waitUntil: 'networkidle' });
     await expect(page.getByTestId('screen-impact')).toBeVisible();
     await page.goto('/admin/review', { waitUntil: 'networkidle' });
     await expect(page.getByTestId('admin-page-queue')).toHaveText('Queue', { timeout: 15_000 });

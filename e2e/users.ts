@@ -24,6 +24,8 @@ export const ADMIN_USER = {
 } as const;
 
 export const STORAGE_STATE = 'e2e/.auth/shell-user.json';
+/** The admin user's saved session. Admin specs start from it; admin-gate keeps one sign-in through the form. */
+export const ADMIN_STORAGE_STATE = 'e2e/.auth/admin-user.json';
 
 export function passwordFor(user: { passwordEnv: string }): string {
   const password = process.env[user.passwordEnv];

@@ -72,12 +72,31 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm run e2e --workspace @sarvis/pipeline
 
-      - name: Install Chromium
+      # The browser download is cached by Playwright version (P5B.2); the system libraries are not part
+      # of the cache, so `install-deps` runs every time and is quick.
+      - name: Playwright version
+        id: playwright
         if: ${{ !cancelled() }}
+        run: echo "version=$(npx playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Chromium
+        id: chromium-cache
+        if: ${{ !cancelled() }}
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Install Chromium
+        if: ${{ !cancelled() && steps.chromium-cache.outputs.cache-hit != 'true' }}
         run: npx playwright install --with-deps chromium
 
-      # CI=true (set by Actions): Playwright starts its own Expo web server, retries twice and uses
-      # the github reporter. No report or trace artifact: traces hold request headers with the dev
+      - name: Install Chromium system libraries
+        if: ${{ !cancelled() && steps.chromium-cache.outputs.cache-hit == 'true' }}
+        run: npx playwright install-deps chromium
+
+      # CI=true (set by Actions): the script exports the web app, Playwright serves it, retries twice
+      # and uses the github reporter (the `dev` project starts Expo's own server). No report or trace artifact: traces hold request headers with the dev
       # URL and the test users' sessions, and artifacts on a public repo are public.
       - name: Playwright e2e
         if: ${{ !cancelled() }}

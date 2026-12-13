@@ -3,6 +3,20 @@
 
 Newest entry first.
 
+## 2026-12-13 — IN PROGRESS: P5B.2 E2E runs against the exported web build
+
+**Done (all uncommitted work is in the WIP commit, not pushed):** `scripts/e2e.mjs` exports the web app (`.e2e-dist`, 22 s) and runs three projects: `mobile-web` and `admin` against `scripts/e2e-static-server.mjs` on :8082 (dynamic routes resolve), and a new `dev` project (`gallery.spec`) against Metro (`E2E_METRO=1` runs everything on Metro). Global setup saves an admin session (`e2e/.auth/admin-user.json`); admin specs use it instead of the form (`admin-gate` keeps one form sign-in). `auth.spec` recovery links now redirect to the project's baseURL (the helper's default :8081 sent the browser to a dead origin). `dev-db-checks.yml` caches Chromium. Docs: D-145, COMMANDS.md, CLAUDE.md. Lint, format, typecheck pass.
+
+**Measured (quiet DB, before the DB went down):** app project 56/58 in 43 s (was ~4 min; the 2 were the auth link bug, now fixed: `auth.spec` 18/18); admin 30/30 in 3.4 min with 1 worker (DB-bound: 3 workers failed 5 of 30 on timeouts, so it stays 1); dev 3/3 in 18 s. Total about 5.3 min, from 10.6: the "under 4 min" goal isn't met, because admin time is RPC time on the small dev database, not page load.
+
+**Blocked on:** the dev database stopped answering (Gateway Timeout on `auth.admin.listUsers` in global setup, MCP `execute_sql` and advisors time out). It followed two overlapping runs: the previous push's `Dev DB checks` ran 36 min (cancelled by me) while I ran the suite locally against the same e2e users. The first P5B.1 `Dev DB checks` run also failed (13 admin specs): that is not diagnosed; it may be the same contention or the DB, so check it first.
+
+**Next step:** when `execute_sql` answers again, run `npm run e2e` twice on a quiet DB and record the times; if admin specs fail without contention, read the first P5B.1 failure log (`gh run view 49062114327 --log-failed`). Then push and read the Playwright step time of `Dev DB checks`, check the export has no service-role key (`grep -r` the value's prefix in `.e2e-dist`, never print it), tick P5B.2, archive it, and update this entry to done.
+
+**Files:** `scripts/e2e.mjs`, `scripts/e2e-static-server.mjs`, `playwright.config.ts`, `e2e/global-setup.ts`, `e2e/users.ts`, `e2e/auth.spec.ts`, `e2e/admin-*.spec.ts`, `.github/workflows/dev-db-checks.yml`, `eslint.config.mjs`, `.gitignore`, `.prettierignore`, `CLAUDE.md`, `docs/COMMANDS.md`, `docs/DECISIONS.md`.
+
+---
+
 ## 2026-12-13 — P5B.1 Hidden companies stay hidden in the ownership chain (done)
 
 **Reproduced first:** before the fix, the new SQL checks failed 6 of 21: a rejected owner, or one whose parent was merged, still showed in `get_product` and `search_products` for anon and signed-in users, and `admin_review_edge` approved an edge on a merged brand.

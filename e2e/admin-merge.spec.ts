@@ -7,8 +7,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
 import { devAdminEnv } from '../scripts/dev-create-test-user';
-import { collectConsoleErrors, signIn, tap } from './helpers';
-import { ADMIN_USER, passwordFor } from './users';
+import { collectConsoleErrors, tap } from './helpers';
+import { ADMIN_STORAGE_STATE } from './users';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -100,7 +100,7 @@ test.afterAll(async () => {
 });
 
 async function signInAdmin(page: Page) {
-  await signIn(page, ADMIN_USER.email, passwordFor(ADMIN_USER));
+  await page.goto('/', { waitUntil: 'networkidle' });
   await expect(page.getByTestId('screen-impact')).toBeVisible();
 }
 
@@ -111,7 +111,7 @@ async function pickKeep(page: Page, dialog: string, keepId: string) {
 }
 
 test.describe('admin brand merge', () => {
-  test.use({ storageState: { cookies: [], origins: [] } });
+  test.use({ storageState: ADMIN_STORAGE_STATE });
 
   test('the review screen opens the merge dialog with its preview', async ({ page }) => {
     test.setTimeout(120_000);

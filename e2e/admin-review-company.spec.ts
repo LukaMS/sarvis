@@ -5,8 +5,8 @@ import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
 import { devAdminEnv } from '../scripts/dev-create-test-user';
-import { collectConsoleErrors, signIn, tap } from './helpers';
-import { ADMIN_USER, passwordFor } from './users';
+import { collectConsoleErrors, tap } from './helpers';
+import { ADMIN_STORAGE_STATE } from './users';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -120,14 +120,14 @@ test.afterAll(async () => {
 });
 
 test.describe('admin', () => {
-  test.use({ storageState: { cookies: [], origins: [] } });
+  test.use({ storageState: ADMIN_STORAGE_STATE });
 
   test('approving the parent edge and dismissing legacy facts resolves rows and audits them', async ({
     page,
   }) => {
     test.setTimeout(120_000);
     const consoleErrors = collectConsoleErrors(page);
-    await signIn(page, ADMIN_USER.email, passwordFor(ADMIN_USER));
+    await page.goto('/', { waitUntil: 'networkidle' });
     await expect(page.getByTestId('screen-impact')).toBeVisible();
     await page.goto(`/admin/review/company/${ids.co}`, { waitUntil: 'networkidle' });
     await expect(page.getByTestId('company-review-title')).toHaveText(`E2E Company ${tag}`, {
@@ -226,7 +226,7 @@ test.describe('admin', () => {
   test('a real company from the queue opens read only', async ({ page }) => {
     test.setTimeout(120_000);
     const consoleErrors = collectConsoleErrors(page);
-    await signIn(page, ADMIN_USER.email, passwordFor(ADMIN_USER));
+    await page.goto('/', { waitUntil: 'networkidle' });
     await expect(page.getByTestId('screen-impact')).toBeVisible();
     await page.goto('/admin/review', { waitUntil: 'networkidle' });
     await tap(page.getByTestId('queue-filter-chip-legacy_fact'));
