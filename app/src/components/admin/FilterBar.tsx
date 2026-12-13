@@ -6,6 +6,33 @@ import { AdminColors, AdminRadius, AdminType } from '../../theme/admin';
 
 export type FilterOption = { value: string; label: string };
 
+/** The one pill control of the admin: filter chips, and tabs (`role="tab"`, P5.21). */
+export function Chip({
+  label,
+  on,
+  onPress,
+  role = 'button',
+  testID,
+}: {
+  label: string;
+  on: boolean;
+  onPress: () => void;
+  role?: 'button' | 'tab';
+  testID: string;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole={role}
+      accessibilityState={{ selected: on }}
+      style={[s.chip, on && s.chipOn]}
+      testID={testID}
+    >
+      <Text style={[s.chipText, on && s.chipTextOn]}>{label}</Text>
+    </Pressable>
+  );
+}
+
 export function FilterBar({
   search,
   onSearch,
@@ -52,16 +79,13 @@ export function FilterBar({
           {[{ value: '', label: 'All' }, ...options].map((o) => {
             const on = (selected ?? '') === o.value;
             return (
-              <Pressable
+              <Chip
                 key={o.value || 'all'}
+                label={o.label}
+                on={on}
                 onPress={() => onSelect(o.value || null)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: on }}
-                style={[s.chip, on && s.chipOn]}
                 testID={`${testID}-chip-${o.value || 'all'}`}
-              >
-                <Text style={[s.chipText, on && s.chipTextOn]}>{o.label}</Text>
-              </Pressable>
+              />
             );
           })}
         </View>
@@ -98,7 +122,7 @@ const s = StyleSheet.create({
     backgroundColor: AdminColors.surface,
     borderRadius: 999,
     paddingHorizontal: 12,
-    paddingVertical: 5,
+    paddingVertical: 4,
   },
   chipOn: { backgroundColor: AdminColors.accentSoft, borderColor: AdminColors.accentBorder },
   chipText: { ...AdminType.small, color: AdminColors.textDim, fontWeight: '600' },

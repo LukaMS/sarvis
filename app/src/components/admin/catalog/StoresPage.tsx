@@ -18,6 +18,7 @@ import {
   fetchStores,
   formatBound,
   formatMoney,
+  formatRefValue,
   formatUnitPrice,
   idParam,
   parseTab,
@@ -27,9 +28,9 @@ import {
   type StoreListRow,
   type StoresTab,
 } from '../../../lib/admin/stores';
-import { AdminColors, AdminRadius, AdminType } from '../../../theme/admin';
+import { AdminColors, AdminType } from '../../../theme/admin';
 import { DataTable, type Column } from '../DataTable';
-import { FilterBar } from '../FilterBar';
+import { Chip, FilterBar } from '../FilterBar';
 import { Badge, ErrorPanel, PageHeader, StatusPill } from '../primitives';
 import { ChipFilter, useSources } from './ListControls';
 import { Link, useLoaded } from './parts';
@@ -47,15 +48,14 @@ export default function StoresPage() {
       />
       <View style={s.tabs}>
         {STORES_TABS.map((t) => (
-          <Pressable
+          <Chip
             key={t.key}
+            label={t.label}
+            on={tab === t.key}
             onPress={() => setTab(t.key)}
-            accessibilityRole="tab"
-            style={[s.tab, tab === t.key && s.tabActive]}
+            role="tab"
             testID={`stores-tab-${t.key}`}
-          >
-            <Text style={[s.tabText, tab === t.key && s.tabTextActive]}>{t.label}</Text>
-          </Pressable>
+          />
         ))}
       </View>
       {tab === 'banners' ? <BannersTab /> : null}
@@ -81,15 +81,15 @@ function BannersTab() {
     {
       key: 'name',
       header: 'Banner',
-      width: 220,
+      width: 210,
       sortValue: (r) => r.name,
       render: (r) => <Text style={s.strong}>{r.name}</Text>,
     },
-    { key: 'slug', header: 'Slug', width: 180, render: (r) => <Text style={s.dim}>{r.slug}</Text> },
+    { key: 'slug', header: 'Slug', width: 170, render: (r) => <Text style={s.dim}>{r.slug}</Text> },
     {
       key: 'operator',
       header: 'Operator',
-      width: 220,
+      width: 200,
       render: (r) =>
         r.operator ? (
           <Link
@@ -104,7 +104,7 @@ function BannersTab() {
     {
       key: 'stores',
       header: 'Stores',
-      width: 90,
+      width: 80,
       align: 'right',
       sortValue: (r) => r.stores,
       render: (r) => <Text style={s.body}>{r.stores}</Text>,
@@ -118,7 +118,7 @@ function BannersTab() {
     {
       key: 'website',
       header: 'Website',
-      width: 220,
+      minWidth: 160,
       render: (r) =>
         r.website ? (
           <Link
@@ -174,14 +174,14 @@ function StoreListTab() {
     {
       key: 'name',
       header: 'Store',
-      width: 260,
+      minWidth: 200,
       sortValue: (r) => r.name,
       render: (r) => <Text style={s.strong}>{r.name}</Text>,
     },
     {
       key: 'banner',
       header: 'Banner',
-      width: 170,
+      width: 150,
       render: (r) =>
         r.banner ? (
           <Text style={s.body}>{r.banner.name}</Text>
@@ -192,7 +192,7 @@ function StoreListTab() {
     {
       key: 'city',
       header: 'City',
-      width: 150,
+      width: 160,
       sortValue: (r) => r.city,
       render: (r) => (
         <Text style={s.body}>{[r.city, r.province].filter(Boolean).join(', ') || '–'}</Text>
@@ -208,15 +208,19 @@ function StoreListTab() {
     {
       key: 'source',
       header: 'Source',
-      width: 130,
+      width: 120,
       render: (r) => <Text style={s.body}>{r.sourceKey}</Text>,
     },
     {
       key: 'updated_at',
       header: 'Updated',
-      width: 170,
+      width: 160,
       sortValue: (r) => r.updatedAt,
-      render: (r) => <Text style={s.dim}>{formatTime(r.updatedAt)}</Text>,
+      render: (r) => (
+        <Text style={s.dim} numberOfLines={1}>
+          {formatTime(r.updatedAt)}
+        </Text>
+      ),
     },
   ];
   return (
@@ -376,7 +380,7 @@ export function PriceTable({
     {
       key: 'product',
       header: 'Product',
-      width: 260,
+      minWidth: 170,
       render: (r) =>
         r.product ? (
           <Link
@@ -393,7 +397,7 @@ export function PriceTable({
           {
             key: 'store',
             header: 'Store',
-            width: 200,
+            width: 160,
             render: (r: PriceRow) =>
               r.store ? (
                 <Link
@@ -410,7 +414,7 @@ export function PriceTable({
     {
       key: 'price',
       header: 'Price',
-      width: 90,
+      width: 75,
       align: 'right',
       sortValue: (r) => r.price,
       render: (r) => <Text style={s.strong}>{formatMoney(r.price)}</Text>,
@@ -418,13 +422,13 @@ export function PriceTable({
     {
       key: 'kind',
       header: 'Kind',
-      width: 90,
+      width: 80,
       render: (r) => <Badge label={r.kind} tone={r.kind === 'sale' ? 'accent' : 'neutral'} />,
     },
     {
       key: 'unit_price',
       header: 'Unit price',
-      width: 130,
+      width: 110,
       align: 'right',
       sortValue: (r) => r.unitPrice,
       render: (r) => <Text style={s.body}>{formatUnitPrice(r.unitPrice, r.unitBasis)}</Text>,
@@ -432,11 +436,11 @@ export function PriceTable({
     {
       key: 'bound',
       header: 'Checked against',
-      width: 210,
+      width: 160,
       render: (r) => {
         const v = boundVerdict(r.unitPrice, r.bound);
         return (
-          <View style={s.chipRow}>
+          <View style={s.inline}>
             <Text style={s.dim}>{r.unitPrice === null ? '–' : formatBound(r.bound)}</Text>
             {v === 'below' || v === 'above' ? <Badge label={`${v} bound`} tone="danger" /> : null}
           </View>
@@ -446,27 +450,28 @@ export function PriceTable({
     {
       key: 'observed_on',
       header: 'Seen',
-      width: 110,
+      width: 95,
       sortValue: (r) => r.observedOn,
       render: (r) => <Text style={s.body}>{r.observedOn}</Text>,
     },
     {
       key: 'source',
       header: 'Source',
-      width: 220,
+      width: 140,
+      // The source key links to the page the price came from; the scraper and version underneath.
       render: (r) => (
         <View>
-          <Text style={s.body}>
-            {r.sourceKey} · {r.method} {r.methodVersion}
-          </Text>
           {r.sourceUrl ? (
             <Link
-              label="source page"
+              label={r.sourceKey}
               href={r.sourceUrl}
               external={isHttp(r.sourceUrl)}
               testID={`price-url-${r.id}`}
             />
-          ) : null}
+          ) : (
+            <Text style={s.body}>{r.sourceKey}</Text>
+          )}
+          <Text style={s.dim}>{r.methodVersion || r.method}</Text>
         </View>
       ),
     },
@@ -503,46 +508,46 @@ function ReferenceTab() {
     {
       key: 'product_label',
       header: 'Product',
-      width: 300,
+      minWidth: 200,
       sortValue: (r) => r.label,
       render: (r) => <Text style={s.strong}>{r.label}</Text>,
     },
     {
       key: 'category',
       header: 'Category',
-      width: 180,
+      width: 170,
       render: (r) => <Text style={s.body}>{r.category?.name ?? '–'}</Text>,
     },
     {
       key: 'geography',
       header: 'Geography',
-      width: 120,
+      width: 110,
       render: (r) => <Text style={s.body}>{r.geography}</Text>,
     },
     {
       key: 'ref_month',
       header: 'Month',
-      width: 100,
+      width: 85,
       sortValue: (r) => r.month,
       render: (r) => <Text style={s.body}>{r.month.slice(0, 7)}</Text>,
     },
     {
       key: 'value',
       header: 'Value',
-      width: 110,
+      width: 150,
+      minWidth: 140,
       align: 'right',
       sortValue: (r) => r.value,
       render: (r) => (
-        <Text style={s.strong}>
-          {formatMoney(r.value)}
-          {r.unit ? ` / ${r.unit}` : ''}
+        <Text style={s.strong} numberOfLines={1}>
+          {formatRefValue(r.value, r.unit)}
         </Text>
       ),
     },
     {
       key: 'source',
       header: 'Source',
-      width: 160,
+      width: 140,
       render: (r) =>
         r.sourceUrl ? (
           <Link
@@ -599,17 +604,15 @@ function ReferenceTab() {
 }
 
 const s = StyleSheet.create({
-  tabs: { flexDirection: 'row', gap: 6, marginBottom: 14 },
-  tab: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: AdminRadius.sm,
-    borderWidth: 1,
-    borderColor: AdminColors.borderStrong,
+  tabs: {
+    flexDirection: 'row',
+    gap: 6,
+    marginBottom: 14,
+    paddingBottom: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: AdminColors.border,
   },
-  tabActive: { backgroundColor: AdminColors.accentSoft, borderColor: AdminColors.accent },
-  tabText: { ...AdminType.body, color: AdminColors.textDim },
-  tabTextActive: { color: AdminColors.accent, fontWeight: '600' },
+  inline: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   chipRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -617,8 +620,8 @@ const s = StyleSheet.create({
     flexWrap: 'wrap',
     marginBottom: 8,
   },
-  body: { ...AdminType.body, color: AdminColors.text },
-  strong: { ...AdminType.body, color: AdminColors.text, fontWeight: '600' },
+  body: { ...AdminType.cell, color: AdminColors.text },
+  strong: { ...AdminType.cell, color: AdminColors.text, fontWeight: '600' },
   dim: { ...AdminType.small, color: AdminColors.textDim },
   linkText: { ...AdminType.small, color: AdminColors.accent, fontWeight: '600' },
 });

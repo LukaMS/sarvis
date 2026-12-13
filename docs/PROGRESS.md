@@ -3,6 +3,28 @@
 
 Newest entry first.
 
+## 2026-12-12 — P5.21 Admin look polish (done)
+
+**What changed** (D-142)
+- **Tables fit 1280 px.** `DataTable` measures its container: a column's `width` is preferred and shrinks in proportion to `minWidth` (default 75%); a column with no width takes the rest. If even the minimums don't fit (the price table in the store page's half column) it keeps the preferred widths and scrolls, as before.
+- Columns retuned on Brands, Companies, Products, Runs, Sources and the four Stores tabs. Runs: mode under the job, trigger under the start time. Sources: rate under the kind, terms and check date under the licence, the three last runs in one column. Products: source under the name. Every `testID` the specs use is kept.
+- Stores tabs are pills (`Chip`, now exported from `FilterBar`, `role="tab"`), with a rule under them. Filter pills are 26 px.
+- Density to the legacy CSS: buttons 13 px text, 7 × 13 padding (35 px); table cells 9 × 13 padding, 13 px text (`AdminType.cell`) on the list pages.
+- Wrapping: reference prices on one line (`formatRefValue`, "$23.17 / kg", unit tests added); a price's source is the key linking to the source page with the scraper version under it (rows 55–59 px, were ~80) and "Checked against" is centred; "Updated" dates don't wrap. A licence with no URL now shows its text (before, "–").
+- No top bar with global search: it needs a cross-table search RPC and a results view, which is a feature. Recorded in D-142.
+
+**Verification**
+- `typecheck`, `lint`, `format:check`; `npm test` 1556 pass (2 new).
+- Screenshots at 1280 × 800 (`.screenshots/p521/final-*.png`, throwaway walk with its own admin user, deleted afterwards), 16 pages, **0 console errors** on each. Every list table ends at x = 1252, inside the content (1280 − 28 px padding); before, Brands, Companies, Products, Runs, Sources and Prices ran past the edge. Compared with `docs/baseline/admin/05-brands`, `17-catalog-stores` and `19-catalog-jobs`: same tinted small-caps header row, pill filters, 13 px cells and 35 px buttons; rows are 39 px against ~42 px in `05-brands` (the legacy stores and jobs tables are empty). The legacy has no Sources page to compare.
+- `npm run e2e`: **61/61 + 29/29** on the first run (4.0 + 6.6 min), including `admin-gate`, `admin-stores`, `admin-runs` and `admin-sources`.
+
+**Notes for Luka**
+- If you want the legacy global search back, it's a new task (a search RPC over companies, brands and products plus a results page).
+
+**Next:** P6.0 (refine Phase 6).
+
+---
+
 ## 2026-12-12 — P5.20 Cold-start speed of the admin reads; a full e2e that passes (done)
 
 **What "cold" was** (D-141): on the dev instance an untouched page costs ~0.5 ms even as a shared-buffer hit (the same 91-page `companies` scan: 76 ms cold, 0.4 ms warm; the products seq scan: 2.5 s cold, 55 ms warm). So the fix was fewer pages per call.

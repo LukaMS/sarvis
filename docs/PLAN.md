@@ -140,16 +140,6 @@ Planned in P5.0 (D-124).
 - **Look:** the legacy admin layout and palette in THEME.md "Admin portal look", with the app's green `#173809` as the accent (owner, 2026-12-11, D-124). Compare with `docs/baseline/admin/`. Admin pages are web-only, stay in the lazy admin chunk, and are tested at 1280 × 800 (the e2e default is a phone).
 - **Verification (all tasks):** `npm run typecheck`, `lint` and `test` pass; Playwright screenshots of every changed page with 0 console errors; a `testID` on every interactive element; `npm run e2e` passes, including `admin-gate.spec.ts` (a non-admin still sees "Not authorised" and gets no data from the new RPCs).
 
-### [ ] P5.21 Admin look polish from the exit check
-- **Slice:** admin-shell.
-- **Origin:** found in P5.15 (the per-page comparison with `docs/baseline/admin/` is in PROGRESS). The layout and palette match; these are the drifts.
-- **Goal:** the admin pages fit 1280 px and use one control style, as the legacy admin did.
-- **Deps:** P5.13.
-- **In:** the last column is cut off at 1280 px on Brands ("Updated") and Runs ("Counts"); the Stores tabs are square boxed buttons while every other page uses pill chips; the reference-price value wraps ("$23.17 / per ⏎ kilogram") and the Sources page's "checked" date wraps over three lines; price rows are ~80 px tall with the "Checked against" cell top-aligned. Check density against THEME.md (13.5 px body, 32 px buttons): controls look about 1 px larger. The legacy has a full-width top bar with a global search and the rebuild has none; keep it out unless it is cheap, and say which in DECISIONS.
-- **Out:** new features.
-- **Files:** `app/src/components/admin/**`, `app/src/theme/admin.ts`.
-- **Verification:** the Phase 5 rules, plus screenshots of Brands, Runs, the four Stores tabs and Sources at 1280 × 800 next to their baselines.
-
 ## Phase 6 — Scheduling and operations (outline)
 
 **Exit:** scheduled runs work on GitHub Actions for a full week with no manual steps. Failures open an issue, and budget alarms work.
@@ -496,6 +486,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P5.18 Steady the admin e2e under parallel load
 - [x] P5.19 Manual entry page: replace the placeholder
 - [x] P5.20 Cold-start speed of the review queue and quality RPCs; a full e2e run that passes
+- [x] P5.21 Admin look polish from the exit check
 
 ### Phase 6 — Scheduling and operations
 

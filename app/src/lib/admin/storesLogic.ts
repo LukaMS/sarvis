@@ -96,6 +96,28 @@ export function formatBound(b: Bound | null): string {
   return b ? `${trim(b.min)} – ${trim(b.max)} (${b.basis})` : 'no bound';
 }
 
+const UNIT_WORDS: [RegExp, string][] = [
+  [/\bkilograms?\b/g, 'kg'],
+  [/\bgrams?\b/g, 'g'],
+  [/\bmillilitres?\b/g, 'ml'],
+  [/\blitres?\b/g, 'L'],
+];
+
+/**
+ * A StatCan reference price on one line (P5.21): "$23.17 / kg" for "per kilogram", "$4.29 / 500 g"
+ * for "500 grams", "$2.10 / unit". Unknown units pass through unchanged.
+ */
+export function formatRefValue(
+  value: number | string | null | undefined,
+  unit: string | null,
+): string {
+  const money = formatMoney(value);
+  if (!unit || money === '–') return money;
+  let u = unit.trim().replace(/^per\s+/i, '');
+  for (const [re, short] of UNIT_WORDS) u = u.replace(re, short);
+  return `${money} / ${u}`;
+}
+
 export function formatMoney(v: number | string | null | undefined): string {
   const n = Number(v);
   return v === null || v === undefined || !Number.isFinite(n) ? '–' : `$${n.toFixed(2)}`;

@@ -14,19 +14,44 @@ import {
   type SourceRow,
 } from '../../../lib/admin/sourcesLogic';
 import { formatWhen } from '../../../lib/admin/runsLogic';
-import { AdminColors, AdminType } from '../../../theme/admin';
+import { AdminColors, AdminTones, AdminType } from '../../../theme/admin';
 import { DataTable, type Column } from '../DataTable';
 import { AdminButton, Badge, ErrorPanel, PageHeader, StatusPill } from '../primitives';
 
 const SOURCES_MD = 'https://github.com/LukaMS/sarvis/blob/main/docs/catalog/SOURCES.md';
 
-function ExtLink({ url, label, testID }: { url: string | null; label: string; testID: string }) {
-  if (!url) return <Text style={s.dim}>–</Text>;
+function ExtLink({
+  url,
+  label,
+  testID,
+  small,
+}: {
+  url: string | null;
+  label: string;
+  testID: string;
+  small?: boolean;
+}) {
+  // Without a URL the label still shows, as plain text (a licence with no page of its own).
+  if (!url)
+    return (
+      <Text style={small ? s.dim : s.body} testID={testID}>
+        {label}
+      </Text>
+    );
   return (
     <Pressable onPress={() => void Linking.openURL(url)} accessibilityRole="link" testID={testID}>
-      <Text style={s.link}>{label}</Text>
+      <Text style={small ? s.linkSmall : s.link}>{label}</Text>
     </Pressable>
   );
+}
+
+/** The run's status as a dot colour, in the StatusPill tones. */
+function runDot(status: string): string {
+  if (status === 'completed') return AdminTones.accent.fg;
+  if (status === 'failed') return AdminTones.danger.fg;
+  if (status === 'running') return AdminTones.info.fg;
+  if (status === 'completed_with_errors') return AdminTones.warning.fg;
+  return AdminTones.neutral.fg;
 }
 
 export default function SourcesPage() {
@@ -49,11 +74,13 @@ export default function SourcesPage() {
 
   const total = data?.catalogTotal ?? 0;
 
+  // Eleven columns didn't fit 1280 px (P5.21): the rate limit sits under the kind, the terms link
+  // and its check date under the licence, and the three last runs share one column.
   const columns: Column<SourceRow>[] = [
     {
       key: 'source',
       header: 'Source',
-      width: 190,
+      minWidth: 160,
       sortValue: (r) => r.key,
       render: (r) => (
         <View>
@@ -69,15 +96,22 @@ export default function SourcesPage() {
     },
     {
       key: 'kind',
-      header: 'Kind',
-      width: 100,
+      header: 'Kind / rate',
+      width: 105,
       sortValue: (r) => r.kind,
-      render: (r) => <Text style={s.body}>{r.kind.replace(/_/g, ' ')}</Text>,
+      render: (r) => (
+        <View>
+          <Text style={s.body}>{r.kind.replace(/_/g, ' ')}</Text>
+          <Text style={s.dim} numberOfLines={1}>
+            {rateText(r.rateLimitPerSec)}
+          </Text>
+        </View>
+      ),
     },
     {
       key: 'verdict',
       header: 'Verdict',
-      width: 150,
+      width: 125,
       sortValue: (r) => r.verdict,
       render: (r) => (
         <View style={s.stack}>
@@ -91,36 +125,36 @@ export default function SourcesPage() {
     },
     {
       key: 'licence',
-      header: 'Licence',
-      width: 150,
+      header: 'Licence / terms',
+      width: 185,
+      minWidth: 175,
       render: (r) =>
-        r.licence ? (
-          <ExtLink url={r.licenceUrl} label={r.licence} testID={`sources-licence-${r.key}`} />
+        r.licence || r.termsUrl || r.termsCheckedAt ? (
+          <View style={s.stack}>
+            {r.licence ? (
+              <ExtLink url={r.licenceUrl} label={r.licence} testID={`sources-licence-${r.key}`} />
+            ) : null}
+            {r.termsUrl || r.termsCheckedAt ? (
+              <View style={s.inline}>
+                {r.termsUrl ? (
+                  <ExtLink url={r.termsUrl} label="Terms" testID={`sources-terms-${r.key}`} small />
+                ) : null}
+                {r.termsCheckedAt ? (
+                  <Text style={s.dim} numberOfLines={1}>
+                    checked {r.termsCheckedAt}
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
+          </View>
         ) : (
           <Text style={s.dim}>–</Text>
         ),
     },
     {
-      key: 'terms',
-      header: 'Terms',
-      width: 130,
-      render: (r) => (
-        <View>
-          <ExtLink url={r.termsUrl} label="Terms" testID={`sources-terms-${r.key}`} />
-          {r.termsCheckedAt ? <Text style={s.dim}>checked {r.termsCheckedAt}</Text> : null}
-        </View>
-      ),
-    },
-    {
-      key: 'rate',
-      header: 'Rate limit',
-      width: 110,
-      render: (r) => <Text style={s.body}>{rateText(r.rateLimitPerSec)}</Text>,
-    },
-    {
       key: 'auto',
       header: 'Approved without review',
-      width: 160,
+      width: 115,
       sortValue: (r) => r.autoApproved,
       render: (r) =>
         r.autoApproved > 0 ? (
@@ -131,29 +165,43 @@ export default function SourcesPage() {
           <Text style={s.dim}>–</Text>
         ),
     },
-    ...RUN_MODES.map((mode): Column<SourceRow> => ({
-      key: `run-${mode}`,
-      header: `Last ${mode} run`,
+    {
+      key: 'runs',
+      header: 'Last runs',
       width: 190,
+      minWidth: 180,
       render: (r) => {
-        const run = r.lastRuns[mode];
-        if (!run) return <Text style={s.dim}>–</Text>;
+        const runs = RUN_MODES.flatMap((mode) => {
+          const run = r.lastRuns[mode];
+          return run ? [{ mode, run }] : [];
+        });
+        if (runs.length === 0) return <Text style={s.dim}>–</Text>;
         return (
-          <Pressable
-            onPress={() => router.push(`/admin/runs/${run.id}` as never)}
-            accessibilityRole="link"
-            testID={`sources-run-${r.key}-${mode}`}
-          >
-            <StatusPill status={run.status} />
-            <Text style={s.link}>{formatWhen(run.startedAt)}</Text>
-          </Pressable>
+          <View style={s.stack}>
+            {runs.map(({ mode, run }) => (
+              <Pressable
+                key={mode}
+                onPress={() => router.push(`/admin/runs/${run.id}` as never)}
+                accessibilityRole="link"
+                accessibilityLabel={`Last ${mode} run, ${run.status.replace(/_/g, ' ')}`}
+                style={s.inline}
+                testID={`sources-run-${r.key}-${mode}`}
+              >
+                <View style={[s.dot, { backgroundColor: runDot(run.status) }]} />
+                <Text style={s.dim}>{mode}</Text>
+                <Text style={s.linkSmall} numberOfLines={1}>
+                  {formatWhen(run.startedAt)}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
         );
       },
-    })),
+    },
     {
       key: 'share',
       header: 'Catalog share',
-      width: 150,
+      width: 110,
       sortValue: (r) => r.products,
       render: (r) => (
         <Text style={s.body} testID={`sources-share-${r.key}`}>
@@ -217,10 +265,13 @@ export default function SourcesPage() {
 }
 
 const s = StyleSheet.create({
-  body: { ...AdminType.body, color: AdminColors.text },
-  link: { ...AdminType.body, color: AdminColors.accent, fontWeight: '600' },
-  strong: { ...AdminType.body, color: AdminColors.text, fontWeight: '600' },
+  body: { ...AdminType.cell, color: AdminColors.text },
+  link: { ...AdminType.cell, color: AdminColors.accent, fontWeight: '600' },
+  linkSmall: { ...AdminType.small, color: AdminColors.accent, fontWeight: '600' },
+  strong: { ...AdminType.cell, color: AdminColors.text, fontWeight: '600' },
   dim: { ...AdminType.small, color: AdminColors.textDim },
   stack: { gap: 2 },
+  inline: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  dot: { width: 6, height: 6, borderRadius: 3 },
   summary: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 },
 });
