@@ -1,6 +1,7 @@
 // Web: no camera scanning, typed entry only (P4B.3).
 interface Props {
-  active: boolean;
+  focused: boolean;
+  paused: boolean;
   onCode: (code: string) => void;
 }
 

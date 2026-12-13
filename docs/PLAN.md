@@ -160,20 +160,6 @@ Planned in P5.0 (D-124).
 - The Phase 4 rules (provenance, idempotent, decisions don't get overwritten) and the Phase 5 rules (writes go through audited RPCs; tests never decide real rows) still apply.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P5B.9 Android scanner: one scan, one lookup
-- **Slice:** scan.
-- **Origin:** 2026-12-12 review, from the code and the expo-camera source; not yet seen on a device. No test touches the native camera path.
-- **Goal:** on Android a barcode in view is looked up once, and the camera runs only on the Scan tab.
-- **Deps:** P5B.8.
-- **In:**
-  - The handler re-arms while the barcode is still in view (`scan.tsx:49-66, 148-149`, `CameraScanner.native.tsx:36`): after not-found, busy or an error the lookup repeats about once a second (an RPC and an edge call each time, against the shared OFF cap), and pressing Back from a product reopens it at once. Remember the last code with a cool-down or a "Scan again" tap, and keep the handler prop stable (each toggle rebinds the camera).
-  - `CameraView` is always mounted and tab screens stay mounted, so the camera probably stays open on other tabs (`CameraScanner.native.tsx:31-38`). Render it only while the tab has focus. Confirm on the emulator first (the camera indicator).
-  - Permission: after "don't ask again" there is no way to Settings, and granting it there still shows "Camera access is off" until restart (`CameraScanner.native.tsx:14-28`).
-  - Unconfirmed, check it: reopening from recents after the process died may deliver the old auth link again through `getInitialURL` (`AuthProvider.tsx:91-94`).
-- **Out:** a development build (Phase 8 input).
-- **Files:** `app/src/app/(tabs)/scan.tsx`, `app/src/components/scan/**`, `app/src/lib/catalog/scan.ts`.
-- **Verification:** on the emulator with the mobile MCP: a barcode held in view gives one lookup (count the `find_product_by_gtin` calls in the dev logs), Back from the product stays on Scan, the camera indicator goes off on another tab, and the permission paths. Screenshots. Unit tests for the cool-down logic.
-
 ### [ ] P5B.10 OFF lookup: the UPC-E form and a limit per caller
 - **Slice:** source-off.
 - **Origin:** 2026-12-12 review. (1) Confirmed against OFF: a scanned UPC-E such as 05505908 is expanded to 00055000000598 and OFF is asked for 0055000000598, which is a 404; OFF holds the product as 05505908 (`pipeline/src/sources/off/api.ts:62-65`, `app/src/lib/catalog/scan.ts:65`). The user sees "Open Food Facts doesn't have it either" and the miss is cached for 7 days. Dev holds 999 OFF rows keyed by an 8-digit UPC-E. (2) The 10-a-minute cap is global (`20261210170000_off_lookups.sql:67-70`) and the function needs no key, so one caller can keep every real user on "busy", send 14,400 requests a day to OFF under our contact email, and turn every code OFF has into an auto-approved product.
@@ -675,6 +661,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P5B.7 Owners that no longer exist
 - [x] P5B.18 Review screens: certifications and ended ownership
 - [x] P5B.8 Scan and search: small fixes
+- [x] P5B.9 Android scanner: one scan, one lookup
 - [x] P5B.17 E2E fixtures left by an interrupted run are swept
 
 ### Phase 6 — Scheduling and operations

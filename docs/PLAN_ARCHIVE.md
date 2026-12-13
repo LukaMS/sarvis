@@ -2715,3 +2715,18 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** `app/src/app/(tabs)/scan.tsx`, `app/src/app/(tabs)/search.tsx`, `app/src/lib/catalog/**`, `app/src/lib/auth/redirect.ts`, `app/src/lib/errors.ts`, `e2e/search.spec.ts`, `e2e/scan.spec.ts`, `e2e/auth.spec.ts`.
 - **Verification:** a unit test for the redirect and error mapping; e2e: results on screen, the next request fails, the error and a retry show; a typed code with a leading zero is echoed whole; web screenshots with 0 console errors, and the scan and search screens once on Android.
 - ✅ 2026-12-13: done. Scan lookups carry a generation counter (dropped after the tab loses focus); search keeps its rows with loading, error and retry in the footer; Try again retries the scanned code; not-found echoes the typed code; auth links need `error_code`/`error_description`; statement timeouts are no longer "offline" and a failed edge call is; Companies scope has Show more.
+
+### P5B.9 Android scanner: one scan, one lookup
+- **Slice:** scan.
+- **Origin:** 2026-12-12 review, from the code and the expo-camera source; not yet seen on a device. No test touches the native camera path.
+- **Goal:** on Android a barcode in view is looked up once, and the camera runs only on the Scan tab.
+- **Deps:** P5B.8.
+- **In:**
+  - The handler re-arms while the barcode is still in view (`scan.tsx:49-66, 148-149`, `CameraScanner.native.tsx:36`): after not-found, busy or an error the lookup repeats about once a second (an RPC and an edge call each time, against the shared OFF cap), and pressing Back from a product reopens it at once. Remember the last code with a cool-down or a "Scan again" tap, and keep the handler prop stable (each toggle rebinds the camera).
+  - `CameraView` is always mounted and tab screens stay mounted, so the camera probably stays open on other tabs (`CameraScanner.native.tsx:31-38`). Render it only while the tab has focus. Confirm on the emulator first (the camera indicator).
+  - Permission: after "don't ask again" there is no way to Settings, and granting it there still shows "Camera access is off" until restart (`CameraScanner.native.tsx:14-28`).
+  - Unconfirmed, check it: reopening from recents after the process died may deliver the old auth link again through `getInitialURL` (`AuthProvider.tsx:91-94`).
+- **Out:** a development build (Phase 8 input).
+- **Files:** `app/src/app/(tabs)/scan.tsx`, `app/src/components/scan/**`, `app/src/lib/catalog/scan.ts`.
+- **Verification:** on the emulator with the mobile MCP: a barcode held in view gives one lookup (count the `find_product_by_gtin` calls in the dev logs), Back from the product stays on Scan, the camera indicator goes off on another tab, and the permission paths. Screenshots. Unit tests for the cool-down logic.
+- **Done 2026-12-13:** `scanGate.ts` (8 s same-code cool-down), camera paused after a result or error until "Scan again", stable camera handler, camera mounted only on the focused tab, "Open Settings" and permission re-check on return to the app, replayed launch auth link ignored.

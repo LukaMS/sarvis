@@ -11,6 +11,7 @@ import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { toFriendlyError, type FriendlyError } from '../../lib/errors';
+import { shouldLookUp, type LastScan } from '../../lib/catalog/scanGate';
 import { lookupCode, type ScanPhase, type ScanResult } from '../../lib/catalog/scan';
 import { M3Colors, Radius, Spacing, Typography } from '../../theme';
 
@@ -37,6 +38,8 @@ export default function ScanScreen() {
   const busy = useRef(false);
   // Bumped when the tab loses focus: a lookup that finishes after that is dropped, not acted on.
   const generation = useRef(0);
+  // The last code the camera started a lookup for, so a barcode held in view is looked up once.
+  const lastScan = useRef<LastScan | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -77,6 +80,20 @@ export default function ScanScreen() {
     },
     [router],
   );
+
+  const onCode = useCallback(
+    (code: string) => {
+      const now = Date.now();
+      if (!shouldLookUp(lastScan.current, code, now)) return;
+      lastScan.current = { code: code.trim(), at: now };
+      void search(code);
+    },
+    [search],
+  );
+
+  // After a not-found, busy or error result the camera waits for "Scan again" instead of looking the same code up again.
+  const paused =
+    state.status === 'loading' || state.status === 'result' || state.status === 'error';
 
   let feedback = null;
   if (state.status === 'loading') {
@@ -154,10 +171,20 @@ export default function ScanScreen() {
           Scan a barcode or type its number to see who is behind a product.
         </Text>
         <View style={styles.pad}>
-          <CameraScanner
-            active={focused && state.status !== 'loading'}
-            onCode={(c) => void search(c)}
-          />
+          <CameraScanner focused={focused} paused={paused} onCode={onCode} />
+          {state.status === 'result' || state.status === 'error' ? (
+            <Button
+              label="Scan again"
+              icon="barcode-scan"
+              variant="secondary"
+              onPress={() => {
+                lastScan.current = null;
+                setState({ status: 'idle' });
+              }}
+              style={styles.button}
+              testID="scan-again"
+            />
+          ) : null}
           <Text style={styles.label}>Or type the code</Text>
           <TextInput
             style={styles.input}

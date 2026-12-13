@@ -64,6 +64,24 @@ async function rememberRecovering(userId: string | null) {
   }
 }
 
+const LAST_LINK_KEY = 'sarvis.lastAuthLinkCode';
+
+/**
+ * True when this link's code was already redeemed. Android can hand the same launch URL to
+ * getInitialURL again when the app is reopened from recents after its process died; the code works
+ * once, so a replay would only show "link out of date".
+ */
+async function alreadyHandled(code: string): Promise<boolean> {
+  if (Platform.OS === 'web') return false;
+  try {
+    if ((await AsyncStorage.getItem(LAST_LINK_KEY)) === code) return true;
+    await AsyncStorage.setItem(LAST_LINK_KEY, code);
+  } catch {
+    // Storage failing only loses the replay guard.
+  }
+  return false;
+}
+
 async function recoveringUserId(): Promise<string | null> {
   try {
     return await AsyncStorage.getItem(RECOVERING_KEY);
@@ -135,6 +153,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       if (!link) return;
       // Read once; the code or tokens shouldn't stay in the address bar or the history.
       stripAuthParamsFromAddressBar();
+      if (link.kind === 'code' && (await alreadyHandled(link.code))) return;
       try {
         if (link.kind === 'error') throw new Error(link.errorDescription);
         if (link.kind === 'tokens') throw new Error(LINK_OUT_OF_DATE);
