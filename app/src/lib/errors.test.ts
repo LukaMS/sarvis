@@ -58,6 +58,15 @@ describe('toFriendlyError', () => {
     );
   });
 
+  it('tells a database timeout from being offline, and catches a failed edge call', () => {
+    expect(toFriendlyError(new Error('canceling statement due to statement timeout')).kind).toBe(
+      'unknown',
+    );
+    expect(toFriendlyError(new Error('Failed to send a request to the Edge Function')).kind).toBe(
+      'offline',
+    );
+  });
+
   it('maps RLS and not-found errors', () => {
     expect(toFriendlyError('new row violates row-level security policy').kind).toBe('permission');
     expect(toFriendlyError('no rows returned').kind).toBe('notFound');

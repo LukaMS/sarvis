@@ -2697,3 +2697,21 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** `app/src/components/admin/review/**`, `app/src/lib/admin/**`, a migration for the read RPCs, `supabase/tests/admin_product_review.sql`, `e2e/admin-review-product.spec.ts`, `e2e/admin-review-brand.spec.ts`.
 - **Verification:** screenshots at 1280 × 800 with 0 console errors; e2e decides a fixture certification from the product review page and ends a fixture ownership with a date; the unit tests for the logic files; `admin-gate`.
 - ✅ 2026-12-13: done. Product and brand review pages embed the certifications panel (cite and approve, dismiss); their RPCs list certification queue rows. New `admin_end_edge` (date + citation, stays approved, re-queues a brand left with no owner); "Ownership ended…" on brand owner and company parent edges; `admin_close_edge` no longer takes a date. `owned_brands` read as `admin_company_review`.brand_edges "current" (no RPC of that name exists). SQL 738 pass; e2e 16/16. Details in PROGRESS, D-147.
+
+### P5B.8 Scan and search: small fixes
+- **Slice:** search.
+- **Origin:** 2026-12-12 review of the user app. Each item is a few lines.
+- **Goal:** the scan and search screens never show a stale or wrong state.
+- **Deps:** none.
+- **In:**
+  - A scan lookup isn't cancelled when the tab loses focus (`(tabs)/scan.tsx:41-63`): a slow lookup that finishes after the user moved to Search pushes the product page over it, and two lookups can overlap. A generation counter checked after each await.
+  - Search hides errors and loading once rows are on screen (`useCatalogSearch.ts:71-94`, `search.tsx:124-149`): the old rows stay with no spinner, error or retry, and "Show more" and the OFF attribution line disappear.
+  - "Try again" after a camera-scan error retries the text field, not the scanned code (`scan.tsx:85`).
+  - The not-found message strips a real leading zero and shows a UPC-E in its expanded form (`scan.tsx:94`): show what the user typed or scanned.
+  - Any URL with `error=` is treated as a failed auth link (`lib/auth/redirect.ts:34-35`, `_layout.tsx:94-97`): require `error_code` or `error_description`.
+  - `lib/errors.ts:35` shows a Postgres statement timeout as "You appear to be offline", and doesn't match a real network failure of the edge call ("Failed to send a request to the Edge Function").
+  - The Companies scope stops at 20 results with no "Show more".
+- **Out:** the Android camera (P5B.9). A caching layer (Phase 8).
+- **Files:** `app/src/app/(tabs)/scan.tsx`, `app/src/app/(tabs)/search.tsx`, `app/src/lib/catalog/**`, `app/src/lib/auth/redirect.ts`, `app/src/lib/errors.ts`, `e2e/search.spec.ts`, `e2e/scan.spec.ts`, `e2e/auth.spec.ts`.
+- **Verification:** a unit test for the redirect and error mapping; e2e: results on screen, the next request fails, the error and a retry show; a typed code with a leading zero is echoed whole; web screenshots with 0 console errors, and the scan and search screens once on Android.
+- ✅ 2026-12-13: done. Scan lookups carry a generation counter (dropped after the tab loses focus); search keeps its rows with loading, error and retry in the footer; Try again retries the scanned code; not-found echoes the typed code; auth links need `error_code`/`error_description`; statement timeouts are no longer "offline" and a failed edge call is; Companies scope has Show more.

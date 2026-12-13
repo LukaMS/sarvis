@@ -17,8 +17,9 @@ import { M3Colors, Radius, Spacing, Typography } from '../../theme';
 type State =
   | { status: 'idle' }
   | { status: 'loading'; phase: ScanPhase }
-  | { status: 'error'; error: FriendlyError }
-  | { status: 'result'; result: Exclude<ScanResult, { kind: 'found' }> };
+  /** `code` is what was typed or scanned, kept so "Try again" retries it, not the text field. */
+  | { status: 'error'; error: FriendlyError; code: string }
+  | { status: 'result'; result: Exclude<ScanResult, { kind: 'found' }>; code: string };
 
 const INVALID_TEXT = {
   empty: 'Type the number under the barcode.',
@@ -34,12 +35,15 @@ export default function ScanScreen() {
   const [state, setState] = useState<State>({ status: 'idle' });
   const [focused, setFocused] = useState(true);
   const busy = useRef(false);
+  // Bumped when the tab loses focus: a lookup that finishes after that is dropped, not acted on.
+  const generation = useRef(0);
 
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
       return () => {
         setFocused(false);
+        generation.current += 1;
         busy.current = false;
         setState({ status: 'idle' });
       };
@@ -50,19 +54,25 @@ export default function ScanScreen() {
     async (raw: string) => {
       if (busy.current) return;
       busy.current = true;
+      const mine = ++generation.current;
+      const code = raw.trim();
       setState({ status: 'loading', phase: 'catalog' });
       try {
-        const result = await lookupCode(raw, (phase) => setState({ status: 'loading', phase }));
+        const result = await lookupCode(raw, (phase) => {
+          if (mine === generation.current) setState({ status: 'loading', phase });
+        });
+        if (mine !== generation.current) return;
         if (result.kind === 'found') {
           setState({ status: 'idle' });
           router.push(`/product/${result.productId}` as never);
         } else {
-          setState({ status: 'result', result });
+          setState({ status: 'result', result, code });
         }
       } catch (e) {
-        setState({ status: 'error', error: toFriendlyError(e) });
+        if (mine !== generation.current) return;
+        setState({ status: 'error', error: toFriendlyError(e), code });
       } finally {
-        busy.current = false;
+        if (mine === generation.current) busy.current = false;
       }
     },
     [router],
@@ -82,7 +92,7 @@ export default function ScanScreen() {
     );
   } else if (state.status === 'error') {
     feedback = (
-      <ErrorState error={state.error} onRetry={() => void search(text)} testID="scan-error" />
+      <ErrorState error={state.error} onRetry={() => void search(state.code)} testID="scan-error" />
     );
   } else if (state.status === 'result') {
     const r = state.result;
@@ -91,7 +101,7 @@ export default function ScanScreen() {
         <EmptyState
           icon="barcode-off"
           title="Not in the catalog yet"
-          message={`We don't have a product with code ${r.gtin.replace(/^0+(?=\d{8})/, '')} yet, and Open Food Facts doesn't have it either.`}
+          message={`We don't have a product with code ${state.code} yet, and Open Food Facts doesn't have it either.`}
           testID="scan-not-found"
         />
       );

@@ -60,8 +60,13 @@ export async function searchProducts(
 export async function searchCompanies(
   text: string,
   limit = SEARCH_PAGE_SIZE,
+  offset = 0,
 ): Promise<CompanyHit[]> {
-  const { data, error } = await supabase.rpc('search_companies', { q: text, max_rows: limit });
+  const { data, error } = await supabase.rpc('search_companies', {
+    q: text,
+    max_rows: limit,
+    skip_rows: offset,
+  });
   if (error) throw error;
   return (data ?? []).map((row) => ({
     slug: row.slug,

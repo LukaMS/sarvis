@@ -3,6 +3,19 @@
 
 Newest entry first.
 
+## 2026-12-13 — P5B.8 Scan and search: small fixes (done)
+
+**What changed** (app only, no migration)
+- Scan: a generation counter, bumped on blur, drops a lookup that finishes after the user left the tab (no stray product push, no overlap). "Try again" retries the scanned or typed code. The not-found message echoes the code as entered (leading zero, UPC-E).
+- Search: with rows on screen, loading and error states and the retry show in the footer and the rows, "Show more" and the OFF attribution stay. Companies scope pages with `skip_rows` ("Show more").
+- `parseAuthRedirect` needs `error_code` or `error_description`; `errors.ts` no longer maps a Postgres statement timeout to "offline" and maps "Failed to send a request to the Edge Function" to offline.
+
+**Verification:** `typecheck`, `lint`, `format:check`; `npm test` 1575 pass (new redirect and errors cases). e2e `search`, `scan`, `auth`: 32 pass (new: rows stay with the error and retry; typed code echoed whole). One `scan` case failed once on a console error and passed on re-run (same Open Food Facts image-host flake as P5B.7). Android emulator (Pixel 8): Search results and Scan screens rendered, `.screenshots/p5b8-android-*.png`.
+
+**Next:** P5B.9.
+
+---
+
 ## 2026-12-13 — P5B.18 Review screens: certifications and ended ownership (done)
 
 **What changed** (migration `20261213182738_review_certifications_end_edge`, applied on dev; D-147)

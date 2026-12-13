@@ -32,7 +32,7 @@ export function isOfflineError(error: unknown): boolean {
     msg.includes('failed to fetch') ||
     msg.includes('networkerror') ||
     msg.includes('network error') ||
-    msg.includes('timeout') ||
+    msg.includes('failed to send a request') ||
     msg.includes('unable to resolve host')
   );
 }

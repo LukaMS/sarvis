@@ -84,3 +84,27 @@ test('a failed request shows the error state and Try again recovers', async ({ p
     timeout: 15_000,
   });
 });
+
+test('rows on screen stay while the next request fails, with the error and a retry', async ({
+  page,
+}) => {
+  await page.goto('/search', { waitUntil: 'networkidle' });
+  const input = page.getByTestId('search-input');
+  await input.fill('coca cola');
+  const first = page.locator('[data-testid^="search-result-product-"]').first();
+  await expect(first).toBeVisible({ timeout: 15_000 });
+
+  let fail = true;
+  await page.route('**/rest/v1/rpc/search_products', (route) =>
+    fail ? route.abort('connectionfailed') : route.continue(),
+  );
+  await input.fill('coca cola zero');
+  await expect(page.getByTestId('search-error')).toBeVisible({ timeout: 15_000 });
+  await expect(first).toBeVisible();
+  await expect(page.getByTestId('search-attribution')).toBeVisible();
+  await page.screenshot({ path: '.screenshots/p5b8-web-error-with-rows.png' });
+  fail = false;
+  await tap(page.getByTestId('search-error-retry'));
+  await expect(page.getByTestId('search-error')).toBeHidden({ timeout: 15_000 });
+  await expect(page.getByTestId('search-attribution')).toBeVisible();
+});
