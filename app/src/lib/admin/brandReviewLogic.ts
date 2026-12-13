@@ -37,6 +37,20 @@ export interface EdgeView {
   actions: ('approve' | 'reject' | 'close')[];
 }
 
+/** The relations that make a company a brand's owner (what get_product counts): not licensee etc. */
+export const OWNER_RELATIONS = ['owner', 'private_label_of'] as const;
+
+/** True when an edge is a current, approved ownership of the brand (the one meaning of "has an owner"). */
+export function isCurrentOwner(
+  e: Pick<EdgeView, 'relation' | 'reviewStatus' | 'current'>,
+): boolean {
+  return (
+    e.current &&
+    e.reviewStatus === 'approved' &&
+    (OWNER_RELATIONS as readonly string[]).includes(e.relation)
+  );
+}
+
 export function edgeViews(review: BrandReview): EdgeView[] {
   return review.owner_edges.map((e) => {
     const reviewStatus = str(e.review_status) ?? 'pending';
@@ -101,7 +115,9 @@ export function candidateViews(review: BrandReview): CandidateView[] {
 
 /** The open queue row that says the brand has no owner, if any: "no owner findable" closes it. */
 export function brandQueueRow(review: BrandReview): { id: number; reason: string | null } | null {
-  const row = review.queue.find((q) => q.item_table === 'brands');
+  // A 'legacy_fact' row on a brand asks for a legacy review, not for an owner: dismissing it as "no
+  // owner findable" would close the wrong row (P5B.5).
+  const row = review.queue.find((q) => q.item_table === 'brands' && q.item_type === 'brand');
   return row ? { id: row.id, reason: row.reason } : null;
 }
 

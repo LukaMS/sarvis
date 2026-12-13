@@ -6,6 +6,7 @@ import {
   companyHiddenAs,
   describeResult,
   edgeViews,
+  isCurrentOwner,
   neighbours,
 } from './brandReviewLogic';
 import type { BrandReview } from './review';
@@ -50,6 +51,21 @@ describe('brand review logic', () => {
   });
   it('finds the brand queue row', () => {
     expect(brandQueueRow(review)).toEqual({ id: 5, reason: 'no owner' });
+  });
+  it('ignores a legacy review row when looking for the no-owner row', () => {
+    const legacy = {
+      ...review,
+      queue: [{ id: 9, item_type: 'legacy_fact', item_table: 'brands', reason: 'legacy' }],
+    } as BrandReview;
+    expect(brandQueueRow(legacy)).toBeNull();
+  });
+  it('counts only a current approved owner or private-label edge as an owner', () => {
+    const base = { relation: 'owner', reviewStatus: 'approved', current: true };
+    expect(isCurrentOwner(base)).toBe(true);
+    expect(isCurrentOwner({ ...base, relation: 'private_label_of' })).toBe(true);
+    expect(isCurrentOwner({ ...base, relation: 'licensee' })).toBe(false);
+    expect(isCurrentOwner({ ...base, reviewStatus: 'pending' })).toBe(false);
+    expect(isCurrentOwner({ ...base, current: false })).toBe(false);
   });
   it('describes results', () => {
     expect(describeResult(parseDecisionResult({ changed: false }), 'X')).toContain('already');

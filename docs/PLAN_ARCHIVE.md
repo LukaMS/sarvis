@@ -2633,3 +2633,22 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** a new migration, `supabase/tests/admin_review.sql`, `admin_brand_merge.sql`, `admin_edit.sql`, `admin_manual_entry.sql`.
 - **Verification:** a new SQL check per item, failing before the migration and passing after; every `admin_*.sql` file passes; `e2e/admin-review-brand.spec.ts` and `admin-merge.spec.ts`.
 - ✅ 2026-12-13: migration `20261213164858_review_decisions_keep_owner` (dev + local). Close-as-wrong queues the brand again; merge approves a pending survivor twin and refuses a rejected one; accept/add-owner refuse an ended same-key edge with a message; clearing a null company field is a no-op; `admin_normalize_url` drops every tracking param (no stored document affected). `supabase/tests/admin_owner_loss.sql` (13 checks, 10 failed before).
+### P5B.5 Review screens: certifications, ended ownership and one meaning of "owner"
+- **Slice:** review.
+- **Origin:** 2026-12-12 review of the admin client.
+- **Goal:** every open queue row can be decided from the screen it opens, and the screens agree on what an owner is.
+- **Deps:** P5B.4.
+- **In:**
+  - 14 open queue rows for certifications on products open a product review page that neither lists nor decides them (`20261212232425_admin_reads_cold_start.sql:189-204`, `20261212150213_admin_product_review_no_twin.sql:32-60`, `ProductReviewPage.tsx`). `admin_brand_review` has the same gap for brand certifications. Show them with cite-and-approve and dismiss, as the entries panel does.
+  - No screen passes `validTo` to `admin_close_edge`, so a brand that was sold can only be "closed as wrong", which blocks that brand and company pair from `brand-candidates` for good. Add "Ownership ended" with a date and a citation.
+  - "Owner" is counted three ways: `BrandReviewPage.tsx:153` counts any relation (a `licensee` edge would disable "Add an owner"); `owned_brands` and the Brands "has owner" filter count licensees, and the filter counts superseded edges (`lib/admin/catalog.ts:151-153`); `get_product` counts `owner` and `private_label_of`. Use `get_product`'s meaning everywhere.
+  - "No owner findable" shows for any `brands` queue row; on the 49 legacy brands it dismisses the legacy-review row instead (`lib/admin/brandReviewLogic.ts:85-88`).
+  - Queue load errors always read "Could not load the queue." because the thrown `AdminError` is a plain object (`QueuePage.tsx:117`).
+  - `fetchGeographies` reads the first 1,000 of 25,960 rows with no order (`lib/admin/stores.ts:397-401`); the two it needs are in that slice by luck.
+  - The company detail product count includes brands on rejected or ended edges and every product status (`lib/admin/catalog.ts:415-455`), so it disagrees with the review screen.
+- **Out:** company merges, undoing a merge, a global search.
+- **Files:** `app/src/components/admin/review/**`, `app/src/lib/admin/**`, a migration for the two read RPCs, `supabase/tests/admin_product_review.sql`, `e2e/admin-review-product.spec.ts`, `e2e/admin-review-brand.spec.ts`.
+- **Verification:** screenshots at 1280 × 800 with 0 console errors; e2e decides a fixture certification from the product review page and ends a fixture ownership with a date; the unit tests for the logic files; `admin-gate`.
+- **Done (2026-12-13):** the "owner" meaning in the brand page and the Brands filter, the "no owner findable" gating, the queue error text, `fetchGeographies` (new RPC `admin_reference_geographies`) and the company product count. The certification screens, "Ownership ended" and the `owned_brands` meaning moved to P5B.18.
+
+

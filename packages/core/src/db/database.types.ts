@@ -4616,6 +4616,10 @@ export type Database = {
         Args: { p_limit?: number; p_offset?: number; p_origin?: string }
         Returns: Json
       }
+      admin_reference_geographies: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       admin_reject_candidate: {
         Args: { p_candidate_id: number; p_note?: string }
         Returns: Json

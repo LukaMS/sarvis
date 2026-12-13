@@ -3,6 +3,23 @@
 
 Newest entry first.
 
+## 2026-12-13 — P5B.5 Review screens: one meaning of "owner", queue and geography fixes (done, split)
+
+**What changed** (migration `20261213171229_admin_reference_geographies`, applied on dev)
+- "Has an owner" is one rule in the brand page and the Brands filter: current, approved (filter: pending or approved), `owner` or `private_label_of`; a licensee no longer disables "Add an owner", and superseded edges no longer count.
+- "No owner findable" only appears for the `brand` queue row, not the `legacy_fact` row on the 46 legacy brands.
+- Queue load errors show the real message (the thrown `AdminError` is a plain object).
+- `fetchGeographies` uses new RPC `admin_reference_geographies` (all distinct values, sorted, admin only) instead of 1,000 unordered rows of 25,960.
+- Company detail product count: only brands the company owns now (approved, current, owner relations) and only active products, as the brand screen counts.
+
+**Split:** the certification screens, "Ownership ended" and the `owned_brands` RPC meaning are new task **P5B.18** (model: sonnet; dashboard PATCH may not have been reachable, set it if missing).
+
+**Verification:** new `supabase/tests/admin_reference_geographies.sql` (3 checks); `npm run test:sql`: 23 files, 703 pass. `typecheck`, `lint`, `format:check`; `npm test` 1565 pass. e2e (admin-review-brand, -company, -review, -stores, -catalog, -gate): 14/14. No screenshots: no layout change.
+
+**Next:** P5B.6.
+
+---
+
 ## 2026-12-13 — P5B.4 Review decisions that lose a brand's owner (done)
 
 **What changed** (migration `20261213164858_review_decisions_keep_owner`, applied on dev)
