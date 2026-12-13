@@ -4765,6 +4765,20 @@ export type Database = {
           products: number
         }[]
       }
+      defunct_owner_edges: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          company_name: string
+          company_slug: string
+          edge_id: string
+          edge_table: string
+          relation: string
+          subject_name: string
+          subject_slug: string
+          successor_name: string
+          successor_slug: string
+        }[]
+      }
       delete_own_account: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -4786,6 +4800,7 @@ export type Database = {
           ownership_type: string
           parents: Json
           slug: string
+          status: string
           stock_ticker: string
           subsidiaries: Json
           website: string

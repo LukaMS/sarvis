@@ -118,6 +118,13 @@ export default function CompanyScreen() {
               {company.legalName}
             </Text>
           ) : null}
+          {company.status === 'defunct' ? (
+            <View style={styles.defunct} accessible accessibilityLabel="No longer operating">
+              <Text style={styles.defunctText} testID="company-defunct">
+                No longer operating
+              </Text>
+            </View>
+          ) : null}
           <View style={styles.unrated} accessible accessibilityLabel="Not yet rated">
             <Text style={styles.unratedText} testID="company-unrated">
               Not yet rated
@@ -180,7 +187,9 @@ export default function CompanyScreen() {
         </View>
       ) : (
         <Text style={styles.body} testID="company-no-parent">
-          We haven&apos;t found a parent company above {company.name}.
+          {company.status === 'defunct'
+            ? `${company.name} no longer operates, and we haven't found the company that took it over.`
+            : `We haven't found a parent company above ${company.name}.`}
         </Text>
       )}
 
@@ -249,6 +258,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
+  defunct: {
+    alignSelf: 'flex-start',
+    marginTop: 10,
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    backgroundColor: M3Colors.surfaceContainerHigh,
+  },
+  defunctText: { fontSize: 11, fontWeight: FontWeight.semibold, color: M3Colors.onSurfaceVariant },
   unratedText: { fontSize: 11, fontWeight: FontWeight.semibold, color: M3Colors.outline },
   facts: {
     marginTop: 20,

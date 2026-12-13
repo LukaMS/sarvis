@@ -173,7 +173,8 @@ Planned in P5.0 (D-124).
 - **Files:** `app/src/components/admin/review/**`, `app/src/lib/admin/**`, a migration for the read RPCs, `supabase/tests/admin_product_review.sql`, `e2e/admin-review-product.spec.ts`, `e2e/admin-review-brand.spec.ts`.
 - **Verification:** screenshots at 1280 × 800 with 0 console errors; e2e decides a fixture certification from the product review page and ends a fixture ownership with a date; the unit tests for the logic files; `admin-gate`.
 
-### [ ] P5B.7 Owners that no longer exist
+### [~] P5B.7 Owners that no longer exist
+- ⏸ 2026-12-13: done and verified: `search_companies` serves defunct, `defunct_owner_edges()` + `defunct-owners` job (50 edges queued on dev, re-run 0), `brand-fix` locks `status`, `search.sql`, page label code. Left: apply `supabase/migrations/20261213190100_get_company_defunct.sql` to dev (it drops `get_company`; `apply_migration` needs an interactive confirmation), then check `get_company('h-j-heinz-company')` as anon, screenshots (web, Android), `e2e/company.spec.ts` (add a defunct case) and `product.spec.ts`, then tick. See PROGRESS.
 - **Slice:** company.
 - **Origin:** 2026-12-12 review, confirmed on dev by two reviewers. `get_product` returns `defunct` companies in the chain; `get_company` serves only `active` and `merged` (`20261210150000_get_company.sql:37`); `OwnershipChain.tsx:50` links every step. Example: a Heinz product says "Owned by H. J. Heinz Company", and the link opens "Company not found". 45 approved owner edges and 5 parent edges point at `defunct` companies; 429 visible products are affected (Canada Dry 80, Heinz 197). `search_companies` can't find them either.
 - **Goal:** no ownership link is dead, and a brand's chain ends at a company that exists today.

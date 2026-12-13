@@ -135,6 +135,26 @@ begin
       = array['zqchain-owner', 'zqchain-parent'], v_chain::text);
   reset role;
 
+  -- 3b. P5B.7: a defunct company opens in get_company with its status and is found by search_companies;
+  -- defunct_owner_edges lists the edges that end at it (the brand's owner edge and the parent edge).
+  update public.companies set status = 'defunct' where id in (v_owner, v_parent);
+  set local role anon;
+  select count(*) into n from public.get_company('zqchain-parent') g where g.status = 'defunct';
+  insert into results (check_name, ok, detail) values ('P5B.7 defunct company: get_company serves it with its status',
+    n = 1, n::text);
+  select count(*) into n from public.search_companies('zqchain') s;
+  insert into results (check_name, ok, detail) values ('P5B.7 defunct company: search_companies finds it',
+    n = 2, n::text);
+  reset role;
+  select count(*) into n from public.defunct_owner_edges() d
+  where d.subject_slug in ('zqchain-brand') and d.company_slug = 'zqchain-owner' and d.edge_table = 'brand_ownership';
+  insert into results (check_name, ok, detail) values ('P5B.7 defunct owner: its brand edge is listed',
+    n = 1, n::text);
+  select count(*) into n from public.defunct_owner_edges() d where d.edge_table = 'company_ownership' and d.company_slug = 'zqchain-parent';
+  insert into results (check_name, ok, detail) values ('P5B.7 defunct parent: its company edge is listed',
+    n = 1, n::text);
+  update public.companies set status = 'active' where id in (v_owner, v_parent);
+
   -- 4. The parent is merged away: the chain stops at the owner again.
   update public.companies set status = 'merged', merged_into_id = v_owner where id = v_parent;
   set local role anon;
@@ -164,7 +184,7 @@ begin
   reset role;
 
   -- 7. Real data: every company get_product can return (one product per owning company) opens in
-  -- get_company as anon. Defunct companies are P5B.7's.
+  -- get_company as anon, defunct ones included (P5B.7).
   set local role anon;
   select count(*) into n
   from (
@@ -177,8 +197,7 @@ begin
   ) one
   cross join lateral public.get_product(one.id) g
   cross join lateral jsonb_array_elements(g.chain) e
-  where not exists (select 1 from public.get_company(e ->> 'slug'))
-    and not exists (select 1 from public.companies c where c.slug = e ->> 'slug' and c.status = 'defunct');
+  where not exists (select 1 from public.get_company(e ->> 'slug'));
   insert into results (check_name, ok, detail) values ('[dev-data] P5B.1 every company in a real chain opens in get_company',
     n = 0, n || ' dead links');
   reset role;

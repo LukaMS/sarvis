@@ -29,6 +29,11 @@ import {
   createCategorizeNamesJob,
   supabaseCategorizeNamesDeps,
 } from './categorize-names.ts';
+import {
+  DEFUNCT_OWNERS_JOB_NAME,
+  createDefunctOwnersJob,
+  supabaseDefunctOwnersDeps,
+} from './defunct-owners.ts';
 import { FIXTURE_JOB_NAME, createFixtureJob, supabaseFixtureTable } from './fixture.ts';
 import {
   GENERIC_ITEMS_JOB_NAME,
@@ -59,6 +64,7 @@ const JOBS: Record<string, (db: ServiceClient) => Job<any, any>> = {
   [BRAND_SEED_JOB_NAME]: (db) => createBrandSeedJob(supabaseBrandSeedDeps(db)),
   [CATEGORIZE_NAMES_JOB_NAME]: (db) => createCategorizeNamesJob(supabaseCategorizeNamesDeps(db)),
   [CATEGORIZE_TAGS_JOB_NAME]: (db) => createCategorizeTagsJob(supabaseCategorizeTagsDeps(db)),
+  [DEFUNCT_OWNERS_JOB_NAME]: (db) => createDefunctOwnersJob(supabaseDefunctOwnersDeps(db)),
   [FIXTURE_JOB_NAME]: (db) => createFixtureJob(supabaseFixtureTable(db)),
   [GENERIC_ITEMS_JOB_NAME]: (db) => createGenericItemsJob(supabaseGenericItemsDeps(db)),
   [LINK_BRANDS_JOB_NAME]: (db) => createLinkBrandsJob(supabaseLinkBrandsDeps(db)),
