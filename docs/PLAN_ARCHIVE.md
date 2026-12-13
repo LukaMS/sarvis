@@ -2183,6 +2183,21 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Verification:** the new job is green on the push. PROGRESS lists the replay failures and their fixes, the drift list, how many SQL files and checks pass locally, and the job's duration. Any change that would alter dev's schema is applied to dev with the MCP and recorded as usual.
 - **Result (2026-12-13):** all 67 files replay on an empty database with no failure. Drift against dev: the service role's grants (fixed by migration `service_role_grants`) and `anon`/`authenticated` default privileges that change no access (left for P5B.6). `npm run test:sql`: 21 files, 687 checks pass, 5 `[dev-data]` skipped. The types file had hand edits and is now generated from the local database (`npm run db:types`, postgres-meta v1.1.1). CI job `db`: 1 min 13 s, green on `a17373d` (D-146).
 
+### P5B.12 Wikidata: duplicate brands, dropped holds and owners that came back
+- **Slice:** source-wikidata.
+- **Origin:** 2026-12-12 pipeline review. None has hit dev yet; the next full Wikidata run is the first exercise, so this lands before P6.0 schedules one.
+- **Goal:** a Wikidata run attaches owners to the brands products use, holds what it is unsure of, and doesn't undo an admin's rejection.
+- **Deps:** none.
+- **In:**
+  - `reuseOffBrands` gives the record the OFF brand's slug, then `assignEntitySlugs` sees an unstored QID with a taken slug and renames it `freybe-2` (`pipeline/src/db/writers/ownership.ts:105-136, 276`). A second auto-approved brand gets the owner edge and the products stay on the ownerless OFF brand: P4.40 is undone. Reproduced with the two real functions; no test composes them.
+  - The lone-foreign-candidate hold (P4.26) never reaches the owner edges of brand-class matches: `wikidata/map.ts:762` builds children without `item.hold`, and `recordsOf` (693-699) holds only on `child.hold`. "IGA" → the lone Australian item → the Metcash edge comes out auto-approved. The tests hand-build `ChildSpec.hold`. Check every edge approved since wikidata 1.5.0 for this shape and queue what it finds.
+  - An ownership end date of "unknown value" reads as no end, so a former owner is approved as current (`wikidata/sparql.ts:232-234`, `map.ts:558`). Confirm what WDQS returns for it first.
+  - An edge an admin rejected comes back as a new auto-approved row when Wikidata adds a start date or changes the relation, because the key includes both (`writers/ownership.ts:447-449, 531-533`). A rejection covers the brand and company pair.
+- **Out:** scheduling Wikidata (P6.0).
+- **Files:** `pipeline/src/db/writers/ownership.ts`, `pipeline/src/sources/wikidata/**`, their tests, `docs/DECISIONS.md`.
+- **Verification:** a failing test for each item first; `npm run pipeline -- run wikidata --sample 100 --dry-run` then a real sample: 0 new `-2` slugs, held edges counted, a re-run writes nothing; the one-off check's row count and 5 examples in PROGRESS.
+- ✅ 2026-12-13: done. `brandSlugs` assigns slugs before the OFF reuse; `nextHop` carries a held match's hold; an "unknown value" end (a genid IRI) is ended and held with a note; a rejected pair drops new keys (`skipped_locked`). `wikidata@1.7.0`. Real sample: 0 inserted, 0 new `-N` slugs, re-run writes 0. Details in PROGRESS, D-150.
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P5.7 Review one product, with its legacy facts

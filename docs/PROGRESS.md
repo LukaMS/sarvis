@@ -3,6 +3,24 @@
 
 Newest entry first.
 
+## 2026-12-13 — P5B.12 Wikidata: duplicate brands, dropped holds and owners that came back (done)
+
+**What changed** (pipeline only, no migration; `wikidata@1.7.0`; D-150)
+- `brandSlugs`: slug assignment runs before the OFF reuse, so a Wikidata brand fills the OFF brand instead of becoming `freybe-2` (or `freybe-ca`).
+- `nextHop` passes a held match's hold to its owners' step (quiet for a business match), so a brand-class match's owner edge is held and noted.
+- An end date of "unknown value": WDQS returns a `.well-known/genid` IRI (checked live). The statement now counts as ended (not picked, not walked); its edge is held with a note asking for a date. No date invented.
+- A rejected edge covers its pair: a new start date or relation on that pair is dropped (`skipped_locked`), not written as a new approved row.
+
+**Verification:** 4 new tests failed first (the slug one with the real functions in the old order: `freybe-ca`), then pass; `npm test` 1593 pass; `typecheck`, `lint`, `format:check`. Dry run `--sample 100`: 510 valid, 14 held. Real sample: 0 inserted, 4 updated (company fields Wikidata changed), 29 skipped; brands 18,136 and `-N` slugs 149 before and after; one new queue note (Allmax, Q141728594, which Wikidata puts in Taiwan). Re-run: 0 written.
+
+**One-off checks on dev:** held decisions since 1.5.0: 14, all business-class matches (self edges): 11 approved with an open queue row (Nestlé, Leclerc, Lindt, Haribo, Barilla …), 3 admin-decided (PVL, Naturalia, Dairyland). Brand-class edges with the dropped-hold shape: 0. Unknown-end: 756 P127/P749 statements on Wikidata, 1 on a dev edge (Seiyu Group → Seiyu Holdings, already pending). Rejected pairs that came back: 0 (34 rejected brand edges, 1 company edge). OFF/Wikidata duplicate brand pairs: 0.
+
+**Note:** a held record still doesn't demote an edge the rule approved earlier; it queues its note (unchanged, D-150).
+
+**Next:** P5B.13.
+
+---
+
 ## 2026-12-13 — P5B.11 Matcher: fast enough for a receipt, and closed to anonymous callers (done)
 
 **What changed** (migration `20261213192835_product_matcher_definer`, applied on dev; D-149)

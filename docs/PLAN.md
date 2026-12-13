@@ -160,20 +160,6 @@ Planned in P5.0 (D-124).
 - The Phase 4 rules (provenance, idempotent, decisions don't get overwritten) and the Phase 5 rules (writes go through audited RPCs; tests never decide real rows) still apply.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P5B.12 Wikidata: duplicate brands, dropped holds and owners that came back
-- **Slice:** source-wikidata.
-- **Origin:** 2026-12-12 pipeline review. None has hit dev yet; the next full Wikidata run is the first exercise, so this lands before P6.0 schedules one.
-- **Goal:** a Wikidata run attaches owners to the brands products use, holds what it is unsure of, and doesn't undo an admin's rejection.
-- **Deps:** none.
-- **In:**
-  - `reuseOffBrands` gives the record the OFF brand's slug, then `assignEntitySlugs` sees an unstored QID with a taken slug and renames it `freybe-2` (`pipeline/src/db/writers/ownership.ts:105-136, 276`). A second auto-approved brand gets the owner edge and the products stay on the ownerless OFF brand: P4.40 is undone. Reproduced with the two real functions; no test composes them.
-  - The lone-foreign-candidate hold (P4.26) never reaches the owner edges of brand-class matches: `wikidata/map.ts:762` builds children without `item.hold`, and `recordsOf` (693-699) holds only on `child.hold`. "IGA" → the lone Australian item → the Metcash edge comes out auto-approved. The tests hand-build `ChildSpec.hold`. Check every edge approved since wikidata 1.5.0 for this shape and queue what it finds.
-  - An ownership end date of "unknown value" reads as no end, so a former owner is approved as current (`wikidata/sparql.ts:232-234`, `map.ts:558`). Confirm what WDQS returns for it first.
-  - An edge an admin rejected comes back as a new auto-approved row when Wikidata adds a start date or changes the relation, because the key includes both (`writers/ownership.ts:447-449, 531-533`). A rejection covers the brand and company pair.
-- **Out:** scheduling Wikidata (P6.0).
-- **Files:** `pipeline/src/db/writers/ownership.ts`, `pipeline/src/sources/wikidata/**`, their tests, `docs/DECISIONS.md`.
-- **Verification:** a failing test for each item first; `npm run pipeline -- run wikidata --sample 100 --dry-run` then a real sample: 0 new `-2` slugs, held edges counted, a re-run writes nothing; the one-off check's row count and 5 examples in PROGRESS.
-
 ### [ ] P5B.13 Runs that skip work or never go green
 - **Slice:** pipeline-runs.
 - **Origin:** 2026-12-12 pipeline review.
@@ -638,6 +624,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P5B.9 Android scanner: one scan, one lookup
 - [x] P5B.10 OFF lookup: the UPC-E form and a limit per caller
 - [x] P5B.11 Matcher: fast enough for a receipt, and closed to anonymous callers
+- [x] P5B.12 Wikidata: duplicate brands, dropped holds and owners that came back
 - [x] P5B.17 E2E fixtures left by an interrupted run are swept
 
 ### Phase 6 — Scheduling and operations

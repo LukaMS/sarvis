@@ -4,10 +4,12 @@ import { describe, expect, it } from 'vitest';
 import type { ServiceClient } from '../client.ts';
 import {
   assignEntitySlugs,
+  brandSlugs,
   edgeSourceSpec,
   evidenceOf,
   matchCompany,
   planEnrichment,
+  rejectedPairDrops,
   reuseOffBrands,
   reviewed,
   withoutTakenCiks,
@@ -258,5 +260,50 @@ describe('reuseOffBrands (P4.40)', () => {
       rec('dove', 'Dove', 'Q3'),
     ]);
     expect(out.map((r) => r.slug)).toEqual(['kettle', 'organika', 'dove']);
+  });
+
+  // P5B.12: the writer composes both steps. Reusing first made assignEntitySlugs see the OFF
+  // brand's slug as taken by another row and rename the record `freybe-2`.
+  it('keeps the OFF slug through slug assignment, so no -2 brand is made', async () => {
+    const out = await brandSlugs(db, [
+      { ...rec('freybe', 'Freybe', 'Q1'), country: 'CA' },
+      rec('organika', 'Organika', 'Q5'),
+      rec('kettle', 'Kettle', 'Q2'),
+    ]);
+    expect(out.map((r) => r.slug)).toEqual(['freybe', 'organika', 'kettle-2']);
+  });
+});
+
+describe('rejectedPairDrops (P5B.12)', () => {
+  const key = (r: Record<string, unknown>) =>
+    `${r.brand_id as string}>${r.company_id as string}:${r.relation as string}@${(r.valid_from as string | null) ?? ''}`;
+  const pair = (r: Record<string, unknown>) => `${r.brand_id as string}>${r.company_id as string}`;
+  const edge = (company_id: string, valid_from: string | null, review_status = 'approved') => ({
+    brand_id: 'b1',
+    company_id,
+    relation: 'owner',
+    valid_from,
+    review_status,
+  });
+
+  it('drops a new key on a pair an admin rejected, and keeps the rest', () => {
+    const stored = [edge('c1', null, 'rejected'), edge('c2', null)];
+    const { keep, dropped } = rejectedPairDrops(
+      stored,
+      [
+        edge('c1', '2020-01-01'), // Wikidata added a start date: still the rejected pair
+        edge('c1', null), // the rejected edge itself: upsertKeyed's freeze handles it
+        edge('c2', '2021-01-01'), // a pair nobody rejected
+        edge('c3', null),
+      ],
+      pair,
+      key,
+    );
+    expect(dropped.map((p) => [p.company_id, p.valid_from])).toEqual([['c1', '2020-01-01']]);
+    expect(keep.map((p) => [p.company_id, p.valid_from])).toEqual([
+      ['c1', null],
+      ['c2', '2021-01-01'],
+      ['c3', null],
+    ]);
   });
 });

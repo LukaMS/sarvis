@@ -25,6 +25,7 @@ import {
   classFlagsOf,
   type Statement,
   companyRelation,
+  currentOwner,
   decideMatches,
   factsOf,
   hitSteps,
@@ -418,7 +419,7 @@ describe('Entities', () => {
       source_url: 'https://www.wikidata.org/wiki/Q1145669',
       source_key: 'wikidata',
       method: 'api',
-      method_version: 'wikidata@1.6.0',
+      method_version: 'wikidata@1.7.0',
       fetched_at: FETCHED_AT,
     });
     expect(r.brandEdges).toEqual([
@@ -489,6 +490,34 @@ describe('Entities', () => {
     );
     expect(quiet.brandEdges[0]).toMatchObject({ auto_hold: true });
     expect(quiet.brandEdges[0]).not.toHaveProperty('review_reason');
+  });
+
+  // P5B.12: the hold was set on the hop-0 item but never passed to its owners' step, so a
+  // brand-class match (IGA → the Australian item → Metcash) had its owner edge approved.
+  it('carries a held match into the next hop, noted for a brand and quiet for a business', () => {
+    const note = 'Check it.';
+    const held = {
+      ...HOP0_ENV,
+      items: HOP0_ENV.items.map((i) => ({ ...i, hold: note })),
+    };
+    const [step] = nextHop(held, new Set());
+    expect(step).toMatchObject({ kind: 'entities', hop: 1 });
+    const children = step!.kind === 'entities' ? step!.children : [];
+    expect(children).toContainEqual({
+      qid: 'Q845185',
+      as: 'brand',
+      pick: 'Q909856:owner@',
+      hold: note,
+    });
+    // An unheld match passes nothing on.
+    const [plain] = nextHop(HOP0_ENV, new Set());
+    expect(plain!.kind === 'entities' && plain!.children[0]).not.toHaveProperty('hold');
+    // The owner's response then holds the brand's edge and carries the note.
+    const owners = recordsOf(
+      { ...HOP1_ENV, children: children.filter((c) => c.qid === 'Q845185') },
+      FETCHED_AT,
+    );
+    expect(owners.brandEdges[0]).toMatchObject({ auto_hold: true, review_reason: note });
   });
 
   it('walks owners one hop at a time, each item once', () => {
@@ -625,7 +654,13 @@ describe('One current owner (D-054)', () => {
   const inbound = (
     owner: string,
     child: string,
-    o: { rank?: 'Preferred' | 'Normal'; start?: string; end?: string; share?: string } = {},
+    o: {
+      rank?: 'Preferred' | 'Normal';
+      start?: string;
+      end?: string;
+      unknownEnd?: boolean;
+      share?: string;
+    } = {},
   ) => ({
     item: uri(owner),
     p: lit('inP127'),
@@ -634,6 +669,15 @@ describe('One current owner (D-054)', () => {
     rank: { type: 'uri' as const, value: `http://wikiba.se/ontology#${o.rank ?? 'Normal'}Rank` },
     ...(o.start ? { start: lit(`+${o.start}T00:00:00Z`) } : {}),
     ...(o.end ? { end: lit(`+${o.end}T00:00:00Z`) } : {}),
+    // WDQS gives an "unknown value" qualifier as a genid IRI (checked 2026-12-13, P5B.12).
+    ...(o.unknownEnd
+      ? {
+          end: {
+            type: 'uri' as const,
+            value: 'http://www.wikidata.org/.well-known/genid/afadf48b9dcaf1a67705809b9f5c6705',
+          },
+        }
+      : {}),
     ...(o.share ? { share: lit(o.share) } : {}),
   });
   const owners = ['Q1', 'Q2', 'Q3'];
@@ -675,6 +719,68 @@ describe('One current owner (D-054)', () => {
       ['Q2', 'subsidiary', true], // tie
       ['Q3', 'minority_stake', false], // not an owner under the index: approved
     ]);
+    expect(validateBatch('brand_ownership', r.brandEdges).stats.invalid).toBe(0);
+    expect(validateBatch('company_ownership', r.companyEdges).stats.invalid).toBe(0);
+  });
+
+  // P5B.12: an end date of "unknown value" read as no end, so a former owner came out current.
+  it('treats an unknown end as ended: not picked, not walked, held with a note', () => {
+    const facts = factsOf({
+      results: {
+        bindings: [
+          {
+            ...inbound('Q1', 'Q10', { unknownEnd: true }),
+            item: uri('Q10'),
+            p: lit('P127'),
+            v: uri('Q1'),
+          },
+          { ...inbound('Q2', 'Q10'), item: uri('Q10'), p: lit('P127'), v: uri('Q2') },
+        ],
+      },
+    });
+    const statements = facts.get('Q10')!.owners;
+    expect(statements.map((s) => [s.other, s.end, !!s.endUnknown])).toEqual([
+      ['Q1', null, true],
+      ['Q2', null, false],
+    ]);
+    expect(currentOwner(statements[0]!, 'brand')).toBe(false);
+    expect(walksUp(statements[0]!, 'company')).toBe(false);
+    // Without it, Q2 is the only current owner rather than a tie.
+    expect(pickOwner('Q10', statements, 'brand')).toBe('Q2:owner@');
+
+    const r = recordsOf(
+      env({
+        hop: 1,
+        items: [{ qid: 'Q1', brand: false, company: true, self: false, expand: false }],
+        children: [
+          { qid: 'Q10', as: 'brand', pick: 'Q2:owner@' },
+          { qid: 'Q20', as: 'company', pick: null },
+        ],
+        result: {
+          results: {
+            bindings: [
+              label('Q1'),
+              inbound('Q1', 'Q10', { unknownEnd: true }),
+              inbound('Q1', 'Q20', { unknownEnd: true, start: '1990-01-01' }),
+            ],
+          },
+        },
+      }),
+      FETCHED_AT,
+    );
+    expect(r.brandEdges[0]).toMatchObject({
+      company_qid: 'Q1',
+      valid_to: null,
+      auto_hold: true,
+      review_reason: expect.stringContaining('unknown'),
+    });
+    expect(r.companyEdges[0]).toMatchObject({
+      parent_company_qid: 'Q1',
+      valid_from: '1990-01-01',
+      valid_to: null,
+      auto_hold: true,
+      review_reason: expect.stringContaining('unknown'),
+    });
     expect(validateBatch('brand_ownership', r.brandEdges).stats.invalid).toBe(0);
     expect(validateBatch('company_ownership', r.companyEdges).stats.invalid).toBe(0);
   });
