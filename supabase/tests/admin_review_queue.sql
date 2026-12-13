@@ -89,7 +89,7 @@ begin
   t0 := clock_timestamp();
   r := public.admin_review_queue();
   ms := extract(epoch from clock_timestamp() - t0) * 1000;
-  res := res || format('the first call answers in under 2 s|%s|%s ms', ms < 2000, round(ms));
+  res := res || format('[dev-data] the first call answers in under 2 s|%s|%s ms', ms < 2000, round(ms));
 
   -- Page through every subject: the open_rows counts add up to the open rows of review_queue.
   loop

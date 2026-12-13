@@ -46,7 +46,7 @@ begin
   t0 := clock_timestamp();
   r := public.admin_quality_stats(90);
   ms := extract(epoch from clock_timestamp() - t0) * 1000;
-  res := res || format('the RPC answers in under 2 s|%s|%s ms', ms < 2000, round(ms));
+  res := res || format('[dev-data] the RPC answers in under 2 s|%s|%s ms', ms < 2000, round(ms));
   reset role;
 
   select count(*) into n from public.products where status = 'active' and review_status = 'approved';

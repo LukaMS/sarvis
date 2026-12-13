@@ -39,6 +39,9 @@ export interface SaveInput {
 }
 
 export async function saveEntry(i: SaveInput): Promise<DecisionResult> {
+  // A null p_id adds an entry. SQL arguments accept null, but the generated types can't say so,
+  // and the types file stays exactly as generated (P5B.3).
+  const id = i.id as string;
   const common = {
     p_values: i.values,
     p_source_url: i.sourceUrl.trim(),
@@ -49,19 +52,19 @@ export async function saveEntry(i: SaveInput): Promise<DecisionResult> {
     i.table === 'certifications'
       ? await supabase.rpc('admin_save_certification', {
           ...common,
-          p_id: i.id,
+          p_id: id,
           p_subject_table: i.subject.table,
           p_subject_id: i.subject.id,
         })
       : i.table === 'external_ratings'
         ? await supabase.rpc('admin_save_external_rating', {
             ...common,
-            p_id: i.id,
+            p_id: id,
             p_company_id: i.subject.id,
           })
         : await supabase.rpc('admin_save_company_event', {
             ...common,
-            p_id: i.id,
+            p_id: id,
             p_company_id: i.subject.id,
             p_page_kind: i.pageKind ?? 'news',
           });
