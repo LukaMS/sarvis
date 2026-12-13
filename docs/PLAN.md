@@ -160,20 +160,6 @@ Planned in P5.0 (D-124).
 - The Phase 4 rules (provenance, idempotent, decisions don't get overwritten) and the Phase 5 rules (writes go through audited RPCs; tests never decide real rows) still apply.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P5B.1 Hidden companies stay hidden in the ownership chain
-- **Slice:** visibility.
-- **Origin:** 2026-12-12 review, found by two reviewers independently. `get_product` and `search_products` run as their owner and join `brand_current_owner`, `company_ultimate_parent` and `companies` with only the edge's `review_status` checked, never the company's `review_status` or `status` (`20261209190000_get_product.sql:31-51`, `20261209170536_search_products_definer.sql`). `admin_review_edge` checks neither end (`20261211211307_admin_review_rpcs.sql:242-327`); `admin_add_brand_owner` and `admin_add_company_parent` accept a pending company (`:560-563`, `:680-683`); `admin_review_entity` rejects a company and leaves its approved edges (`:193-198`). Nothing leaks today (0 approved current edges point at an unapproved company), but 61 of the 86 pending brand edges name a pending company, 49 of them legacy.
-- **Goal:** a company that RLS hides is never returned by a public RPC, whatever an admin approves.
-- **Deps:** none.
-- **In:**
-  - `get_product` and `search_products` (or the two views) return a company only when it is approved and not rejected or merged-away, at every step of the chain. A chain stops at the last visible company.
-  - A SQL check that every company slug `get_product` can return resolves in `get_company` (see P5B.7 for the `defunct` case; here the check may exclude `defunct`).
-  - The review screens say what will happen: approving an edge whose company is still pending shows "the owner stays hidden until the company is approved" with a link to it; rejecting a company lists how many brands lose their visible owner (`BrandReviewPage.tsx:163-165`, `CompanyReviewPage.tsx:167, 353-356`, where the copy now says "Users will not see this company" although the chain still showed it).
-  - `admin_review_edge` refuses an edge whose brand or company is merged or rejected, as accept and add already do. Report the 3 approved current edges on merged brands found on dev and close them through the RPCs or list them for the owner.
-- **Out:** the `defunct` dead links (P5B.7). Policies on `product_identifiers`, `price_observations` and `store_listings` (P5B.6).
-- **Files:** a new migration, `supabase/tests/search.sql`, `supabase/tests/admin_review.sql`, `app/src/components/admin/review/**`, `e2e/admin-review-brand.spec.ts`, `e2e/admin-review-company.spec.ts`.
-- **Verification:** SQL tests on fixture rows: approve an edge to a pending company, then `get_product` and `search_products` as `anon` return no company; reject an approved company that owns a brand, same result; approve the company, it appears. The two e2e specs and `admin-gate`. `get_advisors` shows nothing new.
-
 ### [ ] P5B.2 E2E runs against the exported web build
 - **Slice:** ci.
 - **Origin:** 2026-12-12 review. Measured that day: the full e2e takes 10.6 min locally (app 4.0 + admin 6.6) and 7 min on GitHub, for 90 tests, and it grew from 3 min in a month. Every test opens a fresh browser context and downloads Metro's 7.1 MB unminified dev bundle; a signed-out page load takes 3 to 12 s; every admin test signs in through the form. `expo export -p web` took 23 s and its entry bundle is 2.6 MB.
@@ -262,7 +248,7 @@ Planned in P5.0 (D-124).
   - `get_company` and `search_companies` serve `defunct` companies with the label; the company page shows it.
   - A derived check, run after Wikidata imports: every approved current owner or parent edge that ends at a `defunct` company gets one review-queue row ("owner no longer exists"), with the successor as a candidate where an approved parent or `merged_into` gives one. The 50 edges on dev are queued, not changed.
   - `brand-fix` `activateBrand` doesn't lock `status`, so the next Wikidata run sets the brand `defunct` again (`brand-fix.ts:535-554`, `wikidata/map.ts:653`): lock it.
-  - The SQL check from P5B.1 loses its `defunct` exclusion: every slug `get_product` returns resolves in `get_company`.
+  - The SQL check from P5B.1 (`supabase/tests/search.sql`, "every company in a real chain opens in get_company") loses its `defunct` exclusion: every slug `get_product` returns resolves in `get_company`.
 - **Out:** deciding the 50 edges (the owner, in the portal).
 - **Files:** a new migration, `supabase/tests/search.sql`, `app/src/app/company/**`, `app/src/components/company/**`, `pipeline/src/jobs/**`, `e2e/company.spec.ts`.
 - **Verification:** `get_company('h-j-heinz-company')` as `anon` returns the row; web and Android screenshots of that page with the label; the queue gained the rows (count in PROGRESS) and a second run adds 0; `e2e/company.spec.ts` and `product.spec.ts`.
@@ -787,6 +773,10 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P5.19 Manual entry page: replace the placeholder
 - [x] P5.20 Cold-start speed of the review queue and quality RPCs; a full e2e run that passes
 - [x] P5.21 Admin look polish from the exit check
+
+### Phase 5B — Fixes from the 2026-12-12 review
+
+- [x] P5B.1 Hidden companies stay hidden in the ownership chain
 
 ### Phase 6 — Scheduling and operations
 

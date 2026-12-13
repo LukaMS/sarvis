@@ -6,10 +6,26 @@ import type { DecisionResult } from './reviewLogic';
 type Row = Record<string, unknown>;
 const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
 
+/**
+ * Why users can't see a company in an owner chain, or null when they can. Mirrors the SQL rule
+ * private.company_shown (P5B.1, D-144): approved, and not rejected or merged away.
+ */
+export function companyHiddenAs(
+  reviewStatus: string | null | undefined,
+  status: string | null | undefined,
+): string | null {
+  if (status === 'merged' || status === 'rejected') return status;
+  if (reviewStatus !== 'approved') return reviewStatus || 'pending';
+  return null;
+}
+
 export interface EdgeView {
   id: string;
+  companyId: string;
   companyName: string;
   companySlug: string;
+  /** Why users can't see the company (pending, rejected, merged), or null. */
+  companyHidden: string | null;
   relation: string;
   reviewStatus: string;
   /** No end date: the edge users would see (once approved). */
@@ -29,8 +45,10 @@ export function edgeViews(review: BrandReview): EdgeView[] {
     const sources = Array.isArray(e.sources) ? (e.sources as Row[]) : [];
     return {
       id: e.id,
+      companyId: str(company.id) ?? '',
       companyName: str(company.name) ?? '?',
       companySlug: str(company.slug) ?? '',
+      companyHidden: companyHiddenAs(str(company.review_status), str(company.status)),
       relation: str(e.relation) ?? 'owner',
       reviewStatus,
       current,

@@ -73,6 +73,118 @@ begin
 end;
 $$;
 
+-- P5B.1: a company that users can't see is never in a product's owner chain, whatever the edges say.
+-- Brand -> owner (pending at first) -> parent (pending at first), both edges approved.
+do $$
+declare
+  v_src uuid;
+  v_brand constant uuid := '00000000-0000-4000-8000-0000000d0f11';
+  v_owner constant uuid := '00000000-0000-4000-8000-0000000c0f11';
+  v_parent constant uuid := '00000000-0000-4000-8000-0000000c0f12';
+  v_prod constant uuid := '00000000-0000-4000-8000-0000000e0f11';
+  v_chain jsonb;
+  v_rel text;
+  v_slug text;
+  n bigint;
+begin
+  select id into v_src from public.sources where key = 'fixture';
+  insert into public.companies (id, slug, name, source_id, fetched_at, method, method_version)
+  values (v_owner, 'zqchain-owner', 'Zqchain Owner', v_src, now(), 'manual', 'manual@test'),
+         (v_parent, 'zqchain-parent', 'Zqchain Parent', v_src, now(), 'manual', 'manual@test');
+  insert into public.brands
+    (id, slug, name, review_status, reviewed_at, decision_method, source_id, fetched_at, method, method_version)
+  values (v_brand, 'zqchain-brand', 'Zqchainbrand', 'approved', now(), 'admin', v_src, now(), 'manual', 'manual@test');
+  insert into public.brand_ownership
+    (brand_id, company_id, relation, review_status, reviewed_at, decision_method, source_id, fetched_at, method, method_version)
+  values (v_brand, v_owner, 'owner', 'approved', now(), 'admin', v_src, now(), 'manual', 'manual@test');
+  insert into public.company_ownership
+    (parent_company_id, child_company_id, relation, review_status, reviewed_at, decision_method, source_id, fetched_at, method, method_version)
+  values (v_parent, v_owner, 'subsidiary', 'approved', now(), 'admin', v_src, now(), 'manual', 'manual@test');
+  insert into public.products
+    (id, external_id, name, brand_id, status, review_status, reviewed_at, decision_method, source_id, fetched_at, method, method_version)
+  values (v_prod, 'zq-chain', 'Zqchain Crackers', v_brand, 'active', 'approved', now(), 'admin', v_src, now(), 'manual', 'manual@test');
+
+  -- 1. Both companies pending: no owner at all.
+  set local role anon;
+  select g.owner_relation, g.chain into v_rel, v_chain from public.get_product(v_prod) g;
+  select s.owner_company_slug into v_slug from public.search_products('zqchain') s;
+  insert into results (check_name, ok, detail) values ('P5B.1 pending owner: get_product shows no owner',
+    v_rel is null and v_chain = '[]'::jsonb, coalesce(v_rel, '-') || ' ' || v_chain::text);
+  insert into results (check_name, ok, detail) values ('P5B.1 pending owner: search_products shows no owner',
+    v_slug is null, coalesce(v_slug, '-'));
+  reset role;
+
+  -- 2. Owner approved, parent still pending: the chain stops at the owner.
+  update public.companies set review_status = 'approved', reviewed_at = now(), decision_method = 'admin' where id = v_owner;
+  set local role anon;
+  select g.owner_relation, g.chain into v_rel, v_chain from public.get_product(v_prod) g;
+  select s.owner_company_slug into v_slug from public.search_products('zqchain') s;
+  insert into results (check_name, ok, detail) values ('P5B.1 pending parent: the chain stops at the last visible company',
+    v_rel = 'owner' and v_chain = '[{"slug": "zqchain-owner", "name": "Zqchain Owner", "kind": "company"}]'::jsonb,
+    coalesce(v_rel, '-') || ' ' || v_chain::text);
+  insert into results (check_name, ok, detail) values ('P5B.1 approved owner: search_products shows it',
+    v_slug = 'zqchain-owner', coalesce(v_slug, '-'));
+  reset role;
+
+  -- 3. Both approved: the whole chain.
+  update public.companies set review_status = 'approved', reviewed_at = now(), decision_method = 'admin' where id = v_parent;
+  set local role anon;
+  select g.chain into v_chain from public.get_product(v_prod) g;
+  insert into results (check_name, ok, detail) values ('P5B.1 both approved: owner then parent',
+    (select array_agg(e ->> 'slug' order by o) from jsonb_array_elements(v_chain) with ordinality x(e, o))
+      = array['zqchain-owner', 'zqchain-parent'], v_chain::text);
+  reset role;
+
+  -- 4. The parent is merged away: the chain stops at the owner again.
+  update public.companies set status = 'merged', merged_into_id = v_owner where id = v_parent;
+  set local role anon;
+  select g.chain into v_chain from public.get_product(v_prod) g;
+  insert into results (check_name, ok, detail) values ('P5B.1 merged parent: left out of the chain',
+    jsonb_array_length(v_chain) = 1 and v_chain -> 0 ->> 'slug' = 'zqchain-owner', v_chain::text);
+  reset role;
+  update public.companies set status = 'active', merged_into_id = null where id = v_parent;
+
+  -- 5. The owner is rejected (its approved edges stay): no owner, and nothing above it either.
+  update public.companies set review_status = 'rejected' where id = v_owner;
+  set local role anon;
+  select g.owner_relation, g.chain into v_rel, v_chain from public.get_product(v_prod) g;
+  select s.owner_company_slug into v_slug from public.search_products('zqchain') s;
+  insert into results (check_name, ok, detail) values ('P5B.1 rejected owner: get_product shows no owner',
+    v_rel is null and v_chain = '[]'::jsonb, coalesce(v_rel, '-') || ' ' || v_chain::text);
+  insert into results (check_name, ok, detail) values ('P5B.1 rejected owner: search_products shows no owner',
+    v_slug is null, coalesce(v_slug, '-'));
+  reset role;
+
+  -- 6. The same as a signed-in user.
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"role":"authenticated","sub":"00000000-0000-4000-8000-0000000a0f11"}', true);
+  select g.chain into v_chain from public.get_product(v_prod) g;
+  insert into results (check_name, ok, detail) values ('P5B.1 rejected owner: hidden from a signed-in user too',
+    v_chain = '[]'::jsonb, v_chain::text);
+  reset role;
+
+  -- 7. Real data: every company get_product can return (one product per owning company) opens in
+  -- get_company as anon. Defunct companies are P5B.7's.
+  set local role anon;
+  select count(*) into n
+  from (
+    select distinct on (o.company_id) p.id
+    from public.brand_ownership o
+    join public.products p on p.brand_id = o.brand_id
+      and p.status = 'active' and p.review_status = 'approved' and not p.is_generic
+    where o.valid_to is null and o.review_status = 'approved' and o.relation in ('owner', 'private_label_of')
+    order by o.company_id, p.id
+  ) one
+  cross join lateral public.get_product(one.id) g
+  cross join lateral jsonb_array_elements(g.chain) e
+  where not exists (select 1 from public.get_company(e ->> 'slug'))
+    and not exists (select 1 from public.companies c where c.slug = e ->> 'slug' and c.status = 'defunct');
+  insert into results (check_name, ok, detail) values ('P5B.1 every company in a real chain opens in get_company',
+    n = 0, n || ' dead links');
+  reset role;
+end;
+$$;
+
 select n, check_name, ok, detail from results order by n;
 
 rollback;

@@ -139,6 +139,14 @@ test.describe('admin', () => {
     await expect(page.getByTestId(`company-review-fact-approve-${ids.score}`)).toHaveCount(0);
     await page.screenshot({ path: '.screenshots/p56-company-fixture.png' });
 
+    // P5B.1: the reject dialog says what users lose; this company owns no brands.
+    await tap(page.getByTestId('company-review-reject'));
+    await expect(page.getByTestId('company-review-confirm')).toContainText(
+      'It owns no brands, so no brand loses its owner.',
+    );
+    await tap(page.getByTestId('company-review-confirm-cancel'));
+    await expect(page.getByTestId('company-review-confirm')).toHaveCount(0);
+
     // Before: anon sees no parent.
     const before = await anon.rpc('get_company', { p_slug: slug });
     expect(before.data?.[0]?.parents).toEqual([]);

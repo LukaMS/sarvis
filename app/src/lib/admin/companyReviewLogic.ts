@@ -1,5 +1,6 @@
 // Pure helpers for the company review screen (P5.6): parent edges, owned brands, the legacy facts
 // and what each allows. No Supabase import.
+import { companyHiddenAs } from './brandReviewLogic';
 import type { CompanyReview } from './review';
 
 type Row = Record<string, unknown>;
@@ -7,8 +8,11 @@ const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : nul
 
 export interface ParentEdgeView {
   id: string;
+  parentId: string;
   parentName: string;
   parentSlug: string;
+  /** Why users can't see the parent (pending, rejected, merged), or null. */
+  parentHidden: string | null;
   relation: string;
   sharePct: number | null;
   reviewStatus: string;
@@ -28,8 +32,10 @@ export function parentEdgeViews(review: CompanyReview): ParentEdgeView[] {
     const sources = Array.isArray(e.sources) ? (e.sources as Row[]) : [];
     return {
       id: e.id,
+      parentId: str(parent.id) ?? '',
       parentName: str(parent.name) ?? '?',
       parentSlug: str(parent.slug) ?? '',
+      parentHidden: companyHiddenAs(str(parent.review_status), str(parent.status)),
       relation: str(e.relation) ?? 'subsidiary',
       sharePct: e.share_pct == null ? null : Number(e.share_pct),
       reviewStatus,
@@ -65,6 +71,35 @@ export function parentChain(review: CompanyReview): string | null {
   const top = str(u.ultimate_parent_name);
   if (!top || u.ultimate_parent_id === review.company.id) return null;
   return `${review.company.name} → … → ${top} (${Number(u.depth) || 0} step${Number(u.depth) === 1 ? '' : 's'})`;
+}
+
+const plural = (n: number, one: string, many: string) =>
+  `${n.toLocaleString('en-CA')} ${n === 1 ? one : many}`;
+
+/**
+ * What users lose when the company is rejected (P5B.1): its approved edges stay, but a hidden
+ * company ends every chain, so the brands it owns show no owner and its subsidiaries' chains stop
+ * below it.
+ */
+export function rejectCompanyEffects(review: CompanyReview): string[] {
+  const brands = Number(review.brand_count) || 0;
+  const subsidiaries = review.child_edges.filter(
+    (e) =>
+      e.review_status === 'approved' &&
+      e.valid_to == null &&
+      ['subsidiary', 'majority_stake', 'division'].includes(String(e.relation)),
+  ).length;
+  const lines = ['Users will not see this company.'];
+  lines.push(
+    brands > 0
+      ? `${plural(brands, 'brand loses its', 'brands lose their')} visible owner. The ownership edges stay approved.`
+      : 'It owns no brands, so no brand loses its owner.',
+  );
+  if (subsidiaries > 0)
+    lines.push(
+      `The chains of ${plural(subsidiaries, 'subsidiary', 'subsidiaries')} stop below this company.`,
+    );
+  return lines;
 }
 
 export interface BrandEdgeView {

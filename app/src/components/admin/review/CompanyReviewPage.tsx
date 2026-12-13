@@ -16,6 +16,7 @@ import {
   parentChain,
   parentEdgeViews,
   pendingLegacyScores,
+  rejectCompanyEffects,
   SCORE_DISMISS_NOTE,
   scoreViews,
   type CompanyFacts,
@@ -163,8 +164,8 @@ export default function CompanyReviewPage() {
       title: `${d === 'approve' ? 'Approve' : 'Reject'} ${company.name}`,
       lines:
         d === 'approve'
-          ? ['Users will see this company, its parent chain and the brands it owns.']
-          : ['Users will not see this company.'],
+          ? ['Users will see this company, the brands it owns and its approved parents.']
+          : rejectCompanyEffects(review),
       confirm: d === 'approve' ? 'Approve company' : 'Reject company',
       danger: d === 'reject',
       what: `${d === 'approve' ? 'Approved' : 'Rejected'} ${company.name}`,
@@ -181,7 +182,12 @@ export default function CompanyReviewPage() {
             : `Close the ${e.parentName} link`,
       lines:
         a === 'approve'
-          ? ['Users will see this parent in the company’s chain.']
+          ? e.parentHidden
+            ? [
+                `${e.parentName} is ${e.parentHidden}, so the chain stops at this company until the parent is approved.`,
+                'Review the parent from its link on the parent card.',
+              ]
+            : ['Users will see this parent in the company’s chain.']
           : a === 'reject'
             ? ['The link is kept as rejected, never deleted.']
             : ['The link was wrong: it becomes rejected (kept, never deleted).'],
@@ -401,6 +407,23 @@ export default function CompanyReviewPage() {
                     evidence: {x.key} {x.url ?? ''}
                   </Text>
                 ))}
+                {e.parentHidden && e.current && e.reviewStatus !== 'rejected' ? (
+                  <Banner tone="warning" testID={`company-review-edge-hidden-${e.id}`}>
+                    <Text style={s.body}>
+                      {e.parentName} is {e.parentHidden}: the chain stops at this company until the
+                      parent is approved.
+                    </Text>
+                    {e.parentId ? (
+                      <Pressable
+                        accessibilityRole="link"
+                        onPress={() => router.push(subjectHref('company', e.parentId) as never)}
+                        testID={`company-review-edge-company-${e.id}`}
+                      >
+                        <Text style={s.link}>Review {e.parentName}</Text>
+                      </Pressable>
+                    ) : null}
+                  </Banner>
+                ) : null}
                 <View style={s.row}>
                   {e.actions.includes('approve') ? (
                     <AdminButton
@@ -769,6 +792,7 @@ const s = StyleSheet.create({
   itemHead: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   name: { ...AdminType.body, fontWeight: '600', color: AdminColors.text },
   body: { ...AdminType.body, color: AdminColors.text },
+  link: { ...AdminType.body, color: AdminColors.accent, fontWeight: '600' },
   dim: { ...AdminType.body, color: AdminColors.textDim },
   small: { ...AdminType.small, color: AdminColors.textDim },
   input: {
