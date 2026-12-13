@@ -38,7 +38,7 @@ describe('pipeline-off workflow', () => {
   });
 
   it("quotes 'off' in the task input: bare, YAML reads it as false and a dispatch skips every job", () => {
-    expect(text).toMatch(/options: \['off', raw-cleanup, raw-cleanup-dry-run\]/);
+    expect(text).toMatch(/options: \['off', raw-cleanup, raw-cleanup-dry-run, backup\]/);
     expect(text).toMatch(/^ {8}default: 'off'$/m);
   });
 
@@ -48,7 +48,7 @@ describe('pipeline-off workflow', () => {
     expect(text).toMatch(/^ {2}issues: write$/m);
   });
 
-  it('passes the secrets to the OFF and cleanup steps only, as the env names the pipeline reads', () => {
+  it('passes the secrets to the OFF, cleanup and backup steps only, as the env names the pipeline reads', () => {
     const secrets = [...text.matchAll(/\$\{\{\s*secrets\.(\w+)\s*\}\}/g)].map((m) => m[1]);
     expect(secrets).toEqual([
       'SUPABASE_DEV_URL',
@@ -57,6 +57,10 @@ describe('pipeline-off workflow', () => {
       // The cleanup sends nothing to an outside host, so it doesn't get the contact email.
       'SUPABASE_DEV_URL',
       'SUPABASE_DEV_SERVICE_ROLE_KEY',
+      // The backup: the export, then the deploy key that can write the backup repository only.
+      'SUPABASE_DEV_URL',
+      'SUPABASE_DEV_SERVICE_ROLE_KEY',
+      'BACKUP_REPO_DEPLOY_KEY',
     ]);
     expect(text).toMatch(/EXPO_PUBLIC_SUPABASE_URL: \$\{\{ secrets\.SUPABASE_DEV_URL \}\}/);
     expect(text).not.toMatch(/echo[^\n]*secrets\./);
@@ -80,7 +84,18 @@ describe('pipeline-off workflow', () => {
     expect(text).toMatch(/npm run pipeline -- raw cleanup \$DRY_RUN/);
   });
 
-  it('opens a failure issue when either job fails, from a step in that job', () => {
+  it('backs up weekly to the bucket and to the private backup repository, keeping 8', () => {
+    expect(text).toMatch(/- cron: '17 11 \* \* 0'/);
+    expect(text).toMatch(
+      /^ {4}if: .*github\.event\.schedule == '17 11 \* \* 0'.*inputs\.task == 'backup'/m,
+    );
+    expect(text).toMatch(/npm run pipeline -- export backup --out "\$RUNNER_TEMP\/backup"/);
+    expect(text).toMatch(/repository: \$\{\{ github\.repository_owner \}\}\/sarvis-backups/);
+    expect(text).toMatch(/tail -n \+9/);
+    expect(text).toMatch(/git push -q --force origin snapshot:main/);
+  });
+
+  it('opens a failure issue when any job fails, from a step in that job', () => {
     // A separate job that `needs` both hung for 30 minutes when one of them was skipped (P6.3).
     expect(text).not.toMatch(/^ {4}needs:/m);
     const steps = [
@@ -88,9 +103,10 @@ describe('pipeline-off workflow', () => {
         /if: \$\{\{ failure\(\) \|\| cancelled\(\) \}\}\r?\n\s+uses: \.\/\.github\/actions\/failure-issue/g,
       ),
     ];
-    expect(steps).toHaveLength(2);
+    expect(steps).toHaveLength(3);
     expect(text).toMatch(/title: Pipeline OFF failed/);
     expect(text).toMatch(/title: Raw cleanup failed/);
+    expect(text).toMatch(/title: Backup failed/);
     const action = readFileSync(
       new URL('../../.github/actions/failure-issue/action.yml', import.meta.url),
       'utf8',

@@ -14,7 +14,7 @@ Estimated 2026-10-26.
 | User data (100 active users, 12 months, plus 10%) | — | ≈ 49 MB | — |
 | Platform overhead (system catalogs, auth, storage metadata, extensions) | — | ≈ 42 MB (P3.13c: 26.7 MB measured today, plus Storage metadata for the files §3 and §5 allow) | — |
 | **Whole database** | 500 MB, alarm 400 MB | **≈ 422 MB** (≈ 395–406 MB with the reserve lever 1) | ⚠️ ~22 MB over the 400 MB warning, under the 450 MB critical line. Lever 1 is held in reserve, applied when the measured DB reaches 330 MB (D-070) |
-| **Storage** | ≤ 700 MB, alarm 800 MB | **≈ 285 MB** (248 MB plus 15%) | ✅ within budget |
+| **Storage** | ≤ 700 MB, alarm 800 MB | **≈ 331 MB** (288 MB plus 15%; the weekly backup added 40 MB, P6.4) | ✅ within budget |
 
 A first pass with no cuts came to **≈ 425 MB of catalog** (over budget). The design choices in §4 bring it to 267 MB, and they are already reflected in DATA_MODEL.md. P3.11a re-baselined `reference_prices` from measurement (+5.6 MB), P3.13a `brands` and both ownership tables (+11.4 MB), and P3.13b re-projected every table's index bytes from the indexes the schema actually has (+52.9 MB), P3.13c adopted §7 levers 2–4 plus the rollup and document trims (−45.2 MB), P3.15a measured the Wikipedia documents and added the missing `company_sources` (+3.9 MB), and P3.19a re-baselined the run bookkeeping tables (+3.6 MB), and P4.10 added `edge_sources` (+2.2 MB), so the subtotal is now 301 MB.
 
@@ -530,10 +530,15 @@ The P3.19 widths, split by column. Rows are the same 75 runs as P3.19.
 | Receipt parse responses | deleted with the image | 5 |
 | `public-exports`: ODbL extract (D-013 D1) | OFF-derived tables as CSV.gz ≈ 8 MB, × latest 2 | 16 |
 | `editorial`: story covers | 50 × 200 KB | 10 |
-| **Subtotal** | | **248** |
-| **With 15% margin** | | **≈ 285** |
+| `backups`: weekly backup (P6.4, D-154) | ≈ 2 MB gz (measured; mostly `brands` and `companies` whole) × latest 8; allow growth to 5 MB | 40 |
+| **Subtotal** | | **288** |
+| **With 15% margin** | | **≈ 331** |
 
 **Not stored:** full OFF and Wikidata dumps (processed on the Actions runner; URL and sha256 only), product images (hotlinked from OFF with attribution) and brand logos (Wikimedia Commons links).
+
+### Actuals: weekly backup (P6.4, 2026-12-13, dev project)
+
+`npm run pipeline -- export backup`, one export: 1,962,141 bytes in 28 files (`brands` 1.63 MB for 18,149 rows, `companies` 0.28 MB for 1,764, every other file under 20 KB). × 8 kept = **15.7 MB** of the 40 MB line above. The private repository holds the same 8 folders (one commit). A backup grows with admin decisions and the audit log, both small rows; `brands` dominates until it nears 40k rows.
 
 ### Actuals: brand rows and product links (P4.13, 2026-12-07, dev project)
 

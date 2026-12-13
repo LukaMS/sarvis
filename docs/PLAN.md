@@ -166,22 +166,6 @@ Planned in P5.0 (D-124).
 
 **Exit:** scheduled runs work on GitHub Actions for a full week with no manual steps. Failures open an issue, and budget alarms work.
 
-**Pulled ahead of the refinement (2026-12-12 review, D-143):** P6.4 runs before P6.0, because it protects work that is about to start (the owner's review decisions).
-
-### [ ] P6.4 🟡 Back up what the sources can't rebuild
-- **Slice:** ops.
-- **Origin:** 2026-12-12 review. This is the "Backups" input of P6.0, done first: Phase 5 made admin decisions possible, 547 queue rows wait for them, and the free plan keeps no backups.
-- **Goal:** a weekly export of everything a re-import can't bring back, and a restore that has been run once.
-- **Deps:** P5B.3.
-- **In:**
-  - List what can't be rebuilt: rows with `decision_method = admin` and their review fields, `locked_fields`, every `manual`-source row (companies, brands, edges, certifications, external ratings, events, documents), decided `match_candidates`, resolved `review_queue` rows, `audit_log`, `profiles`. The seed lists are in git already.
-  - `npm run pipeline -- export backup`: gzipped NDJSON per table to a private bucket, `backups/<UTC date>/`, keeping the latest 8. A weekly job in `pipeline-off.yml` with the failure issue.
-  - A restore command that loads an export into the local stack (P5B.3) and compares counts.
-  - 🟡 **Owner step:** a bucket in the same project disappears with the project. Options for a second copy, each free: the owner downloads the latest export monthly; the job also pushes it to a private GitHub repository; nothing (accept the risk). Recommend one and ask.
-- **Out:** user data beyond `profiles` (none exists yet; Phase 8 adds receipts and decides). Paid backups.
-- **Files:** `pipeline/src/export/**`, `pipeline/src/cli.ts`, a migration for the bucket, `.github/workflows/pipeline-off.yml`, `docs/COMMANDS.md`, `docs/catalog/BUDGET.md`.
-- **Verification:** one export on dev with rows per table in PROGRESS; the restore into the local stack gives the same counts; the bucket's bytes against BUDGET §5; `anon` and a signed-in user can't list or read the bucket (SQL).
-
 ### [ ] P6.0 Refine Phase 6 into session-sized tasks
 - **Goal:** turn this outline into session-sized tasks in the Phase 4 format, ending with an exit-check task, and point the next phase's `.0` Deps at that exit check.
 - **Models:** give every task you create a model (`opus`, `sonnet` or `haiku`) under the rule in **How this file works**, set it on the dashboard with the PATCH call there, and list the models in PROGRESS. This refinement task is `opus`.
@@ -576,3 +560,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P6.1 Scheduled keep-alive and OFF refresh
 - [x] P6.2 CI runs the dev-database checks
 - [x] P6.3 Raw-retention cleanup
+- [x] P6.4 Back up what the sources can't rebuild

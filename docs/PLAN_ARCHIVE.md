@@ -2398,6 +2398,21 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Verification:** a dry run lists what would go. After a real run, Wikidata keeps its last 3 runs, and the OFF extract is still readable with `readRaw`.
 - ✅ Done 2026-11-11 (D-092): the dry run listed 631 files in 34 run groups (31,286 KB); the real run deleted them. Wikidata has 3 live runs (3,291 files), OFF has 3 full extracts plus 3 deltas, and Storage matches the rows both ways. `check:taxonomy` read all 10 files of OFF run `7179a9c8` back (93,411 rows) and `check:off-delta` passes. A second dry run finds 0. Weekly job in `Pipeline OFF`.
 
+### P6.4 🟡 Back up what the sources can't rebuild (pulled ahead of P6.0 by the 2026-12-12 review)
+- **Slice:** ops.
+- **Origin:** 2026-12-12 review. This is the "Backups" input of P6.0, done first: Phase 5 made admin decisions possible, 547 queue rows wait for them, and the free plan keeps no backups.
+- **Goal:** a weekly export of everything a re-import can't bring back, and a restore that has been run once.
+- **Deps:** P5B.3.
+- **In:**
+  - List what can't be rebuilt: rows with `decision_method = admin` and their review fields, `locked_fields`, every `manual`-source row (companies, brands, edges, certifications, external ratings, events, documents), decided `match_candidates`, resolved `review_queue` rows, `audit_log`, `profiles`. The seed lists are in git already.
+  - `npm run pipeline -- export backup`: gzipped NDJSON per table to a private bucket, `backups/<UTC date>/`, keeping the latest 8. A weekly job in `pipeline-off.yml` with the failure issue.
+  - A restore command that loads an export into the local stack (P5B.3) and compares counts.
+  - 🟡 **Owner step:** a bucket in the same project disappears with the project. Options for a second copy, each free: the owner downloads the latest export monthly; the job also pushes it to a private GitHub repository; nothing (accept the risk). Recommend one and ask.
+- **Out:** user data beyond `profiles` (none exists yet; Phase 8 adds receipts and decides). Paid backups.
+- **Files:** `pipeline/src/export/**`, `pipeline/src/cli.ts`, a migration for the bucket, `.github/workflows/pipeline-off.yml`, `docs/COMMANDS.md`, `docs/catalog/BUDGET.md`.
+- **Verification:** one export on dev with rows per table in PROGRESS; the restore into the local stack gives the same counts; the bucket's bytes against BUDGET §5; `anon` and a signed-in user can't list or read the bucket (SQL).
+- ✅ Done 2026-12-13 (D-154): owner chose option 2 (a private GitHub repository as the second copy). `export backup` on dev: 26 tables + `product_keys`, 1.96 MB (brands 18,149 rows 1.63 MB, companies 1,764, audit_log 379, review_queue 69, company_scores 66, ownership edges 105 + 39, banners 40, profiles 7). `restore backup` into a freshly reset local stack: every table's exported, present and equal counts match (8.9–11.6 s), from the folder and from the bucket. `backups_bucket.sql` 7/7. Weekly job `backup` in `Pipeline OFF` pushes to `<owner>/sarvis-backups`.
+
 ### [x] P4.36 Brand audit: rows 12 to 70
 - **Slice:** brand-resolver.
 - **Origin:** split out of P4.25.

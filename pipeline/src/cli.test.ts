@@ -29,6 +29,19 @@ describe('parseCliArgs', () => {
     expect(parseCliArgs(['export', 'odbl'])).toEqual({ command: 'export', target: 'odbl' });
   });
 
+  it('parses export backup and restore backup', () => {
+    expect(parseCliArgs(['export', 'backup'])).toEqual({ command: 'export-backup', outDir: null });
+    expect(parseCliArgs(['export', 'backup', '--out', 'out'])).toEqual({
+      command: 'export-backup',
+      outDir: 'out',
+    });
+    expect(parseCliArgs(['restore', 'backup'])).toEqual({ command: 'restore-backup', dir: null });
+    expect(parseCliArgs(['restore', 'backup', 'b/2026-12-13'])).toEqual({
+      command: 'restore-backup',
+      dir: 'b/2026-12-13',
+    });
+  });
+
   it('parses raw cleanup, with and without --dry-run', () => {
     expect(parseCliArgs(['raw', 'cleanup'])).toEqual({ command: 'raw-cleanup', dryRun: false });
     expect(parseCliArgs(['raw', 'cleanup', '--dry-run'])).toEqual({
@@ -63,6 +76,13 @@ describe('parseCliArgs', () => {
     [['export', 'csv'], /Unknown export/],
     [['export', 'odbl', 'x'], /Unexpected arguments/],
     [['export', 'odbl', '--sample', '5'], /takes no options/],
+    [['export', 'backup', 'x'], /Unexpected arguments/],
+    [['export', 'backup', '--dry-run'], /--out only/],
+    [['export', 'odbl', '--out', 'x'], /export backup only/],
+    [['restore'], /Unknown restore/],
+    [['restore', 'odbl'], /Unknown restore/],
+    [['restore', 'backup', 'a', 'b'], /Unexpected arguments/],
+    [['restore', 'backup', '--dry-run'], /takes no options/],
     [['sync', 'fixture'], /Unknown command/],
     [['run'], /Missing the source key/],
     [['run', 'a', 'b'], /Unexpected arguments/],
