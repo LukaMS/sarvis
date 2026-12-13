@@ -316,8 +316,10 @@ export function createBrandFixJob(
           if (!b || b.review_status !== 'approved') {
             throw new ConfigurationError(`Brand ${f.brand} (${f.row}) is not an approved brand.`);
           }
-          if (b.status === 'defunct') out.push({ kind: 'activate', id, fix: f, brand: b });
-          else if (b.status !== 'active') {
+          const lockedStatus = b.locked_fields.includes('status');
+          if (b.status === 'defunct' || (b.status === 'active' && !lockedStatus)) {
+            out.push({ kind: 'activate', id, fix: f, brand: b });
+          } else if (b.status !== 'active') {
             throw new ConfigurationError(`Brand ${f.brand} (${f.row}) is ${b.status}.`);
           }
         } else if (f.kind === 'dropAlias') {
@@ -533,11 +535,15 @@ export function supabaseBrandFixDeps(db: ServiceClient): BrandFixDeps {
     },
 
     async activateBrand(brand, fix, ctx) {
+      // Lock `status` so the next Wikidata run doesn't set the brand `defunct` again (P5B.7).
+      const locked = brand.locked_fields.includes('status')
+        ? brand.locked_fields
+        : [...brand.locked_fields, 'status'];
       const { data, error } = await db
         .from('brands')
-        .update({ status: 'active' })
+        .update({ status: 'active', locked_fields: locked })
         .eq('id', brand.id)
-        .eq('status', 'defunct')
+        .in('status', ['defunct', 'active'])
         .select('id');
       if (error) throw fail(error);
       if (!data?.[0]) return false;
@@ -546,7 +552,10 @@ export function supabaseBrandFixDeps(db: ServiceClient): BrandFixDeps {
           table_name: 'brands',
           row_id: brand.id,
           action: 'update',
-          changes: auditChanges(fix, ctx, { status: ['defunct', 'active'] }),
+          changes: auditChanges(fix, ctx, {
+            status: [brand.status, 'active'],
+            locked_fields: [brand.locked_fields, locked],
+          }),
           note: `${NOTE} Brand reactivated: the defunct same-name business is not this brand (${fix.row}).`,
         },
       ]);

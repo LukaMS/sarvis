@@ -3,6 +3,23 @@
 
 Newest entry first.
 
+## IN PROGRESS: P5B.7 Owners that no longer exist (2026-12-13)
+
+**Done**
+- Migration `20261213190000_defunct_owners` (applied on dev): `search_companies` finds `defunct` companies (active first); `defunct_owner_edges()` (service role) lists approved current owner and parent edges that end at a defunct company and have no queue row.
+- Job `defunct-owners` (`pipeline/src/jobs/defunct-owners.ts`, tests, registered): queues each edge once as `brand_ownership` / `company_ownership`, priority 70, reason names the successor (the defunct company's approved parent) when known. **Dev: 50 rows queued (45 brand + 5 parent edges), second run read 0.** Run it after Wikidata imports.
+- `brand-fix` `activateBrand` now also locks `status` (and adds the lock to already-active reactivated brands).
+- `search.sql`: the `defunct` exclusion is gone; 5 new checks. Local `npm run test:sql` 24 files, 726 pass. `typecheck`, `lint`, `npm test` 1569 pass.
+- App code written: `getCompany` maps `status`; the company page shows "No longer operating" and an adjusted no-parent text. Types regenerated (`db:types`).
+
+**Next step (needs an interactive session)**
+- Apply `supabase/migrations/20261213190100_get_company_defunct.sql` to dev: it drops and recreates `get_company` (adds `status`, serves `defunct`); `apply_migration` and `execute_sql` refuse any `drop` unattended. Then: `get_company('h-j-heinz-company')` as anon returns the row; web and Android screenshots of that page; add a defunct case to `e2e/company.spec.ts`; run it with `product.spec.ts`; tick, archive, commit.
+- Until applied, dev `get_company` still hides defunct companies and the page shows "not found" for them (the old bug).
+
+**Files:** the two migrations, `supabase/tests/search.sql`, `pipeline/src/jobs/{defunct-owners,defunct-owners.test,index,brand-fix}.ts`, `app/src/lib/catalog/company.ts`, `app/src/app/company/[id].tsx`, `packages/core/src/db/database.types.ts`, `docs/COMMANDS.md`.
+
+---
+
 ## 2026-12-13 — P5B.6 Grants and policies: close what is open by default (done)
 
 **What changed** (migration `20261213173005_close_default_grants`, applied on dev; written in the earlier unattended session, applied in this interactive one)

@@ -18,6 +18,8 @@ export interface CompanyDetail {
   name: string;
   legalName: string | null;
   kind: string;
+  /** `defunct`: the company no longer operates. */
+  status: 'active' | 'defunct';
   country: string | null;
   headquarters: string | null;
   foundedYear: number | null;
@@ -67,6 +69,7 @@ export async function getCompany(slug: string): Promise<CompanyDetail | null> {
     name: r.name,
     legalName: r.legal_name ?? null,
     kind: r.kind,
+    status: r.status === 'defunct' ? 'defunct' : 'active',
     country: r.country ?? null,
     headquarters: r.headquarters ?? null,
     foundedYear: r.founded_year ?? null,
