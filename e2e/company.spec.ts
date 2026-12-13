@@ -41,6 +41,25 @@ test('a company with no parent and no Wikipedia page says so', async ({ page }) 
   expect(errors).toEqual([]);
 });
 
+// P5B.7: defunct companies are served and labelled (queried 2026-12-13 with get_company as anon).
+test('a defunct company is served and says it no longer operates', async ({ page }) => {
+  const errors = collectConsoleErrors(page);
+  // H. J. Heinz Company: defunct, 1 parent (Kraft Heinz), reached from Heinz products' ownership chain.
+  await page.goto('/company/h-j-heinz-company', { waitUntil: 'networkidle' });
+  await expect(page.getByTestId('company-name')).toHaveText('H. J. Heinz Company');
+  await expect(page.getByTestId('company-defunct')).toHaveText('No longer operating');
+  await expect(page.getByTestId('company-parents').getByRole('button')).toHaveCount(1);
+  await page.screenshot({ path: '.screenshots/p5b7-web-defunct.png', fullPage: true });
+  // Dr Pepper Snapple Group: defunct, no parent in the catalog.
+  await page.goto('/company/dr-pepper-snapple-group', { waitUntil: 'networkidle' });
+  await expect(page.getByTestId('company-defunct')).toBeVisible();
+  await expect(page.getByTestId('company-no-parent')).toContainText('no longer operates');
+  await page.goto(`/company/${WITH_PARENT}`, { waitUntil: 'networkidle' });
+  await expect(page.getByTestId('company-name')).toHaveText("Kellogg's");
+  await expect(page.getByTestId('company-defunct')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test('a company with subsidiaries lists them', async ({ page }) => {
   await page.goto('/company/loblaw-companies', { waitUntil: 'networkidle' });
   await expect(page.getByTestId('company-subsidiaries')).toBeVisible();

@@ -3,20 +3,22 @@
 
 Newest entry first.
 
-## IN PROGRESS: P5B.7 Owners that no longer exist (2026-12-13)
+## 2026-12-13 — P5B.7 Owners that no longer exist (done)
 
-**Done**
-- Migration `20261213190000_defunct_owners` (applied on dev): `search_companies` finds `defunct` companies (active first); `defunct_owner_edges()` (service role) lists approved current owner and parent edges that end at a defunct company and have no queue row.
-- Job `defunct-owners` (`pipeline/src/jobs/defunct-owners.ts`, tests, registered): queues each edge once as `brand_ownership` / `company_ownership`, priority 70, reason names the successor (the defunct company's approved parent) when known. **Dev: 50 rows queued (45 brand + 5 parent edges), second run read 0.** Run it after Wikidata imports.
-- `brand-fix` `activateBrand` now also locks `status` (and adds the lock to already-active reactivated brands).
-- `search.sql`: the `defunct` exclusion is gone; 5 new checks. Local `npm run test:sql` 24 files, 726 pass. `typecheck`, `lint`, `npm test` 1569 pass.
-- App code written: `getCompany` maps `status`; the company page shows "No longer operating" and an adjusted no-parent text. Types regenerated (`db:types`).
+**What changed** (two migrations, both applied on dev; files renamed to dev's versions `20261213174907_defunct_owners` and `20261213180249_get_company_defunct`)
+- `search_companies` finds `defunct` companies (active first). `get_company` (dropped and recreated) returns `status` and serves `defunct` companies, also as a merge target.
+- `defunct_owner_edges()` (service role) and job `defunct-owners`: each approved current owner or parent edge that ends at a defunct company gets one `brand_ownership` / `company_ownership` queue row, priority 70, the successor (the defunct company's approved parent) named when known. Run it after Wikidata imports.
+- `brand-fix` `activateBrand` locks `status`.
+- Company page: "No longer operating" label; a defunct company with no parent says nobody that took it over is known.
+- `search.sql` lost its `defunct` exclusion (5 new checks). `e2e/company.spec.ts`: new defunct case (Heinz with its parent, Dr Pepper Snapple Group without one, Kellanova without the label).
 
-**Next step (needs an interactive session)**
-- Apply `supabase/migrations/20261213190100_get_company_defunct.sql` to dev: it drops and recreates `get_company` (adds `status`, serves `defunct`); `apply_migration` and `execute_sql` refuse any `drop` unattended. Then: `get_company('h-j-heinz-company')` as anon returns the row; web and Android screenshots of that page; add a defunct case to `e2e/company.spec.ts`; run it with `product.spec.ts`; tick, archive, commit.
-- Until applied, dev `get_company` still hides defunct companies and the page shows "not found" for them (the old bug).
+**Verification:** `get_company('h-j-heinz-company')` as anon: the row, `status` defunct, 1 parent (Kraft Heinz). Dev queue: 50 rows (45 brand, 5 parent edges), second run 0. Screenshots `.screenshots/p5b7-web-defunct.png`, `p5b7-android-defunct.png`. e2e `company.spec` 6/6; `product.spec` 5/5 on the third run: the two earlier failures were `ERR_CONNECTION_TIMED_OUT` console errors from Open Food Facts' image host (curl to it timed out at 20 s at the same time), not this change. Local `npm run test:sql` 24 files, 726 pass; `typecheck`, `lint`, `format:check`; `npm test` 1569 pass (earlier session; app code unchanged since).
 
-**Files:** the two migrations, `supabase/tests/search.sql`, `pipeline/src/jobs/{defunct-owners,defunct-owners.test,index,brand-fix}.ts`, `app/src/lib/catalog/company.ts`, `app/src/app/company/[id].tsx`, `packages/core/src/db/database.types.ts`, `docs/COMMANDS.md`.
+**Unattended runs:** the earlier session could not apply the `drop` because the Supabase MCP asks for a confirmation (an MCP elicitation) on destructive SQL, and a `claude -p` run cannot answer it. Options given to the owner in chat; nothing changed in settings.
+
+**Files:** the two migrations, `supabase/tests/search.sql`, `pipeline/src/jobs/{defunct-owners,defunct-owners.test,index,brand-fix}.ts`, `app/src/lib/catalog/company.ts`, `app/src/app/company/[id].tsx`, `packages/core/src/db/database.types.ts`, `e2e/company.spec.ts`, `docs/COMMANDS.md`, PLAN, PLAN_ARCHIVE.
+
+**Next:** P5B.8.
 
 ---
 

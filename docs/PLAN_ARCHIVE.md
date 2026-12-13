@@ -2667,3 +2667,19 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** a new migration, `supabase/tests/pipeline_bookkeeping.sql`, `stores_prices.sql`, `products.sql`, `ai_audit.sql`, `supabase/README.md`.
 - **Verification:** a SQL check per item as `anon`, a user and an admin; `npm run test:sql` (P5B.3) passes; `get_advisors`; the pipeline e2e and `check:writers` still pass (the service role is untouched); `e2e/admin-runs.spec.ts`, `admin-sources.spec.ts` and `account-deletion.spec.ts`.
 - **Done (2026-12-13):** migration `20261213173005_close_default_grants` (dev + local), all six items. `supabase/tests/grants_closed.sql` (18 checks) passes locally and on dev; `ai_audit.sql`, `pipeline_bookkeeping.sql` and `stores_prices.sql` updated (admin direct writes are refusals now). README: nothing is open by default.
+
+### P5B.7 Owners that no longer exist
+- **Slice:** company.
+- **Origin:** 2026-12-12 review, confirmed on dev by two reviewers. `get_product` returns `defunct` companies in the chain; `get_company` serves only `active` and `merged` (`20261210150000_get_company.sql:37`); `OwnershipChain.tsx:50` links every step. Example: a Heinz product says "Owned by H. J. Heinz Company", and the link opens "Company not found". 45 approved owner edges and 5 parent edges point at `defunct` companies; 429 visible products are affected (Canada Dry 80, Heinz 197). `search_companies` can't find them either.
+- **Goal:** no ownership link is dead, and a brand's chain ends at a company that exists today.
+- **Deps:** P5B.1.
+- **Decided in the review (D-143):** both halves. The page exists for a `defunct` company, labelled "No longer operating", with its successor or parent when the catalog knows one. And a `defunct` current owner is a data error to fix, not a state to keep: Heinz belongs to Kraft Heinz.
+- **In:**
+  - `get_company` and `search_companies` serve `defunct` companies with the label; the company page shows it.
+  - A derived check, run after Wikidata imports: every approved current owner or parent edge that ends at a `defunct` company gets one review-queue row ("owner no longer exists"), with the successor as a candidate where an approved parent or `merged_into` gives one. The 50 edges on dev are queued, not changed.
+  - `brand-fix` `activateBrand` doesn't lock `status`, so the next Wikidata run sets the brand `defunct` again (`brand-fix.ts:535-554`, `wikidata/map.ts:653`): lock it.
+  - The SQL check from P5B.1 (`supabase/tests/search.sql`, "every company in a real chain opens in get_company") loses its `defunct` exclusion: every slug `get_product` returns resolves in `get_company`.
+- **Out:** deciding the 50 edges (the owner, in the portal).
+- **Files:** a new migration, `supabase/tests/search.sql`, `app/src/app/company/**`, `app/src/components/company/**`, `pipeline/src/jobs/**`, `e2e/company.spec.ts`.
+- **Verification:** `get_company('h-j-heinz-company')` as `anon` returns the row; web and Android screenshots of that page with the label; the queue gained the rows (count in PROGRESS) and a second run adds 0; `e2e/company.spec.ts` and `product.spec.ts`.
+- ✅ 2026-12-13: done. `get_company` serves `defunct` with `status`; `h-j-heinz-company` as anon returns the row; web and Android screenshots show "No longer operating"; `defunct-owners` queued 50 rows (45 brand, 5 parent), re-run 0; `company.spec` 6/6 (new defunct case), `product.spec` 5/5. Details in PROGRESS.
