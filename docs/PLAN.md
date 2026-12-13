@@ -160,7 +160,7 @@ Planned in P5.0 (D-124).
 - The Phase 4 rules (provenance, idempotent, decisions don't get overwritten) and the Phase 5 rules (writes go through audited RPCs; tests never decide real rows) still apply.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P5B.2 E2E runs against the exported web build
+### [~] P5B.2 E2E runs against the exported web build
 - **Slice:** ci.
 - **Origin:** 2026-12-12 review. Measured that day: the full e2e takes 10.6 min locally (app 4.0 + admin 6.6) and 7 min on GitHub, for 90 tests, and it grew from 3 min in a month. Every test opens a fresh browser context and downloads Metro's 7.1 MB unminified dev bundle; a signed-out page load takes 3 to 12 s; every admin test signs in through the form. `expo export -p web` took 23 s and its entry bundle is 2.6 MB.
 - **Goal:** `npm run e2e` takes under 4 minutes locally, and a new test adds about a second, not 13.

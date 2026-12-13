@@ -2,22 +2,22 @@
 // SQL in supabase/tests/admin_quality_stats.sql; here the page shows them and links to the queue.
 import { expect, test } from '@playwright/test';
 
-import { collectConsoleErrors, signIn, tap } from './helpers';
-import { ADMIN_USER, passwordFor } from './users';
+import { collectConsoleErrors, tap } from './helpers';
+import { ADMIN_STORAGE_STATE } from './users';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
 const toNumber = (t: string | null) => Number((t ?? '').replace(/[^0-9.]/g, ''));
 
 test.describe('admin', () => {
-  test.use({ storageState: { cookies: [], origins: [] } });
+  test.use({ storageState: ADMIN_STORAGE_STATE });
 
   test('the dashboard shows coverage, data health, prices, budget and sources', async ({
     page,
   }) => {
     test.setTimeout(90_000); // cold lazy chunks under 4 workers
     const consoleErrors = collectConsoleErrors(page);
-    await signIn(page, ADMIN_USER.email, passwordFor(ADMIN_USER));
+    await page.goto('/', { waitUntil: 'networkidle' });
     await expect(page.getByTestId('screen-impact')).toBeVisible();
     await page.goto('/admin', { waitUntil: 'networkidle' });
     await expect(page.getByTestId('admin-page-quality')).toHaveText('Quality', { timeout: 15_000 });

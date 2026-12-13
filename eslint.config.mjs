@@ -24,6 +24,7 @@ export default tseslint.config(
     ignores: [
       '**/node_modules/**',
       '**/dist/**',
+      '.e2e-dist/**',
       '**/coverage/**',
       '**/.expo/**',
       '**/web-build/**',

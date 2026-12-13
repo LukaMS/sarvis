@@ -8,8 +8,8 @@ import { gzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 
 import { devAdminEnv } from '../scripts/dev-create-test-user';
-import { collectConsoleErrors, signIn, tap } from './helpers';
-import { ADMIN_USER, SHELL_USER, passwordFor } from './users';
+import { collectConsoleErrors, tap } from './helpers';
+import { ADMIN_STORAGE_STATE, SHELL_USER, passwordFor } from './users';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -116,14 +116,14 @@ test.afterAll(async () => {
 });
 
 test.describe('admin runs', () => {
-  test.use({ storageState: { cookies: [], origins: [] } });
+  test.use({ storageState: ADMIN_STORAGE_STATE });
 
   test('lists, filters, opens a completed and a failed run, and downloads a raw file', async ({
     page,
   }) => {
     test.setTimeout(90_000);
     const consoleErrors = collectConsoleErrors(page);
-    await signIn(page, ADMIN_USER.email, passwordFor(ADMIN_USER));
+    await page.goto('/', { waitUntil: 'networkidle' });
     await expect(page.getByTestId('screen-impact')).toBeVisible();
     await page.goto('/admin/runs', { waitUntil: 'networkidle' });
     await expect(page.getByTestId('admin-page-runs')).toHaveText('Runs', { timeout: 20_000 });

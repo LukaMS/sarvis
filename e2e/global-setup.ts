@@ -1,11 +1,11 @@
 // Runs once before the suite (after the web server is up). Creates or resets three confirmed users on the
-// dev project (one of them an admin) with fresh random passwords, then signs one in through the UI and
-// saves the session, so specs other than auth.spec start signed in.
+// dev project (one of them an admin) with fresh random passwords, then signs the shell user and the admin in through
+// the UI and saves both sessions, so specs start signed in (admin specs from the admin session, P5B.2).
 import { chromium, type FullConfig } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 
 import { ensureTestUser } from '../scripts/dev-create-test-user';
-import { ADMIN_USER, AUTH_USER, SHELL_USER, STORAGE_STATE } from './users';
+import { ADMIN_STORAGE_STATE, ADMIN_USER, AUTH_USER, SHELL_USER, STORAGE_STATE } from './users';
 
 export default async function globalSetup(config: FullConfig) {
   for (const user of [SHELL_USER, AUTH_USER, ADMIN_USER]) {
@@ -24,12 +24,19 @@ export default async function globalSetup(config: FullConfig) {
   if (!baseURL) throw new Error('baseURL is not set in playwright.config.ts');
 
   const browser = await chromium.launch();
-  const page = await browser.newPage({ baseURL });
-  await page.goto('/auth', { waitUntil: 'networkidle' });
-  await page.getByTestId('auth-email').fill(SHELL_USER.email);
-  await page.getByTestId('auth-password').fill(process.env[SHELL_USER.passwordEnv] ?? '');
-  await page.getByTestId('auth-submit').click();
-  await page.getByTestId('screen-impact').waitFor();
-  await page.context().storageState({ path: STORAGE_STATE });
+  for (const [user, path] of [
+    [SHELL_USER, STORAGE_STATE],
+    [ADMIN_USER, ADMIN_STORAGE_STATE],
+  ] as const) {
+    const context = await browser.newContext({ baseURL });
+    const page = await context.newPage();
+    await page.goto('/auth', { waitUntil: 'networkidle' });
+    await page.getByTestId('auth-email').fill(user.email);
+    await page.getByTestId('auth-password').fill(process.env[user.passwordEnv] ?? '');
+    await page.getByTestId('auth-submit').click();
+    await page.getByTestId('screen-impact').waitFor();
+    await context.storageState({ path });
+    await context.close();
+  }
   await browser.close();
 }

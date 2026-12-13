@@ -1248,3 +1248,11 @@ The independent review (`docs/REVIEW.md`) ended with eight questions. The owner 
 - **Rejected:** filtering inside `brand_current_owner` and `company_ultimate_parent`. The admin screens read those views to show the full chain, hidden steps included.
 - **Admin side:** approving an edge to a pending company stays allowed (the screens say the owner stays hidden until the company is approved, with a link to it); approving an edge whose brand, company or parent is merged or rejected is refused, as accept and add already did. Rejecting a company keeps its approved edges; the dialog counts the brands that lose their visible owner.
 - `defunct` stays shown here; P5B.7 decides its page and label.
+
+## D-145 The e2e runs against the exported web build; admin specs start from a saved admin session — Accepted (P5B.2)
+
+- **Export, not Metro.** `scripts/e2e.mjs` runs `expo export -p web` into `.e2e-dist` (gitignored) and Playwright serves it with `scripts/e2e-static-server.mjs` on :8082. `expo serve` was not used (it 404'd every path in the review); the small server resolves `<path>.html`, `<path>/index.html` and dynamic `[param]` files, and 404s with `+not-found.html`. The app project went from ~4 min to ~45 s.
+- **`__DEV__` is false in the export**, so `/dev/gallery` and the dev error boundary don't exist there. `gallery.spec` is its own `dev` project and `npm run e2e` runs it against Metro. `E2E_METRO=1` runs everything against Metro (debugging one spec).
+- **Redirect targets follow the base URL.** Specs that make real Supabase links pass the project's `baseURL` as the redirect (`auth.spec` `recoveryLink`), because the helper's default is :8081. Supabase accepted :8082 as a redirect.
+- **Admin session.** Global setup signs the admin in once and saves `e2e/.auth/admin-user.json`; admin specs use it (`test.use({ storageState: ADMIN_STORAGE_STATE })`) and open `/` instead of filling the form. `admin-gate` keeps one sign-in through the form.
+- **Admin workers stay at 1.** With 3 workers 5 of 30 admin tests failed on database timeouts: the admin time is RPC time on the small dev database, not page load. Revisit after P5B.3/P6.0 move the e2e off dev.
