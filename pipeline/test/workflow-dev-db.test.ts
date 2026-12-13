@@ -94,7 +94,14 @@ describe('dev-db-checks workflow', () => {
       expect(at, command).toBeGreaterThan(last);
       last = at;
     }
-    expect(text.match(/if: \$\{\{ !cancelled\(\) \}\}/g)).toHaveLength(commands.length - 1);
+    // Every step after the first check runs unless the run was cancelled (the Chromium cache steps add
+    // their own cache-hit condition after `!cancelled()`, P5B.2).
+    const job = text.slice(text.indexOf('- name: check:gtin'), text.indexOf('\n  report:'));
+    const later = job.split('- name:').slice(2);
+    expect(later.length).toBeGreaterThanOrEqual(commands.length - 1);
+    for (const step of later) {
+      expect(step, step.split('\n')[0]).toMatch(/\n\s+if: \$\{\{ !cancelled\(\)( \}\}| &&)/);
+    }
   });
 
   it('uploads no artifact (traces would hold the dev URL and sessions)', () => {

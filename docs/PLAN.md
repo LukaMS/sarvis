@@ -160,21 +160,6 @@ Planned in P5.0 (D-124).
 - The Phase 4 rules (provenance, idempotent, decisions don't get overwritten) and the Phase 5 rules (writes go through audited RPCs; tests never decide real rows) still apply.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [~] P5B.2 E2E runs against the exported web build
-- **Slice:** ci.
-- **Origin:** 2026-12-12 review. Measured that day: the full e2e takes 10.6 min locally (app 4.0 + admin 6.6) and 7 min on GitHub, for 90 tests, and it grew from 3 min in a month. Every test opens a fresh browser context and downloads Metro's 7.1 MB unminified dev bundle; a signed-out page load takes 3 to 12 s; every admin test signs in through the form. `expo export -p web` took 23 s and its entry bundle is 2.6 MB.
-- **Goal:** `npm run e2e` takes under 4 minutes locally, and a new test adds about a second, not 13.
-- **Deps:** none.
-- **In:**
-  - `scripts/e2e.mjs` exports the web app once, and Playwright's `webServer` serves the export on its own port (not 8081, so a running Metro is left alone). Dynamic routes must resolve (`/product/[id]`, `/company/[slug]`, `/admin/review/[kind]/[id]`). In the review, `expo serve` on a copy of the export answered 404 for every path: find out why, or use a small static server with a route fallback. An environment switch keeps the Metro mode for debugging one spec.
-  - Global setup saves a second storage state for the admin user. Admin specs start from it; one spec keeps the sign-in through the form.
-  - Specs that need dev-only behaviour (`/dev/gallery`, the P1.16 dev warning, the dev error boundary): decide per spec whether the export includes the route behind an env flag or a small `dev` project keeps running on Metro.
-  - With fast page loads, measure again how many workers each project can use. D-137 set the admin project to 1 because of the database; P5.20 cut the heavy reads since.
-  - `dev-db-checks.yml` uses the same path, and caches the Playwright browser.
-- **Out:** moving the e2e off the dev database (P5B.3 prepares it, P6.0 plans it). New coverage.
-- **Files:** `scripts/e2e.mjs`, `playwright.config.ts`, `e2e/global-setup.ts`, `e2e/users.ts`, `e2e/admin-*.spec.ts`, `.github/workflows/dev-db-checks.yml`, `docs/COMMANDS.md`, `CLAUDE.md`.
-- **Verification:** `npm run e2e` passes twice in a row locally, both projects (this task changes the e2e setup, so the full suite runs locally), with the times before and after in PROGRESS; the `Dev DB checks` run on the push is green, with its Playwright step time; the export holds no service-role key (search it).
-
 ### [ ] P5B.3 The migrations rebuild the schema from zero, and the SQL tests run in CI
 - **Slice:** ci.
 - **Origin:** 2026-12-12 review. The 66 migrations have only been applied one at a time to dev: some through the MCP, some with `supabase db query --linked` and then recorded by hand (P5.20), and the types file was edited by hand at least once (P5.19). Nothing has ever replayed them on an empty database, so nobody knows that the files rebuild dev's schema, and the free plan has no backups: the files are the only way back. The 21 files in `supabase/tests/` are pasted in by hand, when a task remembers to.
@@ -189,6 +174,19 @@ Planned in P5.0 (D-124).
 - **Out:** moving the Playwright e2e and the pipeline checks to the local stack, and seeding catalog data into it (P6.0 plans both from this task's result).
 - **Files:** `supabase/config.toml`, `supabase/migrations/**`, `supabase/tests/**`, `scripts/test-sql.mjs`, `package.json`, `.github/workflows/ci.yml`, `supabase/README.md`, `docs/COMMANDS.md`.
 - **Verification:** the new job is green on the push. PROGRESS lists the replay failures and their fixes, the drift list, how many SQL files and checks pass locally, and the job's duration. Any change that would alter dev's schema is applied to dev with the MCP and recorded as usual.
+
+### [ ] P5B.17 E2E fixtures left by an interrupted run are swept
+- **Slice:** ci.
+- **Origin:** found in P5B.2. A local run cut off by a dev database outage (2026-12-13 04:01 UTC) never reached `afterAll` in `admin-catalog` and `admin-review-brand`: 6 companies, 4 brands, 3 products and their edges stayed on the fixture source. The next push's `check:writers` and `Pipeline e2e` failed on them (both count the fixture source's active products) until they were deleted by hand.
+- **Goal:** a cut-off e2e run can't break the next run or the pipeline checks.
+- **Deps:** none.
+- **In:**
+  - The e2e fixtures share one recognisable mark (the `e2e-` slug and `external_id` prefix and the fixture source already do; check every spec that inserts rows).
+  - Global setup (or a teardown) deletes fixture rows older than an hour, in dependency order (edge sources, candidates, queue and audit rows, edges, products, brands, companies), so a run started while another is going isn't disturbed. Log what it removed.
+  - `check:writers` and the pipeline e2e assert on their own rows, not on every active product of the fixture source, or fail with a message that names the leftovers.
+- **Out:** moving the e2e off the dev database (P6.0).
+- **Files:** `e2e/global-setup.ts`, a small cleanup module in `e2e/`, `pipeline/src/db/writers.devdb.ts`, `pipeline/test/e2e/fixture-job-twice.test.ts`.
+- **Verification:** insert a stale fixture company, brand and product (`created_at` two hours back) on dev, run `npm run e2e -- e2e/admin-gate.spec.ts`: they are gone and the log names them; a fresh one is kept. `npm run check:writers --workspace @sarvis/pipeline` passes with a fresh e2e product present.
 
 ### [ ] P5B.4 Review decisions that lose a brand's owner
 - **Slice:** admin-api.
@@ -777,6 +775,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 ### Phase 5B — Fixes from the 2026-12-12 review
 
 - [x] P5B.1 Hidden companies stay hidden in the ownership chain
+- [x] P5B.2 E2E runs against the exported web build
 
 ### Phase 6 — Scheduling and operations
 

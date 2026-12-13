@@ -2151,6 +2151,22 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Verification:** SQL tests on fixture rows: approve an edge to a pending company, then `get_product` and `search_products` as `anon` return no company; reject an approved company that owns a brand, same result; approve the company, it appears. The two e2e specs and `admin-gate`. `get_advisors` shows nothing new.
 - **Result (2026-12-13):** `private.company_shown()` (approved; active or defunct) gates every step of the chain in `get_product` and `search_products`; a hidden direct owner means no owner, and the chain stops below the first hidden company. `admin_review_edge` refuses to approve an edge whose brand, company or parent is merged or rejected. The brand and company review screens warn about a hidden owner or parent with a link to it, and the reject dialog counts the brands that lose their owner (D-144). The 3 approved edges on merged brands were listed for the owner, not closed. See PROGRESS.
 
+### P5B.2 E2E runs against the exported web build
+- **Slice:** ci.
+- **Origin:** 2026-12-12 review. Measured that day: the full e2e takes 10.6 min locally (app 4.0 + admin 6.6) and 7 min on GitHub, for 90 tests, and it grew from 3 min in a month. Every test opens a fresh browser context and downloads Metro's 7.1 MB unminified dev bundle; a signed-out page load takes 3 to 12 s; every admin test signs in through the form. `expo export -p web` took 23 s and its entry bundle is 2.6 MB.
+- **Goal:** `npm run e2e` takes under 4 minutes locally, and a new test adds about a second, not 13.
+- **Deps:** none.
+- **In:**
+  - `scripts/e2e.mjs` exports the web app once, and Playwright's `webServer` serves the export on its own port (not 8081, so a running Metro is left alone). Dynamic routes must resolve (`/product/[id]`, `/company/[slug]`, `/admin/review/[kind]/[id]`). In the review, `expo serve` on a copy of the export answered 404 for every path: find out why, or use a small static server with a route fallback. An environment switch keeps the Metro mode for debugging one spec.
+  - Global setup saves a second storage state for the admin user. Admin specs start from it; one spec keeps the sign-in through the form.
+  - Specs that need dev-only behaviour (`/dev/gallery`, the P1.16 dev warning, the dev error boundary): decide per spec whether the export includes the route behind an env flag or a small `dev` project keeps running on Metro.
+  - With fast page loads, measure again how many workers each project can use. D-137 set the admin project to 1 because of the database; P5.20 cut the heavy reads since.
+  - `dev-db-checks.yml` uses the same path, and caches the Playwright browser.
+- **Out:** moving the e2e off the dev database (P5B.3 prepares it, P6.0 plans it). New coverage.
+- **Files:** `scripts/e2e.mjs`, `playwright.config.ts`, `e2e/global-setup.ts`, `e2e/users.ts`, `e2e/admin-*.spec.ts`, `.github/workflows/dev-db-checks.yml`, `docs/COMMANDS.md`, `CLAUDE.md`.
+- **Verification:** `npm run e2e` passes twice in a row locally, both projects (this task changes the e2e setup, so the full suite runs locally), with the times before and after in PROGRESS; the `Dev DB checks` run on the push is green, with its Playwright step time; the export holds no service-role key (search it).
+- **Result (2026-12-13):** `npm run e2e` exports the web app (~22 s) and serves it on :8082 with `scripts/e2e-static-server.mjs` (dynamic routes resolve); admin specs start from a saved admin session (`admin-gate` keeps one form sign-in); `gallery.spec` is a `dev` project on Metro; `dev-db-checks.yml` caches Chromium (D-145). Two local runs 91/91: 5.9 and 6.6 min, from 10.6 (app 4.0 min → ~53 s; admin 6.6 → 3.0–4.0; dev ~1.2). The "under 4 min" goal is not met: admin time is RPC time on the dev database, and 2 admin workers failed one run of two, so it stays at 1. No service-role key in the export. See PROGRESS.
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P5.7 Review one product, with its legacy facts
