@@ -41,6 +41,24 @@ describe('dev-db-checks workflow', () => {
     expect(text).toMatch(/^ {2}contents: read$/m);
   });
 
+  it('opens the failure issue from its own job, which holds the only write token and no secrets', () => {
+    const report = text.indexOf('\n  report:');
+    expect(report).toBeGreaterThan(text.indexOf('\n  checks:'));
+    const job = text.slice(report);
+    expect(job).toMatch(/^ {4}needs: checks$/m);
+    expect(job).toMatch(/failure\(\) && github\.ref == 'refs\/heads\/main'/);
+    expect(job).toMatch(/uses: \.\/\.github\/actions\/failure-issue/);
+    expect(job).not.toMatch(/secrets\./);
+    expect(text.match(/issues: write/g)).toHaveLength(1);
+    expect(job).toMatch(/^ {6}issues: write$/m);
+  });
+
+  it('skips a commit that only changes the plan and log documents, never all of docs/', () => {
+    expect(text).toMatch(/^ {4}paths-ignore:$/m);
+    expect(text).toMatch(/^ {6}- docs\/PROGRESS\.md$/m);
+    expect(text).not.toMatch(/^ {6}- docs\/\*\*$/m);
+  });
+
   it('passes the dev secrets as the env names the checks read, and never echoes them', () => {
     const secrets = [...text.matchAll(/\$\{\{\s*secrets\.(\w+)\s*\}\}/g)].map((m) => m[1]);
     expect(secrets).toEqual([

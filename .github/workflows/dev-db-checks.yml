@@ -25,7 +25,6 @@ on:
 
 permissions:
   contents: read
-  issues: write
 
 # Shared with every workflow that writes to the dev project (P6.1), so they queue, not overlap.
 concurrency:
@@ -84,11 +83,21 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm run e2e
 
-      # A red run on main opens one issue (or comments on the open one), so a session doesn't have
-      # to sit and watch this workflow: the next session reads the open issues first (2026-12-12
-      # review). The body holds links only.
+  # A red run on main opens one issue (or comments on the open one), so a session doesn't have to
+  # sit and watch this workflow: the next session reads the open issues first (2026-12-12 review,
+  # D-143). Its own job, so the token that can write issues never meets the dev secrets or the
+  # code the checks run. The body holds links only.
+  report:
+    needs: checks
+    if: ${{ failure() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
       - name: Open or update the failure issue
-        if: ${{ failure() && github.ref == 'refs/heads/main' }}
         uses: ./.github/actions/failure-issue
         with:
           title: Dev DB checks failed
