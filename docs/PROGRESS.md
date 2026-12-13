@@ -11,6 +11,7 @@ Newest entry first.
 - A run with at most `max(10, 0.1%)` valid records unwritten ends `completed` (warning `records_not_written_tolerated`); above that, `completed_with_errors`. `auto` still counts only `completed`.
 - Workflows: `dev-db` group has `queue: max` (read from the current GitHub docs); failure-issue steps run on `failure() || cancelled()`; the `report` job covers a cancelled checks job.
 - `check:*` fail without the dev URL, anon key or service key (vitest setup file).
+- Found: `options: [off, …]` and `default: off` in `pipeline-off.yml` read as boolean false, so a manual dispatch skipped both jobs (the schedule was unaffected). Quoted, with a test.
 
 **Verification:** new tests failed first or are the failing-middle-step cases: driver (recover, no recover, throwing event store, refused final update, tolerated vs 11 unwritten), SEC (bad CIK in the middle: Kraft Heinz still read), Wikidata (first of three match queries fails, other two run), Wikipedia (last check fails, 5 pages still written). `typecheck`, `lint`, `format:check`, `npm test`. `check:gtin` without the keys exits 1.
 

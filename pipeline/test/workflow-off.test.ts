@@ -37,6 +37,11 @@ describe('pipeline-off workflow', () => {
     expect(text).not.toMatch(/cancel-in-progress: true/);
   });
 
+  it("quotes 'off' in the task input: bare, YAML reads it as false and a dispatch skips every job", () => {
+    expect(text).toMatch(/options: \['off', raw-cleanup, raw-cleanup-dry-run\]/);
+    expect(text).toMatch(/^ {8}default: 'off'$/m);
+  });
+
   it('asks only for read access to the code and write access to issues', () => {
     expect(childKeys('permissions')).toEqual(['contents', 'issues']);
     expect(text).toMatch(/^ {2}contents: read$/m);
