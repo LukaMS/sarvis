@@ -3,6 +3,19 @@
 
 Newest entry first.
 
+## 2026-12-13 — P5B.9 Android scanner: one scan, one lookup (done)
+
+**What changed** (app only, no migration)
+- `lib/catalog/scanGate.ts`: the same code is ignored for 8 s after a lookup starts (covers Back from the product page). After a not-found, busy or error result the camera is paused until "Scan again" (`scan-again`) or a typed edit. The handler given to `CameraView` is now stable (a ref gates it), so toggling no longer rebinds the camera.
+- `CameraScanner.native`: the camera is mounted only while the Scan tab has focus; "Open Settings" button when permission can't be asked again; permission is re-read when the app returns to the foreground.
+- `AuthProvider`: the last redeemed auth-link code is stored (native), and a replayed launch URL is skipped. The replay itself was not reproduced; this is a guard.
+
+**Verification:** `typecheck`, `lint`, `format:check`; `npm test` 1580 pass (new `scanGate` tests). Android emulator (Pixel, Expo Go): `dumpsys media.camera` shows the camera client on Scan, none on Search, back on after returning to Scan; a re-grant after revoke opens the camera. Not verified on a device: counting `find_product_by_gtin` calls for a barcode held in view (the emulator's virtual scene has no barcode), the foreground permission re-check (`pm revoke` kills the process). Screenshots `.screenshots/p5b9-*.png`.
+
+**Next:** P5B.10.
+
+---
+
 ## 2026-12-13 — P5B.8 Scan and search: small fixes (done)
 
 **What changed** (app only, no migration)
