@@ -2617,3 +2617,19 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** `e2e/global-setup.ts`, a small cleanup module in `e2e/`, `pipeline/src/db/writers.devdb.ts`, `pipeline/test/e2e/fixture-job-twice.test.ts`.
 - **Verification:** insert a stale fixture company, brand and product (`created_at` two hours back) on dev, run `npm run e2e -- e2e/admin-gate.spec.ts`: they are gone and the log names them; a fresh one is kept. `npm run check:writers --workspace @sarvis/pipeline` passes with a fresh e2e product present.
 - ✅ 2026-12-13: `e2e/sweep-stale-fixtures.ts` runs in global setup (rows with an `e2e-` slug or `external_id` older than 1 h; best effort, logs names). `check:writers` and the fixture job test name leftovers.
+
+### P5B.4 Review decisions that lose a brand's owner
+- **Slice:** admin-api.
+- **Origin:** 2026-12-12 review of the Phase 5 RPCs (line numbers in `20261211211307_admin_review_rpcs.sql` unless named).
+- **Goal:** no review action leaves a brand without an owner and out of the queue, or reports a success that changed nothing.
+- **Deps:** P5B.1.
+- **In:**
+  - **Close as wrong** (`admin_close_edge`, 758-836) rejects the only owner edge and resolves its queue rows but opens no "no owner" row, though `admin_reject_candidate` does (481-495). `apply-brand-links` queues a brand once and `brand-candidates` never re-proposes a decided row, so the brand never comes back. Open the row.
+  - **Merge** (`20261212182953_admin_brand_merge.sql:139-143`): "the survivor already has this edge" ignores review status, so the duplicate's approved owner is superseded when the survivor holds a pending or rejected edge with the same key. The survivor then has no approved owner and every moved product loses its chain. Compare by status; the preview warns.
+  - **Accept a candidate / add an owner** (389-393, 413-414; 565-569, 585-598) look the edge up by key without `valid_to`. With an ended approved edge for the pair (4 on dev), nothing is written, the candidates are settled, the "no owner" row is resolved and the toast says accepted. Write a new current edge, or refuse with a message.
+  - `admin_edit_company`: clearing a field that is already null writes a `[null, null]` audit row and returns `changed: true` (`20261212174610_admin_catalog_edit.sql:189-200`, jsonb null against SQL NULL). The store RPC does it right.
+  - `admin_normalize_url` keeps every second consecutive tracking parameter (`20261212220000_admin_manual_entry.sql:24-27`): `?utm_source=a&utm_medium=b&id=3` becomes `?utm_medium=b&id=3`, so one page can become two documents. Report whether any stored document is affected.
+- **Out:** screen changes (P5B.5).
+- **Files:** a new migration, `supabase/tests/admin_review.sql`, `admin_brand_merge.sql`, `admin_edit.sql`, `admin_manual_entry.sql`.
+- **Verification:** a new SQL check per item, failing before the migration and passing after; every `admin_*.sql` file passes; `e2e/admin-review-brand.spec.ts` and `admin-merge.spec.ts`.
+- ✅ 2026-12-13: migration `20261213164858_review_decisions_keep_owner` (dev + local). Close-as-wrong queues the brand again; merge approves a pending survivor twin and refuses a rejected one; accept/add-owner refuse an ended same-key edge with a message; clearing a null company field is a no-op; `admin_normalize_url` drops every tracking param (no stored document affected). `supabase/tests/admin_owner_loss.sql` (13 checks, 10 failed before).

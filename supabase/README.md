@@ -124,6 +124,7 @@ Catalog tables have select policies only (D-125, P5.16): the API roles have no w
 | 20261212150213 | admin_product_review_no_twin | Drops the same-GTIN list from `admin_product_review` (`products.gtin` is unique) |
 | 20261212174610 | admin_catalog_edit | `admin_edit_company` / `admin_edit_brand` / `admin_edit_product` (one allow-listed field per call, static SQL, the field locked, one audit row with `source`/`method` `manual` and the citation; a company's country, Wikipedia title and Corporations Canada number need a citation, kept on its `manual` `company_sources` row) and `admin_unlock_field`. Checks in `tests/admin_edit.sql` (P5.11, D-135) |
 | 20261212182953 | admin_brand_merge | `admin_brand_merge_preview(from, into)` and `admin_merge_brand(from, into, source_url, note)`, one private function: products, certifications and article links move to the survivor, the duplicate's names become locked aliases, its edges move or close as `superseded`, its candidates and queue rows are superseded and dismissed, `status = merged`; audited. Checks in `tests/admin_brand_merge.sql` (P5.12, D-136) |
+| 20261213164858 | review_decisions_keep_owner | Close-as-wrong requeues an ownerless brand; merge compares the survivor's edge by status; accept/add-owner refuse an ended same-key edge; `admin_edit_company` null-to-null is a no-op; `admin_normalize_url` drops every tracking parameter. Checks in `tests/admin_owner_loss.sql` (P5B.4) |
 
 ## Edge functions
 
