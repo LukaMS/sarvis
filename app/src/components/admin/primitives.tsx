@@ -317,9 +317,10 @@ const s = StyleSheet.create({
     gap: 6,
     borderWidth: 1,
     borderRadius: AdminRadius.sm,
-    paddingHorizontal: 14,
+    // The legacy .btn: 7 × 13 px padding, 13 px text, 35 px tall.
+    paddingHorizontal: 13,
     paddingVertical: 7,
   },
-  buttonText: { ...AdminType.body, fontWeight: '600' },
+  buttonText: { ...AdminType.cell, fontWeight: '600' },
   disabled: { opacity: 0.5 },
 });

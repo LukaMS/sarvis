@@ -2123,6 +2123,17 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Verification:** cold timings before and after in PROGRESS; `tests/admin_quality_stats.sql` and `admin_review_queue.sql` pass on a cold first run; `npm run e2e` passes twice in a row, both projects.
 - **Result (2026-12-12):** the queue reads as its owner and the quality stats read a covering index (D-141): 25.5k → 5.9k and 113k → 14k buffer hits per call, no temp spill; `npm run e2e` (now `scripts/e2e.mjs`, always both projects) passed twice in a row, 61 + 29 each. See PROGRESS.
 
+### P5.21 Admin look polish from the exit check
+- **Slice:** admin-shell.
+- **Origin:** found in P5.15 (the per-page comparison with `docs/baseline/admin/` is in PROGRESS). The layout and palette match; these are the drifts.
+- **Goal:** the admin pages fit 1280 px and use one control style, as the legacy admin did.
+- **Deps:** P5.13.
+- **In:** the last column is cut off at 1280 px on Brands ("Updated") and Runs ("Counts"); the Stores tabs are square boxed buttons while every other page uses pill chips; the reference-price value wraps ("$23.17 / per ⏎ kilogram") and the Sources page's "checked" date wraps over three lines; price rows are ~80 px tall with the "Checked against" cell top-aligned. Check density against THEME.md (13.5 px body, 32 px buttons): controls look about 1 px larger. The legacy has a full-width top bar with a global search and the rebuild has none; keep it out unless it is cheap, and say which in DECISIONS.
+- **Out:** new features.
+- **Files:** `app/src/components/admin/**`, `app/src/theme/admin.ts`.
+- **Verification:** the Phase 5 rules, plus screenshots of Brands, Runs, the four Stores tabs and Sources at 1280 × 800 next to their baselines.
+- **Result (2026-12-12):** `DataTable` fits its container (columns shrink to a minimum, a width-less column takes the rest); Runs, Sources and Products moved secondary fields under a primary one; Stores tabs are pills; buttons and cells at the legacy 13 px; reference prices on one line; no top bar (D-142). See PROGRESS.
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P5.7 Review one product, with its legacy facts

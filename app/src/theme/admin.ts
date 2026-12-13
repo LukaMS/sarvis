@@ -40,6 +40,8 @@ export const AdminType = {
   mono: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
   body: { fontSize: 13.5, lineHeight: 20 },
   small: { fontSize: 12, lineHeight: 16 },
+  // Table cells, buttons and tabs: the legacy admin's 13 px (td, .btn).
+  cell: { fontSize: 13, lineHeight: 19 },
   h1: { fontSize: 22, lineHeight: 28, fontWeight: '700' as const },
   h2: { fontSize: 15, lineHeight: 20, fontWeight: '600' as const },
   label: { fontSize: 11, lineHeight: 14, fontWeight: '600' as const, letterSpacing: 0.6 },

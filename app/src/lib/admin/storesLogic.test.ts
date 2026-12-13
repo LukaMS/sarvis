@@ -5,6 +5,7 @@ import {
   boundVerdict,
   findBound,
   formatBound,
+  formatRefValue,
   formatUnitPrice,
   idParam,
   parseTab,
@@ -77,5 +78,22 @@ describe('params and banner value', () => {
     expect(idParam('11111111-1111-1111-1111-111111111111')).not.toBeNull();
     expect(bannerValue('b1', [{ id: 'b1', name: 'A' }])).toBe('b1');
     expect(bannerValue('zz', [{ id: 'b1', name: 'A' }])).toBeNull();
+  });
+});
+
+describe('formatRefValue', () => {
+  it('puts a StatCan price on one short line', () => {
+    expect(formatRefValue(23.17, 'per kilogram')).toBe('$23.17 / kg');
+    expect(formatRefValue('4.29', '500 grams')).toBe('$4.29 / 500 g');
+    expect(formatRefValue(9.5, '1.36 kilograms')).toBe('$9.50 / 1.36 kg');
+    expect(formatRefValue(2, '398 millilitres')).toBe('$2.00 / 398 ml');
+    expect(formatRefValue(3.1, '1 litre')).toBe('$3.10 / 1 L');
+    expect(formatRefValue(5, '2 litres')).toBe('$5.00 / 2 L');
+    expect(formatRefValue(1.25, 'unit')).toBe('$1.25 / unit');
+    expect(formatRefValue(1.25, 'dozen')).toBe('$1.25 / dozen');
+  });
+  it('leaves out a missing unit or value', () => {
+    expect(formatRefValue(1.25, null)).toBe('$1.25');
+    expect(formatRefValue(null, 'per kilogram')).toBe('–');
   });
 });

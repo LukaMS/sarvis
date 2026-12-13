@@ -51,61 +51,65 @@ export default function ProductsPage() {
     {
       key: 'name',
       header: 'Name',
-      width: 320,
+      minWidth: 180,
       sortValue: (r) => r.name,
-      render: (r) => <Text style={s.strong}>{r.name}</Text>,
+      // The source sits under the name (P5.21): nine columns don't fit 1280 px.
+      render: (r) => (
+        <View>
+          <Text style={s.strong}>{r.name}</Text>
+          <Text style={s.dim}>{r.sourceKey}</Text>
+        </View>
+      ),
     },
     {
       key: 'brand',
       header: 'Brand',
-      width: 170,
+      width: 130,
       render: (r) => <Text style={s.body}>{r.brandName ?? '–'}</Text>,
     },
     {
       key: 'size',
       header: 'Size',
-      width: 100,
+      width: 75,
       render: (r) => <Text style={s.body}>{r.quantityText ?? '–'}</Text>,
     },
     {
       key: 'gtin',
       header: 'GTIN',
-      width: 140,
+      width: 125,
       sortValue: (r) => r.gtin,
       render: (r) => <Text style={s.mono}>{r.gtin ?? '–'}</Text>,
     },
     {
       key: 'category',
       header: 'Category',
-      width: 150,
+      width: 125,
       render: (r) => <Text style={s.body}>{r.categoryName ?? '–'}</Text>,
     },
     {
       key: 'review_status',
       header: 'Review',
-      width: 120,
+      width: 110,
       sortValue: (r) => r.reviewStatus,
       render: (r) => <StatusPill status={r.reviewStatus} />,
     },
     {
       key: 'status',
       header: 'Status',
-      width: 120,
+      width: 105,
       sortValue: (r) => r.status,
       render: (r) => <StatusPill status={r.status} />,
     },
     {
-      key: 'source',
-      header: 'Source',
-      width: 120,
-      render: (r) => <Text style={s.body}>{r.sourceKey}</Text>,
-    },
-    {
       key: 'updated_at',
       header: 'Updated',
-      width: 170,
+      width: 150,
       sortValue: (r) => r.updatedAt,
-      render: (r) => <Text style={s.dim}>{formatTime(r.updatedAt)}</Text>,
+      render: (r) => (
+        <Text style={s.dim} numberOfLines={1}>
+          {formatTime(r.updatedAt)}
+        </Text>
+      ),
     },
   ];
 
@@ -180,8 +184,8 @@ export default function ProductsPage() {
 }
 
 const s = StyleSheet.create({
-  body: { ...AdminType.body, color: AdminColors.text },
-  strong: { ...AdminType.body, color: AdminColors.text, fontWeight: '600' },
+  body: { ...AdminType.cell, color: AdminColors.text },
+  strong: { ...AdminType.cell, color: AdminColors.text, fontWeight: '600' },
   dim: { ...AdminType.small, color: AdminColors.textDim },
   mono: { ...AdminType.small, color: AdminColors.text, fontFamily: AdminType.mono },
 });

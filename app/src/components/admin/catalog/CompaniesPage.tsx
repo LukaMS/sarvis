@@ -39,50 +39,54 @@ export default function CompaniesPage() {
     {
       key: 'name',
       header: 'Name',
-      width: 260,
+      minWidth: 170,
       sortValue: (r) => r.name,
       render: (r) => <Text style={s.strong}>{r.name}</Text>,
     },
-    { key: 'slug', header: 'Slug', width: 200, render: (r) => <Text style={s.dim}>{r.slug}</Text> },
+    { key: 'slug', header: 'Slug', width: 170, render: (r) => <Text style={s.dim}>{r.slug}</Text> },
     {
       key: 'kind',
       header: 'Kind',
-      width: 110,
+      width: 95,
       render: (r) => <Text style={s.body}>{r.kind}</Text>,
     },
     {
       key: 'country',
       header: 'Country',
-      width: 90,
+      width: 85,
       sortValue: (r) => r.country,
       render: (r) => <Text style={s.body}>{r.country ?? '–'}</Text>,
     },
     {
       key: 'review_status',
       header: 'Review',
-      width: 120,
+      width: 115,
       sortValue: (r) => r.reviewStatus,
       render: (r) => <StatusPill status={r.reviewStatus} />,
     },
     {
       key: 'status',
       header: 'Status',
-      width: 110,
+      width: 100,
       sortValue: (r) => r.status,
       render: (r) => <StatusPill status={r.status} />,
     },
     {
       key: 'source',
       header: 'Source',
-      width: 130,
+      width: 110,
       render: (r) => <Text style={s.body}>{r.sourceKey}</Text>,
     },
     {
       key: 'updated_at',
       header: 'Updated',
-      width: 170,
+      width: 160,
       sortValue: (r) => r.updatedAt,
-      render: (r) => <Text style={s.dim}>{formatTime(r.updatedAt)}</Text>,
+      render: (r) => (
+        <Text style={s.dim} numberOfLines={1}>
+          {formatTime(r.updatedAt)}
+        </Text>
+      ),
     },
   ];
 
@@ -155,7 +159,7 @@ export default function CompaniesPage() {
 }
 
 const s = StyleSheet.create({
-  body: { ...AdminType.body, color: AdminColors.text },
-  strong: { ...AdminType.body, color: AdminColors.text, fontWeight: '600' },
+  body: { ...AdminType.cell, color: AdminColors.text },
+  strong: { ...AdminType.cell, color: AdminColors.text, fontWeight: '600' },
   dim: { ...AdminType.small, color: AdminColors.textDim },
 });

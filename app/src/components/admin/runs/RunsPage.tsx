@@ -47,11 +47,13 @@ export default function RunsPage() {
       .catch(() => setSources([]));
   }, []);
 
+  // Nine columns didn't fit 1280 px (P5.21): mode sits under the job and the trigger under the
+  // start time, and the counts take the space left.
   const columns: Column<RunRow>[] = [
     {
       key: 'source',
       header: 'Source',
-      width: 150,
+      width: 140,
       render: (r) => (
         <Pressable
           onPress={() => router.push(`/admin/runs/${r.id}` as never)}
@@ -62,47 +64,53 @@ export default function RunsPage() {
         </Pressable>
       ),
     },
-    { key: 'job', header: 'Job', width: 170, render: (r) => <Text style={s.body}>{r.job}</Text> },
     {
-      key: 'mode',
-      header: 'Mode',
-      width: 100,
-      render: (r) => <Text style={s.body}>{modeLabel(r)}</Text>,
+      key: 'job',
+      header: 'Job / mode',
+      width: 160,
+      render: (r) => (
+        <View>
+          <Text style={s.body}>{r.job}</Text>
+          <Text style={s.dim}>{modeLabel(r)}</Text>
+        </View>
+      ),
     },
     {
       key: 'status',
       header: 'Status',
-      width: 170,
+      width: 175,
+      minWidth: 170,
       render: (r) => <StatusPill status={r.status} testID={`runs-status-${r.id}`} />,
     },
     {
       key: 'started',
-      header: 'Started',
-      width: 150,
-      render: (r) => <Text style={s.body}>{formatWhen(r.startedAt)}</Text>,
+      header: 'Started / by',
+      width: 130,
+      render: (r) => (
+        <View>
+          <Text style={s.body} numberOfLines={1}>
+            {formatWhen(r.startedAt)}
+          </Text>
+          <Text style={s.dim}>{r.triggeredBy}</Text>
+        </View>
+      ),
     },
     {
       key: 'duration',
       header: 'Duration',
-      width: 110,
+      width: 100,
       render: (r) => <Text style={s.body}>{formatDuration(r.startedAt, r.finishedAt)}</Text>,
     },
     {
       key: 'counts',
       header: 'Counts',
-      width: 280,
+      minWidth: 170,
       render: (r) => <Text style={s.body}>{countsSummary(r.counts)}</Text>,
-    },
-    {
-      key: 'trigger',
-      header: 'Trigger',
-      width: 90,
-      render: (r) => <Text style={s.body}>{r.triggeredBy}</Text>,
     },
     {
       key: 'actions',
       header: 'Actions',
-      width: 90,
+      width: 85,
       render: (r) =>
         r.actionsRunUrl ? (
           <AdminButton
@@ -181,8 +189,8 @@ export default function RunsPage() {
 }
 
 const s = StyleSheet.create({
-  body: { ...AdminType.body, color: AdminColors.text },
-  link: { ...AdminType.body, color: AdminColors.accent, fontWeight: '600' },
-  strong: { ...AdminType.body, color: AdminColors.text, fontWeight: '600' },
+  body: { ...AdminType.cell, color: AdminColors.text },
+  link: { ...AdminType.cell, color: AdminColors.accent, fontWeight: '600' },
+  strong: { ...AdminType.cell, color: AdminColors.text, fontWeight: '600' },
   dim: { ...AdminType.small, color: AdminColors.textDim },
 });

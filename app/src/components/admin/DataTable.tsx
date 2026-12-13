@@ -1,8 +1,18 @@
 // Admin data table: sortable headers and paging over rows held in memory. Server-paged lists (the
 // catalog browser) pass `total` and `onPageChange`/`onSortChange` instead and the table only renders.
+// The table fits its container (P5.21): fixed-width columns shrink in proportion, down to their
+// `minWidth`, and a column without a width takes the space left. When the minimums don't fit, the
+// columns keep their preferred widths and the table scrolls sideways.
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native';
 
 import { AdminColors, AdminRadius, AdminType } from '../../theme/admin';
 import { isHovered } from './hover';
@@ -16,9 +26,24 @@ export type Column<T> = {
   render?: (row: T) => ReactNode;
   /** Makes the column sortable (client-side unless `onSortChange` is given). */
   sortValue?: (row: T) => string | number | null | undefined;
+  /** Preferred width. Without one the column takes the space the others leave. */
   width?: number;
+  /** The narrowest the column may shrink to (default: 75% of `width`, or 140 without one). */
+  minWidth?: number;
   align?: 'left' | 'right';
 };
+
+/** The narrowest a column may get before the table scrolls sideways. */
+export function columnMin(c: { width?: number; minWidth?: number }): number {
+  return c.minWidth ?? (c.width ? Math.round(c.width * 0.75) : 140);
+}
+
+function cellSize(c: { width?: number; minWidth?: number }) {
+  const minWidth = columnMin(c);
+  return c.width
+    ? { flexBasis: c.width, flexGrow: 0, flexShrink: 1, minWidth }
+    : { flexBasis: 0, flexGrow: 1, flexShrink: 1, minWidth };
+}
 
 export type DataTableProps<T> = {
   columns: Column<T>[];
@@ -43,6 +68,15 @@ export function DataTable<T>(props: DataTableProps<T>) {
   const [localPage, setLocalPage] = useState(0);
   const [localSort, setLocalSort] = useState<{ key: string; dir: SortDir } | undefined>();
   const sort = props.sort ?? localSort;
+  const [fitWidth, setFitWidth] = useState<number | null>(null);
+  const minTotal = columns.reduce((sum, c) => sum + columnMin(c), 0);
+  // When even the minimums don't fit, the table scrolls anyway, so give it the preferred widths.
+  const preferredTotal = columns.reduce((sum, c) => sum + Math.max(c.width ?? 0, columnMin(c)), 0);
+  const onLayout = (e: LayoutChangeEvent) => {
+    // The wrap has a 1 px border on each side.
+    const w = Math.floor(e.nativeEvent.layout.width) - 2;
+    if (w > 0 && w !== fitWidth) setFitWidth(w);
+  };
 
   const visible = useMemo(() => {
     if (server) return [...rows];
@@ -65,17 +99,15 @@ export function DataTable<T>(props: DataTableProps<T>) {
   };
 
   return (
-    <View style={s.wrap} testID={testID}>
+    <View style={s.wrap} testID={testID} onLayout={onLayout}>
       <ScrollView horizontal contentContainerStyle={s.scrollContent}>
-        <View style={s.table}>
+        <View
+          style={fitWidth ? { width: fitWidth >= minTotal ? fitWidth : preferredTotal } : s.table}
+        >
           <View style={s.headRow}>
             {columns.map((c) => {
               const active = sort?.key === c.key;
-              const cell = [
-                s.cell,
-                c.width ? { width: c.width } : s.flex,
-                c.align === 'right' && s.right,
-              ];
+              const cell = [s.cell, cellSize(c), c.align === 'right' && s.right];
               return c.sortValue || (props.onSortChange && c.sortValue) ? (
                 <Pressable
                   key={c.key}
@@ -116,14 +148,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
             visible.map((row) => {
               const id = rowKey(row);
               const cells = columns.map((c) => (
-                <View
-                  key={c.key}
-                  style={[
-                    s.cell,
-                    c.width ? { width: c.width } : s.flex,
-                    c.align === 'right' && s.right,
-                  ]}
-                >
+                <View key={c.key} style={[s.cell, cellSize(c), c.align === 'right' && s.right]}>
                   {c.render ? (
                     c.render(row)
                   ) : (
@@ -202,10 +227,10 @@ const s = StyleSheet.create({
     alignItems: 'center',
   },
   rowHover: { backgroundColor: AdminColors.surface2 },
-  cell: { paddingHorizontal: 14, paddingVertical: 10, minWidth: 80 },
-  flex: { flex: 1 },
+  // The legacy admin's td: 9 × 13 px padding, 13 px text.
+  cell: { paddingHorizontal: 13, paddingVertical: 9 },
   right: { alignItems: 'flex-end' },
-  cellText: { ...AdminType.body, color: AdminColors.text },
+  cellText: { ...AdminType.cell, color: AdminColors.text },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
