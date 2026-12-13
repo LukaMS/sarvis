@@ -96,7 +96,17 @@ export async function startRun(
       return;
     }
     written++;
-    await store.addEvent({ run_id: runId, severity, event_type: eventType, message, details });
+    // A lost event is not worth a run: a throw here from the catch path would leave the run
+    // `running`, holding the lock until the sweep.
+    try {
+      await store.addEvent({ run_id: runId, severity, event_type: eventType, message, details });
+    } catch (err) {
+      dropped++;
+      log.warn('A run event could not be stored.', {
+        eventType,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
   };
 
   if (sweptStaleRuns > 0) {
@@ -105,4 +115,24 @@ export async function startRun(
     });
   }
   return { runId, sweptStaleRuns, startedAt, log, event, eventsDropped: () => dropped };
+}
+
+/**
+ * Writes the final status. If the full patch (counts, summary) is refused, the status and finish
+ * time still go in on their own, so the run stops holding the lock.
+ */
+export async function finishRun(
+  store: Pick<RunStore, 'updateRun'>,
+  runId: string,
+  patch: Parameters<RunStore['updateRun']>[1],
+  log: Logger,
+): Promise<void> {
+  try {
+    await store.updateRun(runId, patch);
+  } catch (err) {
+    log.error('The final run update failed; writing the status alone.', {
+      error: err instanceof Error ? err.message : String(err),
+    });
+    await store.updateRun(runId, { status: patch.status, finished_at: patch.finished_at });
+  }
 }

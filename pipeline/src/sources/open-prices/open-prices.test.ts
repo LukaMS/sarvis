@@ -283,10 +283,11 @@ describe('Open Prices source through the driver', () => {
     expect(store.runs[0]?.dump_url).toBe(PRICES);
   });
 
-  it('any other rejection still ends the run with errors', async () => {
+  it('any other rejection is logged; a few leave the run completed (D-151)', async () => {
     const { result, store } = await run(null, 'something_else');
-    expect(result.status).toBe('completed_with_errors');
+    expect(result.status).toBe('completed');
     expect(store.events.some((e) => e.event_type === 'records_not_written')).toBe(true);
+    expect(store.events.some((e) => e.event_type === 'records_not_written_tolerated')).toBe(true);
   });
 
   it('a sample writes N records: the stores its prices need, then the prices', async () => {

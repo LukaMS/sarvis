@@ -162,6 +162,13 @@ export function createWikipediaSource(
       return steps;
     },
 
+    recover(step) {
+      // A failed check still counts as done, so the last one flushes the extracts that wait.
+      if (step.kind !== 'check') return [];
+      checksDone++;
+      return takeExtractSteps(checksDone >= checkSteps);
+    },
+
     async fetch(step, ctx): Promise<FetchResult<WpStep>> {
       if (step.kind === 'check') {
         const url = queryUrl(

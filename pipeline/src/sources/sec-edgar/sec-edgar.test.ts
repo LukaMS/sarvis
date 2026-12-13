@@ -390,7 +390,7 @@ describe('sec-edgar: through the run driver', () => {
     };
   };
 
-  function fakeHttp(requests: HttpRequest[]): HttpClient {
+  function fakeHttp(requests: HttpRequest[], failCik?: string): HttpClient {
     const bodyFor = (url: string): string => {
       if (url.includes('CIK0001668717')) return SUB_20F;
       if (url.includes('/submissions/'))
@@ -401,6 +401,7 @@ describe('sec-edgar: through the run driver', () => {
     return {
       async request(req) {
         requests.push(req);
+        if (failCik && req.url.includes(failCik)) throw new Error('HTTP 404');
         return {
           url: req.url,
           status: 200,
@@ -416,7 +417,11 @@ describe('sec-edgar: through the run driver', () => {
     };
   }
 
-  async function run(store: ReturnType<typeof createMemoryRunStore>, sampleSize: number | null) {
+  async function run(
+    store: ReturnType<typeof createMemoryRunStore>,
+    sampleSize: number | null,
+    failCik?: string,
+  ) {
     const written: { kind: RecordKind; records: unknown[] }[] = [];
     const writerOf = (kind: RecordKind): RecordWriter<RecordKind> => ({
       async upsert(records) {
@@ -451,7 +456,7 @@ describe('sec-edgar: through the run driver', () => {
             return { id: `${runId}-raw-${seq}` };
           },
         }),
-        http: fakeHttp(requests),
+        http: fakeHttp(requests, failCik),
         contactEmail: 'test@example.org',
         log: silent,
       },
@@ -481,6 +486,15 @@ describe('sec-edgar: through the run driver', () => {
     expect(skipped.map((e) => e.message)).toEqual([
       'anheuser-busch-inbev: no 10-K to read (foreign).',
     ]);
+  });
+
+  it('one company with a bad CIK costs that company, not the ones after it (P5B.13)', async () => {
+    const store = createMemoryRunStore({ sources: [SOURCE_ROW] });
+    const { result, raws, requests } = await run(store, null, CONAGRA.cik);
+    expect(result.status).toBe('completed_with_errors');
+    // AB InBev (20-F), Conagra (fails), then Kraft Heinz is still read.
+    expect(requests.filter((r) => r.url.includes('/submissions/'))).toHaveLength(3);
+    expect(raws.map((b) => parseEnvelope(b).company.slug)).toEqual(['kraft-heinz']);
   });
 
   it('a re-run skips the exhibits it stored and writes nothing', async () => {

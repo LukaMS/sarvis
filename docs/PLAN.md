@@ -160,22 +160,6 @@ Planned in P5.0 (D-124).
 - The Phase 4 rules (provenance, idempotent, decisions don't get overwritten) and the Phase 5 rules (writes go through audited RPCs; tests never decide real rows) still apply.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P5B.13 Runs that skip work or never go green
-- **Slice:** pipeline-runs.
-- **Origin:** 2026-12-12 pipeline review.
-- **Goal:** one bad record or one failed request costs that record, not the rest of the run or every run after it.
-- **Deps:** none.
-- **In:**
-  - A failed fetch on a chained step drops every later step: `runs/driver.ts:316-321` continues, and `next` is only returned on success (`sources/wikidata/index.ts:224-228`, `sources/sec-edgar/index.ts:222-224`). SEC: one company's CIK 404 skips every company after it by slug, on every run. Wikidata: one failed 50-label query drops the remaining strings.
-  - If `event()` or the final `updateRun` throws in the catch path, the run stays `running` and holds the lock until the 6-hour sweep (`driver.ts:500-533`, `jobs/runner.ts:175-195`).
-  - One record that is rejected every day makes every OFF run `completed_with_errors`: a failure issue daily, deltas fetched again, and after 13 days `auto` picks a full run every day (`runs/store.ts:183-196` counts only `completed`). Decide what counts as a clean enough run and say it in DECISIONS.
-  - Wikipedia: the last extract flush is skipped if any check step failed (`sources/wikipedia/index.ts:177-179`).
-  - Workflows: the `dev-db` concurrency group keeps one pending run, so two pushes while the daily OFF run waits cancel it with no issue (`pipeline-off.yml:43-45`, `dev-db-checks.yml`). GitHub added larger queues in May 2026; read the current docs before changing it. A job that hits `timeout-minutes` probably ends `cancelled`, so the `if: failure()` issue step doesn't run: confirm and cover it.
-  - The `check:*` scripts exit 0 when the key is missing locally: exit non-zero, as CI already guards.
-- **Out:** new schedules (P6.0).
-- **Files:** `pipeline/src/runs/**`, `pipeline/src/jobs/runner.ts`, `pipeline/src/sources/wikidata/index.ts`, `sec-edgar/index.ts`, `wikipedia/index.ts`, `.github/workflows/*.yml`, their tests.
-- **Verification:** unit tests with a failing step in the middle of a chain (the later steps run); the pipeline e2e; `gh workflow run pipeline-off.yml -f force_failure=true` still opens the issue; a dry SEC sample with a made-up bad CIK in the middle.
-
 ### [ ] P5B.14 Products that vanish or lose their category
 - **Slice:** pipeline-db.
 - **Origin:** 2026-12-12 pipeline review. The second item has a date: delta raw files pass their 30-day retention from about 2027-01-07.
@@ -625,6 +609,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P5B.10 OFF lookup: the UPC-E form and a limit per caller
 - [x] P5B.11 Matcher: fast enough for a receipt, and closed to anonymous callers
 - [x] P5B.12 Wikidata: duplicate brands, dropped holds and owners that came back
+- [x] P5B.13 Runs that skip work or never go green
 - [x] P5B.17 E2E fixtures left by an interrupted run are swept
 
 ### Phase 6 — Scheduling and operations

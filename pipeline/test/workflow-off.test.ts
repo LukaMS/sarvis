@@ -30,9 +30,11 @@ describe('pipeline-off workflow', () => {
   });
 
   it('shares the dev-database concurrency group and never cancels a running import', () => {
-    expect(childKeys('concurrency')).toEqual(['group', 'cancel-in-progress']);
+    expect(childKeys('concurrency')).toEqual(['group', 'queue']);
     expect(text).toMatch(/^ {2}group: dev-db$/m);
-    expect(text).toMatch(/^ {2}cancel-in-progress: false$/m);
+    // `queue: max` keeps up to 100 runs waiting; the default cancelled the older pending one.
+    expect(text).toMatch(/^ {2}queue: max$/m);
+    expect(text).not.toMatch(/cancel-in-progress: true/);
   });
 
   it('asks only for read access to the code and write access to issues', () => {
@@ -78,7 +80,7 @@ describe('pipeline-off workflow', () => {
     expect(text).not.toMatch(/^ {4}needs:/m);
     const steps = [
       ...text.matchAll(
-        /if: \$\{\{ failure\(\) \}\}\r?\n\s+uses: \.\/\.github\/actions\/failure-issue/g,
+        /if: \$\{\{ failure\(\) \|\| cancelled\(\) \}\}\r?\n\s+uses: \.\/\.github\/actions\/failure-issue/g,
       ),
     ];
     expect(steps).toHaveLength(2);

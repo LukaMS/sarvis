@@ -48,7 +48,7 @@ import type {
   SourceRunContext,
 } from '../sources/source.ts';
 import { type UpsertCounts, addCounts, computeFinalStatus } from './progress.ts';
-import { SourceRefusedError, checkSource, startRun } from './start.ts';
+import { SourceRefusedError, checkSource, finishRun, startRun } from './start.ts';
 import type { RunStore } from './store.ts';
 
 export { DEFAULT_RUN_TIMEOUT_MS, MAX_RUN_EVENTS, SourceRefusedError } from './start.ts';
@@ -206,6 +206,9 @@ export function isFatal(err: unknown): boolean {
   );
 }
 
+/** See the not-written rule in runSource (D-151). */
+const MIN_TOLERATED_NOT_WRITTEN = 10;
+
 export async function runSource<K extends RecordKind>(
   source: Source<K>,
   opts: RunOptions,
@@ -281,6 +284,7 @@ export async function runSource<K extends RecordKind>(
     deps.writer.deactivateUnseen !== undefined;
   const seen = new Set<string>();
   let hadErrors = false;
+  let notWritten = 0;
   let errorSummary: string | null = null;
   let deactivated: number | null = null;
 
@@ -316,6 +320,8 @@ export async function runSource<K extends RecordKind>(
         fetched = await source.fetch(step, ctx);
       } catch (err) {
         await stepError(err, 'fetch', { seq });
+        // A chained source would otherwise lose every step that only this one led to.
+        queue.push(...(source.recover?.(step, ctx) ?? []));
         continue;
       }
       queue.push(...(fetched.next ?? []));
@@ -443,8 +449,9 @@ export async function runSource<K extends RecordKind>(
             });
           }
           if (rejected.length > 0) {
-            // Valid but unwritten: the run can't end clean, and the first few say why.
-            hadErrors = true;
+            // Valid but unwritten: the first few say why. Whether the run ends clean is decided
+            // once the whole run is counted (a few turned away every day must not fail it).
+            notWritten += rejected.length;
             await event(
               'warn',
               'records_not_written',
@@ -460,6 +467,24 @@ export async function runSource<K extends RecordKind>(
         }
       }
       await store.updateRun(runId, { counts, expected_total: expectedTotal });
+    }
+
+    // D-151: a handful of valid records the writer turns away is normal for a big source (one
+    // record can be rejected every day); a run is clean enough with up to 0.1% of its valid
+    // records (at least 10) unwritten. More than that means something is wrong.
+    if (notWritten > 0) {
+      const allowed = Math.max(MIN_TOLERATED_NOT_WRITTEN, Math.floor(counts.valid * 0.001));
+      if (notWritten > allowed) {
+        hadErrors = true;
+        errorSummary ??= `${notWritten} valid records were not written (more than ${allowed}).`;
+      } else {
+        await event(
+          'warn',
+          'records_not_written_tolerated',
+          `${notWritten} valid records were not written; within the ${allowed} a run may leave.`,
+          { notWritten, allowed },
+        );
+      }
     }
 
     // Whole-run safeguards: mostly invalid, or a full run that fell to 0 from a previous count.
@@ -530,13 +555,18 @@ export async function runSource<K extends RecordKind>(
     }
   }
 
-  await store.updateRun(runId, {
-    status,
-    finished_at: now().toISOString(),
-    counts,
-    expected_total: expectedTotal,
-    error_summary: errorSummary,
-  });
+  await finishRun(
+    store,
+    runId,
+    {
+      status,
+      finished_at: now().toISOString(),
+      counts,
+      expected_total: expectedTotal,
+      error_summary: errorSummary,
+    },
+    log,
+  );
   await event(
     status === 'completed' ? 'info' : status === 'failed' ? 'error' : 'warn',
     'run_finished',

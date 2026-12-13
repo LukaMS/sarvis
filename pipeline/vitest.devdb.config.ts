@@ -5,6 +5,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     include: ['src/**/*.devdb.ts'],
+    setupFiles: ['./src/db/devdb-setup.ts'],
     testTimeout: 120_000,
     hookTimeout: 120_000,
   },

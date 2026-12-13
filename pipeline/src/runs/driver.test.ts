@@ -447,6 +447,30 @@ describe('runSource: lifecycle', () => {
 
   it('records the writer could not store give completed_with_errors and no deactivation', async () => {
     const { store, deps, deactivations } = setup();
+    // 11 turned away is over the 10 a run may leave (D-151).
+    const bad = Array.from({ length: 11 }, (_, i) => ({
+      key: `r${i}`,
+      message: 'Unknown brand x; the record was not written.',
+    }));
+    deps.writer.upsert = async (records) => ({
+      inserted: records.length - 11,
+      updated: 0,
+      unchanged: 0,
+      skipped_locked: 0,
+      rejected: bad,
+    });
+    const items = Array.from({ length: 12 }, (_, i) => good(`p${i}`));
+    const result = await runSource(fakeSource({ pages: [items] }), full, deps);
+    expect(result.status).toBe('completed_with_errors');
+    expect(result.counts.inserted).toBe(1);
+    expect(deactivations).toHaveLength(0);
+    const event = store.events.find((e) => e.event_type === 'records_not_written');
+    expect(event?.details?.examples).toHaveLength(5);
+    expect(event?.details?.examples).toMatchObject([{ key: 'r0' }, { key: 'r1' }, {}, {}, {}]);
+  });
+
+  it('a record or two the writer turns away every day leaves the run completed (D-151)', async () => {
+    const { store, deps, deactivations } = setup();
     deps.writer.upsert = async (records) => ({
       inserted: records.length - 1,
       updated: 0,
@@ -455,11 +479,72 @@ describe('runSource: lifecycle', () => {
       rejected: [{ key: 'b', message: 'Unknown brand x; the record was not written.' }],
     });
     const result = await runSource(fakeSource({ pages: [[good('a'), good('b')]] }), full, deps);
+    expect(result.status).toBe('completed');
+    expect(deactivations).toHaveLength(1);
+    const types = store.events.map((e) => e.event_type);
+    expect(types).toContain('records_not_written');
+    expect(types).toContain('records_not_written_tolerated');
+  });
+
+  it('a failed fetch goes on with the steps the source names in recover (P5B.13)', async () => {
+    const { store, deps } = setup();
+    const src = fakeSource({ pages: [[good('a')], [good('b')], [good('c')]] });
+    const fetched: number[] = [];
+    const inner = src.fetch.bind(src);
+    src.fetch = async (page, ctx) => {
+      fetched.push(page);
+      if (page === 1) throw new Error('boom');
+      const r = await inner(page, ctx);
+      // The chain only reaches page 2 through page 1.
+      return page === 0 ? { ...r, next: [1] } : r;
+    };
+    src.recover = (page) => (page === 1 ? [2] : []);
+    const result = await runSource(src, full, deps);
+    expect(fetched).toEqual([0, 1, 2]);
     expect(result.status).toBe('completed_with_errors');
-    expect(result.counts.inserted).toBe(1);
-    expect(deactivations).toHaveLength(0);
-    const event = store.events.find((e) => e.event_type === 'records_not_written');
-    expect(event?.details).toMatchObject({ examples: [{ key: 'b' }] });
+    expect(store.events.map((e) => e.event_type)).toContain('fetch_failed');
+  });
+
+  it('without recover a failed step still drops what only it led to', async () => {
+    const { deps } = setup();
+    const src = fakeSource({ pages: [[good('a')], [good('b')], [good('c')]] });
+    const fetched: number[] = [];
+    const inner = src.fetch.bind(src);
+    src.fetch = async (page, ctx) => {
+      fetched.push(page);
+      if (page === 1) throw new Error('boom');
+      return inner(page, ctx);
+    };
+    await runSource(src, full, deps);
+    expect(fetched).toEqual([0, 1]);
+  });
+
+  it('a run event that cannot be stored does not leave the run running (P5B.13)', async () => {
+    const { store, deps } = setup();
+    const add = store.addEvent.bind(store);
+    store.addEvent = async (e) => {
+      if (e.event_type === 'run_failed') throw new Error('events down');
+      return add(e);
+    };
+    const src = fakeSource({ pages: [[good('a')]] });
+    src.plan = () => {
+      throw new Error('plan broke');
+    };
+    const result = await runSource(src, full, deps);
+    expect(result.status).toBe('failed');
+    expect(store.runs.at(-1)?.status).toBe('failed');
+  });
+
+  it('a refused final update still frees the run with the status alone (P5B.13)', async () => {
+    const { store, deps } = setup();
+    const update = store.updateRun.bind(store);
+    store.updateRun = async (id, patch) => {
+      if ('counts' in patch && patch.status) throw new Error('counts refused');
+      return update(id, patch);
+    };
+    const result = await runSource(fakeSource({ pages: [[good('a')]] }), full, deps);
+    expect(result.status).toBe('completed');
+    expect(store.runs.at(-1)?.status).toBe('completed');
   });
 
   it("writes a writer's events to the run log without failing the run (P4.10)", async () => {

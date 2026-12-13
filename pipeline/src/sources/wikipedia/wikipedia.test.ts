@@ -299,11 +299,20 @@ describe('wikipedia: through the run driver', () => {
     rate_limit_per_sec: 1,
   };
 
-  function fakeHttp(requests: HttpRequest[], lagFirst = false): HttpClient {
+  function fakeHttp(requests: HttpRequest[], lagFirst = false, failLast = false): HttpClient {
     let lagged = !lagFirst;
     return {
       async request(req) {
         requests.push(req);
+        const u = new URL(req.url);
+        // The last check batch (the one with Filler 50) is the one that fails.
+        if (
+          failLast &&
+          !u.searchParams.get('prop')?.startsWith('extracts') &&
+          u.searchParams.get('titles')?.endsWith('Filler 50')
+        ) {
+          throw new Error('HTTP 500');
+        }
         const prop = new URL(req.url).searchParams.get('prop') ?? '';
         let body = JSON.stringify(prop.startsWith('extracts') ? EXTRACTS : CHECK);
         const headers: Record<string, string> = {};
@@ -327,7 +336,12 @@ describe('wikipedia: through the run driver', () => {
     };
   }
 
-  async function run(companies: WpCompany[], sampleSize: number | null, lagFirst = false) {
+  async function run(
+    companies: WpCompany[],
+    sampleSize: number | null,
+    lagFirst = false,
+    failLast = false,
+  ) {
     const store = createMemoryRunStore({ sources: [SOURCE_ROW] });
     const written: { kind: RecordKind; records: unknown[] }[] = [];
     const writerOf = (kind: RecordKind): RecordWriter<RecordKind> => ({
@@ -365,7 +379,7 @@ describe('wikipedia: through the run driver', () => {
             return { id: `raw-${seq}` };
           },
         }),
-        http: fakeHttp(requests, lagFirst),
+        http: fakeHttp(requests, lagFirst, failLast),
         log: silent,
       },
     );
@@ -388,6 +402,20 @@ describe('wikipedia: through the run driver', () => {
       ['company_enrichment', 5],
     ]);
     expect(result.counts).toMatchObject({ fetched: 10, valid: 10, invalid: 0, inserted: 10 });
+  });
+
+  it('flushes the waiting extracts when the last check fails (P5B.13)', async () => {
+    const fillers = Array.from({ length: 46 }, (_, i) => ({
+      ...company(0),
+      qid: `Q9${i}`,
+      title: `Filler ${5 + i}`,
+    }));
+    const { result, written } = await run([...COMPANIES, ...fillers], null, false, true);
+    expect(result.status).toBe('completed_with_errors');
+    expect(written.map((w) => [w.kind, w.records.length])).toEqual([
+      ['document', 5],
+      ['company_enrichment', 5],
+    ]);
   });
 
   it('stores nothing and writes nothing when no page changed', async () => {

@@ -31,9 +31,11 @@ describe('dev-db-checks workflow', () => {
   });
 
   it('shares the dev-database concurrency group and never cancels a running check', () => {
-    expect(childKeys('concurrency')).toEqual(['group', 'cancel-in-progress']);
+    expect(childKeys('concurrency')).toEqual(['group', 'queue']);
     expect(text).toMatch(/^ {2}group: dev-db$/m);
-    expect(text).toMatch(/^ {2}cancel-in-progress: false$/m);
+    // `queue: max` keeps up to 100 runs waiting; the default cancelled the older pending one.
+    expect(text).toMatch(/^ {2}queue: max$/m);
+    expect(text).not.toMatch(/cancel-in-progress: true/);
   });
 
   it('asks only for read access to the code', () => {
@@ -46,7 +48,9 @@ describe('dev-db-checks workflow', () => {
     expect(report).toBeGreaterThan(text.indexOf('\n  checks:'));
     const job = text.slice(report);
     expect(job).toMatch(/^ {4}needs: checks$/m);
-    expect(job).toMatch(/failure\(\) && github\.ref == 'refs\/heads\/main'/);
+    expect(job).toMatch(/needs\.checks\.result == 'cancelled'/);
+    expect(job).toMatch(/needs\.checks\.result == 'failure'/);
+    expect(job).toMatch(/github\.ref == 'refs\/heads\/main'/);
     expect(job).toMatch(/uses: \.\/\.github\/actions\/failure-issue/);
     expect(job).not.toMatch(/secrets\./);
     expect(text.match(/issues: write/g)).toHaveLength(1);

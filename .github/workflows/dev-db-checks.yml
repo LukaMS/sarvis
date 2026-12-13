@@ -29,7 +29,7 @@ permissions:
 # Shared with every workflow that writes to the dev project (P6.1), so they queue, not overlap.
 concurrency:
   group: dev-db
-  cancel-in-progress: false
+  queue: max
 
 jobs:
   checks:
@@ -108,7 +108,8 @@ jobs:
   # code the checks run. The body holds links only.
   report:
     needs: checks
-    if: ${{ failure() && github.ref == 'refs/heads/main' }}
+    # Not `failure()` alone: a checks job that hits its timeout ends cancelled.
+    if: ${{ always() && (needs.checks.result == 'failure' || needs.checks.result == 'cancelled') && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
