@@ -3,6 +3,24 @@
 
 Newest entry first.
 
+## 2026-12-13 — P5B.15 Seed jobs and rejections respect what an admin decided (done)
+
+**What changed** (pipeline only, no migration; `brand-seed@1.1.0`, `brand-fix@1.3.0`, `brand-resolver@1.1.0`; D-153)
+- An admin's decision = a locked field a person edited (`audit_log` with an actor) or an edge a person reviewed (`reviewed_by` set). brand-seed and brand-fix leave them alone and warn `admin_decision_kept` (row, field, stored, list); a person-approved edge the fix list closes stays, with its brand's add held. The guarded updates also check `locked_fields`/`aliases`/`reviewed_by`.
+- brand-seed and banner-seed approve only pending companies the `manual` source wrote; another source's row under a listed slug fails the job.
+- brand-fix: a close and its replacement add (and a parent close with the seed's new parent edge) are one item, so `--sample` can't stop between them.
+- link-brands: a rejected brand answers its name and alias keys (after seed and name): no brand, linked products set to `brand_id` null, no `slug-2`.
+- brand-candidates: revives a row it superseded itself when proposed again; superseding dismisses the candidate's open queue rows.
+- Product writer: an auto-approved source's record whose GTIN a rejected legacy row holds frees it (audited) and gets its own product.
+
+**Verification:** unit tests for each case (`npm test` 1624 pass), `typecheck`, `lint`, `format`. New `check:admin-decisions` on dev, fixture rows and a throwaway admin, 5/5: seed run 1 wrote 3 rows, run 2 read 0; after `admin_edit_brand` renamed the brand, run 3 read 0, the name stayed, and the warning named `name` and `aliases` (the rename RPC keeps the old name as an alias and locks it); after `admin_review_entity` rejected a fixture brand, link-brands made 0 brands, unlinked the linked product, run 2 read 0; guarded alias patch, supersede/revive with queue dismissal and the GTIN release checked against PostgREST. Nothing left behind. Real jobs on dev, dry: brand-seed 0, banner-seed 0, brand-fix 1, brand-candidates 127, link-brands 33 (the same on the old code: pending OFF work, 0 rejected keys); run for real, then 0 / 0 / 0. Pipeline e2e passes.
+
+**Dev state:** no admin edits, person-reviewed edges, rejected brands or rejected legacy products with a GTIN yet, so the new rules changed no real row.
+
+**Next:** P5B.16.
+
+---
+
 ## 2026-12-13 — P5B.14 Products that vanish or lose their category (done)
 
 **What changed** (pipeline only, no migration; `categorize-tags@1.1.0`; D-152)

@@ -7,6 +7,9 @@
 //
 //   1. seeded: a key in the P4.12 or P4.25 seed lists goes to the seeded brand (D-099);
 //   2. name: a usable brand whose name has the key (IGNORED_KEYS drop wrong ones, D-100);
+//   2b. rejected: a brand an admin rejected, by its name or an alias (P5B.15, D-153). A rejected
+//      brand means "this string is not a brand" and stays the answer for its key: the product
+//      gets no brand (one linked to a brand gets `brand_id` null), and no replacement is made;
 //   3. merged: a merged brand's name or alias, read as its target's (a new spelling for it);
 //   4. alias: a usable brand with the key among its aliases. When that brand shares a Wikidata item
 //      with a company and carries its name ("Mondelez International"), the key becomes its own
@@ -56,7 +59,7 @@ import { FIX_BRANDS, IGNORED_KEYS } from './brand-fix-list.ts';
 import type { Job, JobContext } from './job.ts';
 
 export const LINK_BRANDS_JOB_NAME = 'link-brands';
-export const LINK_BRANDS_JOB_VERSION = '1.0.0';
+export const LINK_BRANDS_JOB_VERSION = '1.1.0';
 /** `method_version` of every row the job writes (PLAN Phase 4 rules). */
 export const BRAND_RESOLVER_VERSION = `brand-resolver@${LINK_BRANDS_JOB_VERSION}`;
 export const OFF_SOURCE_KEY = 'off';
@@ -113,6 +116,10 @@ export interface LinkProductRow {
 
 export type Via = 'seed' | 'name' | 'merged' | 'alias';
 
+/** A brand an admin rejected: `review_status` (the review RPC) or `status` (DATA_MODEL). */
+export const isRejectedBrand = (b: Pick<LinkBrandRow, 'status' | 'review_status'>) =>
+  b.review_status === 'rejected' || b.status === 'rejected';
+
 export type Target =
   | {
       kind: 'brand';
@@ -123,6 +130,8 @@ export type Target =
       /** An owner edge the brand still needs (an OFF brand split from a company-named brand). */
       needEdge: LinkCompanyRow | null;
     }
+  /** The key belongs to a rejected brand: no brand (D-153). */
+  | { kind: 'none'; rejected: LinkBrandRow }
   | {
       kind: 'new';
       key: string;
@@ -214,6 +223,7 @@ export function createResolver(input: ResolverInput): Resolver {
 
   const names = new Map<string, LinkBrandRow[]>();
   const merged = new Map<string, LinkBrandRow[]>();
+  const rejected = new Map<string, LinkBrandRow[]>();
   const aliases = new Map<string, LinkBrandRow[]>();
   const push = (m: Map<string, LinkBrandRow[]>, k: string, b: LinkBrandRow) => {
     const list = m.get(k) ?? [];
@@ -227,6 +237,10 @@ export function createResolver(input: ResolverInput): Resolver {
     if (b.status === 'merged') {
       const target = live(b);
       if (target) for (const k of keys) push(merged, k, target);
+      continue;
+    }
+    if (isRejectedBrand(b)) {
+      for (const k of keys) push(rejected, k, b);
       continue;
     }
     if (!usable(b)) continue;
@@ -290,9 +304,12 @@ export function createResolver(input: ResolverInput): Resolver {
     const byName = notIgnored(key, names.get(key));
     const byMerge = notIgnored(key, merged.get(key));
     const byAlias = notIgnored(key, aliases.get(key));
+    const byReject = rejected.get(key) ?? [];
     if (seededRow) t = brandTarget(seededRow, 'seed', key);
     else if (byName.length > 0) t = brandTarget(best(key, byName), 'name', key);
-    else if (byMerge.length > 0) t = brandTarget(best(key, byMerge), 'merged', key);
+    else if (byReject.length > 0) {
+      t = { kind: 'none', rejected: [...byReject].sort((a, b) => (a.slug < b.slug ? -1 : 1))[0]! };
+    } else if (byMerge.length > 0) t = brandTarget(best(key, byMerge), 'merged', key);
     else if (byAlias.length > 0) {
       const split = splitOwner(key);
       if (split) t = { kind: 'new', key, owner: split.owner, from: split.from };
@@ -310,6 +327,7 @@ export function createResolver(input: ResolverInput): Resolver {
     resolve,
     isOwned(key) {
       const t = resolve(key);
+      if (t.kind === 'none') return false;
       return t.kind === 'new'
         ? t.owner !== null
         : input.ownedBrandIds.has(t.brand.id) || t.needEdge !== null;
@@ -372,11 +390,13 @@ export interface LinkBrandsDeps {
   addSpelling(brand: LinkBrandRow, spelling: string, ctx: JobContext): Promise<boolean>;
   /** Sets brand_id on unlocked rows; returns how many changed. */
   linkProducts(pairs: readonly { id: string; brandId: string }[]): Promise<number>;
+  /** Clears brand_id on unlocked rows (a rejected brand's key, D-153); returns how many changed. */
+  unlinkProducts(ids: readonly string[]): Promise<number>;
 }
 
 interface Tally {
   products: number;
-  byVia: Record<Via | 'new' | 'split', number>;
+  byVia: Record<Via | 'new' | 'split' | 'rejected', number>;
   locked: number;
   newBrands: Set<string>;
   splits: Set<string>;
@@ -386,7 +406,7 @@ interface Tally {
 
 const emptyTally = (): Tally => ({
   products: 0,
-  byVia: { seed: 0, name: 0, merged: 0, alias: 0, new: 0, split: 0 },
+  byVia: { seed: 0, name: 0, merged: 0, alias: 0, new: 0, split: 0, rejected: 0 },
   locked: 0,
   newBrands: new Set(),
   splits: new Set(),
@@ -411,7 +431,9 @@ export function createLinkBrandsJob(
   let spelled = new Set<string>();
   let tally = emptyTally();
 
-  const targetId = (t: Target) => (t.kind === 'brand' ? t.brand.id : created.get(t.key)?.id);
+  /** The brand_id a target gives: null for a rejected key, undefined for a brand not yet made. */
+  const targetId = (t: Target): string | null | undefined =>
+    t.kind === 'brand' ? t.brand.id : t.kind === 'none' ? null : created.get(t.key)?.id;
 
   return {
     name: LINK_BRANDS_JOB_NAME,
@@ -478,7 +500,8 @@ export function createLinkBrandsJob(
         tally.products++;
         if (i.locked) tally.locked++;
         const t = i.target;
-        if (t.kind === 'new') {
+        if (t.kind === 'none') tally.byVia.rejected++;
+        else if (t.kind === 'new') {
           tally.byVia[t.owner ? 'split' : 'new']++;
           (t.owner ? tally.splits : tally.newBrands).add(t.key);
         } else {
@@ -493,7 +516,9 @@ export function createLinkBrandsJob(
             target:
               t.kind === 'brand'
                 ? `${t.brand.slug} (${t.via})`
-                : `new: ${names.get(t.key) ?? i.text}${t.owner ? ` → ${t.owner.slug}` : ''}`,
+                : t.kind === 'none'
+                  ? `none: ${t.rejected.slug} was rejected`
+                  : `new: ${names.get(t.key) ?? i.text}${t.owner ? ` → ${t.owner.slug}` : ''}`,
           });
         }
       }
@@ -553,14 +578,16 @@ export function createLinkBrandsJob(
         if (await deps.addSpelling(t.brand, names.get(c.key) ?? c.text, ctx)) counts.updated++;
       }
 
-      // 4. The products.
+      // 4. The products: linked, or unlinked where the key is a rejected brand's.
       const pairs = open.flatMap((c) => {
         const id = targetId(c.target);
         return id ? [{ id: c.row.id, brandId: id }] : [];
       });
       const linked = pairs.length > 0 ? await deps.linkProducts(pairs) : 0;
-      counts.updated += linked;
-      counts.unchanged += open.length - linked;
+      const clear = open.filter((c) => c.target.kind === 'none').map((c) => c.row.id);
+      const unlinked = clear.length > 0 ? await deps.unlinkProducts(clear) : 0;
+      counts.updated += linked + unlinked;
+      counts.unchanged += open.length - linked - unlinked;
       return counts;
     },
 
@@ -575,7 +602,8 @@ export function createLinkBrandsJob(
             `${tally.products} product(s) to link: ${tally.byVia.seed} seeded, ` +
             `${tally.byVia.name} by name, ${tally.byVia.merged} through a merge, ` +
             `${tally.byVia.alias} by alias, ${tally.byVia.split} to ${tally.splits.size} split ` +
-            `brand(s), ${tally.byVia.new} to ${tally.newBrands.size} new brand(s); ` +
+            `brand(s), ${tally.byVia.new} to ${tally.newBrands.size} new brand(s), ` +
+            `${tally.byVia.rejected} unlinked (a rejected brand's key); ` +
             `${tally.spellings.size} new spelling(s); ${tally.locked} locked; ` +
             `${amb.length} ambiguous key(s).`,
           details: {
@@ -792,6 +820,22 @@ export function supabaseLinkBrandsDeps(db: ServiceClient): LinkBrandsDeps {
       });
       if (error) throw new DatabaseError(`Linking products failed: ${error.message}`, error);
       return data.length;
+    },
+
+    async unlinkProducts(ids) {
+      let n = 0;
+      for (let i = 0; i < ids.length; i += SCAN_PAGE) {
+        const { data, error } = await db
+          .from('products')
+          .update({ brand_id: null })
+          .in('id', ids.slice(i, i + SCAN_PAGE))
+          .not('brand_id', 'is', null)
+          .not('locked_fields', 'cs', '{brand_id}')
+          .select('id');
+        if (error) throw new DatabaseError(`Unlinking products failed: ${error.message}`, error);
+        n += data.length;
+      }
+      return n;
     },
   };
 }

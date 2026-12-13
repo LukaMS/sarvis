@@ -70,6 +70,7 @@ function memory(subjects: SubjectRow[], blocked: { brand_id: string; company_id:
           subject_id: r.subjectId,
           candidate_id: r.candidate.companyId,
           status: 'pending',
+          decision_method: null,
           score: r.candidate.score,
           match_method: r.candidate.method,
           match_method_version: BRAND_CANDIDATES_METHOD_VERSION,
@@ -96,10 +97,18 @@ function memory(subjects: SubjectRow[], blocked: { brand_id: string; company_id:
       for (const r of rows) {
         if (ids.includes(r.id) && r.status === 'pending') {
           r.status = 'superseded';
+          r.decision_method = 'auto';
           n++;
         }
       }
       return n;
+    },
+    async revive(list) {
+      for (const u of list) {
+        const r = rows.find((x) => x.id === u.id && x.status === 'superseded')!;
+        Object.assign(r, { status: 'pending', decision_method: null, score: u.candidate.score });
+      }
+      return list.length;
     },
   };
   return { deps, rows };
@@ -119,6 +128,7 @@ describe('diffCandidates', () => {
     subject_id: 'b1',
     candidate_id: 'c1',
     status: 'pending',
+    decision_method: null,
     score: 0.9,
     match_method: 'name_exact',
     match_method_version: BRAND_CANDIDATES_METHOD_VERSION,
@@ -133,6 +143,7 @@ describe('diffCandidates', () => {
       inserts: [],
       updates: [],
       supersede: [],
+      revive: [],
     });
     // numeric comes back from PostgREST as a number or a string
     expect(
@@ -146,6 +157,7 @@ describe('diffCandidates', () => {
       inserts: [],
       updates: [],
       supersede: [],
+      revive: [],
     });
     expect(
       diffCandidates(s, [], [stored({}), stored({ id: 2, status: 'rejected' })]).supersede,
@@ -154,6 +166,23 @@ describe('diffCandidates', () => {
     const old = stored({ id: 3, match_method_version: 'brand-candidates@0.9.0' });
     expect(diffCandidates(s, [cand], [old])).toMatchObject({ supersede: [3] });
     expect(diffCandidates(s, [cand], [old]).inserts).toHaveLength(1);
+  });
+
+  it('revives a row it superseded itself, never one an admin superseded', () => {
+    const auto = stored({ status: 'superseded', decision_method: 'auto' });
+    expect(diffCandidates(s, [cand], [auto])).toEqual({
+      inserts: [],
+      updates: [],
+      supersede: [],
+      revive: [{ id: 1, subjectId: 'b1', candidate: cand }],
+    });
+    const admin = stored({ status: 'superseded', decision_method: 'admin' });
+    expect(diffCandidates(s, [cand], [admin])).toEqual({
+      inserts: [],
+      updates: [],
+      supersede: [],
+      revive: [],
+    });
   });
 });
 
@@ -192,6 +221,14 @@ describe('brand-candidates job', () => {
     expect(m.rows.find((x) => x.subject_id === 'b1')!.status).toBe('superseded');
     const r3 = await runJob(createBrandCandidatesJob(m.deps), full, { store, log: silent });
     expect(r3.counts).toMatchObject({ fetched: 0, updated: 0 });
+
+    // It loses the owner again: the same row comes back, no duplicate.
+    list[0]!.eligible = true;
+    const r4 = await runJob(createBrandCandidatesJob(m.deps), full, { store, log: silent });
+    expect(r4.counts).toMatchObject({ fetched: 1, inserted: 0, updated: 1 });
+    expect(m.rows.filter((x) => x.subject_id === 'b1').map((x) => x.status)).toEqual(['pending']);
+    const r5 = await runJob(createBrandCandidatesJob(m.deps), full, { store, log: silent });
+    expect(r5.counts).toMatchObject({ fetched: 0, updated: 0 });
   });
 
   it('skips a pair an admin rejected', async () => {

@@ -5,6 +5,7 @@ import { byteaHash, changedColumns } from '../change.ts';
 import {
   isOlder,
   productSpec,
+  releasesGtin,
   resolvedRefs,
   takeoverPatch,
   takesOver,
@@ -80,6 +81,21 @@ describe('legacy takeover (P4.4)', () => {
 
   it('an auto-approved source takes over a pending, unlocked legacy row', () => {
     expect(takesOver(legacy, { source_id: OFF }, auto)).toBe(true);
+  });
+
+  it('a legacy row an admin rejected gives up its GTIN instead (P5B.15)', () => {
+    const rejected = { ...legacy, review_status: 'rejected', reviewed_by: 'u1' };
+    expect(takesOver(rejected, { source_id: OFF }, auto)).toBe(false);
+    expect(releasesGtin(rejected, { source_id: OFF }, auto)).toBe(true);
+    expect(releasesGtin({ ...legacy, status: 'rejected' }, { source_id: OFF }, auto)).toBe(true);
+    // Not to a source that isn't approved by rule, not a non-legacy row, not a locked code,
+    // and not a row nobody rejected.
+    expect(releasesGtin(rejected, { source_id: 'fixture-id' }, auto)).toBe(false);
+    expect(releasesGtin({ ...rejected, method: 'import' }, { source_id: OFF }, auto)).toBe(false);
+    expect(releasesGtin({ ...rejected, locked_fields: ['gtin'] }, { source_id: OFF }, auto)).toBe(
+      false,
+    );
+    expect(releasesGtin(legacy, { source_id: OFF }, auto)).toBe(false);
   });
 
   it('nobody else does, and no row an admin touched is taken', () => {

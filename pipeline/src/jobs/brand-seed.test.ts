@@ -85,7 +85,7 @@ describe('existingPatch', () => {
       existingPatch(row, {
         isPrivateLabel: true,
         spellings: ['Le Choix du Président', 'PC', 'choix du president'],
-      }),
+      }).patch,
     ).toEqual({
       is_private_label: true,
       aliases: ['Choix du Président', 'Le Choix du Président', 'PC'],
@@ -93,13 +93,13 @@ describe('existingPatch', () => {
     });
   });
   it('locks only is_private_label when the seed has no spellings', () => {
-    expect(existingPatch({ ...row, aliases: [] }, { isPrivateLabel: true, spellings: [] })).toEqual(
-      {
-        is_private_label: true,
-        aliases: [],
-        locked_fields: ['is_private_label'],
-      },
-    );
+    expect(
+      existingPatch({ ...row, aliases: [] }, { isPrivateLabel: true, spellings: [] }).patch,
+    ).toEqual({
+      is_private_label: true,
+      aliases: [],
+      locked_fields: ['is_private_label'],
+    });
   });
   it('is null once everything is there', () => {
     const done = {
@@ -108,7 +108,40 @@ describe('existingPatch', () => {
       is_private_label: true,
       locked_fields: ['name', 'is_private_label', 'aliases'],
     };
-    expect(existingPatch(done, { isPrivateLabel: true, spellings: ['PC'] })).toBeNull();
+    expect(existingPatch(done, { isPrivateLabel: true, spellings: ['PC'] })).toEqual({
+      patch: null,
+      kept: [],
+    });
+  });
+  it("keeps an admin's value and names it, and still adds what the admin didn't decide", () => {
+    const edited = { ...row, is_private_label: false, locked_fields: ['is_private_label'] };
+    expect(
+      existingPatch(
+        edited,
+        { isPrivateLabel: true, spellings: ['PC'] },
+        new Set(['is_private_label']),
+      ),
+    ).toEqual({
+      patch: {
+        is_private_label: false,
+        aliases: ['Choix du Président', 'PC'],
+        locked_fields: ['is_private_label', 'aliases'],
+      },
+      kept: ['is_private_label'],
+    });
+  });
+  it("adds a new spelling when the aliases lock is the job's own", () => {
+    const seeded = {
+      ...row,
+      is_private_label: true,
+      locked_fields: ['is_private_label', 'aliases'],
+    };
+    expect(
+      existingPatch(seeded, { isPrivateLabel: true, spellings: ['PC'] }).patch?.aliases,
+    ).toEqual(['Choix du Président', 'PC']);
+    expect(
+      existingPatch(seeded, { isPrivateLabel: true, spellings: ['PC'] }, new Set(['aliases'])),
+    ).toEqual({ patch: null, kept: ['aliases'] });
   });
 });
 
@@ -186,10 +219,10 @@ function memory() {
   const id = (p: string) => `${p}${++n}`;
   const db = {
     companies: [
-      { id: 'c-sobeys', slug: 'sobeys', review_status: 'approved' },
-      { id: 'c-farm-boy', slug: 'farm-boy', review_status: 'approved' },
-      { id: 'c-loblaw', slug: 'loblaw', review_status: 'approved' },
-      { id: 'c-empire', slug: 'empire', review_status: 'approved' },
+      { id: 'c-sobeys', slug: 'sobeys', review_status: 'approved', source_id: 'src-wikidata' },
+      { id: 'c-farm-boy', slug: 'farm-boy', review_status: 'approved', source_id: 'src-wikidata' },
+      { id: 'c-loblaw', slug: 'loblaw', review_status: 'approved', source_id: 'src-wikidata' },
+      { id: 'c-empire', slug: 'empire', review_status: 'approved', source_id: 'src-wikidata' },
     ] as CompanyRow[],
     brands: [
       {
@@ -224,6 +257,8 @@ function memory() {
     companyEdges: [] as CompanyEdgeRow[],
     approvals: [] as string[],
     patches: 0,
+    /** Fields a person edited, by brand id (the audit_log rows with an actor). */
+    edits: new Map<string, Set<string>>(),
   };
   const deps: BrandSeedDeps = {
     manualSourceId: async () => 'src-manual',
@@ -235,10 +270,16 @@ function memory() {
     loadBrandEdges: async (ids) => db.brandEdges.filter((e) => ids.includes(e.brand_id)),
     loadCompanyEdges: async (ids) =>
       db.companyEdges.filter((e) => ids.includes(e.child_company_id)),
+    personEdits: async (ids) => new Map([...db.edits].filter(([id]) => ids.includes(id))),
     writeCompanies: async (seeds) => {
       for (const s of seeds) {
         if (!db.companies.some((c) => c.slug === s.slug)) {
-          db.companies.push({ id: `c-${s.slug}`, slug: s.slug, review_status: 'pending' });
+          db.companies.push({
+            id: `c-${s.slug}`,
+            slug: s.slug,
+            review_status: 'pending',
+            source_id: 'src-manual',
+          });
         }
       }
     },
@@ -258,6 +299,8 @@ function memory() {
           valid_from: s.valid_from,
           valid_to: null,
           review_status: e?.review_status ?? 'pending',
+          decision_method: e?.decision_method ?? null,
+          reviewed_by: e?.reviewed_by ?? null,
           source_url: s.citation,
         };
         if (e) Object.assign(e, row);
@@ -273,8 +316,12 @@ function memory() {
           is_private_label: s.isPrivateLabel,
           source_url: s.citation,
         };
-        if (b) Object.assign(b, row);
-        else {
+        if (b) {
+          // The domain writer leaves locked columns alone.
+          for (const [k, v] of Object.entries(row)) {
+            if (!b.locked_fields.includes(k)) Object.assign(b, { [k]: v });
+          }
+        } else {
           db.brands.push({
             id: `b-${s.slug}`,
             slug: s.slug,
@@ -339,15 +386,22 @@ function edge(id: string, brand: string, company: string, relation: string): Bra
     valid_from: null,
     valid_to: null,
     review_status: 'approved',
+    decision_method: 'auto',
+    reviewed_by: null,
     source_url: 'https://wd',
   };
 }
 
-const run = (deps: BrandSeedDeps, opts: JobOptions = full, batchSize = 500) =>
+const run = (
+  deps: BrandSeedDeps,
+  opts: JobOptions = full,
+  batchSize = 500,
+  store = createMemoryRunStore({ sources: [JOB_SOURCE] }),
+) =>
   runJob(
     createBrandSeedJob(deps, { brands: LIST, companies: NEW, parents: PARENTS, batchSize }),
     opts,
-    { store: createMemoryRunStore({ sources: [JOB_SOURCE] }), log: silent },
+    { store, log: silent },
   );
 
 const owners = (db: ReturnType<typeof memory>['db'], slug: string) => {
@@ -458,10 +512,103 @@ describe('brand-seed job', () => {
       valid_from: null,
       valid_to: null,
       review_status: 'approved',
+      decision_method: 'auto',
+      reviewed_by: null,
       source_url: null,
     });
     const r = await run(deps);
     expect(r.status).toBe('failed');
     expect(r.errorSummary).toMatch(/farm-boy/);
+  });
+
+  // P5B.15: an admin's later decision wins over the list, and the job says so.
+  describe('after an admin decided', () => {
+    const kept = (store: ReturnType<typeof createMemoryRunStore>) =>
+      store.events.find((e) => e.event_type === 'admin_decision_kept');
+
+    it("keeps an admin's edit of a seeded brand, reports it, and reads nothing", async () => {
+      const { db, deps } = memory();
+      await run(deps);
+      // admin_edit_brand: the value, the lock, and an audit row with an actor.
+      const pc = db.brands.find((b) => b.slug === 'presidents-choice')!;
+      pc.is_private_label = false;
+      const comp = db.brands.find((b) => b.slug === 'compliments')!;
+      comp.name = 'Compliments (Sobeys)';
+      comp.locked_fields = ['name'];
+      db.edits.set(pc.id, new Set(['is_private_label']));
+      db.edits.set(comp.id, new Set(['name']));
+      const store = createMemoryRunStore({ sources: [JOB_SOURCE] });
+      const r = await run(deps, full, 500, store);
+      expect(r.status).toBe('completed');
+      expect(r.counts.fetched).toBe(0);
+      expect(pc.is_private_label).toBe(false);
+      expect(comp.name).toBe('Compliments (Sobeys)');
+      const e = kept(store);
+      expect(e?.severity).toBe('warn');
+      expect(e?.details).toMatchObject({
+        kept: [
+          {
+            row: 'compliments',
+            field: 'name',
+            stored: 'Compliments (Sobeys)',
+            list: 'Compliments',
+          },
+          { row: 'presidents-choice', field: 'is_private_label', stored: false, list: true },
+        ],
+      });
+    });
+
+    it('rewrites a locked field nobody edited (the lock is the job’s own)', async () => {
+      const { db, deps } = memory();
+      await run(deps);
+      db.brands.find((b) => b.slug === 'presidents-choice')!.is_private_label = false;
+      const store = createMemoryRunStore({ sources: [JOB_SOURCE] });
+      const r = await run(deps, full, 500, store);
+      expect(r.counts.updated).toBe(1);
+      expect(db.brands.find((b) => b.slug === 'presidents-choice')!.is_private_label).toBe(true);
+      expect(kept(store)).toBeUndefined();
+    });
+
+    it('leaves an edge an admin ended, and a parent edge an admin changed', async () => {
+      const { db, deps } = memory();
+      await run(deps);
+      const co = db.brands.find((b) => b.slug === 'co-op')!;
+      const e = db.brandEdges.find((x) => x.brand_id === co.id)!;
+      Object.assign(e, {
+        valid_to: '2026-11-01',
+        decision_method: 'admin',
+        reviewed_by: 'u-admin',
+      });
+      Object.assign(db.companyEdges[0]!, {
+        share_pct: 51,
+        decision_method: 'admin',
+        reviewed_by: 'u-admin',
+      });
+      const store = createMemoryRunStore({ sources: [JOB_SOURCE] });
+      const r = await run(deps, full, 500, store);
+      expect(r.counts.fetched).toBe(0);
+      expect(e.valid_to).toBe('2026-11-01');
+      expect(db.companyEdges[0]!.share_pct).toBe(51);
+      expect(kept(store)?.details).toMatchObject({
+        kept: [
+          { row: 'farm-boy → empire', field: 'share_pct', stored: 51, list: null },
+          { row: 'co-op → fcl', field: 'valid_to', stored: '2026-11-01', list: null },
+        ],
+      });
+    });
+
+    it("refuses to approve another source's pending company under a listed slug", async () => {
+      const { db, deps } = memory();
+      db.companies.push({
+        id: 'c-fcl',
+        slug: 'fcl',
+        review_status: 'pending',
+        source_id: 'src-wikidata',
+      });
+      const r = await run(deps);
+      expect(r.status).toBe('failed');
+      expect(r.errorSummary).toMatch(/fcl.*another source/);
+      expect(db.approvals).toEqual([]);
+    });
   });
 });

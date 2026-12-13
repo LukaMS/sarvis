@@ -17,7 +17,11 @@
 //
 // The job refuses to write (ConfigurationError) when the database disagrees with the list: an
 // owner that isn't approved, an existing brand whose current owner isn't the listed one, a new
-// brand's slug taken by another source, or a row an admin rejected.
+// brand's or company's slug taken by another source, or a row an admin rejected.
+//
+// An admin's later decision wins over the list (P5B.15, D-153): a field a person edited and that
+// is still locked, and an edge a person reviewed (ended, say), are left as they are. The job
+// reports each one (`admin_decision_kept`) instead of writing, and a second run reads nothing.
 import {
   BrandOwnershipEdgeRecordSchema,
   BrandRecordSchema,
@@ -39,9 +43,14 @@ import { ConfigurationError, DatabaseError } from '../errors.ts';
 import { type UpsertCounts, emptyUpsertCounts } from '../runs/progress.ts';
 import type { SourceEvent } from '../sources/source.ts';
 import {
+  type AdminKept,
   MANUAL_SOURCE_KEY,
+  adminFields,
+  adminKeptEvent,
   approveAsAdmin,
   manualSourceLoader,
+  personDecided,
+  personEditedFields,
   writeAudit,
 } from './admin-writes.ts';
 import {
@@ -56,7 +65,7 @@ import {
 import type { Job, JobContext } from './job.ts';
 
 export const BRAND_SEED_JOB_NAME = 'brand-seed';
-export const BRAND_SEED_JOB_VERSION = '1.0.0';
+export const BRAND_SEED_JOB_VERSION = '1.1.0';
 export const BRAND_SEED_METHOD_VERSION = `brand-seed@${BRAND_SEED_JOB_VERSION}`;
 const APPROVAL_NOTE =
   'P4.12: the owner approved the private-label brand list, with this row, on 2026-12-07 (D-099).';
@@ -68,6 +77,7 @@ export interface CompanyRow {
   id: string;
   slug: string;
   review_status: string;
+  source_id: string;
 }
 
 export interface BrandRow {
@@ -91,6 +101,8 @@ export interface BrandEdgeRow {
   valid_from: string | null;
   valid_to: string | null;
   review_status: string;
+  decision_method: string | null;
+  reviewed_by: string | null;
   source_url: string | null;
 }
 
@@ -103,6 +115,8 @@ export interface CompanyEdgeRow {
   valid_from: string | null;
   valid_to: string | null;
   review_status: string;
+  decision_method: string | null;
+  reviewed_by: string | null;
   source_url: string | null;
 }
 
@@ -133,6 +147,8 @@ export interface BrandSeedDeps {
   loadBrands(slugs: readonly string[]): Promise<BrandRow[]>;
   loadBrandEdges(brandIds: readonly string[]): Promise<BrandEdgeRow[]>;
   loadCompanyEdges(childIds: readonly string[]): Promise<CompanyEdgeRow[]>;
+  /** The fields a person edited on these brands, by id (`personEditedFields`). */
+  personEdits(brandIds: readonly string[]): Promise<Map<string, Set<string>>>;
   /** Each writes its seeds through the domain writer (as `pending`); throws on a rejected record. */
   writeCompanies(seeds: readonly CompanySeed[], ctx: JobContext): Promise<void>;
   writeParentEdges(seeds: readonly ParentEdgeSeed[], ctx: JobContext): Promise<void>;
@@ -161,46 +177,74 @@ const sameList = (a: readonly string[], b: readonly string[]) =>
 /**
  * What an existing brand still needs: `is_private_label`, the spellings whose brand key it
  * doesn't have yet (name and aliases), and the locks (D-099: `is_private_label` always,
- * `aliases` when the seed lists spellings). Null when it has everything.
+ * `aliases` when the seed lists spellings). `patch` is null when it has everything. A field in
+ * `admin` (an admin's edit, D-153) keeps its stored value, and `kept` names it when the list
+ * disagrees.
  */
 export function existingPatch(
   stored: Pick<BrandRow, 'name' | 'aliases' | 'is_private_label' | 'locked_fields'>,
   seed: Pick<BrandSeed, 'isPrivateLabel' | 'spellings'>,
-): BrandPatch | null {
+  admin: ReadonlySet<string> = new Set(),
+): { patch: BrandPatch | null; kept: string[] } {
+  const kept: string[] = [];
   const keys = new Set([stored.name, ...stored.aliases].map(brandKeyRaw));
-  const add: string[] = [];
+  let add: string[] = [];
   for (const s of seed.spellings) {
     const k = brandKeyRaw(s);
     if (keys.has(k)) continue;
     keys.add(k);
     add.push(s);
   }
+  if (add.length > 0 && admin.has('aliases')) {
+    kept.push('aliases');
+    add = [];
+  }
+  let isPrivateLabel = seed.isPrivateLabel;
+  if (stored.is_private_label !== isPrivateLabel && admin.has('is_private_label')) {
+    kept.push('is_private_label');
+    isPrivateLabel = stored.is_private_label;
+  }
   const locks = ['is_private_label', ...(seed.spellings.length > 0 ? ['aliases'] : [])];
   const newLocks = locks.filter((l) => !stored.locked_fields.includes(l));
-  if (
-    stored.is_private_label === seed.isPrivateLabel &&
-    add.length === 0 &&
-    newLocks.length === 0
-  ) {
-    return null;
+  if (stored.is_private_label === isPrivateLabel && add.length === 0 && newLocks.length === 0) {
+    return { patch: null, kept };
   }
   return {
-    is_private_label: seed.isPrivateLabel,
-    aliases: [...stored.aliases, ...add],
-    locked_fields: [...stored.locked_fields, ...newLocks],
+    patch: {
+      is_private_label: isPrivateLabel,
+      aliases: [...stored.aliases, ...add],
+      locked_fields: [...stored.locked_fields, ...newLocks],
+    },
+    kept,
   };
 }
 
-/** Whether a new brand's stored row differs from its seed (+prov dates aside). */
-export function brandDiffers(stored: BrandRow, seed: BrandSeed): boolean {
-  return (
-    stored.name !== seed.name ||
-    !sameList(stored.aliases, seed.spellings) ||
-    stored.is_private_label !== seed.isPrivateLabel ||
+/**
+ * Whether a new brand's stored row differs from its seed (+prov dates aside), leaving out the
+ * fields in `admin` (an admin's edit, D-153); `kept` names those the list disagrees with.
+ */
+export function brandDiffers(
+  stored: BrandRow,
+  seed: BrandSeed,
+  admin: ReadonlySet<string> = new Set(),
+): { differs: boolean; kept: string[] } {
+  const fields: [string, boolean][] = [
+    ['name', stored.name !== seed.name],
+    ['aliases', !sameList(stored.aliases, seed.spellings)],
+    ['is_private_label', stored.is_private_label !== seed.isPrivateLabel],
+  ];
+  const kept = fields.filter(([f, d]) => d && admin.has(f)).map(([f]) => f);
+  const differs =
+    fields.some(([f, d]) => d && !admin.has(f)) ||
     stored.source_url !== seed.citation ||
-    stored.review_status !== 'approved'
-  );
+    stored.review_status !== 'approved';
+  return { differs, kept };
 }
+
+const brandValue = (row: BrandRow, field: string): unknown =>
+  field === 'name' ? row.name : field === 'aliases' ? row.aliases : row.is_private_label;
+const seedValue = (seed: BrandSeed, field: string): unknown =>
+  field === 'name' ? seed.name : field === 'aliases' ? seed.spellings : seed.isPrivateLabel;
 
 /** Throws when the list itself is inconsistent: duplicate slugs or a spelling with no new key. */
 export function checkList(brands: readonly BrandSeed[], companies: readonly CompanySeed[]): void {
@@ -234,6 +278,8 @@ export function createBrandSeedJob(
     batchSize?: number;
     /** Ids of approved parent edges the caller closes before the seed writes (brand-fix, P4.43). */
     closingEdgeIds?: ReadonlySet<string>;
+    /** Children whose parent close an admin overruled (brand-fix, D-153): no new parent edge. */
+    keptChildren?: ReadonlySet<string>;
   } = {},
 ): Job<BrandSeedItem, BrandSeedChange> {
   const brands = opts.brands ?? BRANDS;
@@ -241,6 +287,7 @@ export function createBrandSeedJob(
   const parents = opts.parents ?? PARENT_EDGES;
   let items: BrandSeedItem[] = [];
   let tally = new Map<BrandSeedItem['kind'], string[]>();
+  let kept: AdminKept[] = [];
 
   return {
     name: BRAND_SEED_JOB_NAME,
@@ -249,7 +296,9 @@ export function createBrandSeedJob(
 
     async prepare() {
       tally = new Map();
+      kept = [];
       checkList(brands, newCompanies);
+      const manualId = await deps.manualSourceId();
       const created = new Set(newCompanies.map((c) => c.slug));
 
       // Companies: every owner and edge end must be approved, or be one the list adds.
@@ -265,6 +314,12 @@ export function createBrandSeedJob(
           if (c && c.review_status !== 'pending' && c.review_status !== 'approved') {
             throw new ConfigurationError(
               `Company ${slug} is ${c.review_status}; an admin must decide.`,
+            );
+          }
+          // The list approves only the company it wrote, never another source's pending row.
+          if (c && c.review_status === 'pending' && c.source_id !== manualId) {
+            throw new ConfigurationError(
+              `Company ${slug} is another source's pending row; an admin must decide.`,
             );
           }
         } else if (!c || c.review_status !== 'approved') {
@@ -286,6 +341,7 @@ export function createBrandSeedJob(
       const childIds = parents.flatMap((p) => companies.get(p.child)?.id ?? []);
       const cEdges = await deps.loadCompanyEdges(childIds);
       for (const p of parents) {
+        if (opts.keptChildren?.has(p.child)) continue;
         // A child the list creates has no row yet, so it has no edges either.
         const child = companies.get(p.child);
         const parentId = companies.get(p.parent)?.id;
@@ -318,15 +374,31 @@ export function createBrandSeedJob(
           mine.share_pct === p.share_pct &&
           mine.valid_to === null &&
           mine.source_url === p.citation;
-        if (!done) out.push({ kind: 'parent', id: `2:${p.child}`, seed: p, stored: mine ?? null });
+        if (!done && mine && personDecided(mine)) {
+          kept.push(edgeKept(`${p.child} → ${p.parent}`, mine, p.share_pct, p.citation));
+        } else if (!done) {
+          out.push({ kind: 'parent', id: `2:${p.child}`, seed: p, stored: mine ?? null });
+        }
       }
 
       // Brands and their owner edges.
-      const manualId = await deps.manualSourceId();
       const stored = new Map(
         (await deps.loadBrands(brands.map((b) => b.slug))).map((r) => [r.slug, r]),
       );
       const bEdges = await deps.loadBrandEdges([...stored.values()].map((r) => r.id));
+      const edits = await deps.personEdits(
+        [...stored.values()].filter((r) => r.locked_fields.length > 0).map((r) => r.id),
+      );
+      const keptFields = (row: BrandRow, fields: readonly string[], seed: BrandSeed) => {
+        for (const f of fields) {
+          kept.push({
+            row: row.slug,
+            field: f,
+            stored: brandValue(row, f),
+            list: seedValue(seed, f),
+          });
+        }
+      };
       for (const seed of brands) {
         const row = stored.get(seed.slug) ?? null;
         const ownerId = companies.get(seed.owner)?.id ?? null;
@@ -345,7 +417,12 @@ export function createBrandSeedJob(
               `Brand ${seed.slug}'s current owner isn't ${seed.owner} alone; check the list.`,
             );
           }
-          const patch = existingPatch(row, seed);
+          const { patch, kept: k } = existingPatch(
+            row,
+            seed,
+            adminFields(row.locked_fields, edits.get(row.id)),
+          );
+          keptFields(row, k, seed);
           if (patch) out.push({ kind: 'existing', id: `5:${seed.slug}`, seed, stored: row, patch });
           continue;
         }
@@ -356,7 +433,11 @@ export function createBrandSeedJob(
         if (row && row.review_status !== 'pending' && row.review_status !== 'approved') {
           throw new ConfigurationError(`Brand ${seed.slug} is ${row.review_status}.`);
         }
-        if (!row || brandDiffers(row, seed)) {
+        const diff = row
+          ? brandDiffers(row, seed, adminFields(row.locked_fields, edits.get(row.id)))
+          : null;
+        if (row && diff) keptFields(row, diff.kept, seed);
+        if (!diff || diff.differs) {
           out.push({ kind: 'brand', id: `3:${seed.slug}`, seed, stored: row });
         }
         const mine = edges.find(
@@ -372,7 +453,11 @@ export function createBrandSeedJob(
           mine?.review_status === 'approved' &&
           mine.valid_to === null &&
           mine.source_url === seed.citation;
-        if (!done) out.push({ kind: 'edge', id: `4:${seed.slug}`, seed, stored: mine ?? null });
+        if (!done && mine && personDecided(mine)) {
+          kept.push(edgeKept(`${seed.slug} → ${seed.owner}`, mine, undefined, seed.citation));
+        } else if (!done) {
+          out.push({ kind: 'edge', id: `4:${seed.slug}`, seed, stored: mine ?? null });
+        }
       }
       items = out.sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
     },
@@ -404,7 +489,10 @@ export function createBrandSeedJob(
         const missing = comps.filter((c) => !c.stored).map((c) => c.seed);
         if (missing.length > 0) await deps.writeCompanies(missing, ctx);
         const rows = await deps.loadCompanies(comps.map((c) => c.seed.slug));
-        const pending = rows.filter((r) => r.review_status === 'pending').map((r) => r.id);
+        const manualId = await deps.manualSourceId();
+        const pending = rows
+          .filter((r) => r.review_status === 'pending' && r.source_id === manualId)
+          .map((r) => r.id);
         const approved = new Set(await deps.approve('companies', pending, ctx));
         for (const c of comps) {
           const row = rows.find((r) => r.slug === c.seed.slug);
@@ -485,8 +573,44 @@ export function createBrandSeedJob(
       return counts;
     },
 
-    finish: () => [summaryEvent(tally)],
+    finish: () => [summaryEvent(tally), ...adminKeptEvent(BRAND_SEED_JOB_NAME, kept)],
   };
+}
+
+/** What a person-reviewed edge holds that the list would change (D-153). */
+function edgeKept(
+  row: string,
+  e: Pick<CompanyEdgeRow, 'review_status' | 'valid_to' | 'source_url'> & {
+    share_pct?: number | null;
+  },
+  sharePct: number | null | undefined,
+  citation: string,
+): AdminKept {
+  const field =
+    e.review_status !== 'approved'
+      ? 'review_status'
+      : e.valid_to !== null
+        ? 'valid_to'
+        : sharePct !== undefined && e.share_pct !== sharePct
+          ? 'share_pct'
+          : 'source_url';
+  const list =
+    field === 'review_status'
+      ? 'approved'
+      : field === 'valid_to'
+        ? null
+        : field === 'share_pct'
+          ? sharePct
+          : citation;
+  const stored =
+    field === 'review_status'
+      ? e.review_status
+      : field === 'valid_to'
+        ? e.valid_to
+        : field === 'share_pct'
+          ? e.share_pct
+          : e.source_url;
+  return { row, field, stored, list };
 }
 
 function summaryEvent(tally: ReadonlyMap<BrandSeedItem['kind'], string[]>): SourceEvent {
@@ -511,6 +635,10 @@ function throwRejected(what: string, out: WriteResult): void {
   if (r) throw new DatabaseError(`${what} ${r.key} not written: ${r.message}`);
 }
 
+/** A text[] literal for a PostgREST filter: every element quoted. */
+export const pgTextArray = (values: readonly string[]) =>
+  `{${values.map((v) => `"${v.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`).join(',')}}`;
+
 const prov = {
   source_key: MANUAL_SOURCE_KEY,
   fetched_at: CITATIONS_READ_AT,
@@ -529,7 +657,7 @@ export function supabaseBrandSeedDeps(db: ServiceClient): BrandSeedDeps {
     manualSourceId: manualSourceLoader(db),
 
     async loadCompanies(slugs) {
-      const rows = await selectIn(db, 'companies', 'id, slug, review_status', 'slug', [
+      const rows = await selectIn(db, 'companies', 'id, slug, review_status, source_id', 'slug', [
         ...new Set(slugs),
       ]);
       return rows as unknown as CompanyRow[];
@@ -550,7 +678,7 @@ export function supabaseBrandSeedDeps(db: ServiceClient): BrandSeedDeps {
       const rows = await selectIn(
         db,
         'brand_ownership',
-        'id, brand_id, company_id, relation, valid_from, valid_to, review_status, source_url',
+        'id, brand_id, company_id, relation, valid_from, valid_to, review_status, decision_method, reviewed_by, source_url',
         'brand_id',
         [...new Set(brandIds)],
       );
@@ -561,7 +689,7 @@ export function supabaseBrandSeedDeps(db: ServiceClient): BrandSeedDeps {
       const rows = await selectIn(
         db,
         'company_ownership',
-        'id, parent_company_id, child_company_id, relation, share_pct, valid_from, valid_to, review_status, source_url',
+        'id, parent_company_id, child_company_id, relation, share_pct, valid_from, valid_to, review_status, decision_method, reviewed_by, source_url',
         'child_company_id',
         [...new Set(childIds)],
       );
@@ -571,6 +699,8 @@ export function supabaseBrandSeedDeps(db: ServiceClient): BrandSeedDeps {
         share_pct: r.share_pct === null ? null : Number(r.share_pct),
       })) as unknown as CompanyEdgeRow[];
     },
+
+    personEdits: (ids) => personEditedFields(db, 'brands', ids),
 
     async writeCompanies(seeds, ctx) {
       const records = seeds.map((s) =>
@@ -643,12 +773,15 @@ export function supabaseBrandSeedDeps(db: ServiceClient): BrandSeedDeps {
       }),
 
     async patchBrand(stored, patch, seed, ctx) {
-      // Only if the three fields are still what the job read, so a concurrent edit isn't lost.
+      // Only if the fields are still what the job read, so a concurrent edit isn't lost (an
+      // admin edit always changes `locked_fields` or the field it edits).
       const { data, error } = await db
         .from('brands')
         .update(patch)
         .eq('id', stored.id)
         .eq('is_private_label', stored.is_private_label)
+        .filter('locked_fields', 'eq', pgTextArray(stored.locked_fields))
+        .filter('aliases', 'eq', pgTextArray(stored.aliases))
         .select('id, aliases, locked_fields');
       if (error) throw fail(error);
       const row = data?.[0];

@@ -93,6 +93,29 @@ function catalog(): ResolverInput {
 }
 
 describe('createResolver', () => {
+  it("answers a rejected brand's name and aliases with no brand, after a usable name (D-153)", () => {
+    const base = catalog();
+    const input = {
+      ...base,
+      brands: [
+        ...base.brands,
+        brand('organic', {
+          name: 'Organic',
+          aliases: ['Bio'],
+          source_id: OFF,
+          review_status: 'rejected',
+        }),
+        brand('heinz-off', { name: 'Heinz', source_id: OFF, review_status: 'rejected' }),
+      ],
+    };
+    const r = createResolver(input);
+    expect(r.resolve('organic')).toMatchObject({ kind: 'none', rejected: { slug: 'organic' } });
+    expect(r.resolve('bio')).toMatchObject({ kind: 'none' });
+    expect(r.isOwned('organic')).toBe(false);
+    // A usable brand with the name still wins.
+    expect(r.resolve('heinz')).toMatchObject({ kind: 'brand', brand: { slug: 'heinz' } });
+  });
+
   it('sends a seeded key to the seeded brand even when another brand has it (D-099)', () => {
     const t = createResolver(catalog()).resolve('pc');
     expect(t).toMatchObject({ kind: 'brand', via: 'seed', brand: { slug: 'presidents-choice' } });
@@ -266,6 +289,15 @@ function memory(input: ResolverInput, products: LinkProductRow[]) {
       }
       return n;
     },
+    async unlinkProducts(ids) {
+      let n = 0;
+      for (const p of products.filter((x) => ids.includes(x.id))) {
+        if (p.locked_fields.includes('brand_id') || p.brand_id === null) continue;
+        p.brand_id = null;
+        n++;
+      }
+      return n;
+    },
   };
   return { deps, written, brands };
 }
@@ -357,7 +389,40 @@ describe('link-brands job', () => {
   });
 
   it('writes OFF brands as derived with the resolver version', () => {
-    expect(BRAND_RESOLVER_VERSION).toBe('brand-resolver@1.0.0');
+    expect(BRAND_RESOLVER_VERSION).toBe('brand-resolver@1.1.0');
+  });
+
+  it('makes no replacement for a brand an admin rejected, and unlinks its products', async () => {
+    const input = catalog();
+    const ps = products();
+    const m = memory(input, ps);
+    const store = createMemoryRunStore({ sources: [JOB_SOURCE] });
+    await runJob(createLinkBrandsJob(m.deps, jobOpts(input)), full, { store, log: silent });
+    expect(ps.find((p) => p.id === 'p5')!.brand_id).toBe('b-club-house');
+    // admin_review_decide(reject) sets review_status only.
+    m.brands.find((b) => b.slug === 'club-house')!.review_status = 'rejected';
+    ps.push(
+      product('p9', 'CLUB HOUSE'),
+      product('p10', 'Club House', { locked_fields: ['brand_id'], brand_id: 'b-club-house' }),
+    );
+
+    const r = await runJob(createLinkBrandsJob(m.deps, jobOpts(input)), full, {
+      store,
+      log: silent,
+    });
+    expect(r.status).toBe('completed');
+    expect(m.written.brands.map((b) => b.slug)).toEqual(['cadbury', 'club-house']);
+    expect(ps.find((p) => p.id === 'p5')!.brand_id).toBeNull();
+    expect(ps.find((p) => p.id === 'p9')!.brand_id).toBeNull();
+    expect(ps.find((p) => p.id === 'p10')!.brand_id).toBe('b-club-house');
+    // p5 unlinked; p7 and p10 locked.
+    expect(r.counts).toMatchObject({ fetched: 3, inserted: 0, updated: 1, skipped_locked: 2 });
+
+    const again = await runJob(createLinkBrandsJob(m.deps, jobOpts(input)), full, {
+      store,
+      log: silent,
+    });
+    expect(again.counts).toMatchObject({ fetched: 2, inserted: 0, updated: 0, skipped_locked: 2 });
   });
 
   it('is registered', () => {

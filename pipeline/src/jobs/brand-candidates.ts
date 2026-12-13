@@ -9,8 +9,10 @@
 // names, scores each brand with `brandCompanyCandidates` (packages/core) and diffs the result
 // against the stored rows of this version. It returns only brands whose rows would change, so a
 // second run reads nothing. `write` inserts new rows, updates changed pending rows, and marks
-// pending rows that are no longer proposed `superseded` (decision `auto`). Accepted and rejected
-// rows are never touched (PLAN Phase 4 rules).
+// pending rows that are no longer proposed `superseded` (decision `auto`) and dismisses their open
+// queue rows. A row this version superseded itself is made `pending` again when it is proposed
+// again (P5B.15); accepted and rejected rows, and rows an admin superseded, are never touched
+// (PLAN Phase 4 rules).
 import {
   BRAND_COMPANY_SCORING,
   type BrandCompanyCandidate,
@@ -32,6 +34,8 @@ import type { Job } from './job.ts';
 
 export const BRAND_CANDIDATES_JOB_NAME = 'brand-candidates';
 export const BRAND_CANDIDATES_JOB_VERSION = '1.0.0';
+// The version stays 1.0.0 in P5B.15: the scoring is unchanged, and a new version would supersede
+// every stored row and re-insert it.
 /** `match_method_version` of every row the job writes. */
 export const BRAND_CANDIDATES_METHOD_VERSION = `brand-candidates@${BRAND_CANDIDATES_JOB_VERSION}`;
 /** Subjects per RPC page. */
@@ -76,6 +80,7 @@ export interface StoredCandidate {
   subject_id: string;
   candidate_id: string;
   status: string;
+  decision_method: string | null;
   score: number;
   match_method: string;
   match_method_version: string;
@@ -94,6 +99,8 @@ export interface BrandCandidatesItem {
   inserts: CandidateRow[];
   updates: (CandidateRow & { id: number })[];
   supersede: number[];
+  /** Rows this version superseded that are proposed again: back to `pending`. */
+  revive: (CandidateRow & { id: number })[];
 }
 
 export type BrandCandidatesChange = BrandCandidatesItem;
@@ -111,7 +118,10 @@ export interface BrandCandidatesDeps {
   stored(subjectIds: readonly string[]): Promise<StoredCandidate[]>;
   insert(rows: readonly CandidateRow[], runId: string): Promise<number>;
   update(rows: readonly (CandidateRow & { id: number })[], runId: string): Promise<number>;
+  /** Sets these `superseded` (auto) and dismisses their open review_queue rows. */
   supersede(ids: readonly number[]): Promise<number>;
+  /** Makes these auto-superseded rows `pending` again with the new values. */
+  revive(rows: readonly (CandidateRow & { id: number })[], runId: string): Promise<number>;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -120,7 +130,10 @@ export interface BrandCandidatesDeps {
 const sameFeatures = (a: Record<string, unknown> | null, b: Record<string, unknown>) =>
   JSON.stringify(Object.entries(a ?? {}).sort()) === JSON.stringify(Object.entries(b).sort());
 
-/** What must change for one brand: rows to insert, pending rows to update and to supersede. */
+/**
+ * What must change for one brand: rows to insert, pending rows to update and to supersede, and
+ * rows the job superseded (decision `auto`) to make pending again.
+ */
 export function diffCandidates(
   subject: SubjectRow,
   desired: readonly BrandCompanyCandidate[],
@@ -132,12 +145,17 @@ export function diffCandidates(
   );
   const inserts: CandidateRow[] = [];
   const updates: (CandidateRow & { id: number })[] = [];
+  const revive: (CandidateRow & { id: number })[] = [];
   const keep = new Set<number>();
   for (const c of desired) {
     const s = mine.get(c.companyId);
     if (!s) inserts.push({ subjectId: subject.id, candidate: c });
     else {
       keep.add(s.id);
+      if (s.status === 'superseded' && s.decision_method === 'auto') {
+        revive.push({ id: s.id, subjectId: subject.id, candidate: c });
+        continue;
+      }
       if (s.status !== 'pending') continue; // a decision is never overwritten
       const same =
         Number(s.score) === c.score &&
@@ -151,7 +169,7 @@ export function diffCandidates(
     .filter((s) => s.status === 'pending' && !keep.has(s.id))
     .map((s) => s.id)
     .sort((a, b) => a - b);
-  return { inserts, updates, supersede };
+  return { inserts, updates, supersede, revive };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -299,7 +317,9 @@ export function createBrandCandidatesJob(
           const desired = desiredBy.get(subject.id) ?? [];
           count(subject, desired);
           const diff = diffCandidates(subject, desired, storedBy.get(subject.id) ?? []);
-          if (diff.inserts.length + diff.updates.length + diff.supersede.length === 0) continue;
+          const n =
+            diff.inserts.length + diff.updates.length + diff.supersede.length + diff.revive.length;
+          if (n === 0) continue;
           out.push({ subject, desired, ...diff });
           // Stop at the limit; the runner resumes after this subject.
           if (out.length === limit) return out;
@@ -320,9 +340,11 @@ export function createBrandCandidatesJob(
       const inserts = changes.flatMap((c) => c.inserts);
       const updates = changes.flatMap((c) => c.updates);
       const supersede = changes.flatMap((c) => c.supersede);
+      const revive = changes.flatMap((c) => c.revive);
       if (inserts.length > 0) counts.inserted += await deps.insert(inserts, ctx.runId);
       if (updates.length > 0) counts.updated += await deps.update(updates, ctx.runId);
       if (supersede.length > 0) counts.updated += await deps.supersede(supersede);
+      if (revive.length > 0) counts.updated += await deps.revive(revive, ctx.runId);
       return counts;
     },
 
@@ -494,7 +516,7 @@ export function supabaseBrandCandidatesDeps(db: ServiceClient): BrandCandidatesD
       const rows = await selectIn(
         db,
         'match_candidates',
-        'id, subject_id, candidate_id, status, score, match_method, match_method_version, features, reason',
+        'id, subject_id, candidate_id, status, decision_method, score, match_method, match_method_version, features, reason',
         'subject_id',
         ids,
         (q) => q.eq('kind', 'brand_company'),
@@ -545,6 +567,34 @@ export function supabaseBrandCandidatesDeps(db: ServiceClient): BrandCandidatesD
           .eq('status', 'pending')
           .select('id');
         if (error) throw fail('Superseding candidates', error);
+        n += data.length;
+        // Their queue rows go too, or apply-brand-links counts the brand as queued (P5B.15).
+        const { error: qError } = await db
+          .from('review_queue')
+          .update({ status: 'dismissed', resolved_at: new Date().toISOString() })
+          .eq('item_table', 'match_candidates')
+          .eq('status', 'open')
+          .in(
+            'item_id',
+            data.map((r) => String(r.id)),
+          );
+        if (qError) throw fail('Dismissing queue rows', qError);
+      }
+      return n;
+    },
+
+    async revive(rows, runId) {
+      let n = 0;
+      for (const r of rows) {
+        const { kind: _k, subject_id: _s, candidate_id: _c, ...fields } = rowOf(r, runId);
+        const { data, error } = await db
+          .from('match_candidates')
+          .update({ ...fields, status: 'pending', decision_method: null, decided_at: null })
+          .eq('id', r.id)
+          .eq('status', 'superseded')
+          .eq('decision_method', 'auto')
+          .select('id');
+        if (error) throw fail('Reviving candidates', error);
         n += data.length;
       }
       return n;

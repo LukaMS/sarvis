@@ -150,7 +150,12 @@ function memory(stores: StoreRow[], companies: CompanyRow[]) {
         .slice(0, limit),
     createOperators: async (seeds) => {
       for (const s of seeds)
-        db.companies.push({ id: `c-${s.slug}`, slug: s.slug, review_status: 'pending' });
+        db.companies.push({
+          id: `c-${s.slug}`,
+          slug: s.slug,
+          review_status: 'pending',
+          source_id: 'src-manual',
+        });
       return seeds.length;
     },
     approveOperators: async (ids) => {
@@ -204,8 +209,8 @@ const STORES: StoreRow[] = [
   { id: 's5', name: 'METRO Plus Toronto' },
 ];
 const COMPANIES: CompanyRow[] = [
-  { id: 'c-loblaw', slug: 'loblaw', review_status: 'approved' },
-  { id: 'c-metro', slug: 'metro-inc', review_status: 'approved' },
+  { id: 'c-loblaw', slug: 'loblaw', review_status: 'approved', source_id: 'src-wikidata' },
+  { id: 'c-metro', slug: 'metro-inc', review_status: 'approved', source_id: 'src-wikidata' },
 ];
 
 const run = (deps: BannerSeedDeps, opts: JobOptions = full, batchSize = 500) =>
@@ -280,5 +285,18 @@ describe('banner-seed job', () => {
     expect(r.status).toBe('failed');
     expect(r.errorSummary).toMatch(/metro-inc/);
     expect(db.banners).toHaveLength(0);
+  });
+
+  it("refuses to approve another source's pending company under an operator's slug", async () => {
+    const op = OPS[0]!.slug;
+    const { db, deps } = memory(STORES, [
+      ...COMPANIES,
+      { id: 'c-other', slug: op, review_status: 'pending', source_id: 'src-wikidata' },
+    ]);
+    const r = await run(deps);
+    expect(r.status).toBe('failed');
+    expect(r.errorSummary).toMatch(/another source/);
+    expect(db.companies.find((c) => c.id === 'c-other')!.review_status).toBe('pending');
+    expect(db.audit).toBe(0);
   });
 });
