@@ -9,6 +9,7 @@ import {
   type SizeParse,
   sizeUnitParser,
   unitPrice,
+  unitPriceUnrounded,
 } from './units.ts';
 import { validateBatch } from './validation/batch.ts';
 
@@ -236,5 +237,46 @@ describe('unitPrice', () => {
     ).toBeNull();
     // Rounds to 0 at numeric(12,5).
     expect(unitPrice(0.01, { size: size(24_000, 'ml') })).toBeNull();
+  });
+});
+
+describe('parseSize: wrong sizes that used to be ok (P5B.16)', () => {
+  const notOk = (status: 'ambiguous' | 'unparsed', reason: SizeParse['reason']): SizeParse => ({
+    unit_parse_status: status,
+    net_quantity: null,
+    net_unit: null,
+    pack_count: null,
+    reason,
+  });
+  it.each<[string, SizeParse]>([
+    ['NET WT.16 OZ', ok(453.592, 'g')],
+    ['Net Wt.340g', ok(340, 'g')],
+    ['1½ kg', ok(1500, 'g')],
+    ['½ kg', ok(500, 'g')],
+    ['1-1/2 lb', ok(680.389, 'g')],
+    ['0,1250 kg', ok(125, 'g')],
+    ['0,125 kg', ok(125, 'g')],
+    ['1.500 kg', ok(1500, 'g')],
+    ['1.500 g', notOk('ambiguous', 'thousands_separator')],
+    ['2.250 ml', notOk('ambiguous', 'thousands_separator')],
+    ['0.250 g', ok(0.25, 'g')],
+    ['1,2500 kg', notOk('ambiguous', 'thousands_separator')],
+    ['355 ml (12 oz) x 12', ok(4260, 'ml', 12)],
+    ['6 cans 355 ml', ok(2130, 'ml', 6)],
+    ['6 x 355 ml', ok(2130, 'ml', 6)],
+    ['24 bottles 500 ml', ok(12000, 'ml', 24)],
+    ['100% juice, 1 L', ok(1000, 'ml')],
+    ['2% milk 1 L', ok(1000, 'ml')],
+    ['20 tea bags 40 g', ok(40, 'g', 20)],
+  ])('%s', (text, expected) => {
+    expect(parseSize(text)).toEqual(expected);
+  });
+});
+
+describe('unitPriceUnrounded', () => {
+  it('keeps the value that unitPrice rounds to 0', () => {
+    const size = { unit_parse_status: 'ok' as const, net_quantity: 4000, net_unit: 'ml' as const };
+    expect(unitPrice(0.01, { size })).toBeNull();
+    expect(unitPriceUnrounded(0.01, { size })).toEqual({ value: 0.0000025, unit_basis: 'ml' });
   });
 });

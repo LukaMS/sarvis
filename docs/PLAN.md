@@ -160,21 +160,6 @@ Planned in P5.0 (D-124).
 - The Phase 4 rules (provenance, idempotent, decisions don't get overwritten) and the Phase 5 rules (writes go through audited RPCs; tests never decide real rows) still apply.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P5B.16 Size parser: wrong sizes marked `ok`
-- **Slice:** core-units.
-- **Origin:** 2026-12-12 pipeline review, each run through `parseSize` (`packages/core/src/units.ts:286-307, 359-361, 576-595, 842-844, 889-890`): "NET WT.16 OZ" → 4.536 g; "Net Wt.340g" → 0.34 g; "1½ kg" → 2000 g, pack 11; "1-1/2 lb" → 226.8 g; "0,1250 kg" → 1,250,000 g; "1.500 g" → 1.5 g; "355 ml (12 oz) x 12" → 355 ml; "6 cans 355 ml" → 355 ml in total; "100% juice, 1 L" → pack count 100. Almost no active row on dev has these shapes (2 container counts), so this is for receipts and store data, where they are common.
-- **Goal:** the parser is right or says it doesn't know; it never returns `ok` with a wrong size.
-- **Deps:** none.
-- **Decided in the review (D-143):** a container count is a pack: "6 cans 355 ml" is 6 × 355 ml, the same as "6 x 355 ml".
-- **In:**
-  - Fix each shape above with a test vector; where a string is ambiguous ("1.500 g", "4,5"), return a not-`ok` status.
-  - `parsePrice("4,5")` returns 45 (no callers yet): decimal comma.
-  - A unit price that rounds to 0 at 5 decimals skips the sanity check (`units.ts:889-890`, `validation/batch.ts:206-207`): $0.01 for 4000 ml passes. `observed_on` has no range check.
-  - `slugify` turns œ, ø and ß into "-" and ™ into "tm": transliterate, and report how many stored slugs would differ (don't change stored slugs here).
-- **Out:** redesigning the observed price bounds (P8.0 input).
-- **Files:** `packages/core/src/units.ts`, `packages/core/src/validation/**`, `packages/core/src/slug*.ts`, their tests and vectors.
-- **Verification:** the new vectors pass; `npm run check:units --workspace @sarvis/pipeline` before and after: the share `ok` and every string whose result changed, in PROGRESS; `npm run pipeline -- job fixture --dry-run`.
-
 ---
 
 ## Phase 6 — Scheduling and operations (outline)
@@ -583,6 +568,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P5B.13 Runs that skip work or never go green
 - [x] P5B.14 Products that vanish or lose their category
 - [x] P5B.15 Seed jobs and rejections respect what an admin decided
+- [x] P5B.16 Size parser: wrong sizes marked `ok`
 - [x] P5B.17 E2E fixtures left by an interrupted run are swept
 
 ### Phase 6 — Scheduling and operations

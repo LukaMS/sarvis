@@ -12,7 +12,7 @@ import {
   type RecordKind,
   type RecordOf,
 } from '../records/index.ts';
-import { unitPrice } from '../units.ts';
+import { unitPriceUnrounded } from '../units.ts';
 import { rawRecordKey, recordKeys } from './keys.ts';
 import { trimPayload } from './payload.ts';
 
@@ -192,14 +192,14 @@ function unitPriceFor(record: PriceObservationRecord, bounds: PriceBounds): numb
     return record.unit_basis === bounds.unit_basis ? record.unit_price : null;
   }
   const qty = bounds.net_quantity;
-  const computed = unitPrice(record.price, {
+  const computed = unitPriceUnrounded(record.price, {
     price_per: record.price_per,
     size:
       qty != null && qty > 0
         ? { unit_parse_status: 'ok', net_quantity: qty, net_unit: bounds.unit_basis }
         : null,
   });
-  return computed && computed.unit_basis === bounds.unit_basis ? computed.unit_price : null;
+  return computed && computed.unit_basis === bounds.unit_basis ? computed.value : null;
 }
 
 function checkPriceBounds(record: PriceObservationRecord, bounds: PriceBounds): string | null {

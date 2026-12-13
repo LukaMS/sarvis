@@ -4,6 +4,26 @@
 export const SLUG_MAX_LENGTH = 64;
 export const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
+/** Letters NFKD can't split into a base letter and a mark. */
+const TRANSLITERATE: Record<string, string> = {
+  œ: 'oe',
+  Œ: 'OE',
+  æ: 'ae',
+  Æ: 'AE',
+  ø: 'o',
+  Ø: 'O',
+  ß: 'ss',
+  ẞ: 'SS',
+  đ: 'd',
+  Đ: 'D',
+  ł: 'l',
+  Ł: 'L',
+  ð: 'd',
+  Ð: 'D',
+  þ: 'th',
+  Þ: 'TH',
+};
+
 /** Cut to `max` characters without leaving a trailing hyphen. */
 function cap(slug: string, max: number): string {
   return slug.slice(0, max).replace(/-+$/, '');
@@ -15,6 +35,8 @@ function cap(slug: string, max: number): string {
  */
 export function slugify(name: string): string {
   const slug = name
+    .replace(/[™®©℠]/g, '')
+    .replace(/[œŒæÆøØßẞđĐłŁðÐþÞ]/g, (c) => TRANSLITERATE[c] as string)
     .normalize('NFKD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()

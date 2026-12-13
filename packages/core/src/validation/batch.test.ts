@@ -180,6 +180,20 @@ describe('validateBatch', () => {
       expect(r.failures[0]?.message).toContain('1.398/g');
     });
 
+    it('checks a price whose unit price rounds to 0, and an observed_on out of range', () => {
+      const r = validateBatch(
+        'price_observation',
+        [
+          price({ price: 0.01 }),
+          price({ price: 6.99, observed_on: '1999-12-31' }),
+          price({ price: 6.99, observed_on: '2999-01-01' }),
+        ],
+        { priceBounds: () => ({ ...bounds(), net_quantity: 4_000_000 }) },
+      );
+      expect(r.valid).toHaveLength(0);
+      expect(r.failures.map((f) => f.rule)).toEqual(['price_sanity', 'schema', 'schema']);
+    });
+
     it('checks a price quoted per kg without a size, and one with no size or basis passes', () => {
       const perKg = () => ({
         unit_basis: 'g' as const,

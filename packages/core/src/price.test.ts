@@ -3,6 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { parsePrice } from './price.ts';
 
 describe('parsePrice', () => {
+  it('reads a decimal comma with one or two digits', () => {
+    expect(parsePrice('4,5')).toBe(4.5);
+    expect(parsePrice('4,49')).toBe(4.49);
+    expect(parsePrice('1,234')).toBe(1234);
+  });
+
   // Legacy cases from catalog-worker providers/fortinos/normalizer.test.ts.
   it('parses plain and $-prefixed strings', () => {
     expect(parsePrice('2.99')).toBe(2.99);
