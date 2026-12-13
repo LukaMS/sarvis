@@ -3,17 +3,21 @@
 
 Newest entry first.
 
-## 2026-12-13 — IN PROGRESS: P5B.2 E2E runs against the exported web build
+## 2026-12-13 — P5B.2 E2E runs against the exported web build (done)
 
-**Done (all uncommitted work is in the WIP commit, not pushed):** `scripts/e2e.mjs` exports the web app (`.e2e-dist`, 22 s) and runs three projects: `mobile-web` and `admin` against `scripts/e2e-static-server.mjs` on :8082 (dynamic routes resolve), and a new `dev` project (`gallery.spec`) against Metro (`E2E_METRO=1` runs everything on Metro). Global setup saves an admin session (`e2e/.auth/admin-user.json`); admin specs use it instead of the form (`admin-gate` keeps one form sign-in). `auth.spec` recovery links now redirect to the project's baseURL (the helper's default :8081 sent the browser to a dead origin). `dev-db-checks.yml` caches Chromium. Docs: D-145, COMMANDS.md, CLAUDE.md. Lint, format, typecheck pass.
+**What changed** (D-145)
+- `npm run e2e` exports the web app (`.e2e-dist`, ~22 s) and serves it on :8082 with `scripts/e2e-static-server.mjs` (dynamic routes resolve); a running Metro on :8081 is left alone. `gallery.spec` (dev-only routes) is a `dev` project on Metro; `E2E_METRO=1` runs everything on Metro.
+- Global setup saves an admin session; admin specs start from it (`admin-gate` keeps one form sign-in). `auth.spec` recovery links follow the project's base URL.
+- `dev-db-checks.yml` caches Chromium (saved on the first green run). `workflow-dev-db.test.ts` now checks that every step after `check:gtin` runs unless cancelled (it counted exact `if:` lines, and the cache steps broke the count).
 
-**Measured (quiet DB, before the DB went down):** app project 56/58 in 43 s (was ~4 min; the 2 were the auth link bug, now fixed: `auth.spec` 18/18); admin 30/30 in 3.4 min with 1 worker (DB-bound: 3 workers failed 5 of 30 on timeouts, so it stays 1); dev 3/3 in 18 s. Total about 5.3 min, from 10.6: the "under 4 min" goal isn't met, because admin time is RPC time on the small dev database, not page load.
+**Verification:** `npm run e2e` twice, 91/91 both times: **5.9 and 6.6 min, from 10.6** (app 4.0 min → 54 and 52 s; admin 6.6 → 3.0 and 4.0 min; dev 1.4 and 1.1 min, mostly Metro's cold bundle). `Dev DB checks` on GitHub: Playwright step **5 min 54 s** (was ~7), all checks green on the re-run. The export holds no service-role key (searched for the key and its body: 0 files; the one `sb_secret_` hit is supabase-js's key-format check). `typecheck`, `lint`, `format:check`; `npm test` 1563 pass.
 
-**Blocked on:** the dev database stopped answering (Gateway Timeout on `auth.admin.listUsers` in global setup, MCP `execute_sql` and advisors time out). It followed two overlapping runs: the previous push's `Dev DB checks` ran 36 min (cancelled by me) while I ran the suite locally against the same e2e users. The first P5B.1 `Dev DB checks` run also failed (13 admin specs): that is not diagnosed; it may be the same contention or the DB, so check it first.
+**Notes for Luka**
+- The "under 4 min" goal is not met: admin time is RPC time on the dev database. 2 admin workers passed once (2.4 min) and failed `admin-sources` the next run, so admin stays at 1 worker until P5B.3/P6.0 take the e2e off dev.
+- The first P5B.1 `Dev DB checks` failure was the admin form sign-in timing out under load (`screen-impact` not visible in 5 s), which this task removes.
+- The first `Dev DB checks` on this push failed `check:writers` and `Pipeline e2e`: an e2e run cut off by the 04:01 UTC DB outage left 21 fixture rows (6 companies, 4 brands, 3 products, edges, candidates) on the fixture source. I deleted them (test rows only) and the re-run passed. New task **P5B.17** (sonnet) makes the e2e sweep stale fixtures so this can't recur.
 
-**Next step:** when `execute_sql` answers again, run `npm run e2e` twice on a quiet DB and record the times; if admin specs fail without contention, read the first P5B.1 failure log (`gh run view 49062114327 --log-failed`). Then push and read the Playwright step time of `Dev DB checks`, check the export has no service-role key (`grep -r` the value's prefix in `.e2e-dist`, never print it), tick P5B.2, archive it, and update this entry to done.
-
-**Files:** `scripts/e2e.mjs`, `scripts/e2e-static-server.mjs`, `playwright.config.ts`, `e2e/global-setup.ts`, `e2e/users.ts`, `e2e/auth.spec.ts`, `e2e/admin-*.spec.ts`, `.github/workflows/dev-db-checks.yml`, `eslint.config.mjs`, `.gitignore`, `.prettierignore`, `CLAUDE.md`, `docs/COMMANDS.md`, `docs/DECISIONS.md`.
+**Next:** P5B.3 (the migrations rebuild the schema from zero, and the SQL tests run in CI).
 
 ---
 
