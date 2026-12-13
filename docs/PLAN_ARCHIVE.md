@@ -2134,6 +2134,23 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Verification:** the Phase 5 rules, plus screenshots of Brands, Runs, the four Stores tabs and Sources at 1280 × 800 next to their baselines.
 - **Result (2026-12-12):** `DataTable` fits its container (columns shrink to a minimum, a width-less column takes the rest); Runs, Sources and Products moved secondary fields under a primary one; Stores tabs are pills; buttons and cells at the legacy 13 px; reference prices on one line; no top bar (D-142). See PROGRESS.
 
+## Phase 5B — Fixes from the 2026-12-12 review (finished tasks; the phase itself is open in PLAN.md)
+
+### P5B.1 Hidden companies stay hidden in the ownership chain
+- **Slice:** visibility.
+- **Origin:** 2026-12-12 review, found by two reviewers independently. `get_product` and `search_products` run as their owner and join `brand_current_owner`, `company_ultimate_parent` and `companies` with only the edge's `review_status` checked, never the company's `review_status` or `status` (`20261209190000_get_product.sql:31-51`, `20261209170536_search_products_definer.sql`). `admin_review_edge` checks neither end (`20261211211307_admin_review_rpcs.sql:242-327`); `admin_add_brand_owner` and `admin_add_company_parent` accept a pending company (`:560-563`, `:680-683`); `admin_review_entity` rejects a company and leaves its approved edges (`:193-198`). Nothing leaks today (0 approved current edges point at an unapproved company), but 61 of the 86 pending brand edges name a pending company, 49 of them legacy.
+- **Goal:** a company that RLS hides is never returned by a public RPC, whatever an admin approves.
+- **Deps:** none.
+- **In:**
+  - `get_product` and `search_products` (or the two views) return a company only when it is approved and not rejected or merged-away, at every step of the chain. A chain stops at the last visible company.
+  - A SQL check that every company slug `get_product` can return resolves in `get_company` (see P5B.7 for the `defunct` case; here the check may exclude `defunct`).
+  - The review screens say what will happen: approving an edge whose company is still pending shows "the owner stays hidden until the company is approved" with a link to it; rejecting a company lists how many brands lose their visible owner (`BrandReviewPage.tsx:163-165`, `CompanyReviewPage.tsx:167, 353-356`, where the copy now says "Users will not see this company" although the chain still showed it).
+  - `admin_review_edge` refuses an edge whose brand or company is merged or rejected, as accept and add already do. Report the 3 approved current edges on merged brands found on dev and close them through the RPCs or list them for the owner.
+- **Out:** the `defunct` dead links (P5B.7). Policies on `product_identifiers`, `price_observations` and `store_listings` (P5B.6).
+- **Files:** a new migration, `supabase/tests/search.sql`, `supabase/tests/admin_review.sql`, `app/src/components/admin/review/**`, `e2e/admin-review-brand.spec.ts`, `e2e/admin-review-company.spec.ts`.
+- **Verification:** SQL tests on fixture rows: approve an edge to a pending company, then `get_product` and `search_products` as `anon` return no company; reject an approved company that owns a brand, same result; approve the company, it appears. The two e2e specs and `admin-gate`. `get_advisors` shows nothing new.
+- **Result (2026-12-13):** `private.company_shown()` (approved; active or defunct) gates every step of the chain in `get_product` and `search_products`; a hidden direct owner means no owner, and the chain stops below the first hidden company. `admin_review_edge` refuses to approve an edge whose brand, company or parent is merged or rejected. The brand and company review screens warn about a hidden owner or parent with a link to it, and the reject dialog counts the brands that lose their owner (D-144). The 3 approved edges on merged brands were listed for the owner, not closed. See PROGRESS.
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P5.7 Review one product, with its legacy facts

@@ -8,6 +8,7 @@ import {
   parentChain,
   parentEdgeViews,
   pendingLegacyScores,
+  rejectCompanyEffects,
   scoreViews,
 } from './companyReviewLogic';
 import type { CompanyReview } from './review';
@@ -153,5 +154,58 @@ describe('legacy facts', () => {
     expect(e!.title).toBe('boycott: T (2020-01-02)');
     expect(e!.note).toBe('severity high');
     expect(e!.approveBlocked).toBeNull();
+  });
+});
+
+describe('rejecting a company (P5B.1)', () => {
+  const child = (relation: string, review_status: string, valid_to: string | null) => ({
+    id: relation + review_status,
+    relation,
+    review_status,
+    valid_to,
+    child: { name: 'C' },
+  });
+  it('counts the brands that lose their owner and the chains that stop', () => {
+    const r = {
+      ...review,
+      brand_count: 3,
+      child_edges: [
+        child('subsidiary', 'approved', null),
+        child('division', 'approved', null),
+        child('minority_stake', 'approved', null),
+        child('subsidiary', 'pending', null),
+        child('subsidiary', 'approved', '2020-01-01'),
+      ],
+    } as unknown as CompanyReview;
+    expect(rejectCompanyEffects(r)).toEqual([
+      'Users will not see this company.',
+      '3 brands lose their visible owner. The ownership edges stay approved.',
+      'The chains of 2 subsidiaries stop below this company.',
+    ]);
+  });
+  it('says so when nothing depends on it', () => {
+    const r = { ...review, brand_count: 0, child_edges: [] } as unknown as CompanyReview;
+    expect(rejectCompanyEffects(r)).toEqual([
+      'Users will not see this company.',
+      'It owns no brands, so no brand loses its owner.',
+    ]);
+    expect(rejectCompanyEffects({ ...r, brand_count: 1 })[1]).toBe(
+      '1 brand loses its visible owner. The ownership edges stay approved.',
+    );
+  });
+  it('marks a hidden parent', () => {
+    const r = {
+      ...review,
+      parent_edges: [
+        {
+          id: 'p',
+          review_status: 'pending',
+          valid_to: null,
+          relation: 'subsidiary',
+          parent: { id: 'pp', name: 'P', review_status: 'pending', status: 'active' },
+        },
+      ],
+    } as unknown as CompanyReview;
+    expect(parentEdgeViews(r)[0]).toMatchObject({ parentId: 'pp', parentHidden: 'pending' });
   });
 });

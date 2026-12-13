@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   brandQueueRow,
   candidateViews,
+  companyHiddenAs,
   describeResult,
   edgeViews,
   neighbours,
@@ -66,5 +67,52 @@ describe('brand review logic', () => {
     expect(neighbours(['a', 'b', 'c'], 'b')).toEqual({ previous: 'a', next: 'c' });
     expect(neighbours(['a'], 'a')).toEqual({ previous: null, next: null });
     expect(neighbours(['a'], 'z')).toEqual({ previous: null, next: null });
+  });
+});
+
+describe('hidden companies (P5B.1)', () => {
+  it('says why users cannot see a company', () => {
+    expect(companyHiddenAs('approved', 'active')).toBeNull();
+    expect(companyHiddenAs('approved', 'defunct')).toBeNull();
+    expect(companyHiddenAs('pending', 'active')).toBe('pending');
+    expect(companyHiddenAs('rejected', 'active')).toBe('rejected');
+    expect(companyHiddenAs('approved', 'merged')).toBe('merged');
+    expect(companyHiddenAs('approved', 'rejected')).toBe('rejected');
+    expect(companyHiddenAs(null, null)).toBe('pending');
+  });
+  it('marks an owner edge whose company is hidden', () => {
+    const r = {
+      ...review,
+      owner_edges: [
+        {
+          id: 'h',
+          review_status: 'pending',
+          valid_to: null,
+          company: {
+            id: 'c1',
+            name: 'Pend',
+            slug: 'pend',
+            review_status: 'pending',
+            status: 'active',
+          },
+        },
+        {
+          id: 'v',
+          review_status: 'pending',
+          valid_to: null,
+          company: {
+            id: 'c2',
+            name: 'Ok',
+            slug: 'ok',
+            review_status: 'approved',
+            status: 'active',
+          },
+        },
+      ],
+    } as unknown as BrandReview;
+    expect(edgeViews(r).map((e) => [e.companyId, e.companyHidden])).toEqual([
+      ['c1', 'pending'],
+      ['c2', null],
+    ]);
   });
 });

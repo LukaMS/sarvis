@@ -29,6 +29,12 @@ declare
   v_ec constant uuid := '00000000-0000-4000-8000-0000005a0e02';
   v_ec2 constant uuid := '00000000-0000-4000-8000-0000005a0e03';
   v_cep constant uuid := '00000000-0000-4000-8000-0000005a0e04';
+  -- P5B.1: a merged brand and a pending edge on it; pending edges to a rejected company.
+  v_bm constant uuid := '00000000-0000-4000-8000-0000005a0b07';
+  v_bx constant uuid := '00000000-0000-4000-8000-0000005a0b08';
+  v_em constant uuid := '00000000-0000-4000-8000-0000005a0e05';
+  v_er constant uuid := '00000000-0000-4000-8000-0000005a0e06';
+  v_cer constant uuid := '00000000-0000-4000-8000-0000005a0e07';
   v_src uuid;
   v_derived uuid;
   v_manual uuid;
@@ -87,6 +93,19 @@ begin
                  (v_be, 'rls-ar-brand-e', 'RLS AR Brand Edge'),
                  (v_bc, 'rls-ar-brand-c', 'RLS AR Brand Close'),
                  (v_bo, 'rls-ar-brand-o', 'RLS AR Brand Add Owner')) as t (id, slug, name);
+
+  insert into public.brands
+    (id, slug, name, status, merged_into_id, source_id, fetched_at, method, method_version)
+  values (v_bm, 'rls-ar-brand-m', 'RLS AR Brand Merged', 'merged', v_bn, v_src, now(), 'api', 'fixture@test');
+  insert into public.brands
+    (id, slug, name, review_status, reviewed_at, decision_method, source_id, fetched_at, method, method_version)
+  values (v_bx, 'rls-ar-brand-x', 'RLS AR Brand To Rejected', 'approved', now(), 'auto', v_src, now(), 'api', 'fixture@test');
+  insert into public.brand_ownership (id, brand_id, company_id, relation, source_id, fetched_at, method, method_version)
+  values (v_em, v_bm, v_cb, 'owner', v_src, now(), 'api', 'fixture@test'),
+         (v_er, v_bx, v_cr, 'owner', v_src, now(), 'api', 'fixture@test');
+  insert into public.company_ownership
+    (id, parent_company_id, child_company_id, relation, source_id, fetched_at, method, method_version)
+  values (v_cer, v_cr, v_cb, 'minority_stake', v_src, now(), 'api', 'fixture@test');
 
   insert into public.products (id, external_id, name, brand_id, source_id, fetched_at, method, method_version)
   values (v_pp, 'rls-ar-pp', 'RLS AR Pending Product', v_bn, v_src, now(), 'api', 'fixture@test');
@@ -396,6 +415,28 @@ begin
     state := 'none';
   exception when others then state := sqlstate; end;
   res := res || format('a cycle is refused|%s|%s', state = '23514', state);
+
+  -- 9b. P5B.1: an edge whose brand or company is merged or rejected can't be approved (rejecting it is fine).
+  begin
+    perform public.admin_review_edge('brand_ownership', v_em, 'approve');
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  select count(*) into n from public.brand_ownership where id = v_em and review_status = 'pending';
+  res := res || format('approving an edge on a merged brand is refused|%s|%s, still pending: %s', state = '55000' and n = 1, state, n);
+  begin
+    perform public.admin_review_edge('brand_ownership', v_er, 'approve');
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  select count(*) into n from public.brand_ownership where id = v_er and review_status = 'pending';
+  res := res || format('approving an owner edge to a rejected company is refused|%s|%s, still pending: %s', state = '55000' and n = 1, state, n);
+  begin
+    perform public.admin_review_edge('company_ownership', v_cer, 'approve');
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  select count(*) into n from public.company_ownership where id = v_cer and review_status = 'pending';
+  res := res || format('approving a parent edge to a rejected company is refused|%s|%s, still pending: %s', state = '55000' and n = 1, state, n);
+  r := public.admin_review_edge('brand_ownership', v_em, 'reject');
+  res := res || format('rejecting the edge on a merged brand still works|%s|%s', r ->> 'review_status' = 'rejected', r ->> 'review_status');
 
   -- 10. Resolve a queue row with a note.
   -- The row step 5 re-queued for the ownerless brand: dismissed as "no owner findable".

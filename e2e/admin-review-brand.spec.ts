@@ -23,6 +23,11 @@ const ids = {
   coA: randomUUID(),
   coB: randomUUID(),
   parent: randomUUID(),
+  // P5B.1: a brand whose only owner edge (pending) names a pending company.
+  hiddenCo: randomUUID(),
+  hiddenBrand: randomUUID(),
+  hiddenProduct: randomUUID(),
+  hiddenEdge: randomUUID(),
 };
 let candA = 0;
 let candB = 0;
@@ -84,6 +89,42 @@ test.beforeAll(async () => {
       ...base,
     }),
   );
+  await ok(
+    db.from('companies').insert({
+      id: ids.hiddenCo,
+      slug: `e2e-rb-h-${tag}`,
+      name: `E2E Hidden Owner ${tag}`,
+      ...base,
+    }),
+  );
+  await ok(
+    db.from('brands').insert({
+      id: ids.hiddenBrand,
+      slug: `e2e-rb-hbrand-${tag}`,
+      name: `E2E Hidden Brand ${tag}`,
+      ...approved,
+      ...base,
+    }),
+  );
+  await ok(
+    db.from('products').insert({
+      id: ids.hiddenProduct,
+      external_id: `e2e-rb-h-${tag}`,
+      name: `E2E Hidden Product ${tag}`,
+      brand_id: ids.hiddenBrand,
+      ...approved,
+      ...base,
+    }),
+  );
+  await ok(
+    db.from('brand_ownership').insert({
+      id: ids.hiddenEdge,
+      brand_id: ids.hiddenBrand,
+      company_id: ids.hiddenCo,
+      relation: 'owner',
+      ...base,
+    }),
+  );
   const cands = await ok(
     db
       .from('match_candidates')
@@ -121,12 +162,25 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
-  const rowIds = [ids.brand, ids.coA, ids.coB, ids.parent, ids.product];
+  const rowIds = [
+    ids.brand,
+    ids.coA,
+    ids.coB,
+    ids.parent,
+    ids.product,
+    ids.hiddenCo,
+    ids.hiddenBrand,
+    ids.hiddenProduct,
+    ids.hiddenEdge,
+  ];
   await db
     .from('audit_log')
     .delete()
     .in('row_id', [...rowIds, String(candA), String(candB), String(queueId)]);
-  const edges = await db.from('brand_ownership').select('id').eq('brand_id', ids.brand);
+  const edges = await db
+    .from('brand_ownership')
+    .select('id')
+    .in('brand_id', [ids.brand, ids.hiddenBrand]);
   const edgeIds = (edges.data ?? []).map((e) => e.id);
   if (edgeIds.length) {
     await db.from('audit_log').delete().in('row_id', edgeIds);
@@ -137,12 +191,13 @@ test.afterAll(async () => {
     .from('review_queue')
     .delete()
     .in('item_id', [ids.brand, String(candA), String(candB)]);
-  await db.from('brand_ownership').delete().eq('brand_id', ids.brand);
+  await db.from('brand_ownership').delete().in('brand_id', [ids.brand, ids.hiddenBrand]);
   await db.from('match_candidates').delete().eq('subject_id', ids.brand);
-  await db.from('products').delete().eq('id', ids.product);
-  await db.from('brands').delete().eq('id', ids.brand);
+  await db.from('review_queue').delete().in('item_id', [ids.hiddenCo, ids.hiddenBrand]);
+  await db.from('products').delete().in('id', [ids.product, ids.hiddenProduct]);
+  await db.from('brands').delete().in('id', [ids.brand, ids.hiddenBrand]);
   await db.from('company_ownership').delete().eq('parent_company_id', ids.parent);
-  await db.from('companies').delete().in('id', [ids.coA, ids.coB, ids.parent]);
+  await db.from('companies').delete().in('id', [ids.coA, ids.coB, ids.parent, ids.hiddenCo]);
 });
 
 test.describe('admin', () => {
@@ -215,6 +270,72 @@ test.describe('admin', () => {
     await expect(page.getByTestId('brand-review-userview-chain')).toHaveText('No owner shown.', {
       timeout: 20_000,
     });
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test('an owner whose company is pending stays hidden until the company is approved', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const consoleErrors = collectConsoleErrors(page);
+    const anonChain = async () => {
+      const { data, error } = await anon.rpc('get_product', { p_id: ids.hiddenProduct });
+      if (error) throw new Error(error.message);
+      return {
+        relation: data?.[0]?.owner_relation ?? null,
+        names: (data?.[0]?.chain as { name: string }[]).map((c) => c.name),
+      };
+    };
+    await signIn(page, ADMIN_USER.email, passwordFor(ADMIN_USER));
+    await expect(page.getByTestId('screen-impact')).toBeVisible();
+    await page.goto(`/admin/review/brand/${ids.hiddenBrand}`, { waitUntil: 'networkidle' });
+    await expect(page.getByTestId(`brand-review-edge-hidden-${ids.hiddenEdge}`)).toContainText(
+      'pending: the owner stays hidden',
+      { timeout: 20_000 },
+    );
+
+    // Approving the edge says the owner stays hidden, and it does.
+    await tap(page.getByTestId(`brand-review-edge-approve-${ids.hiddenEdge}`));
+    await expect(page.getByTestId('brand-review-confirm')).toContainText(
+      'the owner stays hidden until the company is approved',
+    );
+    await page.screenshot({ path: '.screenshots/p5b1-brand-confirm.png' });
+    await tap(page.getByTestId('brand-review-confirm-ok'));
+    await expect(page.getByTestId('brand-review-confirm')).toHaveCount(0, { timeout: 20_000 });
+    await expect(page.getByTestId('brand-review-userview-chain')).toHaveText('No owner shown.', {
+      timeout: 20_000,
+    });
+    await expect(page.getByTestId(`brand-review-edge-hidden-${ids.hiddenEdge}`)).toBeVisible();
+    await page.screenshot({ path: '.screenshots/p5b1-brand-approved-hidden.png' });
+    expect(await anonChain()).toEqual({ relation: null, names: [] });
+
+    // The link opens the company; approving it shows the owner.
+    await tap(page.getByTestId(`brand-review-edge-company-${ids.hiddenEdge}`));
+    await expect(page).toHaveURL(new RegExp(`/admin/review/company/${ids.hiddenCo}`));
+    await expect(page.getByTestId('company-review-title')).toHaveText(`E2E Hidden Owner ${tag}`, {
+      timeout: 20_000,
+    });
+    await tap(page.getByTestId('company-review-approve'));
+    await tap(page.getByTestId('company-review-confirm-ok'));
+    await expect(page.getByTestId('company-review-confirm')).toHaveCount(0, { timeout: 20_000 });
+    expect(await anonChain()).toEqual({ relation: 'owner', names: [`E2E Hidden Owner ${tag}`] });
+
+    // Rejecting the company says the brand loses its owner, and it does (the edge stays).
+    await tap(page.getByTestId('company-review-reject'));
+    await expect(page.getByTestId('company-review-confirm')).toContainText(
+      '1 brand loses its visible owner',
+    );
+    await page.screenshot({ path: '.screenshots/p5b1-company-reject-confirm.png' });
+    await tap(page.getByTestId('company-review-confirm-ok'));
+    await expect(page.getByTestId('company-review-confirm')).toHaveCount(0, { timeout: 20_000 });
+    expect(await anonChain()).toEqual({ relation: null, names: [] });
+    const edge = await ok(
+      db.from('brand_ownership').select('review_status').eq('id', ids.hiddenEdge).single(),
+    );
+    expect(edge.review_status).toBe('approved');
+    const { data: found } = await anon.rpc('search_products', { q: `E2E Hidden Product ${tag}` });
+    expect(found?.map((r) => r.product_id)).toContain(ids.hiddenProduct);
+    expect(found?.find((r) => r.product_id === ids.hiddenProduct)?.owner_company_slug).toBeNull();
     expect(consoleErrors).toEqual([]);
   });
 

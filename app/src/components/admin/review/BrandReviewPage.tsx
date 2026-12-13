@@ -189,7 +189,12 @@ export default function BrandReviewPage() {
             : `Close the ${e.companyName} ownership`,
       lines:
         a === 'approve'
-          ? ['Users will see this owner and its chain.']
+          ? e.companyHidden
+            ? [
+                `${e.companyName} is ${e.companyHidden}, so the owner stays hidden until the company is approved.`,
+                'Review the company from its link on the owner card.',
+              ]
+            : ['Users will see this owner and its chain.']
           : a === 'reject'
             ? ['The edge is kept as rejected, never deleted.']
             : [
@@ -367,6 +372,23 @@ export default function BrandReviewPage() {
                     evidence: {x.key} {x.url ?? ''}
                   </Text>
                 ))}
+                {e.companyHidden && e.current && e.reviewStatus !== 'rejected' ? (
+                  <Banner tone="warning" testID={`brand-review-edge-hidden-${e.id}`}>
+                    <Text style={s.body}>
+                      {e.companyName} is {e.companyHidden}: the owner stays hidden until the company
+                      is approved.
+                    </Text>
+                    {e.companyId ? (
+                      <Pressable
+                        accessibilityRole="link"
+                        onPress={() => router.push(subjectHref('company', e.companyId) as never)}
+                        testID={`brand-review-edge-company-${e.id}`}
+                      >
+                        <Text style={s.link}>Review {e.companyName}</Text>
+                      </Pressable>
+                    ) : null}
+                  </Banner>
+                ) : null}
                 <View style={s.row}>
                   {e.actions.includes('approve') ? (
                     <AdminButton
@@ -734,6 +756,7 @@ const s = StyleSheet.create({
   body: { ...AdminType.body, color: AdminColors.text },
   dim: { ...AdminType.body, color: AdminColors.textDim },
   small: { ...AdminType.small, color: AdminColors.textDim },
+  link: { ...AdminType.body, color: AdminColors.accent, fontWeight: '600' },
   product: { flexDirection: 'row', gap: 10, alignItems: 'center' },
   img: { width: 36, height: 36, borderRadius: 6, backgroundColor: AdminColors.surface2 },
   input: {

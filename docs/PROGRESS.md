@@ -3,6 +3,25 @@
 
 Newest entry first.
 
+## 2026-12-13 — P5B.1 Hidden companies stay hidden in the ownership chain (done)
+
+**Reproduced first:** before the fix, the new SQL checks failed 6 of 21: a rejected owner, or one whose parent was merged, still showed in `get_product` and `search_products` for anon and signed-in users, and `admin_review_edge` approved an edge on a merged brand.
+
+**What changed** (D-144)
+- Migration `20261213000000_hidden_companies_in_chain` (applied on dev, linked ref checked; signatures unchanged, so no type change): `private.company_shown()` (approved; active or defunct) at every step of the chain in `get_product` and `search_products`. A hidden direct owner means no owner; the chain stops below the first hidden company. `admin_review_edge` refuses to approve an edge whose brand, company or parent is merged or rejected.
+- Review screens: an owner (or parent) edge whose company is hidden shows a warning with a "Review <company>" link, and the approve dialog says the owner stays hidden until the company is approved. The company reject dialog counts the brands that lose their visible owner and the subsidiaries whose chain stops.
+- `npm run e2e -- <spec files>` no longer fails when one project has none of the named specs (`--pass-with-no-tests`).
+
+**Verification:** `search.sql` 21/21 (7 new: pending, merged and rejected companies at each step, as anon and as a user; every company in a real chain opens in `get_company`, defunct excluded: 0 dead links), `admin_review.sql` 82/82 (4 new), `entity_review.sql` and `ownership.sql` pass. `get_product` 18 ms as anon. `typecheck`, `lint`, `format:check`; `npm test` 1563 pass (5 new). e2e `admin-review-brand` (new test: approve an edge to a pending company, then follow the link, approve and reject the company, checking anon's view each time), `admin-review-company`, `admin-gate`: 9/9. `get_advisors`: nothing new.
+
+**Notes for Luka**
+- Approving legacy ownership edges in the portal is now safe: a pending company stays hidden until you approve it.
+- 3 approved current owner edges sit on merged brands (`thriftys` → `thrifty-foods`, `lays-2` → `lays-3`, `st-hubert-2` → `st-hubert`). Users can't see them (merged brands, no products), and each survivor already has its own owner. I left them alone: "Close as wrong" would mark them rejected, which they aren't. P5B.4 or P5B.15 can end them if you want.
+
+**Next:** P5B.2 (e2e runs against the exported web build).
+
+---
+
 ## 2026-12-12 — Second full review: code, process and the remaining plan (D-143)
 
 **What was reviewed:** four independent read-only code reviews (database security against the live grants, the user app and edge function, the pipeline and core, the admin portal), the build process (CI timings, e2e, the task commands), and the outlines of Phases 6 to 10.
