@@ -2312,8 +2312,31 @@ export type Database = {
           },
         ]
       }
+      off_lookup_calls: {
+        Row: {
+          called_at: string
+          caller: string
+          id: number
+          requests: number
+        }
+        ComputedFields: never
+        Insert: {
+          called_at?: string
+          caller: string
+          id?: never
+          requests: number
+        }
+        Update: {
+          called_at?: string
+          caller?: string
+          id?: never
+          requests?: number
+        }
+        Relationships: []
+      }
       off_lookups: {
         Row: {
+          asked: string[] | null
           called_at: string
           calls: number
           created_at: string
@@ -2327,6 +2350,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          asked?: string[] | null
           called_at?: string
           calls?: number
           created_at?: string
@@ -2339,6 +2363,7 @@ export type Database = {
           response?: Json | null
         }
         Update: {
+          asked?: string[] | null
           called_at?: string
           calls?: number
           created_at?: string
@@ -4884,6 +4909,19 @@ export type Database = {
       }
       off_lookup_begin: {
         Args: { p_gtin: string; p_miss_ttl?: string; p_per_minute?: number }
+        Returns: string
+      }
+      off_lookup_claim: {
+        Args: {
+          p_caller: string
+          p_caller_per_day?: number
+          p_caller_per_hour?: number
+          p_gtin: string
+          p_miss_ttl?: string
+          p_per_day?: number
+          p_per_minute?: number
+          p_requests?: number
+        }
         Returns: string
       }
       record_listing_match: {

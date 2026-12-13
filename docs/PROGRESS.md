@@ -3,6 +3,20 @@
 
 Newest entry first.
 
+## 2026-12-13 — P5B.10 OFF lookup: the UPC-E form and a limit per caller (done)
+
+**What changed** (migration `20261213190939_off_lookup_callers`, applied on dev; edge function redeployed; D-148)
+- A code with a UPC-E form is asked as the 8 digits first, then the EAN-13 (dev's OFF rows: 1,000 such codes keyed by 8 digits, 577 by 13). Both requests are charged to the caps. `off_lookups.asked` records the forms sent, so a miss cached before this change is asked again in both forms (nothing deleted).
+- `off_lookup_claim` replaces `off_lookup_begin` (retired: execute revoked, not dropped). Per caller: 10 lookups an hour, 30 a day; overall: 10 requests a minute, 1,500 a day. Caller = HMAC of the user id (token checked with Auth) or of `cf-connecting-ip` / `x-real-ip` (IPv6 by /64). `x-forwarded-for` is ignored: a made-up value reached the function unchanged. `off_lookup_calls` rows go after a day (removed by the lookup code; the MCP prompts on SQL containing DELETE).
+
+**Verification:** `npm test` 1589 pass (new UPC-E and caller-key tests); `typecheck`, `lint`, `format:check`; local `npm run test:sql` 25 files, 761 pass (new `off_lookups.sql` 23: the 11th lookup from one caller refused while a second caller and a user go, two-form charge, daily ceiling, old misses re-asked, closed to API roles). `check:off-lookup` 10/10 (new: UPC-E asked as 8 digits, then 13; miss cached only after both; caller over budget refused, another gets through). Real lookups after `fn:deploy`: 06104696 (OFF 404 for 0061046000096) stored as Alesto Lidl Almonds, `asked = [06104696]`, one request to OFF; 01210806 stored as Aquafina water, one request. Two requests with different spoofed `X-Forwarded-For` landed in one caller bucket. Extra requests to OFF this session: one search page and two 13-digit product checks.
+
+**Note:** 05505908 (the review's example) is already in dev's catalog from the bulk import, so it never reaches the lookup.
+
+**Next:** P5B.11.
+
+---
+
 ## 2026-12-13 — P5B.9 Android scanner: one scan, one lookup (done)
 
 **What changed** (app only, no migration)

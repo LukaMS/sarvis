@@ -135,7 +135,7 @@ Catalog tables have select policies only (D-125, P5.16): the API roles have no w
 
 - **Deploy (dev only):** `npm run fn:deploy`. Needs the Supabase CLI signed in and linked to the dev
   project (`supabase link --project-ref <dev ref>`). `--no-verify-jwt` because the app sends a
-  publishable key, not a JWT; the function is a public lookup capped by `off_lookup_begin`.
+  publishable key, not a JWT; the function is a public lookup capped by `off_lookup_claim` (per caller and overall, D-148).
 - **Secret:** `PIPELINE_CONTACT_EMAIL` (sent in OFF's User-Agent), set once with
   `supabase secrets set PIPELINE_CONTACT_EMAIL=...`. `SUPABASE_URL` and
   `SUPABASE_SERVICE_ROLE_KEY` are provided by the platform.

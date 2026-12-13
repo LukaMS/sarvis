@@ -4,12 +4,21 @@
 //
 //   POST { "code": "0036000291452" }  →  { "status": "found", "productId": "…" } | { "status": "not_found" | "busy" | "invalid" | "error", … }
 //
+// Each caller has a budget (P5B.10, D-148): a signed-in user by account (the bearer token is checked
+// with Auth), anyone else by client address. Both are kept only as an HMAC keyed by the service key.
+//
 // Deployed with `npm run fn:deploy` (supabase/README.md). The logic is pipeline/src/sources/off/api.ts.
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@sarvis/core';
 
 import { PIPELINE_VERSION, userAgent } from '../../../pipeline/src/index.ts';
 import { lookupOffProduct } from '../../../pipeline/src/sources/off/api.ts';
+import {
+  addressBucket,
+  callerKey,
+  clientAddress,
+  jwtSubject,
+} from '../../../pipeline/src/sources/off/caller.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -34,10 +43,22 @@ const db =
       })
     : null;
 
+/** The budget key: the account behind a valid user token, else the client address. */
+async function callerOf(req: Request, secret: string): Promise<string> {
+  const token = /^Bearer (.+)$/i.exec(req.headers.get('authorization') ?? '')?.[1]?.trim();
+  // The public key carries no `sub`; only a token that does is worth asking Auth about.
+  if (db && token && jwtSubject(token)) {
+    const { data } = await db.auth.getUser(token);
+    if (data.user && !data.user.is_anonymous) return callerKey('user', data.user.id, secret);
+  }
+  const address = clientAddress(req.headers);
+  return callerKey('ip', address ? addressBucket(address) : 'unknown', secret);
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   if (req.method !== 'POST') return json({ status: 'error', message: 'POST only.' }, 405);
-  if (!db || !contact) {
+  if (!db || !contact || !serviceKey) {
     console.error(
       'off-lookup: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY or PIPELINE_CONTACT_EMAIL is not set',
     );
@@ -55,6 +76,7 @@ Deno.serve(async (req) => {
       db,
       fetch,
       userAgent: userAgent(PIPELINE_VERSION, contact, false),
+      caller: () => callerOf(req, serviceKey),
     });
     if (outcome.status === 'error') console.error('off-lookup', code, outcome.message);
     return json(outcome);
