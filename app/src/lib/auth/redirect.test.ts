@@ -34,6 +34,14 @@ describe('parseAuthRedirect', () => {
     ).toEqual({ kind: 'error', errorDescription: 'access_denied' });
   });
 
+  it('ignores a bare `error=` that an app route carries itself', () => {
+    expect(parseAuthRedirect('http://localhost:8081/search?error=1')).toBeNull();
+    expect(parseAuthRedirect('http://localhost:8081/?error_code=otp_expired')).toEqual({
+      kind: 'error',
+      errorDescription: 'otp_expired',
+    });
+  });
+
   it('flags implicit-flow tokens, which the app refuses', () => {
     expect(
       parseAuthRedirect(

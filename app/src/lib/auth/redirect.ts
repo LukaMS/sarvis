@@ -31,8 +31,13 @@ const AUTH_CODE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
 export function parseAuthRedirect(url: string | null | undefined): AuthRedirect | null {
   if (!url) return null;
   const p = params(url);
-  const error = p.get('error_description') ?? p.get('error');
-  if (error) return { kind: 'error', errorDescription: error };
+  // A bare `error=` is not enough: an app route may carry one of its own. Supabase always sends
+  // `error_code` or `error_description` with a failed link.
+  const description = p.get('error_description');
+  const errorCode = p.get('error_code');
+  if (description || errorCode) {
+    return { kind: 'error', errorDescription: description ?? p.get('error') ?? errorCode ?? '' };
+  }
   const code = p.get('code');
   if (code && AUTH_CODE.test(code)) {
     return { kind: 'code', code, flowId: p.get('sb_flow_id') };

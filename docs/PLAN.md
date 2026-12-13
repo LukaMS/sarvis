@@ -160,23 +160,6 @@ Planned in P5.0 (D-124).
 - The Phase 4 rules (provenance, idempotent, decisions don't get overwritten) and the Phase 5 rules (writes go through audited RPCs; tests never decide real rows) still apply.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P5B.8 Scan and search: small fixes
-- **Slice:** search.
-- **Origin:** 2026-12-12 review of the user app. Each item is a few lines.
-- **Goal:** the scan and search screens never show a stale or wrong state.
-- **Deps:** none.
-- **In:**
-  - A scan lookup isn't cancelled when the tab loses focus (`(tabs)/scan.tsx:41-63`): a slow lookup that finishes after the user moved to Search pushes the product page over it, and two lookups can overlap. A generation counter checked after each await.
-  - Search hides errors and loading once rows are on screen (`useCatalogSearch.ts:71-94`, `search.tsx:124-149`): the old rows stay with no spinner, error or retry, and "Show more" and the OFF attribution line disappear.
-  - "Try again" after a camera-scan error retries the text field, not the scanned code (`scan.tsx:85`).
-  - The not-found message strips a real leading zero and shows a UPC-E in its expanded form (`scan.tsx:94`): show what the user typed or scanned.
-  - Any URL with `error=` is treated as a failed auth link (`lib/auth/redirect.ts:34-35`, `_layout.tsx:94-97`): require `error_code` or `error_description`.
-  - `lib/errors.ts:35` shows a Postgres statement timeout as "You appear to be offline", and doesn't match a real network failure of the edge call ("Failed to send a request to the Edge Function").
-  - The Companies scope stops at 20 results with no "Show more".
-- **Out:** the Android camera (P5B.9). A caching layer (Phase 8).
-- **Files:** `app/src/app/(tabs)/scan.tsx`, `app/src/app/(tabs)/search.tsx`, `app/src/lib/catalog/**`, `app/src/lib/auth/redirect.ts`, `app/src/lib/errors.ts`, `e2e/search.spec.ts`, `e2e/scan.spec.ts`, `e2e/auth.spec.ts`.
-- **Verification:** a unit test for the redirect and error mapping; e2e: results on screen, the next request fails, the error and a retry show; a typed code with a leading zero is echoed whole; web screenshots with 0 console errors, and the scan and search screens once on Android.
-
 ### [ ] P5B.9 Android scanner: one scan, one lookup
 - **Slice:** scan.
 - **Origin:** 2026-12-12 review, from the code and the expo-camera source; not yet seen on a device. No test touches the native camera path.
@@ -691,6 +674,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P5B.6 Grants and policies: close what is open by default
 - [x] P5B.7 Owners that no longer exist
 - [x] P5B.18 Review screens: certifications and ended ownership
+- [x] P5B.8 Scan and search: small fixes
 - [x] P5B.17 E2E fixtures left by an interrupted run are swept
 
 ### Phase 6 — Scheduling and operations

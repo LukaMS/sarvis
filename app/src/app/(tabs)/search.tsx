@@ -1,7 +1,7 @@
 // Search tab (P4B.1): find a product, brand or company in the catalog by typing. Open to guests.
 import { APP_NAME } from '@sarvis/core';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -88,7 +88,9 @@ export default function SearchScreen() {
     </View>
   );
 
+  // With rows on screen the loading and error states go in the footer, so the rows stay put.
   let empty = null;
+  let status: ReactNode = null;
   if (search.status === 'idle') {
     empty = (
       <EmptyState
@@ -103,13 +105,15 @@ export default function SearchScreen() {
       />
     );
   } else if (search.status === 'loading') {
-    empty = (
+    status = (
       <View style={styles.loading} testID="search-loading">
         <ActivityIndicator color={M3Colors.primary} />
       </View>
     );
+    if (rows.length === 0) empty = status;
   } else if (search.status === 'error' && search.error) {
-    empty = <ErrorState error={search.error} onRetry={search.retry} testID="search-error" />;
+    status = <ErrorState error={search.error} onRetry={search.retry} testID="search-error" />;
+    if (rows.length === 0) empty = status;
   } else if (rows.length === 0) {
     empty = (
       <EmptyState
@@ -122,9 +126,10 @@ export default function SearchScreen() {
   }
 
   const footer =
-    search.status === 'done' && rows.length > 0 ? (
+    search.status !== 'idle' && rows.length > 0 ? (
       <View style={styles.footer}>
-        {search.hasMore ? (
+        {status}
+        {search.status === 'done' && search.hasMore ? (
           <Button
             label={search.loadingMore ? 'Loading…' : 'Show more'}
             variant="text"

@@ -65,7 +65,9 @@ export function useCatalogSearch(text: string, scope: SearchScope): CatalogSearc
         if (id !== request.current) return;
         setProducts(p);
         setCompanies(c);
-        setHasMore(p.length === SEARCH_PAGE_SIZE);
+        setHasMore(
+          scope === 'Companies' ? c.length === SEARCH_PAGE_SIZE : p.length === SEARCH_PAGE_SIZE,
+        );
         setError(null);
         setStatus('done');
       } catch (e) {
@@ -81,19 +83,26 @@ export function useCatalogSearch(text: string, scope: SearchScope): CatalogSearc
     if (status !== 'done' || !hasMore || loadingMore) return;
     const id = request.current;
     setLoadingMore(true);
-    searchProducts(query, products.length, SEARCH_PAGE_SIZE)
-      .then((more) => {
-        if (id !== request.current) return;
-        setProducts((prev) => [...prev, ...more]);
-        setHasMore(more.length === SEARCH_PAGE_SIZE);
-      })
+    const page =
+      scope === 'Companies'
+        ? searchCompanies(query, SEARCH_PAGE_SIZE, companies.length).then((more) => {
+            if (id !== request.current) return;
+            setCompanies((prev) => [...prev, ...more]);
+            setHasMore(more.length === SEARCH_PAGE_SIZE);
+          })
+        : searchProducts(query, products.length, SEARCH_PAGE_SIZE).then((more) => {
+            if (id !== request.current) return;
+            setProducts((prev) => [...prev, ...more]);
+            setHasMore(more.length === SEARCH_PAGE_SIZE);
+          });
+    page
       .catch((e) => {
         if (id !== request.current) return;
         setError(toFriendlyError(e));
         setStatus('error');
       })
       .finally(() => setLoadingMore(false));
-  }, [status, hasMore, loadingMore, query, products.length]);
+  }, [status, hasMore, loadingMore, query, scope, products.length, companies.length]);
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 

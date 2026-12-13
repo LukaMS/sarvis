@@ -66,6 +66,8 @@ test('a code neither the catalog nor OFF has says so', async ({ page }) => {
   await lookup(page, NOT_IN_CATALOG);
   await expect(page.getByTestId('scan-not-found')).toContainText('Not in the catalog yet');
   await expect(page.getByTestId('scan-not-found')).toContainText('Open Food Facts');
+  // The code is echoed as typed, leading zero and all.
+  await expect(page.getByTestId('scan-not-found')).toContainText(`code ${NOT_IN_CATALOG} yet`);
   expect(asked).toEqual(['00036000291452']);
   await page.screenshot({ path: '.screenshots/p4b6-web-not-found.png' });
   expect(errors).toEqual([]);
