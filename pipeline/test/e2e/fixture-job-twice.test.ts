@@ -83,6 +83,16 @@ describe.skipIf(!enabled)('e2e: fixture job run twice against dev', () => {
       .select('id', { count: 'exact', head: true })
       .eq('source_id', fixtureSourceId)
       .eq('unit_parse_status', 'unparsed');
+    const rows = await db
+      .from('products')
+      .select('external_id')
+      .eq('source_id', fixtureSourceId)
+      .eq('unit_parse_status', 'unparsed')
+      .limit(10);
+    expect(
+      rows.data?.map((r) => r.external_id),
+      'other unparsed fixture-source products (stale e2e rows?)',
+    ).toEqual([]);
     expect(other.count).toBe(0);
     const fetchedAt = new Date().toISOString();
     const { error } = await db.from('products').insert(

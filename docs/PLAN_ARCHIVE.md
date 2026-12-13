@@ -2603,3 +2603,17 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** `docs/PLAN.md`, `docs/PROGRESS.md`.
 - **Verification:** every item above is in PROGRESS with its result. Failures are reported as they are, and the phase closes only when the exit line passes or the owner accepts the gap.
 - ✅ 2026-12-12: exit line passes (an admin reviews, sees the dashboard, browses and edits every entity with provenance; 21 pages at 1280 × 800, 0 console errors). Security clean: 30 admin RPCs refused as anon and as a user (60/60, 42501). 9 admin SQL files 288/289, the miss a cold-cache timing. Quality numbers match SQL. Edits on a company, brand, product and store survived the pipeline. e2e 51/52 + 27/28, both failures passed alone (load and cold cache). Gaps became P5.19 (manual-entry placeholder), P5.20 (cold RPCs, full e2e) and P5.21 (look polish). Details in PROGRESS.
+
+### [x] P5B.17 E2E fixtures left by an interrupted run are swept
+- **Slice:** ci.
+- **Origin:** found in P5B.2. A local run cut off by a dev database outage (2026-12-13 04:01 UTC) never reached `afterAll` in `admin-catalog` and `admin-review-brand`: 6 companies, 4 brands, 3 products and their edges stayed on the fixture source. The next push's `check:writers` and `Pipeline e2e` failed on them (both count the fixture source's active products) until they were deleted by hand.
+- **Goal:** a cut-off e2e run can't break the next run or the pipeline checks.
+- **Deps:** none.
+- **In:**
+  - The e2e fixtures share one recognisable mark (the `e2e-` slug and `external_id` prefix and the fixture source already do; check every spec that inserts rows).
+  - Global setup (or a teardown) deletes fixture rows older than an hour, in dependency order (edge sources, candidates, queue and audit rows, edges, products, brands, companies), so a run started while another is going isn't disturbed. Log what it removed.
+  - `check:writers` and the pipeline e2e assert on their own rows, not on every active product of the fixture source, or fail with a message that names the leftovers.
+- **Out:** moving the e2e off the dev database (P6.0).
+- **Files:** `e2e/global-setup.ts`, a small cleanup module in `e2e/`, `pipeline/src/db/writers.devdb.ts`, `pipeline/test/e2e/fixture-job-twice.test.ts`.
+- **Verification:** insert a stale fixture company, brand and product (`created_at` two hours back) on dev, run `npm run e2e -- e2e/admin-gate.spec.ts`: they are gone and the log names them; a fresh one is kept. `npm run check:writers --workspace @sarvis/pipeline` passes with a fresh e2e product present.
+- ✅ 2026-12-13: `e2e/sweep-stale-fixtures.ts` runs in global setup (rows with an `e2e-` slug or `external_id` older than 1 h; best effort, logs names). `check:writers` and the fixture job test name leftovers.

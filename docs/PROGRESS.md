@@ -3,6 +3,20 @@
 
 Newest entry first.
 
+## 2026-12-13 — P5B.17 E2E fixtures left by an interrupted run are swept (done)
+
+**What changed**
+- `e2e/sweep-stale-fixtures.ts`, called first in `e2e/global-setup.ts`: deletes companies, brands and products whose slug or `external_id` starts `e2e-` and that are over an hour old, with their edges, edge sources, queue, audit and per-row rows, in dependency order. Best effort (errors are logged, never thrown); logs the names it removed.
+- `check:writers` and `fixture-job-twice` now fail with the leftover `external_id`s named (they used to fail on a bare count).
+
+**Verification:** on dev, seeded a stale (2 h) and a fresh company, brand and product: the sweep removed the 3 stale rows, logged them, and kept the fresh ones (then cleaned up). `npm run e2e -- e2e/admin-gate.spec.ts` 4/4 with the new setup; `check:writers` 9/9; `typecheck`, `lint`, `format:check`; `npm test` 1563 pass.
+
+**Notes:** the sweep only covers the tables the specs insert into for these three entities; if a spec adds a new one, a failed delete is logged by name.
+
+**Next:** P5B.4 (review decisions that lose a brand's owner).
+
+---
+
 ## 2026-12-13 — P5B.3 The migrations rebuild the schema from zero, and the SQL tests run in CI (done)
 
 **What changed** (D-146)

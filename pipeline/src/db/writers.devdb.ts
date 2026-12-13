@@ -954,9 +954,13 @@ describe.skipIf(!enabled)('writers against the dev project', () => {
       .select('external_id')
       .eq('source_id', sourceId)
       .eq('status', 'active');
-    expect(active.data?.map((r) => r.external_id).sort()).toEqual(
-      products().map((p) => p.external_id),
-    );
+    const wanted = products().map((p) => p.external_id);
+    const leftovers = (active.data ?? [])
+      .map((r) => r.external_id)
+      .filter((id) => !wanted.includes(id));
+    // Names what is in the way (an interrupted e2e run); e2e global setup sweeps those after an hour.
+    expect(leftovers, 'other active fixture-source products (stale e2e rows?)').toEqual([]);
+    expect(active.data?.map((r) => r.external_id).sort()).toEqual(wanted);
     const missing = `${TAG}-5`;
     const seen = new Set(
       products().flatMap((p) => (p.external_id === missing ? [] : [p.external_id])),
