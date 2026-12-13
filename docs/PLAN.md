@@ -160,22 +160,6 @@ Planned in P5.0 (D-124).
 - The Phase 4 rules (provenance, idempotent, decisions don't get overwritten) and the Phase 5 rules (writes go through audited RPCs; tests never decide real rows) still apply.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P5B.15 Seed jobs and rejections respect what an admin decided
-- **Slice:** brand-resolver.
-- **Origin:** 2026-12-12 pipeline review. Phase 5 gave admins edits and rejections; the seed jobs and `link-brands` were written before that.
-- **Goal:** re-running a job never undoes an admin's edit, and a rejected row doesn't come back under a new slug.
-- **Deps:** P5B.4.
-- **Decided in the review (D-143):** a rejected brand means "this string is not a brand". It stays the answer for its key: products with that string get no brand, and no replacement brand is made. A rejected legacy product releases its GTIN, so OFF's record takes over as in P4.4.
-- **In:**
-  - `brand-seed` and `brand-fix` re-runs write their list values over later admin edits with a direct update and no lock check, and `closeEdge` rejects an edge an admin approved (`jobs/brand-seed.ts:166-192, 645-655`; `brand-fix.ts:104-118, 330, 485-497, 556-599`). Every list change causes a re-run. Honour `locked_fields` and `decision_method = admin`; report the disagreement instead of writing.
-  - An admin reject sets only `review_status`; the writers freeze on `status`. So `link-brands` treats a rejected OFF brand as unusable, creates `slug-2`, auto-approves it and relinks the products (`jobs/link-brands.ts:201-203, 304, 512-516`); and a rejected legacy product keeps its GTIN, so OFF's record is filed under `product_sources` and the scan lookup answers "hidden" (`db/writers/products.ts:301-314, 461-470`). Apply the decision above.
-  - `brand-candidates` never revives same-version superseded rows and leaves their queue rows open (`jobs/brand-candidates.ts:136-153`, `apply-brand-links.ts:211-218`).
-  - The seed jobs approve a pending same-slug company of any source (`brand-seed.ts:264-283`, `banner-seed.ts:214-235`): only their own rows.
-  - `brand-fix --sample` can stop between the closes and the adds: make the pair one step.
-- **Out:** new seed entries.
-- **Files:** `pipeline/src/jobs/brand-seed.ts`, `brand-fix.ts`, `link-brands.ts`, `brand-candidates.ts`, `banner-seed.ts`, `pipeline/src/db/writers/products.ts`, their tests, `docs/DECISIONS.md`.
-- **Verification:** on fixture rows: edit a seeded brand in the portal RPC, re-run `brand-seed`, the edit stays and the job reports it; reject a fixture OFF brand, run `link-brands`, 0 new brands; each job's second run reads 0; the pipeline e2e.
-
 ### [ ] P5B.16 Size parser: wrong sizes marked `ok`
 - **Slice:** core-units.
 - **Origin:** 2026-12-12 pipeline review, each run through `parseSize` (`packages/core/src/units.ts:286-307, 359-361, 576-595, 842-844, 889-890`): "NET WT.16 OZ" → 4.536 g; "Net Wt.340g" → 0.34 g; "1½ kg" → 2000 g, pack 11; "1-1/2 lb" → 226.8 g; "0,1250 kg" → 1,250,000 g; "1.500 g" → 1.5 g; "355 ml (12 oz) x 12" → 355 ml; "6 cans 355 ml" → 355 ml in total; "100% juice, 1 L" → pack count 100. Almost no active row on dev has these shapes (2 container counts), so this is for receipts and store data, where they are common.
@@ -598,6 +582,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P5B.12 Wikidata: duplicate brands, dropped holds and owners that came back
 - [x] P5B.13 Runs that skip work or never go green
 - [x] P5B.14 Products that vanish or lose their category
+- [x] P5B.15 Seed jobs and rejections respect what an admin decided
 - [x] P5B.17 E2E fixtures left by an interrupted run are swept
 
 ### Phase 6 — Scheduling and operations

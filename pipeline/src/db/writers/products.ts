@@ -1,7 +1,9 @@
 // Products and product identifiers (DATA_MODEL §3.3). A product keys on its GTIN, then on
 // (source_id, external_id). When the GTIN already belongs to another record's product, from
 // another source or from another external_id of this one, that product is left as it is and the
-// record goes to product_sources instead.
+// record goes to product_sources instead. Two exceptions for an auto-approved source's record: a
+// legacy row nobody decided on is taken over (P4.4), and a legacy row an admin rejected gives up
+// the GTIN, so the record gets a product of its own (P5B.15, D-153).
 import { type ProductRecord, type TablesInsert, gtinIsRestricted } from '@sarvis/core';
 
 import { CatalogError } from '../../errors.ts';
@@ -356,6 +358,76 @@ export function takesOver(
 }
 
 /**
+ * Whether an auto-approved source's record frees the GTIN of a legacy product an admin rejected
+ * (D-143, D-153). The rejected row keeps its decision and loses the code; the record gets a
+ * product of its own, as a takeover would have given it. Not when the row's `gtin` is locked.
+ */
+export function releasesGtin(
+  held: AnyRow,
+  payload: Pick<ProductPayload, 'source_id'>,
+  autoSources: ReadonlySet<string>,
+): boolean {
+  return (
+    autoSources.has(payload.source_id) &&
+    held.method === 'legacy-import' &&
+    (held.review_status === 'rejected' || held.status === 'rejected') &&
+    !((held.locked_fields as string[] | null) ?? []).includes('gtin')
+  );
+}
+
+/**
+ * Frees the GTINs of rejected legacy rows (`releasesGtin`): the row's `gtin` is cleared (only if
+ * it still holds that code and is still rejected), with an `audit_log` row, and the record's
+ * product_sources row under it (written while it held the code) is removed. Returns the
+ * payloads whose code was freed.
+ */
+export async function releaseLegacyGtins(
+  db: ServiceClient,
+  releases: readonly { held: AnyRow; payload: ProductPayload }[],
+): Promise<ProductPayload[]> {
+  const done: ProductPayload[] = [];
+  for (const { held, payload } of releases) {
+    const { data, error } = await db
+      .from('products')
+      .update({ gtin: null })
+      .eq('id', held.id as string)
+      .eq('gtin', held.gtin as string)
+      .or('review_status.eq.rejected,status.eq.rejected')
+      .select('id');
+    if (error) fail('Releasing a rejected GTIN', error);
+    if (!data?.[0]) continue;
+    const { error: auditError } = await db.from('audit_log').insert({
+      actor_id: null,
+      table_name: 'products',
+      row_id: held.id as string,
+      action: 'update',
+      changes: {
+        gtin: [held.gtin as string, null],
+        method_version: payload.method_version,
+        ingestion_run_id: payload.ingestion_run_id ?? null,
+      },
+      note: `P5B.15: an admin rejected this legacy product, so its GTIN goes to the ${payload.external_id} record of an auto-approved source (D-153).`,
+    });
+    if (auditError) fail('Writing the release audit row', auditError);
+    const { error: delError } = await db
+      .from('product_sources')
+      .delete()
+      .eq('product_id', held.id as string)
+      .eq('source_id', payload.source_id)
+      .eq('external_id', payload.external_id);
+    if (delError) fail('Deleting from product_sources', delError);
+    done.push(payload);
+  }
+  if (done.length > 0) {
+    logger.info('rejected legacy GTINs released', {
+      count: done.length,
+      examples: done.slice(0, 5).map((p) => p.gtin),
+    });
+  }
+  return done;
+}
+
+/**
  * The patch that hands a legacy row to the record's source. Every content column is cleared, so
  * nothing legacy is left where the record has no opinion (a description, a brand link), and the
  * cleared hash makes the normal write that follows store the record's own values.
@@ -491,6 +563,7 @@ export function productWriter(db: ServiceClient): DomainWriter<'product'> {
       const own: ProductPayload[] = [];
       const secondary: SecondaryPayload[] = [];
       const takeovers: { held: AnyRow; payload: ProductPayload }[] = [];
+      const releases: { held: AnyRow; payload: ProductPayload }[] = [];
       // A GTIN that no row holds yet but two records of this batch name: the first one writes it.
       const claimed = new Map<string, ProductPayload>();
       const later: { payload: ProductPayload; first: ProductPayload }[] = [];
@@ -510,7 +583,21 @@ export function productWriter(db: ServiceClient): DomainWriter<'product'> {
           takeovers.push({ held, payload: p });
           continue;
         }
+        if (releasesGtin(held, p, autoSources)) {
+          // A second record of the batch with that code goes beside the first, as for `claimed`.
+          const firstRelease = releases.find((t) => t.held.id === held.id);
+          if (firstRelease) later.push({ payload: p, first: firstRelease.payload });
+          else releases.push({ held, payload: p });
+          continue;
+        }
         secondary.push(secondaryOf(p, held.id as string));
+      }
+
+      // A release that didn't go through (the row changed meanwhile) files the record beside it.
+      const released = new Set(await releaseLegacyGtins(db, releases));
+      for (const { held, payload } of releases) {
+        if (released.has(payload)) own.push(payload);
+        else secondary.push(secondaryOf(payload, held.id as string));
       }
 
       const taken = await takeOverLegacy(db, takeovers);

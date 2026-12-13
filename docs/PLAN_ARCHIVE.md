@@ -2228,6 +2228,22 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** `pipeline/src/jobs/categorize-tags.ts`, `pipeline/src/db/writers/products.ts`, `pipeline/src/raw/retention.ts`, a migration if tags are stored, their tests, `docs/catalog/BUDGET.md`.
 - **Verification:** unit tests for each case; `npm run pipeline -- job categorize-tags --dry-run` with one delta part marked deleted in a fixture changes 0 categories; `check:off-delta`; the budget line if a table or column is added; a re-run of the job updates 0.
 
+### P5B.15 Seed jobs and rejections respect what an admin decided
+- **Slice:** brand-resolver.
+- **Origin:** 2026-12-12 pipeline review. Phase 5 gave admins edits and rejections; the seed jobs and `link-brands` were written before that.
+- **Goal:** re-running a job never undoes an admin's edit, and a rejected row doesn't come back under a new slug.
+- **Deps:** P5B.4.
+- **Decided in the review (D-143):** a rejected brand means "this string is not a brand". It stays the answer for its key: products with that string get no brand, and no replacement brand is made. A rejected legacy product releases its GTIN, so OFF's record takes over as in P4.4.
+- **In:**
+  - `brand-seed` and `brand-fix` re-runs write their list values over later admin edits with a direct update and no lock check, and `closeEdge` rejects an edge an admin approved (`jobs/brand-seed.ts:166-192, 645-655`; `brand-fix.ts:104-118, 330, 485-497, 556-599`). Every list change causes a re-run. Honour `locked_fields` and `decision_method = admin`; report the disagreement instead of writing.
+  - An admin reject sets only `review_status`; the writers freeze on `status`. So `link-brands` treats a rejected OFF brand as unusable, creates `slug-2`, auto-approves it and relinks the products (`jobs/link-brands.ts:201-203, 304, 512-516`); and a rejected legacy product keeps its GTIN, so OFF's record is filed under `product_sources` and the scan lookup answers "hidden" (`db/writers/products.ts:301-314, 461-470`). Apply the decision above.
+  - `brand-candidates` never revives same-version superseded rows and leaves their queue rows open (`jobs/brand-candidates.ts:136-153`, `apply-brand-links.ts:211-218`).
+  - The seed jobs approve a pending same-slug company of any source (`brand-seed.ts:264-283`, `banner-seed.ts:214-235`): only their own rows.
+  - `brand-fix --sample` can stop between the closes and the adds: make the pair one step.
+- **Out:** new seed entries.
+- **Files:** `pipeline/src/jobs/brand-seed.ts`, `brand-fix.ts`, `link-brands.ts`, `brand-candidates.ts`, `banner-seed.ts`, `pipeline/src/db/writers/products.ts`, their tests, `docs/DECISIONS.md`.
+- **Verification:** on fixture rows: edit a seeded brand in the portal RPC, re-run `brand-seed`, the edit stays and the job reports it; reject a fixture OFF brand, run `link-brands`, 0 new brands; each job's second run reads 0; the pipeline e2e.
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P5.7 Review one product, with its legacy facts

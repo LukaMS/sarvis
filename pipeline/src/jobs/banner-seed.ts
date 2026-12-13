@@ -98,6 +98,7 @@ export interface CompanyRow {
   id: string;
   slug: string;
   review_status: string;
+  source_id: string;
 }
 
 export interface BannerRow {
@@ -203,6 +204,7 @@ export function createBannerSeedJob(
       if (slugs.size !== banners.length) throw new ConfigurationError('Duplicate banner slug.');
 
       const newOps = new Map(operators.map((o) => [o.slug, o]));
+      const manualId = await deps.manualSourceId();
       const companies = new Map(
         (await deps.loadCompanies([...new Set(banners.map((b) => b.operator))])).map((c) => [
           c.slug,
@@ -215,6 +217,13 @@ export function createBannerSeedJob(
           if (c && c.review_status !== 'pending' && c.review_status !== 'approved') {
             throw new ConfigurationError(
               `Operator ${b.operator} of ${b.slug} is ${c.review_status}; an admin must decide.`,
+            );
+          }
+          // The list approves only the operator it wrote, never another source's pending row
+          // (P5B.15).
+          if (c && c.review_status === 'pending' && c.source_id !== manualId) {
+            throw new ConfigurationError(
+              `Operator ${b.operator} of ${b.slug} is another source's pending row; an admin must decide.`,
             );
           }
         } else if (!c || c.review_status !== 'approved') {
@@ -293,7 +302,10 @@ export function createBannerSeedJob(
           ctx,
         );
         const rows = await deps.loadCompanies(ops.map((o) => o.seed.slug));
-        const pending = rows.filter((c) => c.review_status === 'pending').map((c) => c.id);
+        const manualId = await deps.manualSourceId();
+        const pending = rows
+          .filter((c) => c.review_status === 'pending' && c.source_id === manualId)
+          .map((c) => c.id);
         const approved = new Set(await deps.approveOperators(pending, ctx));
         // An inserted row's approval is part of its insert; an existing row's counts as an update.
         counts.updated += ops.filter((o) => o.stored && approved.has(o.stored.id)).length;
@@ -403,7 +415,13 @@ export function supabaseBannerSeedDeps(db: ServiceClient): BannerSeedDeps {
     manualSourceId: manualSourceLoader(db),
 
     async loadCompanies(slugs) {
-      const rows = await selectIn(db, 'companies', 'id, slug, review_status', 'slug', slugs);
+      const rows = await selectIn(
+        db,
+        'companies',
+        'id, slug, review_status, source_id',
+        'slug',
+        slugs,
+      );
       return rows as unknown as CompanyRow[];
     },
 

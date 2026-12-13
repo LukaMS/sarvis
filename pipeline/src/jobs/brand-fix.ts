@@ -10,6 +10,12 @@
 // A wrong edge is set to `rejected` (never deleted) with an `audit_log` row; new edges go through
 // the domain writer under the `manual` source and are approved with `decision_method = admin`.
 // The job refuses to write (ConfigurationError) when the database disagrees with the list.
+//
+// An admin's later decision wins (P5B.15, D-153): an edge a person reviewed isn't closed (and its
+// brand's add waits), a person-rejected or person-ended add isn't redone, and a field a person
+// edited and that is still locked (aliases, country, status) keeps its value. Each is reported
+// (`admin_decision_kept`). A brand's close and its replacement add are one item, and so are a
+// parent close and the seed's new parent edge, so a `--sample` run never stops between them.
 import { brandKeyRaw } from '@sarvis/core';
 
 import type { ServiceClient } from '../db/client.ts';
@@ -17,7 +23,15 @@ import { selectIn } from '../db/query.ts';
 import { DatabaseError, ConfigurationError } from '../errors.ts';
 import { type UpsertCounts, emptyUpsertCounts } from '../runs/progress.ts';
 import type { SourceEvent } from '../sources/source.ts';
-import { MANUAL_SOURCE_KEY, writeAudit } from './admin-writes.ts';
+import {
+  type AdminKept,
+  MANUAL_SOURCE_KEY,
+  adminFields,
+  adminKeptEvent,
+  personDecided,
+  personEditedFields,
+  writeAudit,
+} from './admin-writes.ts';
 import {
   type ActivateBrandFix,
   type AddOwnerFix,
@@ -39,13 +53,14 @@ import {
   type BrandSeedDeps,
   type BrandSeedItem,
   createBrandSeedJob,
+  pgTextArray,
   supabaseBrandSeedDeps,
 } from './brand-seed.ts';
 import type { BrandSeed, CompanySeed, ParentEdgeSeed } from './brand-list.ts';
 import type { Job, JobContext } from './job.ts';
 
 export const BRAND_FIX_JOB_NAME = 'brand-fix';
-export const BRAND_FIX_JOB_VERSION = '1.2.0';
+export const BRAND_FIX_JOB_VERSION = '1.3.0';
 export const BRAND_FIX_METHOD_VERSION = `brand-fix@${BRAND_FIX_JOB_VERSION}`;
 const NOTE = 'P4.25: the owner approved the brand correction list on 2026-12-07 (D-100).';
 
@@ -57,10 +72,20 @@ export interface FixCompanyRow {
   locked_fields: string[];
 }
 
+type CloseItem = { kind: 'close'; id: string; fix: CloseOwnerFix; edge: BrandEdgeRow };
+type CloseParentItem = {
+  kind: 'closeParent';
+  id: string;
+  fix: CloseParentFix;
+  edge: CompanyEdgeRow;
+};
+
 export type BrandFixItem =
-  | { kind: 'seed'; id: string; item: BrandSeedItem }
-  | { kind: 'close'; id: string; fix: CloseOwnerFix; edge: BrandEdgeRow }
-  | { kind: 'add'; id: string; fix: AddOwnerFix; stored: BrandEdgeRow | null }
+  /** `closesParent`: the parent edges a new parent edge replaces, closed in the same step. */
+  | { kind: 'seed'; id: string; item: BrandSeedItem; closesParent?: CloseParentItem[] }
+  | CloseItem
+  /** `closes`: the brand's owner edges the add replaces, closed in the same step. */
+  | { kind: 'add'; id: string; fix: AddOwnerFix; stored: BrandEdgeRow | null; closes: CloseItem[] }
   | {
       kind: 'alias';
       id: string;
@@ -68,13 +93,15 @@ export type BrandFixItem =
       brand: BrandRow;
       patch: { aliases: string[]; locked_fields: string[] };
     }
-  | { kind: 'closeParent'; id: string; fix: CloseParentFix; edge: CompanyEdgeRow }
+  | CloseParentItem
   | { kind: 'activate'; id: string; fix: ActivateBrandFix; brand: BrandRow }
   | { kind: 'country'; id: string; fix: SetCountryFix; company: FixCompanyRow }
   | { kind: 'merge'; id: string; fix: MergeBrandFix; brand: BrandRow; into: BrandRow };
 
 export interface BrandFixDeps extends BrandSeedDeps {
   loadFixCompanies(slugs: readonly string[]): Promise<FixCompanyRow[]>;
+  /** The fields a person edited on these companies, by id (`personEditedFields`). */
+  personCompanyEdits(companyIds: readonly string[]): Promise<Map<string, Set<string>>>;
   /** Sets an approved edge to `rejected` with an audit row; false when it changed meanwhile. */
   closeEdge(edge: BrandEdgeRow, fix: CloseOwnerFix, ctx: JobContext): Promise<boolean>;
   /** Sets an approved company → parent edge to `rejected` with an audit row (P4.43). */
@@ -162,15 +189,18 @@ export function createBrandFixJob(
 ): Job<BrandFixItem, BrandFixItem> {
   const fixes = opts.fixes ?? FIXES;
   const closingEdgeIds = new Set<string>();
+  const keptChildren = new Set<string>();
   const seedJob = createBrandSeedJob(deps, {
     brands: opts.brands ?? FIX_BRANDS,
     companies: opts.companies ?? FIX_COMPANIES,
     parents: opts.parents ?? FIX_PARENTS,
     batchSize: opts.batchSize,
     closingEdgeIds,
+    keptChildren,
   });
   let items: BrandFixItem[] = [];
   let tally = new Map<BrandFixItem['kind'], number>();
+  let kept: AdminKept[] = [];
 
   return {
     name: BRAND_FIX_JOB_NAME,
@@ -179,9 +209,12 @@ export function createBrandFixJob(
 
     async prepare(ctx) {
       tally = new Map();
+      kept = [];
       checkFixes(fixes);
       closingEdgeIds.clear();
+      keptChildren.clear();
       const out: BrandFixItem[] = [];
+      const parentCloses: CloseParentItem[] = [];
       // Parent edges to close come first: the seed's new parent edge may replace them.
       const parentFixes = fixes.filter((f): f is CloseParentFix => f.kind === 'closeParent');
       if (parentFixes.length > 0) {
@@ -208,20 +241,38 @@ export function createBrandFixJob(
               e.valid_to === null &&
               e.review_status === 'approved',
           );
-          if (edge) {
+          if (edge && personDecided(edge)) {
+            // An admin approved this parent since the list: it stays, and so does the child.
+            keptChildren.add(f.child);
+            kept.push({
+              row: `${f.child} → ${f.parent}`,
+              field: 'review_status',
+              stored: 'approved',
+              list: 'rejected',
+            });
+          } else if (edge) {
             closingEdgeIds.add(edge.id);
-            out.push({ kind: 'closeParent', id: fixId(f), fix: f, edge });
+            parentCloses.push({ kind: 'closeParent', id: fixId(f), fix: f, edge });
           }
         }
       }
       await seedJob.prepare?.(ctx);
-      out.push(
-        ...(await seedJob.read(null, 1_000_000, ctx)).map((item): BrandFixItem => ({
+      const seedItems = (await seedJob.read(null, 1_000_000, ctx)).map(
+        (item): Extract<BrandFixItem, { kind: 'seed' }> => ({
           kind: 'seed',
           id: seedJob.idOf(item),
           item,
-        })),
+        }),
       );
+      // A parent close goes with the seed item that adds the child's new parent edge.
+      for (const pc of parentCloses) {
+        const with_ = seedItems.find(
+          (x) => x.item.kind === 'parent' && x.item.seed.child === pc.fix.child,
+        );
+        if (with_) with_.closesParent = [...(with_.closesParent ?? []), pc];
+        else out.push(pc);
+      }
+      out.push(...seedItems);
 
       const brandSlugs = [...new Set(fixes.flatMap((f) => ('brand' in f ? [f.brand] : [])))];
       const intoSlugs = fixes.flatMap((f) => (f.kind === 'mergeBrand' ? [f.into] : []));
@@ -265,12 +316,28 @@ export function createBrandFixJob(
       const edges = await deps.loadBrandEdges(
         [...brands.values()].filter((b) => brandSlugs.includes(b.slug)).map((b) => b.id),
       );
+      const locked = [...brands.values()].filter((b) => b.locked_fields.length > 0);
+      const brandEdits = await deps.personEdits(locked.map((b) => b.id));
+      const companyEdits = await deps.personCompanyEdits(
+        [...companies.values()].filter((c) => c.locked_fields.length > 0).map((c) => c.id),
+      );
+      const brandAdmin = (b: BrandRow) => adminFields(b.locked_fields, brandEdits.get(b.id));
+      const companyAdmin = (c: FixCompanyRow) =>
+        adminFields(c.locked_fields, companyEdits.get(c.id));
+      /** Brands whose close an admin overruled: their add waits too. */
+      const keptBrands = new Set<string>();
+      const closes = new Map<string, CloseItem[]>();
       // Current owners the list closes, so an add may replace them.
       const closing = new Set(
         fixes.flatMap((f) => (f.kind === 'closeOwner' ? [`${f.brand}:${f.owner}`] : [])),
       );
 
-      for (const f of fixes) {
+      // Closes first, so an add knows whether its brand's close was overruled.
+      const ordered = [
+        ...fixes.filter((f) => f.kind === 'closeOwner'),
+        ...fixes.filter((f) => f.kind !== 'closeOwner'),
+      ];
+      for (const f of ordered) {
         const id = fixId(f);
         if (f.kind === 'closeOwner') {
           const b = brandOf(f.brand, f.row);
@@ -278,7 +345,20 @@ export function createBrandFixJob(
           const edge = edges.find(
             (e) => e.brand_id === b.id && e.company_id === c?.id && isCurrentOwner(e),
           );
-          if (edge) out.push({ kind: 'close', id, fix: f, edge });
+          if (edge && personDecided(edge)) {
+            keptBrands.add(f.brand);
+            kept.push({
+              row: `${f.brand} → ${f.owner}`,
+              field: 'review_status',
+              stored: 'approved',
+              list: 'rejected',
+            });
+          } else if (edge) {
+            closes.set(f.brand, [
+              ...(closes.get(f.brand) ?? []),
+              { kind: 'close', id, fix: f, edge },
+            ]);
+          }
         } else if (f.kind === 'addOwner') {
           const b = brandOf(f.brand, f.row);
           const c = companyOf(f.owner, f.row);
@@ -289,6 +369,19 @@ export function createBrandFixJob(
               e.relation === f.relation &&
               e.valid_from === null,
           );
+          const done = mine?.review_status === 'approved' && mine.valid_to === null;
+          if (keptBrands.has(f.brand) || (!done && mine && personDecided(mine))) {
+            if (!keptBrands.has(f.brand)) {
+              kept.push({
+                row: `${f.brand} → ${f.owner}`,
+                field: mine!.review_status !== 'approved' ? 'review_status' : 'valid_to',
+                stored: mine!.review_status !== 'approved' ? mine!.review_status : mine!.valid_to,
+                list: mine!.review_status !== 'approved' ? 'approved' : null,
+              });
+            }
+            keptBrands.add(f.brand);
+            continue;
+          }
           const slugOfId = new Map([...companies.values()].map((x) => [x.id, x.slug]));
           const blocked = edges.filter(
             (e) =>
@@ -307,8 +400,9 @@ export function createBrandFixJob(
               `Brand ${f.brand}'s edge to ${f.owner} is ${mine.review_status}.`,
             );
           }
-          const done = mine?.review_status === 'approved' && mine.valid_to === null;
-          if (!done) out.push({ kind: 'add', id, fix: f, stored: mine ?? null });
+          if (!done) {
+            out.push({ kind: 'add', id, fix: f, stored: mine ?? null, closes: [] });
+          }
         } else if (f.kind === 'closeParent') {
           continue; // collected above
         } else if (f.kind === 'activateBrand') {
@@ -317,7 +411,9 @@ export function createBrandFixJob(
             throw new ConfigurationError(`Brand ${f.brand} (${f.row}) is not an approved brand.`);
           }
           const lockedStatus = b.locked_fields.includes('status');
-          if (b.status === 'defunct' || (b.status === 'active' && !lockedStatus)) {
+          if (b.status !== 'active' && brandAdmin(b).has('status')) {
+            kept.push({ row: f.brand, field: 'status', stored: b.status, list: 'active' });
+          } else if (b.status === 'defunct' || (b.status === 'active' && !lockedStatus)) {
             out.push({ kind: 'activate', id, fix: f, brand: b });
           } else if (b.status !== 'active') {
             throw new ConfigurationError(`Brand ${f.brand} (${f.row}) is ${b.status}.`);
@@ -325,11 +421,15 @@ export function createBrandFixJob(
         } else if (f.kind === 'dropAlias') {
           const b = brandOf(f.brand, f.row);
           const patch = aliasPatch(b, f.alias);
-          if (patch) out.push({ kind: 'alias', id, fix: f, brand: b, patch });
+          if (patch && patch.aliases.length < b.aliases.length && brandAdmin(b).has('aliases')) {
+            kept.push({ row: f.brand, field: 'aliases', stored: b.aliases, list: patch.aliases });
+          } else if (patch) out.push({ kind: 'alias', id, fix: f, brand: b, patch });
         } else if (f.kind === 'setCountry') {
           const c = companyOf(f.company, f.row);
           if (!c) throw new ConfigurationError(`Company ${f.company} (${f.row}) is missing.`);
-          if (c.country !== f.country || !c.locked_fields.includes('country')) {
+          if (c.country !== f.country && companyAdmin(c).has('country')) {
+            kept.push({ row: f.company, field: 'country', stored: c.country, list: f.country });
+          } else if (c.country !== f.country || !c.locked_fields.includes('country')) {
             out.push({ kind: 'country', id, fix: f, company: c });
           }
         } else {
@@ -338,6 +438,19 @@ export function createBrandFixJob(
           const into = brandOf(f.into, f.row);
           out.push({ kind: 'merge', id, fix: f, brand: brandOf(f.brand, f.row), into });
         }
+      }
+      // A close goes with its brand's add, so the brand is never left without an owner between
+      // two steps; a close with no add (or an add already done) stands alone.
+      for (const [slug, list] of closes) {
+        // An add a person rejected or ended holds its close: the old owner stays until the list
+        // or the admin changes.
+        if (keptBrands.has(slug)) continue;
+        const add = out.find(
+          (x): x is Extract<BrandFixItem, { kind: 'add' }> =>
+            x.kind === 'add' && x.fix.brand === slug,
+        );
+        if (add) add.closes.push(...list);
+        else out.push(...list);
       }
       items = out.sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
     },
@@ -349,15 +462,24 @@ export function createBrandFixJob(
     idOf: (item) => item.id,
 
     work(batch) {
-      for (const i of batch) tally.set(i.kind, (tally.get(i.kind) ?? 0) + 1);
+      for (const i of batch) {
+        tally.set(i.kind, (tally.get(i.kind) ?? 0) + 1);
+        if (i.kind === 'add' && i.closes.length > 0) {
+          tally.set('close', (tally.get('close') ?? 0) + i.closes.length);
+        }
+        if (i.kind === 'seed' && i.closesParent) {
+          tally.set('closeParent', (tally.get('closeParent') ?? 0) + i.closesParent.length);
+        }
+      }
       return { changes: batch, unchanged: 0 };
     },
 
     async write(changes, ctx): Promise<UpsertCounts> {
       const counts = emptyUpsertCounts();
-      const of0 = changes.filter(
-        (c): c is Extract<BrandFixItem, { kind: 'closeParent' }> => c.kind === 'closeParent',
-      );
+      const of0 = [
+        ...changes.filter((c): c is CloseParentItem => c.kind === 'closeParent'),
+        ...changes.flatMap((c) => (c.kind === 'seed' ? (c.closesParent ?? []) : [])),
+      ];
       for (const x of of0) {
         if (await deps.closeCompanyEdge(x.edge, x.fix, ctx)) counts.updated++;
         else counts.unchanged++;
@@ -372,7 +494,7 @@ export function createBrandFixJob(
       const of = <K extends BrandFixItem['kind']>(kind: K) =>
         changes.filter((c): c is Extract<BrandFixItem, { kind: K }> => c.kind === kind);
 
-      for (const x of of('close')) {
+      for (const x of [...of('close'), ...of('add').flatMap((a) => a.closes)]) {
         if (await deps.closeEdge(x.edge, x.fix, ctx)) counts.updated++;
         else counts.unchanged++;
       }
@@ -447,6 +569,7 @@ export function createBrandFixJob(
           `${tally.get('activate') ?? 0} brand(s) to reactivate.`,
         details: Object.fromEntries(tally),
       },
+      ...adminKeptEvent(BRAND_FIX_JOB_NAME, kept),
     ],
   };
 }
@@ -484,6 +607,8 @@ export function supabaseBrandFixDeps(db: ServiceClient): BrandFixDeps {
       return rows as unknown as FixCompanyRow[];
     },
 
+    personCompanyEdits: (ids) => personEditedFields(db, 'companies', ids),
+
     async closeEdge(edge, fix, ctx) {
       const { data, error } = await db
         .from('brand_ownership')
@@ -494,6 +619,8 @@ export function supabaseBrandFixDeps(db: ServiceClient): BrandFixDeps {
         })
         .eq('id', edge.id)
         .eq('review_status', 'approved')
+        // Not if a person has reviewed it since the job read it (D-153).
+        .is('reviewed_by', null)
         .select('id');
       if (error) throw fail(error);
       if (!data?.[0]) return false;
@@ -519,6 +646,7 @@ export function supabaseBrandFixDeps(db: ServiceClient): BrandFixDeps {
         })
         .eq('id', edge.id)
         .eq('review_status', 'approved')
+        .is('reviewed_by', null)
         .select('id');
       if (error) throw fail(error);
       if (!data?.[0]) return false;
@@ -563,7 +691,14 @@ export function supabaseBrandFixDeps(db: ServiceClient): BrandFixDeps {
     },
 
     async patchAliases(brand, patch, fix, ctx) {
-      const { data, error } = await db.from('brands').update(patch).eq('id', brand.id).select('id');
+      // Only if the aliases and locks are still what the job read (an admin edit changes them).
+      const { data, error } = await db
+        .from('brands')
+        .update(patch)
+        .eq('id', brand.id)
+        .filter('aliases', 'eq', pgTextArray(brand.aliases))
+        .filter('locked_fields', 'eq', pgTextArray(brand.locked_fields))
+        .select('id');
       if (error) throw fail(error);
       if (!data?.[0]) return false;
       await writeAudit(db, [
@@ -589,6 +724,7 @@ export function supabaseBrandFixDeps(db: ServiceClient): BrandFixDeps {
         .from('companies')
         .update({ country: fix.country, locked_fields: locked })
         .eq('id', company.id)
+        .filter('locked_fields', 'eq', pgTextArray(company.locked_fields))
         .select('id');
       if (error) throw fail(error);
       if (!data?.[0]) return false;
