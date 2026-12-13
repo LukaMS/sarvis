@@ -1,5 +1,6 @@
-# Typecheck, lint and unit tests on every push and PR. No secrets. The checks that need the dev
-# project (dev-DB checks, both e2e suites) run in dev-db-checks.yml, on main only (P6.2).
+# Typecheck, lint and unit tests, and the migration replay with the SQL tests (P5B.3), on every
+# push and PR. No secrets. The checks that need the dev project (dev-DB checks, both e2e suites)
+# run in dev-db-checks.yml, on main only (P6.2).
 name: CI
 
 on:
@@ -47,3 +48,26 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+
+  # The migration files rebuild the schema from zero, the SQL tests pass on it, and the types file
+  # matches it (P5B.3). Postgres only (`supabase db start`), on the same image as the dev project.
+  db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@v3
+        with:
+          # config.toml is in the 2.x format (3.x renamed [inbucket]).
+          version: 2.106.0
+      # Dev's Postgres image (supabase/.temp/postgres-version after `supabase link`).
+      - run: mkdir -p supabase/.temp && echo 17.11.0.003 > supabase/.temp/postgres-version
+      - name: Replay the migrations on an empty database
+        run: supabase db start
+      - name: SQL tests
+        run: node scripts/test-sql.mjs
+      - name: Types match the replayed schema
+        run: node scripts/db-types.mjs --check

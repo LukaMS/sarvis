@@ -25,7 +25,8 @@
     "fn:deploy": "supabase functions deploy off-lookup --no-verify-jwt --use-api",
     "dev:test-user": "node --experimental-strip-types --no-warnings=ExperimentalWarning --env-file-if-exists=.env scripts/dev-create-test-user.ts",
     "dev:recovery-link": "node --experimental-strip-types --no-warnings=ExperimentalWarning --env-file-if-exists=.env scripts/dev-recovery-link.ts",
-    "clean": "rimraf --glob \"**/node_modules\" \"**/dist\" \"**/coverage\" \"**/*.tsbuildinfo\""
+    "clean": "rimraf --glob \"**/node_modules\" \"**/dist\" \"**/coverage\" \"**/*.tsbuildinfo\"",
+    "test:sql": "node scripts/test-sql.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

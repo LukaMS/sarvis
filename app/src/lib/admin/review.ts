@@ -206,7 +206,11 @@ export function reviewLegacyFact(
 /** Dismiss every pending legacy score of one company as "re-scored in Phase 7" (null: all). */
 export function dismissLegacyScores(companyId: string | null, note: string) {
   return decide(
-    supabase.rpc('admin_dismiss_legacy_scores', { p_company_id: companyId, p_note: note }),
+    // SQL arguments accept null; the generated types can't say so (P5B.3).
+    supabase.rpc('admin_dismiss_legacy_scores', {
+      p_company_id: companyId as string,
+      p_note: note,
+    }),
   );
 }
 

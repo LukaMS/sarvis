@@ -121,7 +121,7 @@ begin
          (select count(*) from public.brands where source_id = v_legacy),
          (select count(*) from public.products where source_id = v_legacy)
   into lc, lb, lp;
-  res := res || format('legacy rows exist on dev|%s|%s / %s / %s', lc > 0 and lb > 0 and lp > 0, lc, lb, lp);
+  res := res || format('[dev-data] legacy rows exist on dev|%s|%s / %s / %s', lc > 0 and lb > 0 and lp > 0, lc, lb, lp);
   select (select count(*) from public.companies where source_id = v_legacy and decision_method is distinct from 'admin' and review_status <> 'pending'),
          (select count(*) from public.brands where source_id = v_legacy and decision_method is distinct from 'admin' and review_status <> 'pending'),
          (select count(*) from public.products where source_id = v_legacy and decision_method is distinct from 'admin' and review_status <> 'pending')

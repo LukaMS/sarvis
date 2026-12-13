@@ -4550,11 +4550,10 @@ export type Database = {
         }
         Returns: Json
       }
-      admin_company_review: { Args: { p_company_id: string }; Returns: Json }
       admin_company_facts: { Args: { p_company_id: string }; Returns: Json }
-      admin_product_review: { Args: { p_product_id: string }; Returns: Json }
+      admin_company_review: { Args: { p_company_id: string }; Returns: Json }
       admin_dismiss_legacy_scores: {
-        Args: { p_company_id: string | null; p_note: string }
+        Args: { p_company_id: string; p_note: string }
         Returns: Json
       }
       admin_edit_brand: {
@@ -4601,53 +4600,6 @@ export type Database = {
         Args: { p_subject_id: string; p_subject_table: string }
         Returns: Json
       }
-      admin_retract_entry: {
-        Args: { p_id: string; p_note: string; p_table: string }
-        Returns: Json
-      }
-      admin_save_certification: {
-        Args: {
-          p_id: string | null
-          p_note?: string
-          p_seen_on: string
-          p_source_url: string
-          p_subject_id: string | null
-          p_subject_table: string | null
-          p_values: Json
-        }
-        Returns: Json
-      }
-      admin_save_external_rating: {
-        Args: {
-          p_company_id: string | null
-          p_id: string | null
-          p_note?: string
-          p_seen_on: string
-          p_source_url: string
-          p_values: Json
-        }
-        Returns: Json
-      }
-      admin_save_company_event: {
-        Args: {
-          p_company_id: string | null
-          p_id: string | null
-          p_note?: string
-          p_page_kind?: string
-          p_seen_on: string
-          p_source_url: string
-          p_values: Json
-        }
-        Returns: Json
-      }
-      admin_unlock_store_field: {
-        Args: { p_field: string; p_id: string; p_note?: string }
-        Returns: Json
-      }
-      admin_unlock_field: {
-        Args: { p_field: string; p_id: string; p_note?: string; p_table: string }
-        Returns: Json
-      }
       admin_merge_brand: {
         Args: {
           p_from: string
@@ -4657,25 +4609,23 @@ export type Database = {
         }
         Returns: Json
       }
-      admin_review_legacy_fact: {
-        Args: { p_decision: string; p_id: string; p_note: string; p_table: string }
-        Returns: Json
-      }
       admin_ping: { Args: Record<PropertyKey, never>; Returns: boolean }
-      admin_reject_candidate: {
-        Args: { p_candidate_id: number; p_note?: string }
-        Returns: Json
-      }
-      admin_quality_stats: {
-        Args: { p_stale_days?: number }
-        Returns: Json
-      }
+      admin_product_review: { Args: { p_product_id: string }; Returns: Json }
+      admin_quality_stats: { Args: { p_stale_days?: number }; Returns: Json }
       admin_recent_entries: {
         Args: { p_limit?: number; p_offset?: number; p_origin?: string }
         Returns: Json
       }
+      admin_reject_candidate: {
+        Args: { p_candidate_id: number; p_note?: string }
+        Returns: Json
+      }
       admin_resolve_queue_row: {
         Args: { p_note: string; p_queue_id: number; p_status: string }
+        Returns: Json
+      }
+      admin_retract_entry: {
+        Args: { p_id: string; p_note: string; p_table: string }
         Returns: Json
       }
       admin_review_edge: {
@@ -4696,6 +4646,15 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_review_legacy_fact: {
+        Args: {
+          p_decision: string
+          p_id: string
+          p_note: string
+          p_table: string
+        }
+        Returns: Json
+      }
       admin_review_queue: {
         Args: {
           p_limit?: number
@@ -4704,6 +4663,54 @@ export type Database = {
           p_table?: string
           p_type?: string
         }
+        Returns: Json
+      }
+      admin_save_certification: {
+        Args: {
+          p_id: string
+          p_note?: string
+          p_seen_on: string
+          p_source_url: string
+          p_subject_id: string
+          p_subject_table: string
+          p_values: Json
+        }
+        Returns: Json
+      }
+      admin_save_company_event: {
+        Args: {
+          p_company_id: string
+          p_id: string
+          p_note?: string
+          p_page_kind?: string
+          p_seen_on: string
+          p_source_url: string
+          p_values: Json
+        }
+        Returns: Json
+      }
+      admin_save_external_rating: {
+        Args: {
+          p_company_id: string
+          p_id: string
+          p_note?: string
+          p_seen_on: string
+          p_source_url: string
+          p_values: Json
+        }
+        Returns: Json
+      }
+      admin_unlock_field: {
+        Args: {
+          p_field: string
+          p_id: string
+          p_note?: string
+          p_table: string
+        }
+        Returns: Json
+      }
+      admin_unlock_store_field: {
+        Args: { p_field: string; p_id: string; p_note?: string }
         Returns: Json
       }
       brand_company_subjects: {

@@ -57,7 +57,7 @@ begin
   t0 := clock_timestamp();
   perform * from public.search_products('milk', 20);
   ms := extract(milliseconds from clock_timestamp() - t0);
-  insert into results (check_name, ok, detail) values ('a common word answers under 200 ms', ms < 200, round(ms) || ' ms');
+  insert into results (check_name, ok, detail) values ('[dev-data] a common word answers under 200 ms', ms < 200, round(ms) || ' ms');
   reset role;
 
   -- Every row a broad search returns is one anon could read, and approved.
@@ -179,7 +179,7 @@ begin
   cross join lateral jsonb_array_elements(g.chain) e
   where not exists (select 1 from public.get_company(e ->> 'slug'))
     and not exists (select 1 from public.companies c where c.slug = e ->> 'slug' and c.status = 'defunct');
-  insert into results (check_name, ok, detail) values ('P5B.1 every company in a real chain opens in get_company',
+  insert into results (check_name, ok, detail) values ('[dev-data] P5B.1 every company in a real chain opens in get_company',
     n = 0, n || ' dead links');
   reset role;
 end;

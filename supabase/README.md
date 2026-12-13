@@ -19,9 +19,19 @@ Database migrations for the **dev** Supabase project (`smqovgawfjmxernqlxjd`).
 1. Apply with `apply_migration(name: "<snake_case_name>", query: <file contents>)`.
 2. Run `list_migrations` and rename the local file to `<version>_<snake_case_name>.sql`.
 
+## Local stack and CI
+
+`config.toml` describes a local stack (`supabase start`; project `sarvis-rebuild` on API :56321 and DB :56322, so other local stacks on the default ports keep theirs; realtime, studio, mail, analytics and edge runtime are off). `supabase db reset --local` replays every file in `migrations/` on an empty database. The `db` job in `.github/workflows/ci.yml` does the same on every push (`supabase db start`, Postgres only, on dev's image), then runs the SQL tests and the types check (P5B.3, D-146).
+
+- A migration must replay on an empty database: no dependence on objects made by hand on dev, no data that only dev has. Data a migration needs (sources, taxonomy, labels) is seeded by the migration itself.
+- The stack starts from the platform's current default privileges, which grant the API roles almost nothing; dev still has the old grant-everything defaults. So every grant a role needs is written in a migration (`service_role` has its own, `20261213162120_service_role_grants`), and a new table's `anon` / `authenticated` grants are explicit.
+- File versions match `list_migrations` on dev. Dev's history has three more rows (`brand_link_candidates_index`, `_lateral`, `brand_fold_grants`) that `20261211021938_brand_link_candidates.sql` holds as one end state.
+
 ## Tests
 
-`tests/<domain>.sql` holds the RLS and constraint checks for each catalog domain. Paste the whole file into `execute_sql` on the `supabase-dev` MCP. It runs in one transaction that ends in `rollback`, so it leaves nothing behind. The last `select` lists every check, and each row must have `ok = true`. The scripts create two throwaway `auth.users` rows (an admin and a plain user) inside the transaction, and switch role with `set local role` and `request.jwt.claims`.
+`tests/<domain>.sql` holds the RLS and constraint checks for each catalog domain. `npm run test:sql` runs them all on the local stack (or name files: `npm run test:sql -- search.sql`). Each runs in one transaction that ends in `rollback`, so it leaves nothing behind. The last `select` lists every check as `(n, check_name, ok, detail)`, and each row must have `ok = true`. The scripts create two throwaway `auth.users` rows (an admin and a plain user) inside the transaction, and switch role with `set local role` and `request.jwt.claims`.
+
+A check that needs dev's data (a timing on the real catalog, a count of real rows) has `[dev-data]` in its name: the runner skips it locally, and it still runs when the file is pasted into `execute_sql` on the `supabase-dev` MCP.
 
 ## The `+review` columns
 
@@ -82,7 +92,7 @@ Catalog tables have select policies only (D-125, P5.16): the API roles have no w
 
 ## Types
 
-Run `generate_typescript_types` on the `supabase-dev` MCP and save the output verbatim to `packages/core/src/db/database.types.ts`. `npm run db:types` prints this reminder. A CLI-based generator would need a personal access token, which isn't set up.
+`supabase db reset --local`, then `npm run db:types`: postgres-meta (pinned in `scripts/db-types.mjs` to the version whose output matches the dev MCP's `generate_typescript_types`) reads the local database and writes `packages/core/src/db/database.types.ts`. Never edit the file by hand: CI regenerates it and fails on any difference. A SQL argument that may be null is typed as non-null by the generator; cast at the call site (`app/src/lib/admin/entry.ts`).
 
 ## Migrations
 
