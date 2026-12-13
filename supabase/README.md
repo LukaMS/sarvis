@@ -9,7 +9,8 @@ Database migrations for the **dev** Supabase project (`smqovgawfjmxernqlxjd`).
 - RLS is enabled on every table. Grant only the privileges a role needs, and expose columns explicitly where clients may update them.
 - Security-definer helpers go in the `private` schema, which the Data API doesn't expose. Each one sets `search_path = ''` and has its `EXECUTE` revoked from `public` and `anon`.
 - Regenerate the TypeScript types after every schema change (see below).
-- **Admins don't write catalog tables directly** (D-125). Catalog writes go through the audited `admin_*` RPCs or the service role. A migration that adds a catalog table must `revoke insert, update, delete, truncate on table ... from anon, authenticated`, because Supabase's default privileges grant them.
+- **Admins don't write catalog tables directly** (D-125). Catalog writes go through the audited `admin_*` RPCs or the service role. Bookkeeping tables (`audit_log`, `sources`, `ingestion_runs`, `ingestion_run_events`, `raw_objects`, `validation_failures`, `ai_calls`, `price_sanity_bounds`) are read-only to `authenticated` too (P5B.6).
+- **Nothing is open by default** (P5B.6, `20261213173005_close_default_grants`). Default privileges for `postgres` grant `anon` and `authenticated` nothing on new tables, sequences or functions in `public`, and new functions in any schema no longer get `EXECUTE` for `PUBLIC`. So a migration grants every table privilege and every RPC `EXECUTE` a role needs, explicitly; a forgotten grant fails closed (permission denied), not open.
 - The dev MCP (`execute_sql`, `apply_migration`) asks for an interactive confirmation before any SQL containing `DROP` or `DELETE`, so run those (including the test files that contain them) from an interactive session.
 
 ## Naming
@@ -24,7 +25,7 @@ Database migrations for the **dev** Supabase project (`smqovgawfjmxernqlxjd`).
 `config.toml` describes a local stack (`supabase start`; project `sarvis-rebuild` on API :56321 and DB :56322, so other local stacks on the default ports keep theirs; realtime, studio, mail, analytics and edge runtime are off). `supabase db reset --local` replays every file in `migrations/` on an empty database. The `db` job in `.github/workflows/ci.yml` does the same on every push (`supabase db start`, Postgres only, on dev's image), then runs the SQL tests and the types check (P5B.3, D-146).
 
 - A migration must replay on an empty database: no dependence on objects made by hand on dev, no data that only dev has. Data a migration needs (sources, taxonomy, labels) is seeded by the migration itself.
-- The stack starts from the platform's current default privileges, which grant the API roles almost nothing; dev still has the old grant-everything defaults. So every grant a role needs is written in a migration (`service_role` has its own, `20261213162120_service_role_grants`), and a new table's `anon` / `authenticated` grants are explicit.
+- The stack starts from the platform's current default privileges, which grant the API roles almost nothing; dev's defaults were closed to match in P5B.6. So every grant a role needs is written in a migration (`service_role` has its own, `20261213162120_service_role_grants`), and a new table's `anon` / `authenticated` grants are explicit.
 - File versions match `list_migrations` on dev. Dev's history has three more rows (`brand_link_candidates_index`, `_lateral`, `brand_fold_grants`) that `20261211021938_brand_link_candidates.sql` holds as one end state.
 
 ## Tests

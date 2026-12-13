@@ -173,23 +173,6 @@ Planned in P5.0 (D-124).
 - **Files:** `app/src/components/admin/review/**`, `app/src/lib/admin/**`, a migration for the read RPCs, `supabase/tests/admin_product_review.sql`, `e2e/admin-review-product.spec.ts`, `e2e/admin-review-brand.spec.ts`.
 - **Verification:** screenshots at 1280 × 800 with 0 console errors; e2e decides a fixture certification from the product review page and ends a fixture ownership with a date; the unit tests for the logic files; `admin-gate`.
 
-### [~] P5B.6 Grants and policies: close what is open by default
-- ⏸ 2026-12-13: migration written and tested locally, not applied to dev: `apply_migration` needs an interactive confirmation (drop policy). Left: apply, verify on dev, e2e, README. See PROGRESS.
-- **Slice:** visibility.
-- **Origin:** 2026-12-12 database security review, checked against the live grants on dev. All low or latent; nothing is exploitable for hidden catalog rows today.
-- **Goal:** what `anon` and a signed-in user can reach is what a migration says, not what a default left open.
-- **Deps:** P5B.3.
-- **In:**
-  - `anon` reads the whole `sources` table (`sources_select_all using (true)`), so the 16 sources marked `avoid` are listed with access method, terms URL and rate limits, around the `source_attributions` view. Limit it to what the app's attribution needs.
-  - Admins still write some tables directly: `authenticated` has INSERT on `audit_log` and full write on `sources`, `ingestion_runs`, `ingestion_run_events`, `raw_objects`, `validation_failures`, `ai_calls` and `price_sanity_bounds`. Revoke them; every RPC writes the audit row through `private.admin_audit`. Check first which the admin client uses.
-  - `delete_own_account` has no role check, and `audit_log.actor_id` and every `reviewed_by` are `on delete set null`, so an admin can erase their name from their own decisions. Refuse for admins.
-  - `product_identifiers_select_all` and `price_observations_select_all` use `true`, and `store_listings_select_anon` uses `product_id is not null`: a hidden product's codes, listings and prices would be readable. Tie them to the product's visibility before store data arrives.
-  - Default privileges in `public` still grant ALL on new tables and EXECUTE on new functions to `anon` and `authenticated`: `alter default privileges ... revoke`, so a migration that forgets its revoke fails closed.
-  - `record_listing_match` is granted to `authenticated` but can't work for them (invoker, no INSERT on `match_candidates`): drop the grant.
-- **Out:** the matcher's grants (P5B.11). Per-caller limits (P5B.10).
-- **Files:** a new migration, `supabase/tests/pipeline_bookkeeping.sql`, `stores_prices.sql`, `products.sql`, `ai_audit.sql`, `supabase/README.md`.
-- **Verification:** a SQL check per item as `anon`, a user and an admin; `npm run test:sql` (P5B.3) passes; `get_advisors`; the pipeline e2e and `check:writers` still pass (the service role is untouched); `e2e/admin-runs.spec.ts`, `admin-sources.spec.ts` and `account-deletion.spec.ts`.
-
 ### [ ] P5B.7 Owners that no longer exist
 - **Slice:** company.
 - **Origin:** 2026-12-12 review, confirmed on dev by two reviewers. `get_product` returns `defunct` companies in the chain; `get_company` serves only `active` and `merged` (`20261210150000_get_company.sql:37`); `OwnershipChain.tsx:50` links every step. Example: a Heinz product says "Owned by H. J. Heinz Company", and the link opens "Company not found". 45 approved owner edges and 5 parent edges point at `defunct` companies; 429 visible products are affected (Canada Dry 80, Heinz 197). `search_companies` can't find them either.
@@ -733,6 +716,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P5B.3 The migrations rebuild the schema from zero, and the SQL tests run in CI
 - [x] P5B.4 Review decisions that lose a brand's owner
 - [x] P5B.5 Review screens: one meaning of "owner", queue and geography fixes (rest in P5B.18)
+- [x] P5B.6 Grants and policies: close what is open by default
 - [x] P5B.17 E2E fixtures left by an interrupted run are swept
 
 ### Phase 6 — Scheduling and operations

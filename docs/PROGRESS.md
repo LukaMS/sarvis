@@ -3,15 +3,19 @@
 
 Newest entry first.
 
-## 2026-12-13 — IN PROGRESS: P5B.6 Grants and policies (migration written, not applied to dev)
+## 2026-12-13 — P5B.6 Grants and policies: close what is open by default (done)
 
-**Done:** `supabase/migrations/20261213190000_close_default_grants.sql`, all six items: sources get an anon column grant and non-`avoid` policies; write grants revoked on the 8 bookkeeping tables; `delete_own_account` refuses admins; identifiers, listings and observations follow product visibility; default privileges closed for `postgres` (including PUBLIC EXECUTE on new functions); `record_listing_match` revoked from `authenticated`. New `supabase/tests/grants_closed.sql` (18 checks). Updated `ai_audit.sql`, `pipeline_bookkeeping.sql`, `stores_prices.sql` (admin direct writes are now refusals; fixture products approved). `npm run test:sql` after `supabase db reset --local`: 24 files, 722 checks pass.
+**What changed** (migration `20261213173005_close_default_grants`, applied on dev; written in the earlier unattended session, applied in this interactive one)
+- `sources`: `anon` gets a column grant (attribution columns plus `id`, `url_template` for the price view) and sees no `avoid` source; signed-in users see no `avoid` source; admins see all.
+- Write grants revoked from `anon` and `authenticated` on the 8 bookkeeping tables. The admin client only reads them (checked).
+- `delete_own_account` refuses admins (42501).
+- `product_identifiers`, `price_observations`, `store_listings` follow the product's visibility (admins see all).
+- Default privileges for `postgres` in `public` grant the API roles nothing on new tables, sequences, functions; new functions no longer get PUBLIC `EXECUTE`. `supabase/README.md` updated: every grant is explicit in a migration.
+- `record_listing_match` no longer granted to `authenticated`.
 
-**Blocked:** `apply_migration` on `supabase-dev` asks for an interactive confirmation (the file has `drop policy` and `delete from auth.users`); the unattended session couldn't confirm, so it was cancelled. Nothing is on dev and nothing is pushed (the new tests would fail on Dev DB checks until it is).
+**Verification:** `grants_closed.sql` on dev via `execute_sql`: 18/18 ok, rollback left nothing. Local `npm run test:sql` after reset: 24 files, 722 pass. `get_advisors` (security): nothing new (the 3 public definer RPCs, `off_lookups` with no policy and leaked-password protection were already listed). `typecheck`, `lint`, `format:check`, `db:types` (no diff); `npm test` 1565 pass. e2e `admin-runs`, `admin-sources`, `account-deletion`, `admin-gate`: 7/7 (the first run had one `admin-sources` failure, an element not found; it passed alone and on a full re-run, so treated as a flake). `check:writers`: 9/9, cleanup left 0 rows.
 
-**Next step (interactive session):** apply the file with `apply_migration` (name `close_default_grants`), rename the file to the version `list_migrations` records, run `grants_closed.sql` on dev via `execute_sql`, then `get_advisors` (security), `npm run db:types -- --check`, `typecheck`, `lint`, `format:check`, `npm test`, e2e `admin-runs`, `admin-sources`, `account-deletion`, `admin-gate`, and `check:writers`. Update `supabase/README.md` (default privileges now closed; PUBLIC EXECUTE revoked for new functions). Confirm the `account-deletion` test user is not an admin. Then tick, archive, commit, push.
-
-**Files:** the migration, the four test files above, `docs/PLAN.md`.
+**Files:** the migration, `supabase/tests/grants_closed.sql`, `ai_audit.sql`, `pipeline_bookkeeping.sql`, `stores_prices.sql`, `supabase/README.md`, PLAN, PLAN_ARCHIVE.
 
 ---
 
