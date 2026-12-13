@@ -333,9 +333,13 @@ test.describe('admin', () => {
       db.from('brand_ownership').select('review_status').eq('id', ids.hiddenEdge).single(),
     );
     expect(edge.review_status).toBe('approved');
-    const { data: found } = await anon.rpc('search_products', { q: `E2E Hidden Product ${tag}` });
-    expect(found?.map((r) => r.product_id)).toContain(ids.hiddenProduct);
-    expect(found?.find((r) => r.product_id === ids.hiddenProduct)?.owner_company_slug).toBeNull();
+    const search = await anon.rpc('search_products', { q: `E2E Hidden Product ${tag}` });
+    const found = (search.data ?? []) as {
+      product_id: string;
+      owner_company_slug: string | null;
+    }[];
+    expect(found.map((r) => r.product_id)).toContain(ids.hiddenProduct);
+    expect(found.find((r) => r.product_id === ids.hiddenProduct)?.owner_company_slug).toBeNull();
     expect(consoleErrors).toEqual([]);
   });
 
