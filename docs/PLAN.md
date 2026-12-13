@@ -160,19 +160,6 @@ Planned in P5.0 (D-124).
 - The Phase 4 rules (provenance, idempotent, decisions don't get overwritten) and the Phase 5 rules (writes go through audited RPCs; tests never decide real rows) still apply.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P5B.10 OFF lookup: the UPC-E form and a limit per caller
-- **Slice:** source-off.
-- **Origin:** 2026-12-12 review. (1) Confirmed against OFF: a scanned UPC-E such as 05505908 is expanded to 00055000000598 and OFF is asked for 0055000000598, which is a 404; OFF holds the product as 05505908 (`pipeline/src/sources/off/api.ts:62-65`, `app/src/lib/catalog/scan.ts:65`). The user sees "Open Food Facts doesn't have it either" and the miss is cached for 7 days. Dev holds 999 OFF rows keyed by an 8-digit UPC-E. (2) The 10-a-minute cap is global (`20261210170000_off_lookups.sql:67-70`) and the function needs no key, so one caller can keep every real user on "busy", send 14,400 requests a day to OFF under our contact email, and turn every code OFF has into an auto-approved product.
-- **Goal:** a UPC-E scan finds what OFF has, and one caller can't use up the lookup for everyone.
-- **Deps:** none.
-- **In:**
-  - Ask OFF for the compressed form as well when the code has one (a second call, counted against the cap), store under the same normalized GTIN, and clear the cached misses that could have been hits.
-  - A budget per caller under the global cap: per signed-in user and per client address for guests (hashed, kept only as long as the window), plus a daily ceiling. Decide where it lives (the edge function reading a forwarded address, or the database) and record it in DECISIONS with what an attacker can still do.
-  - `api.test.ts` gets UPC-E cases; `check:off-lookup` checks the code form sent.
-- **Out:** requiring sign-in to scan (guests keep it, D-080). Retention of `off_lookups` (P6.0 input).
-- **Files:** `pipeline/src/sources/off/api.ts`, `supabase/functions/off-lookup/**`, a new migration, `pipeline/src/sources/off/*.test.ts`, `docs/COMMANDS.md`.
-- **Verification:** unit tests; `npm run check:off-lookup --workspace @sarvis/pipeline`; after `npm run fn:deploy`, one real lookup of a UPC-E code OFF holds only in 8-digit form (one or two requests to OFF, said in PROGRESS); an eleventh call from one caller is refused while a second caller still gets through (SQL or a mocked function test).
-
 ### [ ] P5B.11 Matcher: fast enough for a receipt, and closed to anonymous callers
 - **Slice:** product-matcher.
 - **Origin:** 2026-12-12 database security review, measured as `anon` on dev: `match_product_candidates` takes 1.36 s for one line, and 4 lines hit `anon`'s 3 s statement timeout; it accepts 100 lines. `max_per_channel` has no upper bound and `min_similarity` goes straight into `set_config`, so 0 would compare against all 97k products. It is granted to `anon` (`20261208153311_product_matcher.sql:209-211`; latest body in `20261208154811`). A receipt is 20 to 40 lines, so Phase 8 can't use it as it is.
@@ -662,6 +649,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P5B.18 Review screens: certifications and ended ownership
 - [x] P5B.8 Scan and search: small fixes
 - [x] P5B.9 Android scanner: one scan, one lookup
+- [x] P5B.10 OFF lookup: the UPC-E form and a limit per caller
 - [x] P5B.17 E2E fixtures left by an interrupted run are swept
 
 ### Phase 6 — Scheduling and operations

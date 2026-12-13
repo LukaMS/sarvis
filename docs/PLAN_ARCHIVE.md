@@ -2730,3 +2730,17 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** `app/src/app/(tabs)/scan.tsx`, `app/src/components/scan/**`, `app/src/lib/catalog/scan.ts`.
 - **Verification:** on the emulator with the mobile MCP: a barcode held in view gives one lookup (count the `find_product_by_gtin` calls in the dev logs), Back from the product stays on Scan, the camera indicator goes off on another tab, and the permission paths. Screenshots. Unit tests for the cool-down logic.
 - **Done 2026-12-13:** `scanGate.ts` (8 s same-code cool-down), camera paused after a result or error until "Scan again", stable camera handler, camera mounted only on the focused tab, "Open Settings" and permission re-check on return to the app, replayed launch auth link ignored.
+
+### P5B.10 OFF lookup: the UPC-E form and a limit per caller
+- **Slice:** source-off.
+- **Origin:** 2026-12-12 review. (1) Confirmed against OFF: a scanned UPC-E such as 05505908 is expanded to 00055000000598 and OFF is asked for 0055000000598, which is a 404; OFF holds the product as 05505908 (`pipeline/src/sources/off/api.ts:62-65`, `app/src/lib/catalog/scan.ts:65`). The user sees "Open Food Facts doesn't have it either" and the miss is cached for 7 days. Dev holds 999 OFF rows keyed by an 8-digit UPC-E. (2) The 10-a-minute cap is global (`20261210170000_off_lookups.sql:67-70`) and the function needs no key, so one caller can keep every real user on "busy", send 14,400 requests a day to OFF under our contact email, and turn every code OFF has into an auto-approved product.
+- **Goal:** a UPC-E scan finds what OFF has, and one caller can't use up the lookup for everyone.
+- **Deps:** none.
+- **In:**
+  - Ask OFF for the compressed form as well when the code has one (a second call, counted against the cap), store under the same normalized GTIN, and clear the cached misses that could have been hits.
+  - A budget per caller under the global cap: per signed-in user and per client address for guests (hashed, kept only as long as the window), plus a daily ceiling. Decide where it lives (the edge function reading a forwarded address, or the database) and record it in DECISIONS with what an attacker can still do.
+  - `api.test.ts` gets UPC-E cases; `check:off-lookup` checks the code form sent.
+- **Out:** requiring sign-in to scan (guests keep it, D-080). Retention of `off_lookups` (P6.0 input).
+- **Files:** `pipeline/src/sources/off/api.ts`, `supabase/functions/off-lookup/**`, a new migration, `pipeline/src/sources/off/*.test.ts`, `docs/COMMANDS.md`.
+- **Verification:** unit tests; `npm run check:off-lookup --workspace @sarvis/pipeline`; after `npm run fn:deploy`, one real lookup of a UPC-E code OFF holds only in 8-digit form (one or two requests to OFF, said in PROGRESS); an eleventh call from one caller is refused while a second caller still gets through (SQL or a mocked function test).
+- **Done 2026-12-13:** a code with a UPC-E form is asked as the 8 digits, then the EAN-13 (both charged); `off_lookups.asked` makes pre-P5B.10 misses re-askable; `off_lookup_claim` budgets each caller (10/h, 30/day; HMAC of user id or `cf-connecting-ip`) under 10 requests a minute and 1,500 a day; `off_lookup_begin` retired (D-148).

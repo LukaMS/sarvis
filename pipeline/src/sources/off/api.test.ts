@@ -1,7 +1,15 @@
-import { validateBatch } from '@sarvis/core';
+import { normalizeGtin, upcEToUpcA, validateBatch } from '@sarvis/core';
 import { describe, expect, it } from 'vitest';
 
-import { OFF_API_FIELDS, lookupRecord, offApiCode, offApiUrl, parseApiAnswer } from './api.ts';
+import {
+  OFF_API_FIELDS,
+  lookupRecord,
+  offApiCode,
+  offApiCodes,
+  offApiUrl,
+  parseApiAnswer,
+  upcECode,
+} from './api.ts';
 import { OFF_VERSION } from './map.ts';
 
 /** An OFF API answer as measured on 2026-12-10 (3017620422003, fields trimmed). */
@@ -34,6 +42,58 @@ describe('offApiCode', () => {
     expect(offApiUrl('03017620422003')).toBe(
       `https://world.openfoodfacts.org/api/v2/product/3017620422003.json?fields=${OFF_API_FIELDS.join(',')}`,
     );
+  });
+});
+
+describe('upcECode and offApiCodes (P5B.10)', () => {
+  const gtin = (code: string) => {
+    const n = normalizeGtin(code);
+    if (n.kind !== 'gtin') throw new Error(`${code} is not a GTIN`);
+    return n.value;
+  };
+
+  it('asks a scanned UPC-E as its 8 digits first, then as the EAN-13', () => {
+    // The review's case: OFF holds 05505908, and has nothing under 0055000000598.
+    expect(gtin('05505908')).toBe('00055000000598');
+    expect(upcECode('00055000000598')).toBe('05505908');
+    expect(offApiCodes('00055000000598')).toEqual(['05505908', '0055000000598']);
+  });
+
+  it('finds the UPC-E form of a 12-digit UPC-A too', () => {
+    expect(offApiCodes(gtin('055000000598'))).toEqual(['05505908', '0055000000598']);
+  });
+
+  it('covers each zero-suppression rule, and expands back', () => {
+    // Last digit 0-2, 3, 4 and 5-9 (the four UPC-E layouts), in their standard form.
+    for (const upcE of ['01200304', '01234417', '01234133', '01234543', '01234558']) {
+      const a = upcEToUpcA(upcE);
+      expect(a).not.toBeNull();
+      expect(upcECode((a as string).padStart(14, '0'))).toBe(upcE);
+    }
+    let checked = 0;
+    for (let i = 0; i < 1000000; i += 997) {
+      const body = `0${String(i).padStart(6, '0')}`;
+      for (let c = 0; c <= 9; c++) {
+        const upcE = `${body}${c}`;
+        const a = upcEToUpcA(upcE);
+        if (a === null) continue;
+        // Some UPC-A have a second, non-standard UPC-E spelling (00309073 and 00309743 both
+        // expand to 003090000073); upcECode gives the standard one, which expands back.
+        const back = upcECode(a.padStart(14, '0'));
+        expect(back === null ? null : upcEToUpcA(back)).toBe(a);
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThan(900);
+  });
+
+  it('asks one form when the code has no UPC-E', () => {
+    expect(upcECode('00036000291452')).toBeNull();
+    expect(offApiCodes('00036000291452')).toEqual(['0036000291452']);
+    expect(offApiCodes('03017620422003')).toEqual(['3017620422003']);
+    expect(offApiCodes('00000040170725')).toEqual(['40170725']);
+    // Number system 1 is not UPC-E here (D-078).
+    expect(upcECode('00155000000595')).toBeNull();
   });
 });
 

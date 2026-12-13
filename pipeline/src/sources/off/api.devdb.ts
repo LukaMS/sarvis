@@ -1,6 +1,7 @@
 // Dev-project check for the on-scan OFF API lookup (P4B.6, D-121), with OFF mocked: no request
 // leaves the machine. Since P4B.7 it also checks that a stored product whose brand string names a
-// known brand is linked to it at once. Uses five made-up GTINs (Japan prefix 45, valid check digits) that no source
+// known brand is linked to it at once; since P5B.10, the code forms sent for a UPC-E and the
+// per-caller budget. Uses made-up GTINs (Japan prefix 45, and three UPC-E codes) that no source
 // has, and deletes everything it wrote, before and after.
 //
 //   npm run check:off-lookup --workspace @sarvis/pipeline
@@ -9,7 +10,8 @@ import { normalizeGtin } from '@sarvis/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { getServiceClient } from '../../db/client.ts';
-import { type LookupDeps, lookupOffProduct, offApiUrl } from './api.ts';
+import { type LookupDeps, lookupOffProduct, offApiCodeUrl, offApiUrl } from './api.ts';
+import { callerKey } from './caller.ts';
 import { OFF_VERSION } from './map.ts';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -30,8 +32,19 @@ const MISS = ean13('459990000002');
 const BUSY = ean13('459990000003');
 const DOWN = ean13('459990000004');
 const BRANDED = ean13('459990000005');
-const CODES = [HIT, MISS, BUSY, DOWN, BRANDED];
-const GTINS = CODES.map((c) => c.padStart(14, '0'));
+const LIMITED = ean13('459990000006');
+/** UPC-E codes (number system 0) as a scanner reads them; their GTINs are 00098765000052 etc. */
+const UPC_HIT = '09876552';
+const UPC_MISS = '09876569';
+const UPC_LONG = '09876576';
+const CODES = [HIT, MISS, BUSY, DOWN, BRANDED, LIMITED];
+const UPC_CODES = [UPC_HIT, UPC_MISS, UPC_LONG];
+const gtinOf = (code: string) => {
+  const n = normalizeGtin(code);
+  if (n.kind !== 'gtin') throw new Error(`${code} is not a GTIN`);
+  return n.value;
+};
+const GTINS = [...CODES, ...UPC_CODES].map(gtinOf);
 
 function answer(code: string, brands = 'Sarvis Test Brand') {
   return {
@@ -67,10 +80,21 @@ describe.skipIf(!enabled)('OFF API lookup on a scan miss (P4B.6)', () => {
   const db = getServiceClient();
   const anon = createClient(url ?? '', anonKey ?? '', { auth: { persistSession: false } });
   const UA = 'Sarvis/0.0.0 (test@example.com)';
+  // Keys made with a secret of this run, so a re-run within the hour starts with fresh budgets.
+  const secret = `check-off-lookup-${Date.now()}`;
+  const callers: string[] = [];
+  const key = async (id: string) => {
+    const k = await callerKey('ip', id, secret);
+    callers.push(k);
+    return k;
+  };
   const deps = (f: typeof fetch, extra: Partial<LookupDeps> = {}): LookupDeps => ({
     db,
     fetch: f,
     userAgent: UA,
+    caller: () => key('caller-a'),
+    // The global minute cap counts real lookups too; this check is mocked, so it isn't the subject.
+    perMinute: 100,
     ...extra,
   });
 
@@ -79,6 +103,7 @@ describe.skipIf(!enabled)('OFF API lookup on a scan miss (P4B.6)', () => {
     if (error) throw error;
     const ids = (rows ?? []).map((r) => r.id);
     await db.from('off_lookups').delete().in('gtin', GTINS);
+    if (callers.length > 0) await db.from('off_lookup_calls').delete().in('caller', callers);
     if (ids.length > 0) {
       await db.from('review_queue').delete().eq('item_table', 'products').in('item_id', ids);
       await db.from('product_sources').delete().in('product_id', ids);
@@ -224,6 +249,82 @@ describe.skipIf(!enabled)('OFF API lookup on a scan miss (P4B.6)', () => {
       .single();
     expect(log).toMatchObject({ outcome: 'error' });
     expect(log?.reason).toContain('fetch failed');
+  });
+
+  it('asks OFF for a scanned UPC-E as its 8 digits, and stores it under the GTIN (P5B.10)', async () => {
+    const off = mockFetch((u) =>
+      u.includes(`/${UPC_HIT}.json`)
+        ? Response.json(answer(UPC_HIT))
+        : Response.json({ status: 0 }, { status: 404 }),
+    );
+    const out = await lookupOffProduct(UPC_HIT, deps(off.fn));
+    expect(out).toMatchObject({ status: 'found', fromOff: true });
+    expect(off.calls.map((c) => c.url)).toEqual([offApiCodeUrl(UPC_HIT)]);
+    const { data: p } = await db
+      .from('products')
+      .select('id, gtin, external_id')
+      .eq('gtin', gtinOf(UPC_HIT))
+      .single();
+    expect(p).toMatchObject({ gtin: '00098765000052', external_id: UPC_HIT });
+    const { data: log } = await db
+      .from('off_lookups')
+      .select('outcome, asked')
+      .eq('gtin', gtinOf(UPC_HIT))
+      .single();
+    expect(log).toEqual({ outcome: 'found', asked: [UPC_HIT] });
+    // The claim was charged two requests: both forms might have been asked.
+    const { data: calls } = await db
+      .from('off_lookup_calls')
+      .select('requests')
+      .in('caller', callers)
+      .eq('requests', 2);
+    expect(calls?.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('asks the EAN-13 when the 8 digits miss', async () => {
+    const long = '0098765000076';
+    const off = mockFetch((u) =>
+      u.includes(`/${long}.json`)
+        ? Response.json(answer(long))
+        : Response.json({ status: 0 }, { status: 404 }),
+    );
+    expect(await lookupOffProduct(UPC_LONG, deps(off.fn))).toMatchObject({ status: 'found' });
+    expect(off.calls.map((c) => c.url)).toEqual([offApiCodeUrl(UPC_LONG), offApiCodeUrl(long)]);
+    const { data: log } = await db
+      .from('off_lookups')
+      .select('asked')
+      .eq('gtin', gtinOf(UPC_LONG))
+      .single();
+    expect(log?.asked).toEqual([UPC_LONG, long]);
+  });
+
+  it('caches a UPC-E miss only after both forms were asked', async () => {
+    const off = mockFetch(() => Response.json({ status: 0 }, { status: 404 }));
+    expect(await lookupOffProduct(UPC_MISS, deps(off.fn))).toMatchObject({
+      status: 'not_found',
+      reason: 'not_in_off',
+    });
+    expect(off.calls.map((c) => c.url)).toEqual([
+      offApiCodeUrl(UPC_MISS),
+      offApiCodeUrl('0098765000069'),
+    ]);
+    expect(await lookupOffProduct(UPC_MISS, deps(off.fn))).toMatchObject({ cached: true });
+    expect(off.calls).toHaveLength(2);
+  });
+
+  it('refuses a caller over its budget while another caller gets through (P5B.10)', async () => {
+    const off = mockFetch(() => Response.json(answer(LIMITED)));
+    expect(await lookupOffProduct(LIMITED, deps(off.fn, { callerPerHour: 0 }))).toEqual({
+      status: 'busy',
+      reason: 'caller_limit',
+    });
+    expect(off.calls).toEqual([]);
+    const other = await lookupOffProduct(
+      LIMITED,
+      deps(off.fn, { callerPerHour: 1, caller: () => key('caller-b') }),
+    );
+    expect(other).toMatchObject({ status: 'found', fromOff: true });
+    expect(off.calls).toHaveLength(1);
   });
 
   it('refuses codes that are not product barcodes', async () => {

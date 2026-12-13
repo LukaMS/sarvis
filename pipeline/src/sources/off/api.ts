@@ -5,10 +5,12 @@
 // `off_lookups` with the API's answer (the raw copy), and a miss isn't asked again for a week.
 // A stored product whose brand string already names a known brand is linked to it at once
 // (linkLookupBrand, P4B.7), so the first scan shows the owner; link-brands does the rest later.
+// Since P5B.10 (D-148) a code with a UPC-E form is asked in that form too, and each caller (a
+// signed-in user, or a guest's address) has an hourly and daily budget under the global caps.
 //
 // Platform-neutral: the `off-lookup` edge function (Deno) and the dev-database test (Node) both
 // call lookupOffProduct with their own client and fetch.
-import { type RecordInputOf, normalizeGtin, validateBatch } from '@sarvis/core';
+import { type RecordInputOf, normalizeGtin, upcEToUpcA, validateBatch } from '@sarvis/core';
 
 import type { ServiceClient } from '../../db/client.ts';
 import { productWriter } from '../../db/writers/products.ts';
@@ -37,14 +39,22 @@ export const OFF_API_FIELDS = [
 export const OFF_API_TIMEOUT_MS = 8000;
 /** OFF allows 15 product reads a minute per IP (SOURCES S2); we stay under it across all callers. */
 export const OFF_API_PER_MINUTE = 10;
+/** Requests to OFF a day, across all callers (P5B.10, D-148). */
+export const OFF_API_PER_DAY = 1500;
+/** Lookups that reach OFF per caller (a signed-in user, or a guest's address) per hour and day. */
+export const OFF_API_CALLER_PER_HOUR = 10;
+export const OFF_API_CALLER_PER_DAY = 30;
 /** How long a miss (or a stored product that's hidden) is answered from `off_lookups`. */
 export const OFF_API_MISS_TTL = '7 days';
 
 export type LookupOutcome =
   | { status: 'found'; productId: string; fromOff: boolean }
   | { status: 'not_found'; reason: string; cached: boolean }
-  /** The per-minute cap is reached, or the same code is being looked up right now. */
-  | { status: 'busy' }
+  /**
+   * The per-minute cap is reached, or the same code is being looked up right now. `caller_limit`:
+   * this caller's hourly or daily budget is used up; `daily_limit`: everyone's is (P5B.10).
+   */
+  | { status: 'busy'; reason?: 'caller_limit' | 'daily_limit' }
   | { status: 'invalid' }
   | { status: 'error'; message: string };
 
@@ -53,8 +63,13 @@ export interface LookupDeps {
   fetch: typeof fetch;
   /** `Sarvis/<version> (<contact email>)`, as OFF asks. */
   userAgent: string;
+  /** The caller's budget key (caller.ts callerKey), asked for only when OFF would be called. */
+  caller: () => Promise<string>;
   now?: () => Date;
   perMinute?: number;
+  perDay?: number;
+  callerPerHour?: number;
+  callerPerDay?: number;
   missTtl?: string;
 }
 
@@ -64,8 +79,46 @@ export function offApiCode(gtin: string): string {
   return bare.length <= 8 ? bare.padStart(8, '0') : bare.padStart(13, '0');
 }
 
+/**
+ * The UPC-E a GTIN-14 compresses to (number system 0), or null. The inverse of core's upcEToUpcA,
+ * checked by expanding it again.
+ */
+export function upcECode(gtin: string): string | null {
+  if (!/^000[0-9]{11}$/.test(gtin)) return null;
+  const a = gtin.slice(2);
+  const m = a.slice(1, 6);
+  const p = a.slice(6, 11);
+  let d: string | null = null;
+  if ('012'.includes(m[2] as string) && m.slice(3) === '00' && p.startsWith('00')) {
+    d = `${m.slice(0, 2)}${p.slice(2)}${m[2]}`;
+  } else if (m.slice(3) === '00' && p.startsWith('000')) {
+    d = `${m.slice(0, 3)}${p.slice(3)}3`;
+  } else if (m[4] === '0' && p.startsWith('0000')) {
+    d = `${m.slice(0, 4)}${p[4]}4`;
+  } else if (p.startsWith('0000') && (p[4] as string) >= '5') {
+    d = `${m}${p[4]}`;
+  }
+  if (d === null) return null;
+  const upcE = `0${d}${a[11]}`;
+  return upcEToUpcA(upcE) === a ? upcE : null;
+}
+
+/**
+ * The codes to ask OFF for, in order. OFF keys a product by the code its contributor scanned and
+ * doesn't map one form to the other, so a code with a UPC-E form is asked as that first (dev's OFF
+ * rows: 1,000 such codes keyed by the 8 digits, 577 by the 13), then as the EAN-13.
+ */
+export function offApiCodes(gtin: string): string[] {
+  const upcE = upcECode(gtin);
+  return upcE ? [upcE, offApiCode(gtin)] : [offApiCode(gtin)];
+}
+
 export function offApiUrl(gtin: string): string {
-  return `${OFF_API_BASE}${offApiCode(gtin)}.json?fields=${OFF_API_FIELDS.join(',')}`;
+  return offApiCodeUrl(offApiCode(gtin));
+}
+
+export function offApiCodeUrl(code: string): string {
+  return `${OFF_API_BASE}${code}.json?fields=${OFF_API_FIELDS.join(',')}`;
 }
 
 type Json = Record<string, unknown>;
@@ -101,6 +154,15 @@ export function lookupRecord(row: OffRow, fetchedAt: string): RecordInputOf<'pro
   return { ...toProductRecord(row, fetchedAt), source_key: OFF_API_KEY, method: 'api' };
 }
 
+/**
+ * Removes call rows older than a day, the longest window off_lookup_claim counts, so a caller key
+ * isn't kept longer than it is needed (D-148). Best effort: the claim ignores old rows anyway.
+ */
+async function forgetOldCalls(db: ServiceClient, now: Date): Promise<void> {
+  const dayAgo = new Date(now.getTime() - 86_400_000).toISOString();
+  await db.from('off_lookup_calls').delete().lt('called_at', dayAgo);
+}
+
 async function visibleProduct(db: ServiceClient, gtin: string): Promise<string | null> {
   const { data, error } = await db.rpc('find_product_by_gtin', { p_gtin: gtin });
   if (error) throw new Error(`find_product_by_gtin: ${error.message}`);
@@ -130,6 +192,8 @@ interface Finish {
   http_status?: number | null;
   response?: unknown;
   method_version?: string | null;
+  /** The code forms sent to OFF, in order. */
+  asked?: string[];
 }
 
 async function finish(db: ServiceClient, gtin: string, f: Finish): Promise<void> {
@@ -142,6 +206,7 @@ async function finish(db: ServiceClient, gtin: string, f: Finish): Promise<void>
       http_status: f.http_status ?? null,
       response: (f.response ?? null) as never,
       method_version: f.method_version ?? null,
+      asked: f.asked && f.asked.length > 0 ? f.asked : null,
     })
     .eq('gtin', gtin);
   if (error) throw new Error(`off_lookups: ${error.message}`);
@@ -165,48 +230,65 @@ export async function lookupOffProduct(code: string, deps: LookupDeps): Promise<
     return { status: 'not_found', reason: 'source_disabled', cached: false };
   }
 
-  const { data: claim, error: claimError } = await db.rpc('off_lookup_begin', {
+  const codes = offApiCodes(gtin);
+  const { data: claim, error: claimError } = await db.rpc('off_lookup_claim', {
     p_gtin: gtin,
+    p_caller: await deps.caller(),
+    p_requests: codes.length,
     p_miss_ttl: deps.missTtl ?? OFF_API_MISS_TTL,
     p_per_minute: deps.perMinute ?? OFF_API_PER_MINUTE,
+    p_per_day: deps.perDay ?? OFF_API_PER_DAY,
+    p_caller_per_hour: deps.callerPerHour ?? OFF_API_CALLER_PER_HOUR,
+    p_caller_per_day: deps.callerPerDay ?? OFF_API_CALLER_PER_DAY,
   });
-  if (claimError) throw new Error(`off_lookup_begin: ${claimError.message}`);
+  if (claimError) throw new Error(`off_lookup_claim: ${claimError.message}`);
+  await forgetOldCalls(db, deps.now?.() ?? new Date());
   if (claim === 'cached') return { status: 'not_found', reason: 'cached', cached: true };
+  if (claim === 'caller_limit' || claim === 'daily_limit') return { status: 'busy', reason: claim };
   if (claim !== 'go') return { status: 'busy' };
 
   const fetchedAt = (deps.now?.() ?? new Date()).toISOString();
-  let httpStatus: number;
+  // Each form in turn; the next is asked only when OFF has no product under this one.
+  const asked: string[] = [];
+  let httpStatus = 0;
   let body: unknown = null;
-  try {
-    const res = await deps.fetch(offApiUrl(gtin), {
-      headers: { 'User-Agent': deps.userAgent, Accept: 'application/json' },
-      signal: AbortSignal.timeout(OFF_API_TIMEOUT_MS),
-    });
-    httpStatus = res.status;
-    const text = await res.text();
+  let answer: ApiAnswer = { kind: 'missing', reason: 'not_in_off' };
+  for (const offCode of codes) {
+    asked.push(offCode);
+    body = null;
     try {
-      body = JSON.parse(text);
-    } catch {
-      body = null;
+      const res = await deps.fetch(offApiCodeUrl(offCode), {
+        headers: { 'User-Agent': deps.userAgent, Accept: 'application/json' },
+        signal: AbortSignal.timeout(OFF_API_TIMEOUT_MS),
+      });
+      httpStatus = res.status;
+      const text = await res.text();
+      try {
+        body = JSON.parse(text);
+      } catch {
+        body = null;
+      }
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e);
+      await finish(db, gtin, { outcome: 'error', reason: `fetch: ${message}`, asked });
+      return { status: 'error', message: 'Open Food Facts did not answer.' };
     }
-  } catch (e) {
-    const message = e instanceof Error ? e.message : String(e);
-    await finish(db, gtin, { outcome: 'error', reason: `fetch: ${message}` });
-    return { status: 'error', message: 'Open Food Facts did not answer.' };
+
+    if (httpStatus !== 200 && httpStatus !== 404) {
+      await finish(db, gtin, { outcome: 'error', reason: 'http', http_status: httpStatus, asked });
+      return { status: 'error', message: `Open Food Facts answered ${httpStatus}.` };
+    }
+    answer = parseApiAnswer(httpStatus, body);
+    if (answer.kind === 'product' || answer.reason !== 'not_in_off') break;
   }
 
-  if (httpStatus !== 200 && httpStatus !== 404) {
-    await finish(db, gtin, { outcome: 'error', reason: 'http', http_status: httpStatus });
-    return { status: 'error', message: `Open Food Facts answered ${httpStatus}.` };
-  }
-
-  const answer = parseApiAnswer(httpStatus, body);
   if (answer.kind === 'missing') {
     await finish(db, gtin, {
       outcome: 'not_found',
       reason: answer.reason,
       http_status: httpStatus,
       response: body,
+      asked,
     });
     return { status: 'not_found', reason: answer.reason, cached: false };
   }
@@ -223,6 +305,7 @@ export async function lookupOffProduct(code: string, deps: LookupDeps): Promise<
       http_status: httpStatus,
       response: body,
       method_version: record.method_version,
+      asked,
     });
     return { status: 'not_found', reason: 'invalid', cached: false };
   }
@@ -244,6 +327,7 @@ export async function lookupOffProduct(code: string, deps: LookupDeps): Promise<
       http_status: httpStatus,
       response: body,
       method_version: valid.method_version,
+      asked,
     });
     return { status: 'error', message: 'The product could not be saved.' };
   }
@@ -270,6 +354,7 @@ export async function lookupOffProduct(code: string, deps: LookupDeps): Promise<
     http_status: httpStatus,
     response: body,
     method_version: valid.method_version,
+    asked,
   });
   return shown
     ? { status: 'found', productId: shown, fromOff: true }
