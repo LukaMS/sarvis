@@ -56,10 +56,12 @@ begin
          (v_s_rej, null, 'rls-store-rejected', 'RLS Rejected', null, null, null, null, null, null, 'rejected',
           v_src, now(), 'manual', 'manual@test');
   insert into public.categories (id, slug, name, level) values (v_cat, 'rls-pantry', 'RLS Pantry', 0);
-  insert into public.products (id, external_id, name, source_id, fetched_at, method, method_version)
-  values (v_p, 'rls-p', 'RLS Black Beans', v_src, now(), 'manual', 'manual@test'),
-         (v_q, 'rls-q', 'RLS Member Only', v_src, now(), 'manual', 'manual@test'),
-         (v_r, 'rls-r', 'RLS Receipt Only', v_src, now(), 'manual', 'manual@test');
+  -- Approved: since P5B.6 a product's listings, prices and codes are visible only with the product.
+  insert into public.products (id, external_id, name, source_id, fetched_at, method, method_version,
+                               review_status, reviewed_at, decision_method)
+  values (v_p, 'rls-p', 'RLS Black Beans', v_src, now(), 'manual', 'manual@test', 'approved', now(), 'legacy'),
+         (v_q, 'rls-q', 'RLS Member Only', v_src, now(), 'manual', 'manual@test', 'approved', now(), 'legacy'),
+         (v_r, 'rls-r', 'RLS Receipt Only', v_src, now(), 'manual', 'manual@test', 'approved', now(), 'legacy');
 
   insert into public.store_listings (id, banner_id, external_sku, listing_name, size_text, product_id,
                                      first_seen_at, last_seen_at, source_id, fetched_at, method, method_version)
@@ -259,7 +261,7 @@ begin
   select (select count(*) from public.price_observations where store_id = any (v_stores))
        + (select count(*) from public.price_points_monthly where product_id = v_p)
        + (select count(*) from public.reference_prices where vector_id = 'v900000001') into n;
-  res := res || format('anon reads observations, monthly points and reference prices|%s|%s rows (7 + 1 + 1)', n = 9, n);
+  res := res || format('anon reads observations, monthly points and reference prices|%s|%s rows (6 matched + 1 + 1; the listing-only one is admin-only since P5B.6)', n = 8, n);
   begin
     select count(*) into n from public.price_sanity_bounds;
     state := 'none';
@@ -333,9 +335,11 @@ begin
     state := 'none';
   exception when others then state := sqlstate; end;
   res := res || format('admin cannot match a listing directly (D-125)|%s|%s', state = '42501', state);
-  update public.price_sanity_bounds set max_unit_price = 0.06 where category_id = v_cat;
-  get diagnostics n = row_count;
-  res := res || format('admin updates sanity bounds|%s|%s rows', n = 1, n);
+  begin
+    update public.price_sanity_bounds set max_unit_price = 0.06 where category_id = v_cat;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot update sanity bounds directly (P5B.6)|%s|%s', state = '42501', state);
   begin
     delete from public.price_points_weekly where id = v_weekly_low;
     state := 'none';

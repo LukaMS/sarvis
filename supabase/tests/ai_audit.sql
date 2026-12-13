@@ -164,9 +164,11 @@ begin
     state := 'none';
   exception when others then state := sqlstate; end;
   res := res || format('user cannot insert audit_log|%s|%s', state = '42501', state);
-  update public.ai_calls set cost_usd = 0 where id = v_call;
-  get diagnostics n = row_count;
-  res := res || format('user cannot update ai_calls|%s|%s rows updated', n = 0, n);
+  begin
+    update public.ai_calls set cost_usd = 0 where id = v_call;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('user cannot update ai_calls|%s|%s', state = '42501', state);
 
   reset role;
 
@@ -178,14 +180,21 @@ begin
        + (select count(*) from public.audit_log where id = v_audit)
   into n;
   res := res || format('admin reads both tables|%s|%s rows', n = 3, n);
-  insert into public.ai_calls (purpose, model, prompt_version, status) values ('tag_document', 'm', 'tag@1', 'http_error');
-  res := res || 'admin inserts an ai_call|true|ok'::text;
-  update public.ai_calls set latency_ms = 900 where id = v_call;
-  get diagnostics n = row_count;
-  res := res || format('admin updates an ai_call|%s|%s rows', n = 1, n);
-  insert into public.audit_log (actor_id, table_name, row_id, action, changes, note)
-  values (v_admin, 'brand_ownership', v_br_edge::text, 'review', '{"review_status": ["pending", "approved"]}', 'test');
-  res := res || 'admin inserts an audit row as themselves|true|ok'::text;
+  begin
+    insert into public.ai_calls (purpose, model, prompt_version, status) values ('tag_document', 'm', 'tag@1', 'http_error');
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot insert an ai_call directly (P5B.6)|%s|%s', state = '42501', state);
+  begin
+    update public.ai_calls set latency_ms = 900 where id = v_call;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot update an ai_call directly (P5B.6)|%s|%s', state = '42501', state);
+  begin
+    insert into public.audit_log (actor_id, table_name, row_id, action) values (v_admin, 'brand_ownership', v_br_edge::text, 'review');
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot write an audit row directly (P5B.6)|%s|%s', state = '42501', state);
   begin
     insert into public.audit_log (actor_id, table_name, row_id, action) values (v_user, 'companies', v_co::text, 'update');
     state := 'none';
@@ -206,11 +215,15 @@ begin
     state := 'none';
   exception when others then state := sqlstate; end;
   res := res || format('admin cannot delete audit_log (append-only)|%s|%s', state = '42501', state);
-  delete from public.ai_calls where id = v_call;
-  get diagnostics n = row_count;
-  res := res || format('admin deletes an ai_call|%s|%s rows', n = 1, n);
+  begin
+    delete from public.ai_calls where id = v_call;
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('admin cannot delete an ai_call directly (P5B.6)|%s|%s', state = '42501', state);
 
   reset role;
+
+  delete from public.ai_calls where id = v_call;
 
   -- Deleting the call nulls the links on the fact rows (on delete set null).
   select (select count(*) from public.company_ownership where id = v_co_edge and ai_call_id is null)
