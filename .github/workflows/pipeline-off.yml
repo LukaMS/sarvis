@@ -22,8 +22,10 @@ on:
       task:
         description: 'off (default), raw-cleanup, or raw-cleanup-dry-run (lists what would go)'
         type: choice
-        options: [off, raw-cleanup, raw-cleanup-dry-run]
-        default: off
+        # 'off' is quoted: bare, YAML reads it as false, the input has no valid default and a
+        # manual dispatch skips both jobs (found in P5B.13).
+        options: ['off', raw-cleanup, raw-cleanup-dry-run]
+        default: 'off'
       mode:
         description: 'OFF only: auto (default), delta or full'
         type: choice
