@@ -2744,3 +2744,16 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** `pipeline/src/sources/off/api.ts`, `supabase/functions/off-lookup/**`, a new migration, `pipeline/src/sources/off/*.test.ts`, `docs/COMMANDS.md`.
 - **Verification:** unit tests; `npm run check:off-lookup --workspace @sarvis/pipeline`; after `npm run fn:deploy`, one real lookup of a UPC-E code OFF holds only in 8-digit form (one or two requests to OFF, said in PROGRESS); an eleventh call from one caller is refused while a second caller still gets through (SQL or a mocked function test).
 - **Done 2026-12-13:** a code with a UPC-E form is asked as the 8 digits, then the EAN-13 (both charged); `off_lookups.asked` makes pre-P5B.10 misses re-askable; `off_lookup_claim` budgets each caller (10/h, 30/day; HMAC of user id or `cf-connecting-ip`) under 10 requests a minute and 1,500 a day; `off_lookup_begin` retired (D-148).
+
+### P5B.11 Matcher: fast enough for a receipt, and closed to anonymous callers
+- **Slice:** product-matcher.
+- **Origin:** 2026-12-12 database security review, measured as `anon` on dev: `match_product_candidates` takes 1.36 s for one line, and 4 lines hit `anon`'s 3 s statement timeout; it accepts 100 lines. `max_per_channel` has no upper bound and `min_similarity` goes straight into `set_config`, so 0 would compare against all 97k products. It is granted to `anon` (`20261208153311_product_matcher.sql:209-211`; latest body in `20261208154811`). A receipt is 20 to 40 lines, so Phase 8 can't use it as it is.
+- **Goal:** a 30-line receipt matches inside one call's time limit, and the function can't be used to stall the database.
+- **Deps:** P5B.3.
+- **In:**
+  - `explain (analyze, buffers)` per channel, as in P5.20: find what a line costs (the trigram scan, RLS filters on an invoker function, the generic channel). Fix with indexes, a definer body that spells out visibility as `search_products` does (D-117), or a set-based query over all lines.
+  - Clamp `max_per_channel`, `min_similarity` and the line count. Remove the `anon` grant unless a screen needs it; say which caller Phase 8 will use.
+  - Re-run `eval product_catalog` and `eval receipt_lines`: scores and ranks must not change.
+- **Out:** changing the scoring or the thresholds. Growing the gold sets (P8.0).
+- **Files:** a new migration, `supabase/tests/matching_review.sql`, `pipeline/src/eval/**` only if the call shape changes, `docs/COMMANDS.md`.
+- **Verification:** timings before and after for 1, 10 and 30 lines as a signed-in user, with buffer counts, in PROGRESS; both `eval` outputs identical to before; a SQL check that `anon` is refused or clamped; the budget line for any new index (BUDGET §3).

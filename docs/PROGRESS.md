@@ -3,6 +3,20 @@
 
 Newest entry first.
 
+## 2026-12-13 — P5B.11 Matcher: fast enough for a receipt, and closed to anonymous callers (done)
+
+**What changed** (migration `20261213192835_product_matcher_definer`, applied on dev; D-149)
+- `match_product_candidates` is security definer with each role's visibility spelled out (as `search_products`, D-117), so the name channels use the trigram index. The GTIN channel cast its codes to `bpchar[]` (it compared `gtin::text` and read all 97k products for every line, 3.3 s of 3.6 s) and is skipped for a line without a code.
+- Bounds, error 22023: 50 lines, 300 characters a text or key, 10 GTINs a line, `max_per_channel` 1 to 50, `min_similarity` ≥ 0.2, `min_word_similarity` ≥ 0.4. `include_unreviewed` works only for an admin or the service role. `anon` lost EXECUTE; Phase 8 calls it as the signed-in user. `MAX_LINES_PER_CALL` 100 → 50.
+
+**Verification:** timings as a signed-in user on dev (Fortinos, warm), before → after: 1 line 1.34 s / 18.7k buffers → 46 ms / 3.6k; 10 lines 13.5 s / 167k → 0.32 s / 20.3k; 30 lines 38.0 s / 498k → 0.90 s / 54.3k (1.85 s on a fresh connection). Row counts unchanged (50, 366, 1,056). `eval product_catalog` and `eval receipt_lines` byte-identical to the run before the change. `matching_review.sql`: 9 new checks failed on the old function, then local `npm run test:sql` 25 files, 779 pass (anon refused, each bound, user/admin/service-role visibility, GTIN channel). Through the API: anon 42501, service role gets a pending product only with `include_unreviewed`, 51 lines 22023. `typecheck`, `lint`, `format:check`, `npm test` 1589 pass; e2e `admin-review-product`, `admin-gate` 7/7. No new index (BUDGET §3 unchanged).
+
+**Note:** the slow part on 2026-12-12 was mostly the GTIN cast, not RLS: as the owner the old function took 66 s for 30 lines.
+
+**Next:** P5B.12.
+
+---
+
 ## 2026-12-13 — P5B.10 OFF lookup: the UPC-E form and a limit per caller (done)
 
 **What changed** (migration `20261213190939_off_lookup_callers`, applied on dev; edge function redeployed; D-148)

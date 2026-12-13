@@ -415,17 +415,17 @@ describe('matchProductLines', () => {
     expect(out[1]!.matches).toEqual([]);
   });
 
-  it('splits more than 100 lines into calls', async () => {
+  it('splits more than 50 lines into calls', async () => {
     let n = 0;
     const out = await matchProductLines(
-      Array.from({ length: 150 }, (_, i) => `line ${i}`),
+      Array.from({ length: 120 }, (_, i) => `line ${i}`),
       async () => {
         n += 1;
         return [];
       },
     );
-    expect(n).toBe(2);
-    expect(out).toHaveLength(150);
+    expect(n).toBe(3);
+    expect(out).toHaveLength(120);
   });
 
   it('candidateFromRow converts numeric strings', () => {
