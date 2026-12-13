@@ -5,8 +5,15 @@
 // row wins. When retention removed a part of the full run, the job reads the cached dump instead
 // (.cache/dumps/), but only if its sha-256 is the one that run recorded. Products the on-scan
 // lookup stored (`off-api`, P4B.7) aren't in the extracts: their tags come from the API answer kept
-// in `off_lookups`, read first so an extract row for the same code wins. Each product's tags go
-// through `pickCategory` (TAXONOMY.md §3) once, so only one pick per code stays in memory.
+// in `off_lookups`, read first so an extract row for the same code wins unless it is older (by
+// `last_modified_t`). Each product's tags go through `pickCategory` (TAXONOMY.md §3) once, so only
+// one pick per code stays in memory.
+//
+// Tags older than the product row (P5B.14): the row's `source_modified_at` is the OFF change it
+// was last written from. When the newest tags the job could read are older than that (a delta part
+// retention removed, a delta run that ended with errors), they no longer describe the product, so
+// the row is left as it is and counted as `stale`. The raw cleanup keeps the deltas after the
+// newest full run, so this is the fallback, not the usual path.
 //
 // `read` pages through the active products of both OFF sources in id order and returns only those whose
 // category would change, so a second run reads nothing. Rule codes (TAXONOMY.md §4): the job sets
@@ -37,7 +44,7 @@ import {
 import type { Job } from './job.ts';
 
 export const CATEGORIZE_TAGS_JOB_NAME = 'categorize-tags';
-export const CATEGORIZE_TAGS_JOB_VERSION = '1.0.0';
+export const CATEGORIZE_TAGS_JOB_VERSION = '1.1.0';
 /** `products.category_rule` for a category from OFF tags (TAXONOMY.md §4). */
 export const RULE_OFF_TAGS = 1;
 /** Rules from here up are manual: tags never replace them. */
@@ -55,6 +62,8 @@ export interface CategorizeRow {
   category_id: string | null;
   category_rule: number | null;
   locked_fields: string[];
+  /** The OFF change the row was last written from (`last_modified_t`). */
+  source_modified_at: string | null;
 }
 
 /** What the tags say a product's category should be: a pick, or null when no tag maps. */
@@ -98,11 +107,38 @@ export interface TagLookups {
   categoryIds: Map<string, string>;
 }
 
+export type TagVisitor = (code: string, tags: string, modified: string | number | null) => void;
+
+/** A code's pick and when OFF last changed the row it came from (ms, or null when unknown). */
+interface CodePick {
+  verdict: TagVerdict;
+  modifiedMs: number | null;
+}
+
+/** `last_modified_t` in ms; null when missing or not a positive number. */
+export function modifiedMs(modified: string | number | null): number | null {
+  const t = Number(modified);
+  return modified !== null && modified !== '' && Number.isFinite(t) && t > 0 ? t * 1000 : null;
+}
+
+/** Whether the row was written from a newer OFF change than the tags the job holds for it. */
+export function tagsAreStale(
+  row: Pick<CategorizeRow, 'source_modified_at'>,
+  tagsMs: number | null,
+): boolean {
+  if (row.source_modified_at === null || tagsMs === null) return false;
+  const rowMs = Date.parse(row.source_modified_at);
+  return Number.isFinite(rowMs) && rowMs > tagsMs;
+}
+
 /** Where the job reads and writes: the dev database, or memory in the unit tests. */
 export interface CategorizeTagsDeps {
   loadLookups(): Promise<TagLookups>;
-  /** Calls `visit` with each extract row's code and tags, oldest first. */
-  loadTags(visit: (code: string, tags: string) => void): Promise<TagOrigin>;
+  /**
+   * Calls `visit` with each extract row's code, tags and `last_modified_t` (seconds, as OFF gives
+   * it), oldest first.
+   */
+  loadTags(visit: TagVisitor): Promise<TagOrigin>;
   /** Up to `limit` active products of both OFF sources with an id above `after`, in id order. */
   scan(after: string | null, limit: number): Promise<CategorizeRow[]>;
   /** Writes the unlocked changes; returns how many rows changed. */
@@ -142,9 +178,11 @@ export function createCategorizeTagsJob(
   opts: { batchSize?: number } = {},
 ): Job<CategorizeItem, CategorizeChange> {
   let lookups: TagLookups | null = null;
-  let picks = new Map<string, TagVerdict>();
+  let picks = new Map<string, CodePick>();
   let origin: TagOrigin | null = null;
   let tally = emptyTally();
+  // Rows passed over because their tags are older than the row (counted once each).
+  let stale = new Set<string>();
 
   return {
     name: CATEGORIZE_TAGS_JOB_NAME,
@@ -153,14 +191,20 @@ export function createCategorizeTagsJob(
 
     async prepare(ctx) {
       tally = emptyTally();
+      stale = new Set();
       lookups = await deps.loadLookups();
       if (lookups.mappings.size === 0) {
         throw new ConfigurationError('No approved OFF category mappings: seed the taxonomy first.');
       }
-      const found = new Map<string, TagVerdict>();
+      const found = new Map<string, CodePick>();
       const { mappings } = lookups;
-      origin = await deps.loadTags((code, tags) => {
-        found.set(code.trim(), pickCategory(splitTags(tags), mappings));
+      origin = await deps.loadTags((code, tags, modified) => {
+        const key = code.trim();
+        const ms = modifiedMs(modified);
+        const held = found.get(key)?.modifiedMs ?? null;
+        // Later rows win, unless they are older than the one held (a lookup newer than the dump).
+        if (held !== null && ms !== null && ms < held) return;
+        found.set(key, { verdict: pickCategory(splitTags(tags), mappings), modifiedMs: ms });
       });
       picks = found;
       ctx.log.info('OFF tags loaded.', { ...origin, codes: picks.size });
@@ -175,10 +219,15 @@ export function createCategorizeTagsJob(
       for (;;) {
         const page = await deps.scan(cursor, SCAN_PAGE);
         for (const row of page) {
-          const verdict = picks.get(row.external_id);
-          const d = decide(row, verdict, lookups.categoryIds);
+          const pick = picks.get(row.external_id);
+          const d = decide(row, pick?.verdict, lookups.categoryIds);
           if (d === undefined) continue;
-          out.push({ row, categoryId: d.categoryId, pick: verdict ?? null, locked: isLocked(row) });
+          if (tagsAreStale(row, pick?.modifiedMs ?? null)) {
+            stale.add(row.id);
+            continue;
+          }
+          const verdict = pick?.verdict ?? null;
+          out.push({ row, categoryId: d.categoryId, pick: verdict, locked: isLocked(row) });
           if (out.length === limit) return out;
         }
         if (page.length < SCAN_PAGE) return out;
@@ -213,7 +262,7 @@ export function createCategorizeTagsJob(
       };
     },
 
-    finish: () => [summaryEvent(tally, origin, picks)],
+    finish: () => [summaryEvent(tally, origin, picks, stale.size)],
   };
 }
 
@@ -264,20 +313,23 @@ function count(t: Tally, i: CategorizeItem) {
 function summaryEvent(
   t: Tally,
   origin: TagOrigin | null,
-  picks: ReadonlyMap<string, TagVerdict>,
+  picks: ReadonlyMap<string, CodePick>,
+  stale: number,
 ): SourceEvent {
   let mapped = 0;
-  for (const v of picks.values()) if (v) mapped++;
+  for (const p of picks.values()) if (p.verdict) mapped++;
   return {
-    severity: origin && origin.deltaPartsMissing > 0 ? 'warn' : 'info',
+    severity: stale > 0 || (origin && origin.deltaPartsMissing > 0) ? 'warn' : 'info',
     eventType: 'categorize_tags_summary',
     message:
       `Tags of ${picks.size} OFF codes, ${mapped} mapped. Changes: ${t.set} set ` +
-      `(${t.replacedOtherRule} over a name or AI rule), ${t.cleared} cleared, ${t.locked} locked.`,
+      `(${t.replacedOtherRule} over a name or AI rule), ${t.cleared} cleared, ${t.locked} locked. ` +
+      `${stale} left as they are: their tags are older than the product row.`,
     details: {
       origin,
       codes: picks.size,
       codes_mapped: mapped,
+      stale,
       set: t.set,
       cleared: t.cleared,
       replaced_other_rule: t.replacedOtherRule,
@@ -301,19 +353,22 @@ async function offSourceId(db: ServiceClient, key = OFF_KEY): Promise<string> {
   return data.id;
 }
 
-/** The code and tags of a stored OFF API answer, as the lookup mapped it; null if it kept none. */
-export function lookupTags(response: unknown): { code: string; tags: string } | null {
+/** The code, tags and change time of a stored OFF API answer; null if the lookup kept none. */
+export function lookupTags(
+  response: unknown,
+): { code: string; tags: string; modified: string | null } | null {
   const answer = parseApiAnswer(200, response);
   return answer.kind === 'product'
-    ? { code: answer.row.code, tags: answer.row.categories_tags }
+    ? {
+        code: answer.row.code,
+        tags: answer.row.categories_tags,
+        modified: answer.row.last_modified_t || null,
+      }
     : null;
 }
 
 /** Feeds the tags of every product the on-scan lookup stored; returns how many it visited. */
-async function visitLookupTags(
-  db: ServiceClient,
-  visit: (code: string, tags: string) => void,
-): Promise<number> {
+async function visitLookupTags(db: ServiceClient, visit: TagVisitor): Promise<number> {
   let rows = 0;
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await db
@@ -327,7 +382,7 @@ async function visitLookupTags(
     for (const r of data) {
       const t = lookupTags(r.response);
       if (!t) continue;
-      visit(t.code, t.tags);
+      visit(t.code, t.tags, t.modified);
       rows++;
     }
     if (data.length < PAGE) return rows;
@@ -392,7 +447,7 @@ async function partsOf(db: ServiceClient, runId: string): Promise<RawPart[]> {
 /** Feeds the cached dump of `run` through the import filter, if it is the file the run read. */
 export async function visitOffDump(
   run: { id: string; dump_url: string | null; dump_sha256: string | null },
-  visit: (code: string, tags: string) => void,
+  visit: TagVisitor,
   dumpDir: string,
 ): Promise<number> {
   if (!run.dump_url || !run.dump_sha256) {
@@ -423,16 +478,41 @@ export async function visitOffDump(
     }
     const row = keep(line);
     if (!row) continue;
-    visit(row.code, row.categories_tags);
+    visit(row.code, row.categories_tags, row.last_modified_t);
     rows++;
   }
   return rows;
 }
 
+/** The completed delta runs started after `after`, oldest first, read a page at a time. */
+async function deltaRunsAfter(
+  db: ServiceClient,
+  sourceId: string,
+  after: string,
+): Promise<{ id: string }[]> {
+  const out: { id: string }[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await db
+      .from('ingestion_runs')
+      .select('id')
+      .eq('source_id', sourceId)
+      .eq('job', OFF_JOB)
+      .eq('mode', 'delta')
+      .eq('status', 'completed')
+      .gt('started_at', after)
+      .order('started_at')
+      .order('id')
+      .range(from, from + PAGE - 1);
+    if (error) throw new DatabaseError(error.message, error);
+    out.push(...data);
+    if (data.length < PAGE) return out;
+  }
+}
+
 async function loadOffTags(
   db: ServiceClient,
   sourceId: string,
-  visit: (code: string, tags: string) => void,
+  visit: TagVisitor,
   dumpDir: string,
 ): Promise<TagOrigin> {
   const full = await db
@@ -469,7 +549,7 @@ async function loadOffTags(
     try {
       for (const p of parts) {
         for (const row of parseExtract((await readRaw(db, p.id)).body)) {
-          visit(row.code, row.categories_tags);
+          visit(row.code, row.categories_tags, row.last_modified_t);
           origin.fullRows++;
         }
         origin.fullParts++;
@@ -485,17 +565,7 @@ async function loadOffTags(
     origin.fullRows = await visitOffDump(run, visit, dumpDir);
   }
 
-  const deltas = await db
-    .from('ingestion_runs')
-    .select('id')
-    .eq('source_id', sourceId)
-    .eq('job', OFF_JOB)
-    .eq('mode', 'delta')
-    .eq('status', 'completed')
-    .gt('started_at', run.started_at)
-    .order('started_at');
-  if (deltas.error) throw new DatabaseError(deltas.error.message, deltas.error);
-  for (const d of deltas.data) {
+  for (const d of await deltaRunsAfter(db, sourceId, run.started_at)) {
     origin.deltaRuns++;
     for (const p of await partsOf(db, d.id)) {
       if (p.deleted_at !== null) {
@@ -503,7 +573,7 @@ async function loadOffTags(
         continue;
       }
       for (const row of parseExtract((await readRaw(db, p.id)).body)) {
-        visit(row.code, row.categories_tags);
+        visit(row.code, row.categories_tags, row.last_modified_t);
         origin.deltaRows++;
       }
       origin.deltaParts++;
@@ -528,7 +598,7 @@ export function supabaseCategorizeTagsDeps(
     async scan(after, limit) {
       let q = db
         .from('products')
-        .select('id, external_id, category_id, category_rule, locked_fields')
+        .select('id, external_id, category_id, category_rule, locked_fields, source_modified_at')
         .in('source_id', [await source(), await lookup()])
         .eq('status', 'active')
         .order('id')

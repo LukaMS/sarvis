@@ -3,6 +3,19 @@
 
 Newest entry first.
 
+## 2026-12-13 — P5B.14 Products that vanish or lose their category (done)
+
+**What changed** (pipeline only, no migration; `categorize-tags@1.1.0`; D-152)
+- Raw cleanup protects every OFF delta run after the newest completed full run (past its 30 days), so the tag job always has them. Dev: 5 delta runs, 102 KB.
+- `categorize-tags` keeps each reading's `last_modified_t`: the newer of two readings of a code wins, and a product row newer than the newest tags the job holds (a deleted delta part, a delta run that ended with errors) is left as it is and counted `stale` (warning). The completed-delta read is paged.
+- Full-run deactivation (`unseenProducts`): a row counts as seen through its same-source codes in `product_sources`, and a row created or changed after the dump's snapshot (newest `last_modified_t` the run kept, `DumpInfo.snapshotAt`) isn't discontinued.
+
+**Verification:** new unit tests failed on the old code (3 in categorize-tags, the delta guard in cleanup), then pass: a deleted delta part with a dry run changes 0 of the affected categories (fixture), secondary seen, rows after the snapshot kept, OFF full run reports the snapshot. `typecheck`, `lint`, `format`, `npm test` 1608 pass; `check:off-delta`, `check:writers` pass. Dev: `categorize-tags --dry-run` 910 to set, 0 stale, the same 910 with the old job (pending work from the recent deltas); real run updated 910, re-run 0. `raw cleanup --dry-run`: the 5 later deltas listed as protected. 41 active OFF products have a same-source secondary (as the review said); 1,714 active OFF rows were stored or changed after the last full run started.
+
+**Next:** P5B.15.
+
+---
+
 ## 2026-12-13 — P5B.13 Runs that skip work or never go green (done)
 
 **What changed** (pipeline and workflows, no migration; D-151)

@@ -2215,6 +2215,19 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Verification:** unit tests with a failing step in the middle of a chain (the later steps run); the pipeline e2e; `gh workflow run pipeline-off.yml -f force_failure=true` still opens the issue; a dry SEC sample with a made-up bad CIK in the middle.
 - ✅ 2026-12-13: done. A source can name `recover(step)`: the steps to queue after a fetch fails (Wikidata's next label batch, SEC's next company, Wikipedia's extract flush). The event writer swallows a failed insert and `finishRun` falls back to status alone, so a run can't stay `running`. A run with at most 10 (or 0.1% of its valid records) unwritten ends `completed` (D-151). The `dev-db` group uses `queue: max`; failure issues also cover `cancelled()`; `check:*` fail without the dev keys.
 
+### P5B.14 Products that vanish or lose their category
+- **Slice:** pipeline-db.
+- **Origin:** 2026-12-12 pipeline review. The second item has a date: delta raw files pass their 30-day retention from about 2027-01-07.
+- **Goal:** a full OFF run and the tag job never take away something that is still true.
+- **Deps:** none.
+- **In:**
+  - `categorize-tags` skips a delta part whose raw file was deleted (warning only, `jobs/categorize-tags.ts:498-510`), falls back to the older tags of the full extract and rewrites or clears rule-1 categories (116-135). Retention is `raw/retention.ts:80`. Fix it at the root: keep what the job needs (the tags, stored per product or in a small table within budget), or keep deltas newer than the newest full run. D-093 knew about the skip, not this effect. Also page the read of completed delta runs (488-496).
+  - A full OFF run discontinues a live product for good when its first-stored code leaves OFF but a second code with the same GTIN stays: `seen` holds the second code, the row's `external_id` is the first, and `product_sources` isn't consulted (`db/writers/products.ts:195-238`). 41 active OFF products on dev have a same-source secondary. Count a row as seen through its same-source secondaries.
+  - A manual `--mode full` after that day's delta can discontinue products the delta added after the dump's snapshot (`products.ts:195`). Don't deactivate rows first seen after the dump's date.
+- **Out:** changing retention periods for other sources.
+- **Files:** `pipeline/src/jobs/categorize-tags.ts`, `pipeline/src/db/writers/products.ts`, `pipeline/src/raw/retention.ts`, a migration if tags are stored, their tests, `docs/catalog/BUDGET.md`.
+- **Verification:** unit tests for each case; `npm run pipeline -- job categorize-tags --dry-run` with one delta part marked deleted in a fixture changes 0 categories; `check:off-delta`; the budget line if a table or column is added; a re-run of the job updates 0.
+
 ## Phase 6 — Scheduling and operations (tasks done early, inside Phase 4; the phase itself is open in PLAN.md)
 
 ### P5.7 Review one product, with its legacy facts

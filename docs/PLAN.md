@@ -160,19 +160,6 @@ Planned in P5.0 (D-124).
 - The Phase 4 rules (provenance, idempotent, decisions don't get overwritten) and the Phase 5 rules (writes go through audited RPCs; tests never decide real rows) still apply.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P5B.14 Products that vanish or lose their category
-- **Slice:** pipeline-db.
-- **Origin:** 2026-12-12 pipeline review. The second item has a date: delta raw files pass their 30-day retention from about 2027-01-07.
-- **Goal:** a full OFF run and the tag job never take away something that is still true.
-- **Deps:** none.
-- **In:**
-  - `categorize-tags` skips a delta part whose raw file was deleted (warning only, `jobs/categorize-tags.ts:498-510`), falls back to the older tags of the full extract and rewrites or clears rule-1 categories (116-135). Retention is `raw/retention.ts:80`. Fix it at the root: keep what the job needs (the tags, stored per product or in a small table within budget), or keep deltas newer than the newest full run. D-093 knew about the skip, not this effect. Also page the read of completed delta runs (488-496).
-  - A full OFF run discontinues a live product for good when its first-stored code leaves OFF but a second code with the same GTIN stays: `seen` holds the second code, the row's `external_id` is the first, and `product_sources` isn't consulted (`db/writers/products.ts:195-238`). 41 active OFF products on dev have a same-source secondary. Count a row as seen through its same-source secondaries.
-  - A manual `--mode full` after that day's delta can discontinue products the delta added after the dump's snapshot (`products.ts:195`). Don't deactivate rows first seen after the dump's date.
-- **Out:** changing retention periods for other sources.
-- **Files:** `pipeline/src/jobs/categorize-tags.ts`, `pipeline/src/db/writers/products.ts`, `pipeline/src/raw/retention.ts`, a migration if tags are stored, their tests, `docs/catalog/BUDGET.md`.
-- **Verification:** unit tests for each case; `npm run pipeline -- job categorize-tags --dry-run` with one delta part marked deleted in a fixture changes 0 categories; `check:off-delta`; the budget line if a table or column is added; a re-run of the job updates 0.
-
 ### [ ] P5B.15 Seed jobs and rejections respect what an admin decided
 - **Slice:** brand-resolver.
 - **Origin:** 2026-12-12 pipeline review. Phase 5 gave admins edits and rejections; the seed jobs and `link-brands` were written before that.
@@ -610,6 +597,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P5B.11 Matcher: fast enough for a receipt, and closed to anonymous callers
 - [x] P5B.12 Wikidata: duplicate brands, dropped holds and owners that came back
 - [x] P5B.13 Runs that skip work or never go green
+- [x] P5B.14 Products that vanish or lose their category
 - [x] P5B.17 E2E fixtures left by an interrupted run are swept
 
 ### Phase 6 — Scheduling and operations

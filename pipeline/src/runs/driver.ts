@@ -109,6 +109,8 @@ export interface RecordWriter<K extends RecordKind> {
      * a record that failed validation still counts as seen.
      */
     seen: ReadonlySet<string>;
+    /** The newest change in the run's dump (`DumpInfo.snapshotAt`), if the source gave one. */
+    snapshotAt?: string | null;
   }): Promise<number>;
 }
 
@@ -283,6 +285,7 @@ export async function runSource<K extends RecordKind>(
     source.capabilities.supportsDeactivation &&
     deps.writer.deactivateUnseen !== undefined;
   const seen = new Set<string>();
+  let snapshotAt: string | null = null;
   let hadErrors = false;
   let notWritten = 0;
   let errorSummary: string | null = null;
@@ -326,6 +329,7 @@ export async function runSource<K extends RecordKind>(
       }
       queue.push(...(fetched.next ?? []));
       if (fetched.dump) {
+        if (fetched.dump.snapshotAt !== undefined) snapshotAt = fetched.dump.snapshotAt;
         await store.updateRun(runId, {
           dump_url: fetched.dump.url,
           dump_sha256: fetched.dump.sha256 ?? null,
@@ -547,6 +551,7 @@ export async function runSource<K extends RecordKind>(
         source: row,
         runStartedAt: started.toISOString(),
         seen,
+        snapshotAt,
       });
     } catch (err) {
       status = 'completed_with_errors';

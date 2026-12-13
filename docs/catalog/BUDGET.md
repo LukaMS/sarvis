@@ -207,6 +207,7 @@ First delta run over the 13 files listed (2026-10-17 → 2026-10-30): 104,412 ch
 |---|---:|---:|---|
 | Raw per day (gz) | ~11.6 KB (150,480 B for 13 files) | ≈ 0.2 MB | −94%: TSV extract (D-057), and fewer Canadian changes than the 1–2k guessed |
 | Raw kept (30 days) | ≈ 0.35 MB | 6 MB | ✅ |
+| Raw kept after the newest full run (P5B.14, D-152) | 5 delta runs, 5 files, 102 KB (2026-12-13) | — | kept past 30 days until a newer full run; `auto` runs one at least every 14 days |
 | Download per day | ~22 MB streamed, not stored | — | not counted against Supabase |
 | Rows written | 1 updated | — | the export is newer than most deltas (D-059) |
 

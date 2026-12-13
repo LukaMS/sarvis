@@ -207,6 +207,8 @@ export function createOffSource(options: OffSourceOptions = {}): Source<'product
   let runSeen = new Set<string>();
   let runCodes = new Set<string>();
   let sizes = emptySizeTally();
+  // Full runs: the newest `last_modified_t` among the kept rows (the dump's snapshot, P5B.14).
+  let newestChange = 0;
 
   /**
    * A sample reads only as far as it needs; the stream is closed before anything is written. The
@@ -348,6 +350,7 @@ export function createOffSource(options: OffSourceOptions = {}): Source<'product
       runSeen = new Set();
       runCodes = new Set();
       sizes = emptySizeTally();
+      newestChange = 0;
       if (ctx.mode === 'delta') return planDelta(ctx);
       feed = ctx.sampleSize !== null ? await openSample(ctx, ctx.sampleSize) : await openFull(ctx);
       return [{ part: 1 }];
@@ -358,6 +361,12 @@ export function createOffSource(options: OffSourceOptions = {}): Source<'product
       if (!feed || !dump) throw new Error('off: fetch before plan');
       const { rows, done } = await feed.take(extractSize);
       tallySizes(sizes, rows);
+      for (const r of rows) {
+        const t = Number(r.last_modified_t);
+        if (Number.isFinite(t) && t > newestChange) newestChange = t;
+      }
+      // The last part repeats the dump with its snapshot, which only the whole file can give.
+      const snapshotAt = newestChange > 0 ? new Date(newestChange * 1000).toISOString() : null;
       return {
         response: {
           body: toExtract(rows),
@@ -367,7 +376,7 @@ export function createOffSource(options: OffSourceOptions = {}): Source<'product
           contentType: EXTRACT_CONTENT_TYPE,
         },
         next: done ? [] : [{ part: step.part + 1 }],
-        dump: step.part === 1 ? dump : undefined,
+        dump: done ? { ...dump, snapshotAt } : step.part === 1 ? dump : undefined,
         events: [filterEvent(counts), ...(done ? [sizeEvent(sizes)] : [])],
       };
     },

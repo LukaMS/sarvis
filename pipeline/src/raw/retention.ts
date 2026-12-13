@@ -76,7 +76,10 @@ const BY_SOURCE: Readonly<Record<string, RetentionPolicy>> = {
   fixture: days(1, 'fixture: 1 day (tests only)'),
 };
 
-/** The OFF daily delta files: 30 days, alongside the last 3 full extracts. */
+/**
+ * The OFF daily delta files: 30 days, alongside the last 3 full extracts. The cleanup keeps every
+ * delta after the newest completed full run past that (P5B.14): the tag job needs them.
+ */
 const OFF_DELTA = days(30, 'S1 OFF exports: 30 days of filtered deltas');
 
 export function retentionFor(

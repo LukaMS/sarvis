@@ -89,6 +89,11 @@ export interface DumpInfo {
   url: string;
   sha256?: string | null;
   fetchedAt: string;
+  /**
+   * The newest change the file holds (ISO), when the source can tell: a full run doesn't
+   * discontinue rows stored or changed after it (P5B.14). Not stored on the run.
+   */
+  snapshotAt?: string | null;
 }
 
 /** Something the source wants on the run's event log (e.g. how many rows a filter dropped). */
