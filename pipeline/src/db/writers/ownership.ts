@@ -194,6 +194,23 @@ export async function reuseOffBrands<
   });
 }
 
+/**
+ * A brand batch's slugs: slug assignment first, then the OFF reuse (P5B.12). The other order let
+ * assignEntitySlugs see the reused OFF slug as another row's and rename the record `freybe-2`, so
+ * a second approved brand took the owner edge and the products stayed on the ownerless OFF one.
+ */
+export async function brandSlugs<
+  R extends {
+    slug: string;
+    name?: string;
+    aliases?: string[] | null;
+    wikidata_qid?: string | null;
+    country?: string | null;
+  },
+>(db: ServiceClient, records: R[]): Promise<R[]> {
+  return reuseOffBrands(db, await assignEntitySlugs(db, 'brands', records));
+}
+
 const COMPANY_COLUMNS =
   'id, slug, name, legal_name, aliases, kind, country, headquarters, founded_year, ownership_type, ' +
   'stock_ticker, website, description, logo_url, ceo, revenue_range, wikidata_qid, wikipedia_title, ' +
@@ -273,7 +290,7 @@ export function brandWriter(db: ServiceClient): DomainWriter<'brand'> {
         db,
         kind: 'brand',
         spec,
-        records: await assignEntitySlugs(db, 'brands', await reuseOffBrands(db, records)),
+        records: await brandSlugs(db, records),
         refs,
         ctx,
         build: ({ source_key: _s, review_reason: _r, ...fields }, prov) => ({ ...fields, ...prov }),
@@ -353,6 +370,29 @@ export function evidenceOf(
 }
 
 /**
+ * An admin's reject covers the brand and company pair, not just the edge's key (P5B.12): a
+ * payload that would add a new edge to a pair with a rejected edge is dropped, so Wikidata adding
+ * a start date or changing the relation doesn't bring the owner back as a new approved row. A
+ * payload with the rejected edge's own key is kept: upsertKeyed's freeze already leaves it alone.
+ */
+export function rejectedPairDrops<P extends AnyRow>(
+  stored: readonly AnyRow[],
+  payloads: readonly P[],
+  pair: (r: AnyRow) => string,
+  key: (r: AnyRow) => string,
+): { keep: P[]; dropped: P[] } {
+  const rejected = new Set(stored.filter((s) => s.review_status === 'rejected').map(pair));
+  const storedKeys = new Set(stored.map(key));
+  const keep: P[] = [];
+  const dropped: P[] = [];
+  for (const p of payloads) {
+    if (rejected.has(pair(p)) && !storedKeys.has(key(p))) dropped.push(p);
+    else keep.push(p);
+  }
+  return { keep, dropped };
+}
+
+/**
  * The rest of an edge batch after its payloads are built: upsert the edges (an edge another
  * source created is left alone, `keep_row`), approve by rule, record each confirming source in
  * edge_sources, and queue the review reasons plus every owner pick the one-current-owner index
@@ -368,11 +408,19 @@ async function finishEdges<P extends AnyRow>(
   held: ReadonlySet<string>,
   /** The record key of each payload, by edgeKey, for the event's examples. */
   labels: ReadonlyMap<string, string>,
+  /** The edge's endpoints, without relation or start: what an admin's reject covers. */
+  pair: (r: AnyRow) => string,
 ): Promise<WriteResult> {
   const table = spec.table as EdgeTable;
   const key = (p: P) => edgeKey(spec, p);
-  const out = await upsertKeyed(db, spec, payloads);
-  const result: WriteResult = { ...out.result, rejected: [...out.result.rejected] };
+  const stored = payloads.length > 0 ? await spec.load(db, payloads) : [];
+  const { keep, dropped } = rejectedPairDrops(stored, payloads, pair, (r) => edgeKey(spec, r as P));
+  const out = await upsertKeyed(db, spec, keep);
+  const result: WriteResult = {
+    ...out.result,
+    skipped_locked: out.result.skipped_locked + dropped.length,
+    rejected: [...out.result.rejected],
+  };
 
   const { blocked } = await approveEdges(
     db,
@@ -509,7 +557,16 @@ export function brandOwnershipWriter(db: ServiceClient): DomainWriter<'brand_own
         if (r.auto_hold) held.add(edgeKey(brandEdgeSpec, payload));
         return [payload];
       });
-      const out = await finishEdges(db, refs, brandEdgeSpec, payloads, notes, held, labels);
+      const out = await finishEdges(
+        db,
+        refs,
+        brandEdgeSpec,
+        payloads,
+        notes,
+        held,
+        labels,
+        (r) => `${r.brand_id as string}>${r.company_id as string}`,
+      );
       return { ...out, rejected: [...result.rejected, ...out.rejected] };
     },
   };
@@ -592,7 +649,16 @@ export function companyOwnershipWriter(db: ServiceClient): DomainWriter<'company
         if (r.auto_hold) held.add(edgeKey(companyEdgeSpec, payload));
         return [payload];
       });
-      const out = await finishEdges(db, refs, companyEdgeSpec, payloads, notes, held, labels);
+      const out = await finishEdges(
+        db,
+        refs,
+        companyEdgeSpec,
+        payloads,
+        notes,
+        held,
+        labels,
+        (r) => `${r.parent_company_id as string}>${r.child_company_id as string}`,
+      );
       return { ...out, rejected: [...result.rejected, ...out.rejected] };
     },
   };

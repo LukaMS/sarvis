@@ -11,7 +11,7 @@ import { NAME_LANGS, type SparqlRow, dateOf, qidOf, rankOf, sparqlRows } from '.
 
 export const WD_KEY = 'wikidata';
 export const WD_JOB = 'wikidata-ownership';
-export const WD_VERSION = '1.6.0';
+export const WD_VERSION = '1.7.0';
 export const WD_METHOD_VERSION = `${WD_KEY}@${WD_VERSION}`;
 /** Labels per match query and items per entities query (PLAN P3.12: ≤ 50). */
 export const MAX_LABELS = 50;
@@ -352,6 +352,11 @@ export interface Statement {
   rank: 'preferred' | 'normal';
   start: string | null;
   end: string | null;
+  /**
+   * A P582 of "unknown value" (WDQS gives a `.well-known/genid` IRI, not a date): the ownership
+   * ended, we don't know when (P5B.12). Not a current owner; its edge is held with a note.
+   */
+  endUnknown?: true;
   /** P1107 proportion as a percentage. */
   sharePct: number | null;
 }
@@ -395,12 +400,14 @@ export function sharePctOf(value: string | undefined): number | null {
 function statementOf(row: SparqlRow, prop: 'P127' | 'P749', other: string): Statement | null {
   const rank = rankOf(row.rank);
   if (!rank) return null;
+  const endUnknown = row.end !== undefined && row.end.type !== 'literal';
   return {
     prop,
     other,
     rank,
     start: dateOf(row.start),
     end: dateOf(row.end),
+    ...(endUnknown ? { endUnknown: true as const } : {}),
     sharePct: sharePctOf(row.share?.value),
   };
 }
@@ -414,6 +421,7 @@ function foldStatement(into: Map<string, Statement>, id: string, s: Statement): 
   }
   if (s.start && (!prev.start || s.start < prev.start)) prev.start = s.start;
   if (s.end && (!prev.end || s.end > prev.end)) prev.end = s.end;
+  if (s.endUnknown) prev.endUnknown = true;
   prev.sharePct ??= s.sharePct;
 }
 
@@ -552,12 +560,19 @@ export function companyRelation(s: Statement): 'subsidiary' | 'majority_stake' |
 }
 
 /**
- * Whether the statement is a current owner under the one-owner index: no end date, and for a
- * company a controlling relation (a minority stake isn't an owner).
+ * Whether the statement is a current owner under the one-owner index: no end date (known or
+ * unknown), and for a company a controlling relation (a minority stake isn't an owner).
  */
 export function currentOwner(s: Statement, childAs: 'brand' | 'company'): boolean {
-  return !s.end && (childAs === 'brand' || companyRelation(s) !== 'minority_stake');
+  return (
+    !s.end && !s.endUnknown && (childAs === 'brand' || companyRelation(s) !== 'minority_stake')
+  );
 }
+
+/** An ended statement with no date to write: its edge is held, with this note (P5B.12). */
+export const endUnknownNote = (child: string, owner: string) =>
+  `Wikidata says ${owner}'s ownership of ${child} ended, but the end date is "unknown value". ` +
+  'End the edge with a date if you can find one, or reject it.';
 
 /**
  * The edge an owner statement becomes, as the pick names it: owner, relation and start. The
@@ -691,10 +706,13 @@ export function recordsOf(
       const dates = { valid_from: s.start, valid_to: s.end };
       // D-054: a current owner that isn't the child's pick stays pending; history is approved.
       const held = child.hold !== undefined || child.pick !== ownerKey(item.qid, s, as);
-      const hold = currentOwner(s, as) && held ? { auto_hold: true as const } : {};
+      // An end of unknown date (P5B.12) has nothing to write in valid_to: held, with its own note.
+      const endless = s.endUnknown === true && !s.end;
+      const hold = (currentOwner(s, as) && held) || endless ? { auto_hold: true as const } : {};
       // One note per held child: the edge that would have been its pick, else the first.
-      const note =
-        child.hold !== undefined && !child.quiet && !noted.has(child.qid) && currentOwner(s, as)
+      const note = endless
+        ? { review_reason: endUnknownNote(s.other, item.qid) }
+        : child.hold !== undefined && !child.quiet && !noted.has(child.qid) && currentOwner(s, as)
           ? { review_reason: child.hold }
           : {};
       if ('review_reason' in note) noted.add(child.qid);
@@ -759,7 +777,11 @@ export function nextHop(
       if (s.other === item.qid) continue;
       const o = owners.get(s.other) ?? { expand: false, children: new Map() };
       o.expand ||= walksUp(s, as) && hop < MAX_HOPS;
-      o.children.set(item.qid, { qid: item.qid, as, pick });
+      // A held match's own owner edges stay held (P4.26). A business-class match already noted
+      // its self edge, so its owners' edges are quiet (P5B.12: the hold used to stop here).
+      const hold =
+        item.hold !== undefined ? { hold: item.hold, ...(item.self ? { quiet: true } : {}) } : {};
+      o.children.set(item.qid, { qid: item.qid, as, pick, ...hold });
       owners.set(s.other, o);
     }
   }
