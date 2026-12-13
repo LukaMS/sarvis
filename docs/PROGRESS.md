@@ -3,6 +3,26 @@
 
 Newest entry first.
 
+## 2026-12-13 — P5B.3 The migrations rebuild the schema from zero, and the SQL tests run in CI (done)
+
+**What changed** (D-146)
+- `supabase/config.toml`: local stack `sarvis-rebuild` on ports 563xx (other projects' stacks hold the defaults here). CI job `db` in `ci.yml`: `supabase db start` on dev's Postgres image, `npm run test:sql`, `npm run db:types -- --check`.
+- `npm run test:sql` runs every `supabase/tests/*.sql` through psql in the db container. 5 checks that need dev's data (3 timings, "legacy rows exist", the real-chain check) are named `[dev-data]` and skipped locally.
+- `npm run db:types` now generates the types from the local database (postgres-meta v1.1.1, same output as the MCP). The committed file had hand edits (order, `| null` on 7 args); it is regenerated, and the two callers that pass null cast instead.
+
+**Replay failures:** none. All 67 files applied in order on an empty database. **Fixes:** 10 files renamed to dev's recorded versions (same order); 12 migration/test files had CRLF working copies on this machine (git stores LF; normalised).
+**Drift against dev** (schema dumps of `public` and `private`, storage policies and buckets): function bodies and tables match. (1) The service role had no table, sequence or function grants on a fresh database (dev got them from the old platform defaults): fixed by migration `20261213162120_service_role_grants`, applied on dev, a no-op there. (2) Stays: `anon`/`authenticated` default privileges and sequence `UPDATE` vs `ALL`, and 5 functions granted explicitly on dev vs through `PUBLIC` locally. Same access (nextval needs `UPDATE` or `USAGE`); narrowing the old defaults is P5B.6. (3) Stays: dev's history has 3 extra rows (`brand_link_candidates_index`, `_lateral`, `brand_fold_grants`) held as one end-state file.
+
+**Verification:** `npm run test:sql` locally and on GitHub: 21 files, **687 checks pass**, 5 skipped. Types check passes, and fails on a changed file (tested). The `db` job is green on `a17373d` in **1 min 13 s** (the `check` job is 2.5 min, so CI's time is unchanged). `typecheck`, `lint`, `format:check`; `npm test` 1563 pass. No e2e run: the app change is two type casts.
+
+**Notes for Luka**
+- A production project created later replays these files and gets the local stack's grants, not dev's. That is now tested on every push.
+- Docker Desktop has to be running for `test:sql` and `db:types` here. The types no longer come from the MCP.
+
+**Next:** P5B.17 (e2e fixtures left by an interrupted run are swept).
+
+---
+
 ## 2026-12-13 — P5B.2 E2E runs against the exported web build (done)
 
 **What changed** (D-145)
