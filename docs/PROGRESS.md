@@ -3,6 +3,31 @@
 
 Newest entry first.
 
+## 2026-12-14 — P6.0 Refine Phase 6 into session-sized tasks (done)
+
+**What changed:** docs only (D-155). The Phase 6 outline became 12 tasks, P6.5 to P6.16; P7.0 now depends on P6.16.
+- **M1 Fresh every day:** P6.5 derived jobs after the daily OFF run; P6.6 a full OFF run every 14 days.
+- **M2 Other sources:** P6.7 Open Prices, StatCan, SEC EDGAR, Corporations Canada; P6.8 Wikidata and Wikipedia.
+- **M3 Retention and alarms:** P6.9 row purges; P6.10 budget monitor; P6.11 stale schedules, self re-enable, runbook.
+- **M4 Tests leave dev:** P6.12 pipeline target and pipeline tests on the local stack; P6.13 seeded catalog; P6.14 Playwright on the local stack; P6.15 e2e users and fixtures removed, neutral names.
+- **Exit:** P6.16 (a week of scheduled runs, forced failures and alarms, the restore drill).
+
+**Owner answer (Control Center):** the cut-over is split. Tests leave dev in Phase 6; the lock-down (key rotation, read-only MCP, migration path) is one Phase 10 task before launch (input added to P10.0).
+
+**Found while measuring (dev, 2026-12-14):**
+- Scheduled OFF has never run a full import: `auto` stays on `delta` while daily deltas succeed (last full 2026-12-08, by hand). Deleted products and protected delta files pile up until P6.6.
+- BUDGET §4's purge of rejected candidates would bring rejected proposals back (`brand-candidates` reads them). P6.9 purges only what nothing reads.
+- The D-070 purges (score versions, document cap, price rollups) have no rows yet, so they moved to P7.0 and P8.0 as inputs.
+- DB 149.6 MB, Storage 29.1 MB; 1,038 run events and 421 validation failures are older than 30 days; 6 of 7 auth users are e2e users.
+
+**Models (dashboard, PATCH 200 for each):** opus: P6.8, P6.9, P6.12, P6.14, P6.15, P6.16. sonnet: P6.5, P6.6, P6.7, P6.10, P6.11, P6.13.
+
+**Verification:** `get_project_status` parses the 12 tasks under the Phase 6 heading (207 tasks, 17 open); P6.5, P6.9 and P6.12 are ready, none is flagged as waiting on the owner, and P7.0 waits on P6.16. Every outline input maps to a task or to a later phase's input (D-155). GitHub's 60-day rule checked in its docs. `Dev DB checks` on the last code push is green; no open `pipeline-failure` issue.
+
+**Next:** P6.5 (P6.9 and P6.12 are also ready).
+
+---
+
 ## 2026-12-14 — P6.4 follow-up: backup repository deploy key
 
 **Owner approved.** Created an ed25519 key pair in the session scratchpad; public half added to `LukaMS/sarvis-backups` as the read-write deploy key "sarvis backup job", private half saved as the Actions secret `BACKUP_REPO_DEPLOY_KEY` on `LukaMS/sarvis`; both files deleted.
