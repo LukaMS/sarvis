@@ -47,6 +47,11 @@ const EnvSchema = z.object({
     emptyToUndefined,
     z.email({ error: 'not a valid email address' }).optional(),
   ),
+  // Optional: the OpenRouter monthly spend cap in dollars; `budget check` skips that line while unset.
+  OPENROUTER_MONTHLY_CAP_USD: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number({ error: 'not a number' }).positive('must be above 0').optional(),
+  ),
   // Optional: raises the ownership stop rule's limit for one run a person has checked (D-157).
   PIPELINE_MAX_ENDED_EDGES: z.preprocess(
     emptyToUndefined,
@@ -98,6 +103,13 @@ export function parseMaxEndedEdges(source: Record<string, string | undefined>): 
   const parsed = EnvSchema.pick({ PIPELINE_MAX_ENDED_EDGES: true }).safeParse(source);
   if (!parsed.success) throw envError(parsed.error);
   return parsed.data.PIPELINE_MAX_ENDED_EDGES ?? null;
+}
+
+/** Just `OPENROUTER_MONTHLY_CAP_USD` in dollars, or null while no cap is set. */
+export function parseMonthlyCapUsd(source: Record<string, string | undefined>): number | null {
+  const parsed = EnvSchema.pick({ OPENROUTER_MONTHLY_CAP_USD: true }).safeParse(source);
+  if (!parsed.success) throw envError(parsed.error);
+  return parsed.data.OPENROUTER_MONTHLY_CAP_USD ?? null;
 }
 
 function envError(error: z.ZodError): ConfigurationError {

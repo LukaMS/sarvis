@@ -14,6 +14,11 @@
 # After it, the row-retention cleanup (P6.9, D-160): run events, validation failures, stale on-scan
 # lookups, candidates the job superseded and resolved queue rows whose item is gone (DATA_MODEL §3).
 #
+# After that, the budget monitor (P6.10, D-155): `budget check` measures the database, the catalog
+# tables, each table, Storage and this month's OpenRouter cost against BUDGET §6, writes the week's
+# snapshot, and opens or updates one `budget-alarm` issue per line crossed. A crossed line is not a
+# failed job; a run that can't measure is. A dispatch can scale the lines down to test the alarms.
+#
 # Weekly, it also backs up what a re-import can't rebuild (P6.4, D-154): `export backup` to the
 # private `backups` bucket, and the same folder to the private repository <owner>/sarvis-backups
 # (the second copy, which outlives the Supabase project). That repository's tree holds the latest
@@ -34,7 +39,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: 'off (default; then the derived chain), derived (the chain alone), raw-cleanup, raw-cleanup-dry-run (lists what would go), rows-cleanup, rows-cleanup-dry-run (counts per rule), or backup'
+        description: 'off (default; then the derived chain), derived (the chain alone), raw-cleanup, raw-cleanup-dry-run (lists what would go), rows-cleanup, rows-cleanup-dry-run (counts per rule), budget-check, or backup'
         type: choice
         # 'off' is quoted: bare, YAML reads it as false, the input has no valid default and a
         # manual dispatch skips both jobs (found in P5B.13).
@@ -45,6 +50,7 @@ on:
           - raw-cleanup-dry-run
           - rows-cleanup
           - rows-cleanup-dry-run
+          - budget-check
           - backup
         default: 'off'
       mode:
@@ -52,6 +58,10 @@ on:
         type: choice
         options: [auto, delta, full]
         default: auto
+      budget_scale:
+        description: 'budget-check only: multiply every line by this (0.01 puts them under today''s numbers, to test the alarm issues; no snapshot is written). Empty = the real lines.'
+        type: string
+        default: ''
       force_failure:
         description: 'Fail before the run, to test the failure issue (P6.1 verification)'
         type: boolean
@@ -213,6 +223,43 @@ jobs:
         uses: ./.github/actions/failure-issue
         with:
           title: Row cleanup failed
+
+  # Its own job, so a failure has its own issue. It runs after the row cleanup (`needs`, with
+  # `always()` as for that job), so the sizes are measured after the purges.
+  budget:
+    needs: rows-cleanup
+    if: ${{ always() && (github.event.schedule == '47 10 * * 0' || (github.event_name == 'workflow_dispatch' && inputs.task == 'budget-check')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      # Prints sizes and line names only. The cap is a repository variable (Phase 7 sets it); the
+      # OpenRouter line is skipped while it is empty.
+      - name: Budget check
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_DEV_URL }}
+          SUPABASE_DEV_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_DEV_SERVICE_ROLE_KEY }}
+          OPENROUTER_MONTHLY_CAP_USD: ${{ vars.OPENROUTER_MONTHLY_CAP_USD }}
+          SCALE: ${{ inputs.budget_scale }}
+        run: npm run pipeline -- budget check --out "$RUNNER_TEMP/budget-alarms.json" ${SCALE:+--scale "$SCALE"}
+
+      - name: Open or update the budget-alarm issues
+        uses: ./.github/actions/budget-alarm
+        with:
+          file: ${{ runner.temp }}/budget-alarms.json
+
+      - name: Open or update the failure issue
+        # `cancelled()` too: a job that hits timeout-minutes ends cancelled, not failed.
+        if: ${{ failure() || cancelled() }}
+        uses: ./.github/actions/failure-issue
+        with:
+          title: Budget check failed
 
   backup:
     if: ${{ github.event.schedule == '17 11 * * 0' || (github.event_name == 'workflow_dispatch' && inputs.task == 'backup') }}

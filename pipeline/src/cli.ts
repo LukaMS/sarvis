@@ -19,7 +19,8 @@
 // same exit codes as `run`. `raw cleanup` deletes the raw files past their retention (P6.3), `rows cleanup` the bookkeeping rows
 // past theirs (P6.9): exit 0 or 1. `match` prints the product matcher's ranked results for each line (P4.18): exit 0 or 1.
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
@@ -28,7 +29,7 @@ import { PRODUCT_AUTO_ACCEPT, type RunMode, type RunTrigger, brandMajority } fro
 import { type ServiceClient, getServiceClient } from './db/client.ts';
 import { createPriceBounds } from './db/price-bounds.ts';
 import { writerFor } from './db/writers/index.ts';
-import { parseContactEmail } from './env.ts';
+import { parseContactEmail, parseMonthlyCapUsd } from './env.ts';
 import {
   calibrate,
   evaluateBrands,
@@ -77,6 +78,7 @@ import {
   restoreToLocal,
 } from './exports/restore.ts';
 import { cleanupRaw, describePlan, kb } from './raw/cleanup.ts';
+import { budgetCheck, describeBudget } from './budget/check.ts';
 import { cleanupRows, describeRows } from './rows/cleanup.ts';
 import { ConfigurationError, classifyError } from './errors.ts';
 import { chainJobs, runChain } from './jobs/chain.ts';
@@ -97,6 +99,7 @@ export const USAGE = `Usage: npm run pipeline -- run <source> [--sample N] [--dr
        npm run pipeline -- restore backup [<dir>]
        npm run pipeline -- raw cleanup [--dry-run]
        npm run pipeline -- rows cleanup [--dry-run]
+       npm run pipeline -- budget check [--out <alarms.json>] [--dry-run] [--scale <n>]
        npm run pipeline -- eval <set>
        npm run pipeline -- match <line>... [--banner <slug>]
 
@@ -135,6 +138,12 @@ export const USAGE = `Usage: npm run pipeline -- run <source> [--sample N] [--dr
                resolved queue rows whose item is gone; DATA_MODEL §3). Never a row a person
                decided or one a job reads. With --dry-run, count per rule and delete nothing.
 
+  budget check  Measure the database, the catalog tables, each table, Storage and this month's
+               OpenRouter cost against the BUDGET §6 lines, and write today's snapshots. --out
+               writes the alarms (JSON) for the workflow's issues; --dry-run writes no snapshot;
+               --scale <n> multiplies every line (to test the alarm path; writes no snapshot).
+               Crossing a line is not a failure.
+
   eval <set>   Score the matcher's current output against a gold set in docs/catalog/gold
                (read-only): per tier and threshold, tune and test halves. Sets: brand_company,
                category (the name rules, P4.17), product_catalog (the product matcher on catalog pairs, P4.19),
@@ -151,6 +160,7 @@ export type CliCommand =
   | { command: 'restore-backup'; dir: string | null }
   | { command: 'raw-cleanup'; dryRun: boolean }
   | { command: 'rows-cleanup'; dryRun: boolean }
+  | { command: 'budget-check'; dryRun: boolean; out: string | null; scale: number | null }
   | { command: 'eval'; set: string }
   | { command: 'match'; lines: string[]; banner: string | null }
   | { command: 'run'; sourceKey: string; mode: RunMode | 'auto'; sampleSize: number | null }
@@ -171,6 +181,7 @@ export function parseCliArgs(argv: string[]): CliCommand {
         mode: { type: 'string' },
         banner: { type: 'string' },
         out: { type: 'string' },
+        scale: { type: 'string' },
         help: { type: 'boolean', short: 'h' },
       },
     });
@@ -192,6 +203,32 @@ ${USAGE}`);
     return { command: 'match', lines, banner: banner ?? null };
   }
   if (values.banner !== undefined) throw new ConfigurationError('--banner is for match only.');
+  if (command === 'budget') {
+    if (sourceKey !== 'check') {
+      throw new ConfigurationError(
+        `Unknown budget command: ${sourceKey ?? '(none)'}. Commands: check.`,
+      );
+    }
+    if (extra.length > 0) throw new ConfigurationError(`Unexpected arguments: ${extra.join(' ')}`);
+    const { 'dry-run': dryRun, out, scale, ...rest } = values;
+    if (Object.keys(rest).length > 0) {
+      throw new ConfigurationError('budget check takes --dry-run, --out and --scale only.');
+    }
+    let scaleValue: number | null = null;
+    if (scale !== undefined) {
+      scaleValue = Number(scale);
+      if (!Number.isFinite(scaleValue) || scaleValue <= 0) {
+        throw new ConfigurationError('--scale must be a number above 0.');
+      }
+    }
+    return {
+      command: 'budget-check',
+      dryRun: dryRun === true,
+      out: out ?? null,
+      scale: scaleValue,
+    };
+  }
+  if (values.scale !== undefined) throw new ConfigurationError('--scale is for budget check only.');
   if (command === 'export' && sourceKey === 'backup') {
     if (extra.length > 0) throw new ConfigurationError(`Unexpected arguments: ${extra.join(' ')}`);
     const { out, ...rest } = values;
@@ -687,6 +724,27 @@ ${formatMatches(results)}
     } catch (err) {
       const c = classifyError(err);
       log.error('raw cleanup failed', { errorType: c.type, err });
+      return 1;
+    }
+  }
+
+  if (cmd.command === 'budget-check') {
+    try {
+      const report = await budgetCheck(getServiceClient(), {
+        dryRun: cmd.dryRun,
+        capUsd: parseMonthlyCapUsd(process.env),
+        scale: cmd.scale ?? undefined,
+        log,
+      });
+      process.stdout.write(['', ...describeBudget(report), ''].join('\n'));
+      if (cmd.out) {
+        await mkdir(dirname(cmd.out), { recursive: true });
+        await writeFile(cmd.out, JSON.stringify(report.alarms, null, 2));
+      }
+      return 0;
+    } catch (err) {
+      const c = classifyError(err);
+      log.error('budget check failed', { errorType: c.type, err });
       return 1;
     }
   }

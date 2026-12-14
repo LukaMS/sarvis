@@ -536,6 +536,31 @@ export type Database = {
           },
         ]
       }
+      budget_snapshots: {
+        Row: {
+          bytes: number
+          created_at: string
+          id: number
+          metric: string
+          taken_on: string
+        }
+        ComputedFields: never
+        Insert: {
+          bytes: number
+          created_at?: string
+          id?: never
+          metric: string
+          taken_on?: string
+        }
+        Update: {
+          bytes?: number
+          created_at?: string
+          id?: never
+          metric?: string
+          taken_on?: string
+        }
+        Relationships: []
+      }
       categories: {
         Row: {
           created_at: string
@@ -4800,6 +4825,7 @@ export type Database = {
           products: number
         }[]
       }
+      budget_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       defunct_owner_edges: {
         Args: Record<PropertyKey, never>
         Returns: {

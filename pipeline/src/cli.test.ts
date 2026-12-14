@@ -50,6 +50,25 @@ describe('parseCliArgs', () => {
     });
   });
 
+  it('parses budget check with --out, --dry-run and --scale, and refuses the rest', () => {
+    expect(parseCliArgs(['budget', 'check'])).toEqual({
+      command: 'budget-check',
+      dryRun: false,
+      out: null,
+      scale: null,
+    });
+    expect(
+      parseCliArgs(['budget', 'check', '--out', 'a.json', '--dry-run', '--scale', '0.01']),
+    ).toEqual({ command: 'budget-check', dryRun: true, out: 'a.json', scale: 0.01 });
+    expect(() => parseCliArgs(['budget', 'check', '--scale', '0'])).toThrow(/above 0/);
+    expect(() => parseCliArgs(['budget', 'check', '--scale', 'x'])).toThrow(/above 0/);
+    expect(() => parseCliArgs(['budget', 'show'])).toThrow(/Unknown budget command: show/);
+    expect(() => parseCliArgs(['budget', 'check', '--sample', '5'])).toThrow(/takes --dry-run/);
+    expect(() => parseCliArgs(['rows', 'cleanup', '--scale', '2'])).toThrow(
+      /--scale is for budget/,
+    );
+  });
+
   it('parses rows cleanup, with and without --dry-run, and refuses other options', () => {
     expect(parseCliArgs(['rows', 'cleanup'])).toEqual({ command: 'rows-cleanup', dryRun: false });
     expect(parseCliArgs(['rows', 'cleanup', '--dry-run'])).toEqual({
