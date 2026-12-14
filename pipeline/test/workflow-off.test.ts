@@ -38,7 +38,17 @@ describe('pipeline-off workflow', () => {
   });
 
   it("quotes 'off' in the task input: bare, YAML reads it as false and a dispatch skips every job", () => {
-    expect(text).toMatch(/options: \['off', derived, raw-cleanup, raw-cleanup-dry-run, backup\]/);
+    const options = /^ {8}options:\r?\n((?: {10}- .*\r?\n)+)/m.exec(text)?.[1] ?? '';
+    const items = options.split(/\r?\n/).filter(Boolean);
+    expect(items.map((l) => l.trim())).toEqual([
+      "- 'off'",
+      '- derived',
+      '- raw-cleanup',
+      '- raw-cleanup-dry-run',
+      '- rows-cleanup',
+      '- rows-cleanup-dry-run',
+      '- backup',
+    ]);
     expect(text).toMatch(/^ {8}default: 'off'$/m);
   });
 
@@ -57,7 +67,9 @@ describe('pipeline-off workflow', () => {
       // The derived chain reads our own tables only: no contact email.
       'SUPABASE_DEV_URL',
       'SUPABASE_DEV_SERVICE_ROLE_KEY',
-      // The cleanup sends nothing to an outside host, so it doesn't get the contact email.
+      // The cleanups send nothing to an outside host, so they don't get the contact email.
+      'SUPABASE_DEV_URL',
+      'SUPABASE_DEV_SERVICE_ROLE_KEY',
       'SUPABASE_DEV_URL',
       'SUPABASE_DEV_SERVICE_ROLE_KEY',
       // The backup: the export, then the deploy key that can write the backup repository only.
@@ -87,6 +99,17 @@ describe('pipeline-off workflow', () => {
     expect(text).toMatch(/npm run pipeline -- raw cleanup \$DRY_RUN/);
   });
 
+  it('runs the row cleanup weekly after the raw cleanup, whatever its result, or by dispatch', () => {
+    expect(text).toMatch(/^ {2}rows-cleanup:\r?\n {4}needs: raw-cleanup$/m);
+    expect(text).toMatch(
+      /^ {4}if: \$\{\{ always\(\) && \(github\.event\.schedule == '47 10 \* \* 0'.*startsWith\(inputs\.task, 'rows-cleanup'\)/m,
+    );
+    expect(text).toMatch(
+      /DRY_RUN: \$\{\{ inputs\.task == 'rows-cleanup-dry-run' && '--dry-run' \|\| '' \}\}/,
+    );
+    expect(text).toMatch(/npm run pipeline -- rows cleanup \$DRY_RUN/);
+  });
+
   it('runs the derived chain after a successful OFF run, or alone by dispatch', () => {
     expect(text).toMatch(/npm run pipeline -- chain derived/);
     expect(text).toMatch(/needs\.off\.result == 'success'/);
@@ -106,18 +129,23 @@ describe('pipeline-off workflow', () => {
 
   it('opens a failure issue when any job fails, from a step in that job', () => {
     // A separate job that `needs` both hung for 30 minutes when one of them was skipped (P6.3).
-    // The one `needs` (derived -> off) has `always()` in its condition, so a skipped `off` can't hang it.
-    expect([...text.matchAll(/^ {4}needs:.*$/gm)].map((m) => m[0].trim())).toEqual(['needs: off']);
-    expect(text).toMatch(/^ {4}if: \$\{\{ always\(\) && /m);
+    // Each `needs` (derived -> off, rows-cleanup -> raw-cleanup) has `always()` in its condition,
+    // so a skipped job before it can't hang it.
+    expect([...text.matchAll(/^ {4}needs:.*$/gm)].map((m) => m[0].trim())).toEqual([
+      'needs: off',
+      'needs: raw-cleanup',
+    ]);
+    expect([...text.matchAll(/^ {4}needs:.*\r?\n {4}if: \$\{\{ always\(\) && /gm)]).toHaveLength(2);
     const steps = [
       ...text.matchAll(
         /if: \$\{\{ failure\(\) \|\| cancelled\(\) \}\}\r?\n\s+uses: \.\/\.github\/actions\/failure-issue/g,
       ),
     ];
-    expect(steps).toHaveLength(4);
+    expect(steps).toHaveLength(5);
     expect(text).toMatch(/title: Pipeline OFF failed/);
     expect(text).toMatch(/title: Derived jobs failed/);
     expect(text).toMatch(/title: Raw cleanup failed/);
+    expect(text).toMatch(/title: Row cleanup failed/);
     expect(text).toMatch(/title: Backup failed/);
     const action = readFileSync(
       new URL('../../.github/actions/failure-issue/action.yml', import.meta.url),

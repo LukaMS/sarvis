@@ -50,6 +50,18 @@ describe('parseCliArgs', () => {
     });
   });
 
+  it('parses rows cleanup, with and without --dry-run, and refuses other options', () => {
+    expect(parseCliArgs(['rows', 'cleanup'])).toEqual({ command: 'rows-cleanup', dryRun: false });
+    expect(parseCliArgs(['rows', 'cleanup', '--dry-run'])).toEqual({
+      command: 'rows-cleanup',
+      dryRun: true,
+    });
+    expect(() => parseCliArgs(['rows', 'purge'])).toThrow(/Unknown rows command: purge/);
+    expect(() => parseCliArgs(['rows', 'cleanup', '--sample', '5'])).toThrow(
+      /rows cleanup takes --dry-run only/,
+    );
+  });
+
   it('parses match, with and without --banner', () => {
     expect(parseCliArgs(['match', 'BTRMLK 1L MRJ', 'BANANA'])).toEqual({
       command: 'match',

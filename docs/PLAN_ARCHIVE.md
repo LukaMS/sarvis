@@ -2949,3 +2949,21 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** `pipeline/src/sources/wikidata/**`, `pipeline/src/db/writers/ownership.ts`, `pipeline/src/jobs/link-brands.ts`, their tests, `.github/workflows/pipeline-sources.yml`, `pipeline/test/workflow-sources.test.ts`, `docs/DECISIONS.md`, `docs/catalog/SOURCES.md`.
 - **Verification:** the comparison numbers and hand checks in PROGRESS, with no wrong owner among the 10; `-2` brands 0; the Wikidata and link-brands unit tests; the workflow test.
 - **Done (2026-12-14):** `wikidata@1.8.0`, `brand-resolver@1.2.0` (D-159). Dev corrections from the P6.8 snapshots (234 audit rows); link-brands moved all 287 products back. Dispatch 49411135912 (`ingestion_runs` 8ae673d0): 0 inserted, 0 updated, nothing added, ended or re-pointed, 0 `-2` brands, 0 queue rows, so it was also the write-nothing run (no second dispatch). Net effect of P6.8 and P6.18: 11 brands (62 products) changed owner, all 10 hand-checked right. Cron `7 10 2 * *` on. Follow-up: P6.19.
+
+### P6.9 Row-retention purges
+- **Slice:** retention.
+- **Goal:** the bookkeeping tables stop growing without bound, and no purge removes a decision or makes a job repeat itself.
+- **Deps:** P6.0.
+- **In:**
+  - `npm run pipeline -- rows cleanup [--dry-run]`, built like `raw cleanup` (D-092): one pure plan per rule, guarded deletes in batches. Weekly in `Pipeline OFF`, after the raw cleanup, with its own failure issue. Rules are a list, because Phases 7 and 8 add theirs.
+  - `ingestion_run_events` and `validation_failures`: older than 30 days (DATA_MODEL §3.1). The admin runs page must still open an old run and say its events were purged.
+  - `off_lookups`: read how the lookup uses a row first (a cached miss, a hit, `asked`, the hold after a failed call), then delete what no longer answers anything. `off_lookup_calls` is purged by the lookup code after a day: add it here as a safety net.
+  - `match_candidates`: only rows the job itself superseded, after 30 days. **Never `rejected`, `accepted` or admin-superseded rows:** `brand-candidates` reads rejected rows to block the pair. BUDGET §4 assumed otherwise.
+  - `review_queue`: BUDGET planned to purge resolved rows after 90 days. First check every job that "queues once" (`apply-brand-links`, `defunct-owners`, the Wikidata holds, `admin_end_edge`): if it finds its earlier row to avoid queueing again, that row stays. Purge only what nothing reads, and say what is kept.
+  - `raw_objects` rows marked deleted: check which facts still point at them (`raw_object_id`) and decide keep or purge.
+  - `ingestion_runs` and `audit_log` are never purged.
+  - Re-baseline BUDGET §3 and §4 (the "≈ 45 MB" retention line) for everything kept longer than planned.
+- **Out:** the D-070 purges (Phases 7 and 8). Raw files (P6.3).
+- **Files:** `pipeline/src/rows/**`, `pipeline/src/cli.ts`, their tests, `.github/workflows/pipeline-off.yml`, `pipeline/test/workflow-off.test.ts`, `app/src/components/admin/runs/**` if the runs page needs the "purged" state, `docs/catalog/BUDGET.md`, `docs/catalog/DATA_MODEL.md`, `docs/COMMANDS.md`, `docs/DECISIONS.md`.
+- **Verification:** unit tests per rule, each with a decided row inside the window that survives; `--dry-run` on dev with counts per rule in PROGRESS, then the real run, then a second run that deletes 0; `brand-candidates`, `apply-brand-links` and `defunct-owners` with `--dry-run` report the same numbers before and after; `npm run e2e -- e2e/admin-runs.spec.ts`; table sizes and dead tuples before and after.
+- **Done (2026-12-14, D-160):** `rows cleanup` with six rules; the dry run, the real run (1,461 rows) and a second run (0) on dev; rejected candidates, live items' queue rows, found lookups and deleted raw files' rows kept; BUDGET §3, §4 and §7 re-baselined.

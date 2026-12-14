@@ -10,13 +10,13 @@ Estimated 2026-10-26.
 
 | Budget | Limit | Estimate (target coverage, 12 months) | Status |
 |---|---|---|---|
-| Catalog tables (incl. indexes, plus 10% bloat) | ≤ 350 MB | **≈ 331 MB** (301 MB plus 10%) | ✅ within budget, ~19 MB headroom (levers 2–4 adopted, P3.13c; P3.15a added `company_sources` and the Wikipedia width; P3.19a re-baselined the run bookkeeping; P4.10 added `edge_sources`; Phase 6 warns at 320 MB) |
+| Catalog tables (incl. indexes, plus 10% bloat) | ≤ 350 MB | **≈ 352 MB** (320 MB plus 10%) | ⚠️ ~2 MB over: P6.9 re-baselined the rows kept longer than planned (+21 MB; §7 lever 6 saves ≈ 9 MB a year). Before that ~19 MB headroom (levers 2–4 adopted, P3.13c; P3.15a added `company_sources` and the Wikipedia width; P3.19a re-baselined the run bookkeeping; P4.10 added `edge_sources`; Phase 6 warns at 320 MB) |
 | User data (100 active users, 12 months, plus 10%) | — | ≈ 49 MB | — |
 | Platform overhead (system catalogs, auth, storage metadata, extensions) | — | ≈ 42 MB (P3.13c: 26.7 MB measured today, plus Storage metadata for the files §3 and §5 allow) | — |
-| **Whole database** | 500 MB, alarm 400 MB | **≈ 422 MB** (≈ 395–406 MB with the reserve lever 1) | ⚠️ ~22 MB over the 400 MB warning, under the 450 MB critical line. Lever 1 is held in reserve, applied when the measured DB reaches 330 MB (D-070) |
+| **Whole database** | 500 MB, alarm 400 MB | **≈ 445 MB** (≈ 418–430 MB with the reserve lever 1; was 422 before P6.9) | ⚠️ ~45 MB over the 400 MB warning, just under the 450 MB critical line. Lever 1 is held in reserve, applied when the measured DB reaches 330 MB (D-070) |
 | **Storage** | ≤ 700 MB, alarm 800 MB | **≈ 331 MB** (288 MB plus 15%; the weekly backup added 40 MB, P6.4) | ✅ within budget |
 
-A first pass with no cuts came to **≈ 425 MB of catalog** (over budget). The design choices in §4 bring it to 267 MB, and they are already reflected in DATA_MODEL.md. P3.11a re-baselined `reference_prices` from measurement (+5.6 MB), P3.13a `brands` and both ownership tables (+11.4 MB), and P3.13b re-projected every table's index bytes from the indexes the schema actually has (+52.9 MB), P3.13c adopted §7 levers 2–4 plus the rollup and document trims (−45.2 MB), P3.15a measured the Wikipedia documents and added the missing `company_sources` (+3.9 MB), and P3.19a re-baselined the run bookkeeping tables (+3.6 MB), and P4.10 added `edge_sources` (+2.2 MB), so the subtotal is now 301 MB.
+A first pass with no cuts came to **≈ 425 MB of catalog** (over budget). The design choices in §4 bring it to 267 MB, and they are already reflected in DATA_MODEL.md. P3.11a re-baselined `reference_prices` from measurement (+5.6 MB), P3.13a `brands` and both ownership tables (+11.4 MB), and P3.13b re-projected every table's index bytes from the indexes the schema actually has (+52.9 MB), P3.13c adopted §7 levers 2–4 plus the rollup and document trims (−45.2 MB), P3.15a measured the Wikipedia documents and added the missing `company_sources` (+3.9 MB), and P3.19a re-baselined the run bookkeeping tables (+3.6 MB), and P4.10 added `edge_sources` (+2.2 MB), so the subtotal was 301 MB. P6.9 re-baselined the retention lines (`match_candidates`, `review_queue`, `raw_objects`, and a new `off_lookups` line, +21 MB), so §3 now sums to 320 MB.
 
 **Target coverage** means:
 - every OFF product sold in Canada that passes the import filter;
@@ -69,16 +69,17 @@ A first pass with no cuts came to **≈ 425 MB of catalog** (over budget). The d
 | `company_events` | 3,000 | 428 | 253 | 2.2 | boycotts, controversies, recalls. Index projected (P3.13b) |
 | `product_features, transparency_steps` | 5,000 | 228 | 150 | 2.1 | legacy product-page content. Index projected (P3.13b) |
 | `stories` | 200 | 828 | 194 | 0.2 | editorial. Index projected (P3.13b) |
-| `match_candidates` | 40,000 | 168 | 201 | 15.8 | pending + accepted only; rejected purged after 30 days. Index projected (P3.13b) |
-| `review_queue` | 15,000 | 298 | 94 | 6.6 | open + resolved for 90 days. Width **measured** on non-legacy rows (P3.19a); index projected (P3.13b) |
+| `match_candidates` | 45,000 | 168 | 201 | 17.8 | pending, accepted and **rejected** (kept: brand-candidates reads them to block the pair, P6.9) plus superseded rows a queue row or edge names; only job-superseded rows nothing reads go after 30 days. Was 40,000 rows, 15.8 MB. Index projected (P3.13b) |
+| `review_queue` | 25,000 | 298 | 94 | 11.0 | open, plus every resolved row whose item still exists (jobs queue an item once, P6.9); a job-resolved row goes 90 days after its item is deleted. Was 15,000 rows, 6.6 MB. Width **measured** on non-legacy rows (P3.19a); index projected (P3.13b) |
 | `sources` | 40 | 628 | 40 | 0.0 | one row per SOURCES.md entry in use |
 | `ingestion_runs` | 3,000 | 328 | 109 | 1.5 | about 8 runs/day, kept 13 months. Index projected (P3.13b) |
 | `ingestion_run_events` | 4,800 | 869 | 90 | 5.2 | 240 runs in 30 days × 20 events (the cap is 50). Width and index **measured** (P3.19a) |
-| `raw_objects` | 6,000 | 379 | 257 | 4.2 | rows for files still in storage. Width from the measured per-source widths at the §5 mix, index **measured** (P3.19a) |
+| `raw_objects` | 22,000 | 379 | 257 | 14.0 | 6,000 rows for files still in storage, plus the rows of deleted files, which stay (P6.9: facts point at them, and OFF and SEC read them to skip a re-fetch): ≈ 16,000 a year, 13,600 of them Wikidata's monthly ≈ 1,135. Was 6,000 rows, 4.2 MB. Width from the measured per-source widths at the §5 mix, index **measured** (P3.19a) |
 | `validation_failures` | 3,600 | 614 | 51 | 2.7 | 240 runs in 30 days × 15 failures (the cap is 50). Width **measured** (P3.19a); index projected (P3.13b) |
+| `off_lookups` | 5,000 | 912 | 60 | 4.9 | on-scan lookups (P4B.7). A `found` row holds OFF's answer, which categorize-tags reads, so it stays; misses and errors go after 30 days (P6.9). Width **measured** on 5 found rows (P6.9); index projected. New line in P6.9 |
 | `ai_calls` | 30,000 | 168 | 140 | 10.0 | 13 months. Index projected (P3.13b) |
 | `audit_log` | 20,000 | 228 | 175 | 8.7 | manual edits. Index projected (P3.13b) |
-| **Subtotal** | | | | **299** | |
+| **Subtotal** | | | | **320** | |
 
 **User data (100 active users, 12 months)**
 
@@ -138,7 +139,7 @@ Row counts are far too small for the index or heap sizes to say anything beyond 
 | `product_sources` only for multi-source products | ≈ 20 MB | DATA_MODEL §3.3 |
 | Receipt prices as weekly aggregates (`price_points_weekly`, 90 days), not copied per line; monthly rollup per store for 12 months, then per banner | ≈ 60 MB | DATA_MODEL §3.4 |
 | `bigint` ids on high-volume tables | ≈ 10 MB | DATA_MODEL §1.1 |
-| Retention caps: events and validation failures ≤ 50 per run for 30 days; rejected match candidates purged after 30 days; resolved queue rows after 90 days | ≈ 45 MB | DATA_MODEL §3.1, §3.5 |
+| Retention caps: events and validation failures ≤ 50 per run for 30 days; on-scan misses after 30 days; job-superseded candidates after 30 days; resolved queue rows of deleted items after 90 days (`rows cleanup`, P6.9). Rejected candidates, resolved rows of live items, found lookups and the rows of deleted raw files are kept (re-baselined in P6.9, +21 MB in §3) | ≈ 24 MB (planned ≈ 45) | DATA_MODEL §3.1, §3.5 |
 
 ### Actuals: OFF full import (P3.6, 2026-10-30, dev project)
 
@@ -577,6 +578,10 @@ The P3.19 widths, split by column. Rows are the same 75 runs as P3.19.
 | Whole database | 392 MB | **139 MB** |
 | `raw` bucket | 1 GB | 22.0 MB (the job stores no raw files) |
 
+### Actuals: row retention (P6.9, 2026-12-14, dev project)
+
+The first `rows cleanup` (D-160) deleted 1,038 `ingestion_run_events`, 421 `validation_failures` and 2 `off_lookup_calls`; a second run deleted 0. Kept: 56 job-superseded candidates (all under 30 days), 72 resolved queue rows (66 resolved by a person, 6 whose item exists), 5 found lookups. `ingestion_run_events` went from 1,822 to 795 live rows and `validation_failures` from 576 to 155; their sizes (2.1 MB, 0.5 MB) stay until the space is reused, since autovacuum frees space inside the table, not to the disk. `raw_objects`: 6,286 rows, 2,935 of them for deleted files (2,739 Wikidata), 927 of those still named by a fact. All kept (§3 re-baselined above; lever 6 in §7).
+
 ### Actuals: Phase 4 exit (P4.23, 2026-12-08, dev project)
 
 Measured with `pg_total_relation_size`, `pg_database_size` and `storage.objects` after every derived job had run twice. Bytes are decimal MB.
@@ -619,6 +624,7 @@ The `catalog_quality` view (DATA_MODEL §4) exposes the DB and storage numbers f
 3. ✅ **Adopted: keep fewer superseded score versions** (`company_scores` / `score_citations`): latest 2. Saves about 13 MB.
 4. ✅ **Adopted: cap `document_entities`** at 30 per company or brand, keeping the most relevant, and prune documents nothing links to. Saves about 18.5 MB.
 5. **Archive old `receipt_lines`** (over 24 months) to per-user gz files in Storage.
+6. **Purge the rows of deleted raw files nothing points at** (P6.9 measured 2,008 of 2,935, 70%, almost all Wikidata's), for the sources that don't skip a fetch by stored URL (not OFF or SEC EDGAR). Saves about 9 MB a year. It needs a check over every `raw_object_id` column (25 today), best as a SQL function reading `pg_constraint`, so a new column can't be missed.
 
 ## 8. Growth and limits
 - **Each extra 100 active users** adds about **49 MB a year** of user data, about **15 MB a year** of price aggregates, and about **40 MB** of opt-in receipt images in Storage.

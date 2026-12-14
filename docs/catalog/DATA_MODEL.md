@@ -193,15 +193,15 @@ Each table lists its columns, its keys, and its **RLS** level. "+prov" means the
 
 A run left in `running` past its timeout is marked `failed` by the next run's start-up sweep (replaces legacy heartbeats).
 
-**`ingestion_run_events`**: bigint id · `run_id` · `at` · `severity` · `event_type` · `message` · `details` jsonb. **At most 50 rows per run** (enforced by the driver), deleted after 30 days. RLS **admin**.
+**`ingestion_run_events`**: bigint id · `run_id` · `at` · `severity` · `event_type` · `message` · `details` jsonb. **At most 50 rows per run** (enforced by the driver), deleted after 30 days by `rows cleanup` (P6.9); the admin run page then says they were purged. RLS **admin**.
 
 **`raw_objects`**: one row per stored raw file. RLS **admin**.
 
-`id` uuid · `source_id` · `run_id` · `storage_path` (`raw/{source_key}/{run_id}/{seq}.json.gz`) · `content_sha256` · `byte_size` · `content_type` · `request_url` · `http_status` · `fetched_at` · `expires_at` · `deleted_at` null. The row stays after the file is deleted, with `deleted_at` set, until the run itself ages out.
+`id` uuid · `source_id` · `run_id` · `storage_path` (`raw/{source_key}/{run_id}/{seq}.json.gz`) · `content_sha256` · `byte_size` · `content_type` · `request_url` · `http_status` · `fetched_at` · `expires_at` · `deleted_at` null. The row stays after the file is deleted, with `deleted_at` set, and is never purged (P6.9, D-160): facts point at it through `raw_object_id` (`on delete set null` would erase their provenance), and OFF and SEC EDGAR read it (`storedRequestUrls`) to skip fetching a file again. BUDGET §7 lever 6 is the purge of the unreferenced ones, if needed. `ingestion_runs` and `audit_log` are never purged either. The on-scan lookup tables (`off_lookups`, `off_lookup_calls`, P4B.7) keep a `found` row for good (categorize-tags reads its answer); misses, errors and stuck claims go after 30 days, and call rows after a day.
 
 **`validation_failures`**: records rejected before writing (CLAUDE.md "Validation before writing"). RLS **admin**.
 
-bigint id · `run_id` · `raw_object_id` · `record_key` (e.g. the GTIN) · `rule` (`required_field`, `gtin_check_digit`, `price_sanity`, `unit_parse`, `duplicate`, `schema`) · `message` · `payload` jsonb (trimmed to ≤ 1 KB) · `created_at`. At most 50 per run; the run's `counts.invalid` holds the full number. 30-day retention.
+bigint id · `run_id` · `raw_object_id` · `record_key` (e.g. the GTIN) · `rule` (`required_field`, `gtin_check_digit`, `price_sanity`, `unit_parse`, `duplicate`, `schema`) · `message` · `payload` jsonb (trimmed to ≤ 1 KB) · `created_at`. At most 50 per run; the run's `counts.invalid` holds the full number. 30-day retention (`rows cleanup`, P6.9).
 
 ### 3.2 Ownership
 
@@ -386,13 +386,13 @@ bigint id · `category_id` · `unit_basis` · `min_unit_price`, `max_unit_price`
 | `decided_by`, `decided_at` | | |
 | `run_id` | uuid null | |
 
-Unique on `(kind, subject_id, candidate_id, match_method_version)`. Rejected and superseded rows are deleted after 30 days; the accepted row is kept as the decision record.
+Unique on `(kind, subject_id, candidate_id, match_method_version)`. Kept: accepted rows (the decision record), **rejected rows** (brand-candidates reads them to block the pair) and rows an admin superseded. Deleted after 30 days (`rows cleanup`, P6.9, D-160): only `brand_company` rows brand-candidates superseded itself (`decision_method = auto`, no `decided_by`) that no queue row, edge or listing names. A listing candidate the matcher superseded stays, since `record_listing_match` would propose the pair again without it.
 
 **`review_queue`**: the single admin work list. RLS **admin**.
 
 bigint id · `item_type` (`company_score`, `document_entity`, `company_ownership`, `brand_ownership`, `match_candidate`, `product`, `certification`, `company_event`, `legacy_fact`, `company`, `brand`; the last two added in P3.2) · `item_table` · `item_id` text (uuid or bigint as text) · `priority` smallint · `reason` · `status` (`open`, `done`, `dismissed`) · `assigned_to` null · `created_at` · `resolved_at` · `resolved_by`.
 
-The decision itself is written to the item's own `review_status` (§1.5); the queue row only tracks work. Resolved rows are deleted after 90 days.
+The decision itself is written to the item's own `review_status` (§1.5); the queue row only tracks work. A resolved row stays while its item exists: every job that queues an item once (the review writer, apply-brand-links, defunct-owners, the Wikidata holds) looks for any row of that item, open or resolved. `rows cleanup` (P6.9, D-160) deletes a row a job resolved (no `resolved_by`) 90 days after resolution once its item is gone.
 
 ### 3.6 Scoring and evidence
 

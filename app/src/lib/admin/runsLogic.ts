@@ -4,6 +4,11 @@
 import type { AdminTone } from '../../theme/admin';
 
 export const RUNS_PAGE_SIZE = 25;
+/**
+ * Events and validation failures are deleted 30 days after they were written (`rows cleanup`,
+ * P6.9; the pipeline's RUN_DETAIL_DAYS). The run row and its counts stay.
+ */
+export const RUN_DETAIL_DAYS = 30;
 export const RUN_STATUSES = [
   'running',
   'completed',
@@ -242,4 +247,17 @@ export function formatWhen(iso: string | null): string {
   if (Number.isNaN(d.getTime())) return '–';
   const p = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/**
+ * Whether a run's events and failure examples have been purged: the run started more than
+ * RUN_DETAIL_DAYS ago and none are left. A run with rows left (the weekly cleanup hasn't reached
+ * them yet) shows them as usual.
+ */
+export function runDetailPurged(
+  run: Pick<RunRow, 'startedAt'>,
+  rows: number,
+  now: Date = new Date(),
+): boolean {
+  return rows === 0 && now.getTime() - Date.parse(run.startedAt) > RUN_DETAIL_DAYS * 86_400_000;
 }

@@ -1,6 +1,6 @@
 // /admin/runs/<id> (P5.8): one run. Counts, the error summary, events, validation failures by rule
 // with sample payloads, and the raw files with a download through a one-minute signed URL. A file
-// past its retention shows as deleted.
+// past its retention shows as deleted, and so do events and failures past their 30 days (P6.9).
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
@@ -16,6 +16,8 @@ import {
   payloadText,
   rawFileName,
   rawState,
+  RUN_DETAIL_DAYS,
+  runDetailPurged,
   type RawFile,
 } from '../../../lib/admin/runsLogic';
 import { AdminColors, AdminRadius, AdminType } from '../../../theme/admin';
@@ -106,6 +108,8 @@ export default function RunDetailPage() {
   const { run, events, failures, raw } = detail;
   const groups = groupFailures(failures);
   const invalid = run.counts.invalid ?? 0;
+  const eventsPurged = runDetailPurged(run, events.length);
+  const failuresPurged = invalid > 0 && runDetailPurged(run, failures.length);
 
   return (
     <View testID="run-page">
@@ -173,7 +177,13 @@ export default function RunDetailPage() {
         </Card>
 
         <Card title={`Events (${events.length})`} testID="run-events">
-          {events.length === 0 ? <Text style={s.dim}>No events.</Text> : null}
+          {eventsPurged ? (
+            <Text style={s.dim} testID="run-events-purged">
+              {`Events are kept for ${RUN_DETAIL_DAYS} days; this run's were purged.`}
+            </Text>
+          ) : events.length === 0 ? (
+            <Text style={s.dim}>No events.</Text>
+          ) : null}
           {events.map((e) => (
             <View key={e.id} style={s.event} testID={`run-event-${e.id}`}>
               <Badge
@@ -197,8 +207,14 @@ export default function RunDetailPage() {
           title={`Validation failures (${invalid.toLocaleString('en-CA')})`}
           testID="run-failures"
         >
-          {groups.length === 0 ? <Text style={s.dim}>No records were rejected.</Text> : null}
-          {failures.length < invalid ? (
+          {failuresPurged ? (
+            <Text style={s.dim} testID="run-failures-purged">
+              {`Examples are kept for ${RUN_DETAIL_DAYS} days; this run's were purged. The count above is the total.`}
+            </Text>
+          ) : groups.length === 0 ? (
+            <Text style={s.dim}>No records were rejected.</Text>
+          ) : null}
+          {!failuresPurged && failures.length < invalid ? (
             <Text style={s.dim}>
               {`The run keeps at most ${failures.length.toLocaleString('en-CA')} examples; the count above is the total.`}
             </Text>

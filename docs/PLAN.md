@@ -228,23 +228,6 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - The Phase 4 rules (provenance, idempotent, decisions don't get overwritten) and the Phase 5 rule (tests never decide real rows) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P6.9 Row-retention purges
-- **Slice:** retention.
-- **Goal:** the bookkeeping tables stop growing without bound, and no purge removes a decision or makes a job repeat itself.
-- **Deps:** P6.0.
-- **In:**
-  - `npm run pipeline -- rows cleanup [--dry-run]`, built like `raw cleanup` (D-092): one pure plan per rule, guarded deletes in batches. Weekly in `Pipeline OFF`, after the raw cleanup, with its own failure issue. Rules are a list, because Phases 7 and 8 add theirs.
-  - `ingestion_run_events` and `validation_failures`: older than 30 days (DATA_MODEL §3.1). The admin runs page must still open an old run and say its events were purged.
-  - `off_lookups`: read how the lookup uses a row first (a cached miss, a hit, `asked`, the hold after a failed call), then delete what no longer answers anything. `off_lookup_calls` is purged by the lookup code after a day: add it here as a safety net.
-  - `match_candidates`: only rows the job itself superseded, after 30 days. **Never `rejected`, `accepted` or admin-superseded rows:** `brand-candidates` reads rejected rows to block the pair. BUDGET §4 assumed otherwise.
-  - `review_queue`: BUDGET planned to purge resolved rows after 90 days. First check every job that "queues once" (`apply-brand-links`, `defunct-owners`, the Wikidata holds, `admin_end_edge`): if it finds its earlier row to avoid queueing again, that row stays. Purge only what nothing reads, and say what is kept.
-  - `raw_objects` rows marked deleted: check which facts still point at them (`raw_object_id`) and decide keep or purge.
-  - `ingestion_runs` and `audit_log` are never purged.
-  - Re-baseline BUDGET §3 and §4 (the "≈ 45 MB" retention line) for everything kept longer than planned.
-- **Out:** the D-070 purges (Phases 7 and 8). Raw files (P6.3).
-- **Files:** `pipeline/src/rows/**`, `pipeline/src/cli.ts`, their tests, `.github/workflows/pipeline-off.yml`, `pipeline/test/workflow-off.test.ts`, `app/src/components/admin/runs/**` if the runs page needs the "purged" state, `docs/catalog/BUDGET.md`, `docs/catalog/DATA_MODEL.md`, `docs/COMMANDS.md`, `docs/DECISIONS.md`.
-- **Verification:** unit tests per rule, each with a decided row inside the window that survives; `--dry-run` on dev with counts per rule in PROGRESS, then the real run, then a second run that deletes 0; `brand-candidates`, `apply-brand-links` and `defunct-owners` with `--dry-run` report the same numbers before and after; `npm run e2e -- e2e/admin-runs.spec.ts`; table sizes and dead tuples before and after.
-
 ### [ ] P6.10 Budget monitor
 - **Slice:** monitor.
 - **Goal:** the owner hears when a budget line is crossed, well before the limit.
@@ -762,3 +745,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P6.7 Schedules: Open Prices, StatCan, SEC EDGAR and Corporations Canada
 - [x] P6.8 Schedules: Wikidata and Wikipedia (Wikipedia scheduled; Wikidata by dispatch until P6.18)
 - [x] P6.18 Wikidata: fix what the first full run got wrong, then switch its schedule on
+- [x] P6.9 Row-retention purges

@@ -6,6 +6,7 @@
 //   npm run pipeline -- export backup [--out <dir>]
 //   npm run pipeline -- restore backup [<dir>]
 //   npm run pipeline -- raw cleanup [--dry-run]
+//   npm run pipeline -- rows cleanup [--dry-run]
 //   npm run pipeline -- eval <set>
 //   npm run pipeline -- match <line>... [--banner <slug>]
 //
@@ -15,8 +16,8 @@
 // completed with errors, 1 failed or a bad command, 130 cancelled. `export odbl` publishes the
 // ODbL extract (P3.8): exit 0 or 1. `export backup` writes the weekly backup (P6.4) and `restore
 // backup` loads one into the local stack and compares it: exit 0 or 1. `job` runs a derived job over our own tables (P4.7), with the
-// same exit codes as `run`. `raw cleanup` deletes the raw files past their retention (P6.3): exit 0
-// or 1. `match` prints the product matcher's ranked results for each line (P4.18): exit 0 or 1.
+// same exit codes as `run`. `raw cleanup` deletes the raw files past their retention (P6.3), `rows cleanup` the bookkeeping rows
+// past theirs (P6.9): exit 0 or 1. `match` prints the product matcher's ranked results for each line (P4.18): exit 0 or 1.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -76,6 +77,7 @@ import {
   restoreToLocal,
 } from './exports/restore.ts';
 import { cleanupRaw, describePlan, kb } from './raw/cleanup.ts';
+import { cleanupRows, describeRows } from './rows/cleanup.ts';
 import { ConfigurationError, classifyError } from './errors.ts';
 import { chainJobs, runChain } from './jobs/chain.ts';
 import { type Job, createJob, listJobNames } from './jobs/index.ts';
@@ -94,6 +96,7 @@ export const USAGE = `Usage: npm run pipeline -- run <source> [--sample N] [--dr
        npm run pipeline -- export backup [--out <dir>]
        npm run pipeline -- restore backup [<dir>]
        npm run pipeline -- raw cleanup [--dry-run]
+       npm run pipeline -- rows cleanup [--dry-run]
        npm run pipeline -- eval <set>
        npm run pipeline -- match <line>... [--banner <slug>]
 
@@ -127,6 +130,11 @@ export const USAGE = `Usage: npm run pipeline -- run <source> [--sample N] [--dr
   raw cleanup  Delete the raw files past their source's retention (DATA_MODEL §5) and mark
                their rows. With --dry-run, list what would go and delete nothing.
 
+  rows cleanup  Delete the bookkeeping rows past their retention (run events and validation
+               failures after 30 days, stale on-scan lookups, candidates the job superseded,
+               resolved queue rows whose item is gone; DATA_MODEL §3). Never a row a person
+               decided or one a job reads. With --dry-run, count per rule and delete nothing.
+
   eval <set>   Score the matcher's current output against a gold set in docs/catalog/gold
                (read-only): per tier and threshold, tune and test halves. Sets: brand_company,
                category (the name rules, P4.17), product_catalog (the product matcher on catalog pairs, P4.19),
@@ -142,6 +150,7 @@ export type CliCommand =
   | { command: 'export-backup'; outDir: string | null }
   | { command: 'restore-backup'; dir: string | null }
   | { command: 'raw-cleanup'; dryRun: boolean }
+  | { command: 'rows-cleanup'; dryRun: boolean }
   | { command: 'eval'; set: string }
   | { command: 'match'; lines: string[]; banner: string | null }
   | { command: 'run'; sourceKey: string; mode: RunMode | 'auto'; sampleSize: number | null }
@@ -236,18 +245,18 @@ ${USAGE}`);
     if (Object.keys(values).length > 0) throw new ConfigurationError('chain takes no options.');
     return { command: 'chain', name: sourceKey };
   }
-  if (command === 'raw') {
+  if (command === 'raw' || command === 'rows') {
     if (sourceKey !== 'cleanup') {
       throw new ConfigurationError(
-        `Unknown raw command: ${sourceKey ?? '(none)'}. Commands: cleanup.`,
+        `Unknown ${command} command: ${sourceKey ?? '(none)'}. Commands: cleanup.`,
       );
     }
     if (extra.length > 0) throw new ConfigurationError(`Unexpected arguments: ${extra.join(' ')}`);
     const { 'dry-run': dryRun, ...rest } = values;
     if (Object.keys(rest).length > 0) {
-      throw new ConfigurationError('raw cleanup takes --dry-run only.');
+      throw new ConfigurationError(`${command} cleanup takes --dry-run only.`);
     }
-    return { command: 'raw-cleanup', dryRun: dryRun === true };
+    return { command: command === 'raw' ? 'raw-cleanup' : 'rows-cleanup', dryRun: dryRun === true };
   }
   if (command !== 'run' && command !== 'job') {
     throw new ConfigurationError(`Unknown command: ${command}\n\n${USAGE}`);
@@ -678,6 +687,29 @@ ${formatMatches(results)}
     } catch (err) {
       const c = classifyError(err);
       log.error('raw cleanup failed', { errorType: c.type, err });
+      return 1;
+    }
+  }
+
+  if (cmd.command === 'rows-cleanup') {
+    try {
+      const results = await cleanupRows(getServiceClient(), { dryRun: cmd.dryRun, log });
+      const total = results.reduce(
+        (n, r) => n + (cmd.dryRun ? r.plan.delete.length : r.deleted),
+        0,
+      );
+      process.stdout.write(
+        [
+          '',
+          `rows cleanup${cmd.dryRun ? ' (dry run)' : ''}: ${cmd.dryRun ? 'would delete' : 'deleted'} ${total} rows`,
+          ...describeRows(results, cmd.dryRun),
+          '',
+        ].join('\n'),
+      );
+      return 0;
+    } catch (err) {
+      const c = classifyError(err);
+      log.error('rows cleanup failed', { errorType: c.type, err });
       return 1;
     }
   }
