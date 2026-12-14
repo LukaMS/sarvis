@@ -2914,3 +2914,18 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Out:** Wikidata and Wikipedia (P6.8). GDELT and RSS (Phase 7).
 - **Files:** `.github/workflows/pipeline-sources.yml`, `pipeline/test/workflow-sources.test.ts`, `docs/catalog/SOURCES.md`, `docs/COMMANDS.md`.
 - **Verification:** the workflow test; one dispatch per source with its run URL and run row; a second dispatch of each inserts and updates 0 rows; a forced failure of one job opens its issue; no key or email in a log; the budget lines for `price_observations` and `reference_prices` if their rows grew.
+
+### P6.8 Schedules: Wikidata and Wikipedia
+- **Slice:** ops.
+- **Goal:** ownership and company summaries refresh unattended, and what a run is unsure of lands in the review queue, not in front of users.
+- **Deps:** P6.7.
+- **In:**
+  - `Pipeline sources` gains Wikidata (the 2nd of each month, full; 66 to 99 minutes measured, so a 180-minute timeout) and Wikipedia (Mondays). After Wikidata: `defunct-owners`, then the P6.5 chain.
+  - This is the first full Wikidata run since `wikidata@1.7.0` (P5B.12) and the first with nobody watching. Before the schedule is switched on: a dry run on a sample, then one full run by dispatch, compared before and after: approved owner and parent edges added, ended and re-pointed; edges held and queue rows opened; new brand slugs ending in `-2` (must be 0); rows a person decided that changed (must be 0, D-153). List 20 products whose visible owner changed and check 10 by hand, with sources.
+  - A stop rule for an unattended run. Read which safeguards the ownership writer has today (products have the D-058 deactivation guard). If one run could end or re-point a large share of approved edges with nothing stopping it, add a limit that fails the run before it writes, and record the number in DECISIONS.
+  - The run holds the `dev-db` queue for over an hour. Say how long the daily OFF run and `Dev DB checks` waited.
+  - WDQS: one query at a time and the User-Agent as today; re-check the terms (the phase rule).
+- **Out:** changing the match rules or the auto-approve rule (D-054, D-067).
+- **Files:** `.github/workflows/pipeline-sources.yml`, `pipeline/test/workflow-sources.test.ts`, `pipeline/src/sources/wikidata/**` or `pipeline/src/db/writers/ownership.ts` only for the stop rule, `docs/catalog/SOURCES.md`, `docs/COMMANDS.md`, `docs/DECISIONS.md`.
+- **Verification:** the before-and-after numbers and the 10 hand checks in PROGRESS; a wrong owner found becomes a correction or a task, and the schedule stays off until it is understood; a Wikipedia dispatch with nothing changed fetches only the checks and stores no raw file; the budget lines for the ownership tables, `documents` and the `raw` bucket (BUDGET §3, §5); the workflow test.
+- **Split (2026-12-14):** what P6.8 delivered is the `Pipeline sources` jobs for both, the Wikipedia schedule, the ownership stop rule (D-157) and one full Wikidata dispatch with its before-and-after. That run took wrong Wikidata items for OFF brands, so the Wikidata cron stays off and the corrections, the second comparison and switching the schedule on moved to P6.18.
