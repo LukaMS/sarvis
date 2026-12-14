@@ -24,6 +24,12 @@
 # (the second copy, which outlives the Supabase project). That repository's tree holds the latest
 # 8 folders in one force-pushed commit, so it doesn't grow. Nothing from the backup is printed.
 #
+# Schedules that can't stop silently (P6.11, D-155): daily, `budget stale` compares the newest
+# completed scheduled run of each job with its limit (PLAN Phase 6, "Refresh intervals") and opens
+# one `Stale: <job>` issue per job that is late. Weekly, `keep-enabled` calls the enable API for each
+# scheduled workflow, the one job with `actions: write`. Neither helps if Actions is off altogether:
+# the admin Quality page's banner and docs/RUNBOOK.md cover that.
+#
 # Never on pull_request or push: forks can't reach the secrets. The logs are public (D-003): the
 # pipeline logger redacts keys and the contact email, and Actions masks every secret as well.
 name: Pipeline OFF
@@ -36,10 +42,12 @@ on:
     - cron: '47 10 * * 0'
     # Sundays at 11:17 UTC: the backup (P6.4), after that day's cleanup.
     - cron: '17 11 * * 0'
+    # Sundays at 12:17 UTC: re-enable the scheduled workflows (P6.11). The daily 09:17 run does the stale check.
+    - cron: '17 12 * * 0'
   workflow_dispatch:
     inputs:
       task:
-        description: 'off (default; then the derived chain), derived (the chain alone), raw-cleanup, raw-cleanup-dry-run (lists what would go), rows-cleanup, rows-cleanup-dry-run (counts per rule), budget-check, or backup'
+        description: 'off (default; then the derived chain), derived (the chain alone), raw-cleanup, raw-cleanup-dry-run (lists what would go), rows-cleanup, rows-cleanup-dry-run (counts per rule), budget-check, backup, stale-check (opens an issue per stale job), or keep-enabled'
         type: choice
         # 'off' is quoted: bare, YAML reads it as false, the input has no valid default and a
         # manual dispatch skips both jobs (found in P5B.13).
@@ -52,6 +60,8 @@ on:
           - rows-cleanup-dry-run
           - budget-check
           - backup
+          - stale-check
+          - keep-enabled
         default: 'off'
       mode:
         description: 'OFF only: auto (default), delta or full'
@@ -60,6 +70,10 @@ on:
         default: auto
       budget_scale:
         description: 'budget-check only: multiply every line by this (0.01 puts them under today''s numbers, to test the alarm issues; no snapshot is written). Empty = the real lines.'
+        type: string
+        default: ''
+      stale_scale:
+        description: 'stale-check only: multiply every limit by this (0.01 makes today''s runs stale, to test the issues). Empty = the real limits.'
         type: string
         default: ''
       force_failure:
@@ -308,3 +322,66 @@ jobs:
         uses: ./.github/actions/failure-issue
         with:
           title: Backup failed
+
+  # Daily, and by dispatch. It reads `ingestion_runs`, `budget_snapshots` and the backups bucket
+  # listing and prints job names and ages only. A late job is not a failed job: it opens its own
+  # `Stale: <job>` issue (label pipeline-failure); only a check that can't read fails the job.
+  stale:
+    if: ${{ github.event.schedule == '17 9 * * *' || (github.event_name == 'workflow_dispatch' && inputs.task == 'stale-check') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Stale check
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_DEV_URL }}
+          SUPABASE_DEV_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_DEV_SERVICE_ROLE_KEY }}
+          SCALE: ${{ inputs.stale_scale }}
+        run: npm run pipeline -- budget stale --out "$RUNNER_TEMP/stale-alarms.json" ${SCALE:+--scale "$SCALE"}
+
+      - name: Open or update the Stale issues
+        uses: ./.github/actions/budget-alarm
+        with:
+          file: ${{ runner.temp }}/stale-alarms.json
+          label: pipeline-failure
+          label-description: A scheduled pipeline run failed
+
+      - name: Open or update the failure issue
+        if: ${{ failure() || cancelled() }}
+        uses: ./.github/actions/failure-issue
+        with:
+          title: Stale check failed
+
+  # The only job with `actions: write`: it calls the enable endpoint for each scheduled workflow, so
+  # one that GitHub disabled for 60 days without repository activity starts again as long as one of
+  # them still runs. It writes nothing to the database and needs no secret beyond the job token.
+  keep-enabled:
+    if: ${{ github.event.schedule == '17 12 * * 0' || (github.event_name == 'workflow_dispatch' && inputs.task == 'keep-enabled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      actions: write
+    steps:
+      - name: Enable each scheduled workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          for wf in pipeline-off.yml pipeline-sources.yml; do
+            gh workflow enable "$wf"
+            echo "enabled: $wf -> $(gh workflow view "$wf" --json state --jq .state)"
+          done
+
+      - name: Open or update the failure issue
+        if: ${{ failure() || cancelled() }}
+        uses: ./.github/actions/failure-issue
+        with:
+          title: Keep-enabled failed

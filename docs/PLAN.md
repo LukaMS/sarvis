@@ -228,7 +228,7 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - The Phase 4 rules (provenance, idempotent, decisions don't get overwritten) and the Phase 5 rule (tests never decide real rows) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P6.11 A schedule that can't stop silently
+### [~] P6.11 A schedule that can't stop silently
 - **Slice:** monitor.
 - **Goal:** if scheduled runs stop, because GitHub disabled them, a job no longer starts, or the project paused, the owner finds out within days and knows what to do.
 - **Deps:** P6.8, P6.10.

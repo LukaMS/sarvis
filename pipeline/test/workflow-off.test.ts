@@ -49,6 +49,8 @@ describe('pipeline-off workflow', () => {
       '- rows-cleanup-dry-run',
       '- budget-check',
       '- backup',
+      '- stale-check',
+      '- keep-enabled',
     ]);
     expect(text).toMatch(/^ {8}default: 'off'$/m);
   });
@@ -80,6 +82,9 @@ describe('pipeline-off workflow', () => {
       'SUPABASE_DEV_URL',
       'SUPABASE_DEV_SERVICE_ROLE_KEY',
       'BACKUP_REPO_DEPLOY_KEY',
+      // The stale check reads run dates and the backup listing; sends nothing out.
+      'SUPABASE_DEV_URL',
+      'SUPABASE_DEV_SERVICE_ROLE_KEY',
     ]);
     expect(text).toMatch(/EXPO_PUBLIC_SUPABASE_URL: \$\{\{ secrets\.SUPABASE_DEV_URL \}\}/);
     expect(text).not.toMatch(/echo[^\n]*secrets\./);
@@ -129,8 +134,37 @@ describe('pipeline-off workflow', () => {
       new URL('../../.github/actions/budget-alarm/action.yml', import.meta.url),
       'utf8',
     );
-    expect(action).toMatch(/gh issue create --title "\$title" --label budget-alarm/);
+    expect(action).toMatch(/gh issue create --title "\$title" --label "\$LABEL"/);
+    expect(action).toMatch(/default: budget-alarm/);
     expect(action).toMatch(/gh issue comment/);
+  });
+
+  it('checks for stale schedules daily and re-enables the scheduled workflows weekly (P6.11)', () => {
+    expect(text).toMatch(
+      /^ {2}stale:\r?\n {4}if: .*github\.event\.schedule == '17 9 \* \* \*'.*inputs\.task == 'stale-check'/m,
+    );
+    expect(text).toMatch(
+      /npm run pipeline -- budget stale --out "\$RUNNER_TEMP\/stale-alarms\.json"/,
+    );
+    expect(text).toMatch(/label: pipeline-failure/);
+    expect(text).toMatch(/- cron: '17 12 \* \* 0'/);
+    expect(text).toMatch(
+      /^ {2}keep-enabled:\r?\n {4}if: .*github\.event\.schedule == '17 12 \* \* 0'.*inputs\.task == 'keep-enabled'/m,
+    );
+    // Every scheduled workflow is enabled; no step but this job's token can write to Actions.
+    for (const wf of ['pipeline-off.yml', 'pipeline-sources.yml']) expect(text).toContain(wf);
+    expect(text).toMatch(/gh workflow enable "\$wf"/);
+  });
+
+  it('gives `actions: write` to the keep-enabled job alone', () => {
+    const writes = lines.filter((l) => /^\s+actions: write$/.test(l));
+    expect(writes).toHaveLength(1);
+    const jobStart = lines.findIndex((l) => l === '  keep-enabled:');
+    const permAt = lines.findIndex((l) => /^\s+actions: write$/.test(l));
+    expect(permAt).toBeGreaterThan(jobStart);
+    // It is below the job's own `permissions:` line, still inside that job (4 to 8 lines on).
+    expect(lines.slice(jobStart, permAt).some((l) => l === '    permissions:')).toBe(true);
+    expect(lines.slice(jobStart + 1, permAt).some((l) => /^ {2}\w[\w-]*:$/.test(l))).toBe(false);
   });
 
   it('runs the derived chain after a successful OFF run, or alone by dispatch', () => {
@@ -165,13 +199,15 @@ describe('pipeline-off workflow', () => {
         /if: \$\{\{ failure\(\) \|\| cancelled\(\) \}\}\r?\n\s+uses: \.\/\.github\/actions\/failure-issue/g,
       ),
     ];
-    expect(steps).toHaveLength(6);
+    expect(steps).toHaveLength(8);
     expect(text).toMatch(/title: Pipeline OFF failed/);
     expect(text).toMatch(/title: Derived jobs failed/);
     expect(text).toMatch(/title: Raw cleanup failed/);
     expect(text).toMatch(/title: Row cleanup failed/);
     expect(text).toMatch(/title: Budget check failed/);
     expect(text).toMatch(/title: Backup failed/);
+    expect(text).toMatch(/title: Stale check failed/);
+    expect(text).toMatch(/title: Keep-enabled failed/);
     const action = readFileSync(
       new URL('../../.github/actions/failure-issue/action.yml', import.meta.url),
       'utf8',

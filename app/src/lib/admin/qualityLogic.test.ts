@@ -8,6 +8,7 @@ import {
   budgetLines,
   formatMb,
   parseQuality,
+  scheduleAge,
   share,
 } from './qualityLogic';
 
@@ -81,5 +82,24 @@ describe('budget', () => {
     expect(barPercent(250_000_000, 500)).toBe(50);
     expect(barPercent(900_000_000, 500)).toBe(100);
     expect(barPercent(1, 0)).toBe(0);
+  });
+});
+
+describe('scheduleAge', () => {
+  const now = new Date('2026-12-20T12:00:00Z');
+  it('is fresh inside 48 hours', () => {
+    const a = scheduleAge('2026-12-20T07:00:00Z', now);
+    expect(a).toMatchObject({ stale: false, label: '5 hours ago' });
+    expect(scheduleAge('2026-12-18T13:00:00Z', now).stale).toBe(false);
+  });
+  it('is stale past 48 hours and says how many days', () => {
+    expect(scheduleAge('2026-12-18T11:00:00Z', now)).toMatchObject({
+      stale: true,
+      label: '2 days ago',
+    });
+    expect(scheduleAge('2026-12-10T12:00:00Z', now).label).toBe('10 days ago');
+  });
+  it('counts no run as stale', () => {
+    expect(scheduleAge(null, now)).toMatchObject({ stale: true, label: 'never', hours: null });
   });
 });

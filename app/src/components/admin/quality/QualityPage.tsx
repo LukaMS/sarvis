@@ -4,15 +4,17 @@ import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { fetchQuality } from '../../../lib/admin/quality';
+import { fetchQuality, fetchScheduleAge } from '../../../lib/admin/quality';
 import {
   ago,
   barPercent,
   budgetLevel,
   budgetLines,
   formatMb,
+  SCHEDULE_STALE_HOURS,
   share,
   type QualityStats,
+  type ScheduleAge,
 } from '../../../lib/admin/qualityLogic';
 import { typeCountLabel } from '../../../lib/admin/queueLogic';
 import {
@@ -23,7 +25,15 @@ import {
   type AdminTone,
 } from '../../../theme/admin';
 import { AdminLoading } from '../AdminLoading';
-import { AdminButton, Badge, Card, ErrorPanel, PageHeader, StatusPill } from '../primitives';
+import {
+  AdminButton,
+  Badge,
+  Banner,
+  Card,
+  ErrorPanel,
+  PageHeader,
+  StatusPill,
+} from '../primitives';
 
 const LEVEL_TONE: Record<'ok' | 'warn' | 'critical', AdminTone> = {
   ok: 'accent',
@@ -132,9 +142,12 @@ export default function QualityPage() {
   const [data, setData] = useState<QualityStats | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [schedule, setSchedule] = useState<ScheduleAge | null>(null);
 
   const load = useCallback(() => {
     setLoading(true);
+    // A failed read leaves the banner out: the rest of the page doesn't depend on it.
+    fetchScheduleAge().then(setSchedule, () => setSchedule(null));
     fetchQuality().then(
       (d) => {
         setData(d);
@@ -196,6 +209,25 @@ export default function QualityPage() {
   return (
     <>
       {header}
+      {schedule ? (
+        schedule.stale ? (
+          <View style={s.scheduleBanner}>
+            <Banner
+              tone="danger"
+              title="Scheduled runs may have stopped"
+              testID="quality-schedule-stale"
+            >
+              {schedule.finishedAt
+                ? `The newest scheduled run finished ${schedule.label} (more than ${SCHEDULE_STALE_HOURS} hours). Follow docs/RUNBOOK.md, "Workflows were disabled".`
+                : 'No scheduled run has completed. Follow docs/RUNBOOK.md, "Workflows were disabled".'}
+            </Banner>
+          </View>
+        ) : (
+          <Text style={[s.small, s.scheduleLine]} testID="quality-schedule-age">
+            Newest scheduled run finished {schedule.label}.
+          </Text>
+        )
+      ) : null}
       <View style={s.tiles} testID="quality-coverage">
         <Tile id="products" label="Active products" value={c.products} />
         <Tile
@@ -433,6 +465,8 @@ export default function QualityPage() {
 
 const s = StyleSheet.create({
   flex1: { flex: 1 },
+  scheduleBanner: { marginBottom: 16 },
+  scheduleLine: { marginBottom: 12 },
   body: { ...AdminType.body, color: AdminColors.text },
   small: { ...AdminType.small, color: AdminColors.textDim },
   label: { ...AdminType.label, color: AdminColors.textFaint, marginTop: 8 },
