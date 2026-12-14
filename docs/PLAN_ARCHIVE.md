@@ -2886,3 +2886,17 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Out:** the seed jobs (`brand-seed`, `brand-fix`, `banner-seed`, `generic-items`): they follow their lists and are run by hand. Other sources' schedules (P6.7, P6.8).
 - **Files:** `.github/workflows/pipeline-off.yml`, `.github/actions/**` or `pipeline/src/cli.ts` and `pipeline/src/jobs/**`, `pipeline/test/workflow-off.test.ts`, `docs/COMMANDS.md`.
 - **Verification:** unit and workflow tests; one dispatch of the daily run: each job's run row (rows read and written) and the minutes for the whole job in PROGRESS, as the cost of a normal day; a second dispatch right after reads 0 in every job; a query showing that no product created by that day's delta has a brand string that resolves and no `brand_id`; `-f force_failure=true` still opens the issue.
+
+### [x] P6.6 OFF: a full run every 14 days
+- **Slice:** pipeline-runs.
+- **Origin:** found in P6.0 (see "Measured"): `auto` never picks `full` while daily deltas succeed.
+- **Goal:** products that OFF deleted leave the catalog, and the delta files kept since the last full run stop piling up.
+- **Deps:** P6.5.
+- **Decided in P6.0 (D-155):** `auto` also picks `full` when the newest completed full run started 14 or more days ago. That makes D-152's sentence ("`auto` runs a full import at least every 14 days") true, and the 3 full extracts the raw retention keeps then cover 6 weeks.
+- **In:**
+  - `pipeline/src/runs/auto-mode.ts`: the second rule, set per source (`fullEveryDays: 14` on OFF; a source without it behaves as before). The log line gives the reason.
+  - A full run on the runner downloads the 1.5 GB export: check the 120-minute timeout and the runner's disk, and say how long the run took there.
+  - The chain (P6.5) runs after it. The deactivation safeguards (D-058, D-152) are not changed.
+- **Out:** changing what a full run deactivates.
+- **Files:** `pipeline/src/runs/auto-mode.ts` and its test, `pipeline/src/sources/off/**`, `docs/COMMANDS.md`, `docs/DECISIONS.md`.
+- **Verification:** unit tests (13 days since the full run: delta; 14: full; the day after a full run: delta; a failed full run doesn't count); one `mode=full` dispatch on Actions completes: duration, products deactivated with 5 examples checked against OFF (gone there), `npm run pipeline -- raw cleanup --dry-run` lists the older delta runs as deletable; `check:off-delta` and `check:taxonomy` pass; the next scheduled run chooses delta.
