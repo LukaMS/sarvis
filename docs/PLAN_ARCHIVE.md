@@ -2967,3 +2967,20 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** `pipeline/src/rows/**`, `pipeline/src/cli.ts`, their tests, `.github/workflows/pipeline-off.yml`, `pipeline/test/workflow-off.test.ts`, `app/src/components/admin/runs/**` if the runs page needs the "purged" state, `docs/catalog/BUDGET.md`, `docs/catalog/DATA_MODEL.md`, `docs/COMMANDS.md`, `docs/DECISIONS.md`.
 - **Verification:** unit tests per rule, each with a decided row inside the window that survives; `--dry-run` on dev with counts per rule in PROGRESS, then the real run, then a second run that deletes 0; `brand-candidates`, `apply-brand-links` and `defunct-owners` with `--dry-run` report the same numbers before and after; `npm run e2e -- e2e/admin-runs.spec.ts`; table sizes and dead tuples before and after.
 - **Done (2026-12-14, D-160):** `rows cleanup` with six rules; the dry run, the real run (1,461 rows) and a second run (0) on dev; rejected candidates, live items' queue rows, found lookups and deleted raw files' rows kept; BUDGET §3, §4 and §7 re-baselined.
+
+### P6.10 Budget monitor
+- **Slice:** monitor.
+- **Goal:** the owner hears when a budget line is crossed, well before the limit.
+- **Deps:** P6.9.
+- **Decided in P6.0 (D-155):** one unit. The code compares bytes; BUDGET and every message use decimal MB (10^6 bytes), as §1, §3 and §5 already do.
+- **In:**
+  - `npm run pipeline -- budget check`: whole DB, catalog tables, each table, Storage per bucket, and `ai_calls.cost_usd` this month. The numbers come from one SQL function for the service role only (a migration and a SQL test; `private.admin_quality_stats` already has most of the queries).
+  - The BUDGET §6 thresholds as one typed table in code, each with its action text: DB 330, 400 and 450 MB; catalog 320 and 350 MB; Storage 700 and 800 MB; a table that grew 20 MB in a week; OpenRouter 80% and 95% of the cap.
+  - Weekly growth needs last week's numbers: a small `budget_snapshots` table (RLS on, admins read, one row per run and metric, kept for a year by a `rows cleanup` rule).
+  - A weekly job in `Pipeline OFF`, after `rows cleanup`. A crossed line opens or updates one `budget-alarm` issue per metric with the number, the line and the §6 action. Crossing a line is not a failed job; a job that can't measure is.
+  - OpenRouter: `ai_calls` is empty and the cap is set in Phase 7. Build the measure, test it on fixture rows, and skip it with a log line while no cap is configured.
+  - Rewrite BUDGET §2's unit note and §6 so each line says where it is measured and who acts.
+- **Out:** applying the §7 levers. Egress (the owner's checklist, P6.11). Changes to the Quality page, which already shows DB and Storage size.
+- **Files:** a new migration, `supabase/tests/budget_stats.sql`, `packages/core/src/db/database.types.ts`, `pipeline/src/budget/**`, `pipeline/src/cli.ts`, their tests, `.github/workflows/pipeline-off.yml`, `pipeline/test/workflow-off.test.ts`, `docs/catalog/BUDGET.md`, `docs/COMMANDS.md`.
+- **Verification:** unit tests per threshold (under, warning, critical); the SQL test (`anon` and a signed-in user are refused); `budget check` on dev with each metric and its line in PROGRESS (the DB should read about 150 MB); a dispatch with the thresholds scaled down by a test input opens the `budget-alarm` issue, with numbers and no row data; a run at the real thresholds opens none; the BUDGET line for the new table.
+- **Done (2026-12-14, D-161):** `budget check` (`public.budget_stats()`, `budget_snapshots`, the §6 lines in `pipeline/src/budget/lines.ts`), the weekly `budget` job and the `budget-alarm` issues; a scaled dispatch opened three issues with sizes only, a real-threshold dispatch none.
