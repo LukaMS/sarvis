@@ -2,7 +2,8 @@
 # pausing after 7 idle days, since every run writes its run row.
 #
 # `--mode auto` runs a delta while OFF's 14-day delta index still reaches back to the last clean
-# full or delta run, and a full import once it doesn't (more than 13 days).
+# full or delta run, and a full import once it doesn't (more than 13 days) or once the last full
+# run is 14 days old (P6.6, so OFF's deletions reach us).
 #
 # After a successful OFF run the `derived` job runs the chain of derived jobs (P6.5: link-brands,
 # categorize-*, brand-candidates, apply-brand-links, price-bounds), so a new product has its brand,

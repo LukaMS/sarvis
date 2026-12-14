@@ -228,7 +228,7 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - The Phase 4 rules (provenance, idempotent, decisions don't get overwritten) and the Phase 5 rule (tests never decide real rows) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P6.6 OFF: a full run every 14 days
+### [~] P6.6 OFF: a full run every 14 days
 - **Slice:** pipeline-runs.
 - **Origin:** found in P6.0 (see "Measured"): `auto` never picks `full` while daily deltas succeed.
 - **Goal:** products that OFF deleted leave the catalog, and the delta files kept since the last full run stop piling up.

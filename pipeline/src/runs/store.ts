@@ -67,6 +67,8 @@ export interface RunStore {
    * out after that start may not be in it, so `--mode auto` measures the gap from here (P6.1).
    */
   lastCaughtUpAt(sourceId: string, job: string): Promise<Date | null>;
+  /** When the source's newest `completed` full run of this job started, or null (P6.6). */
+  lastFullAt(sourceId: string, job: string): Promise<Date | null>;
   /**
    * Which of `urls` a `completed` run of this source, job and mode stored as a raw object's
    * `request_url`. A failed, cancelled or errored run's files don't count, so they're fetched again.
@@ -192,6 +194,21 @@ export function createSupabaseRunStore(db: ServiceClient): RunStore {
         .limit(1)
         .maybeSingle();
       if (error) fail('Reading the last completed run', error);
+      return data ? new Date(data.started_at) : null;
+    },
+
+    async lastFullAt(sourceId, job) {
+      const { data, error } = await db
+        .from('ingestion_runs')
+        .select('started_at')
+        .eq('source_id', sourceId)
+        .eq('job', job)
+        .eq('mode', 'full')
+        .eq('status', 'completed')
+        .order('started_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) fail('Reading the last completed full run', error);
       return data ? new Date(data.started_at) : null;
     },
 
@@ -330,6 +347,19 @@ export function createMemoryRunStore(
             r.source_id === sourceId &&
             r.job === job &&
             (r.mode === 'full' || r.mode === 'delta') &&
+            r.status === 'completed',
+        )
+        .sort((a, b) => b.started_at.localeCompare(a.started_at))[0];
+      return last ? new Date(last.started_at) : null;
+    },
+
+    async lastFullAt(sourceId, job) {
+      const last = store.runs
+        .filter(
+          (r) =>
+            r.source_id === sourceId &&
+            r.job === job &&
+            r.mode === 'full' &&
             r.status === 'completed',
         )
         .sort((a, b) => b.started_at.localeCompare(a.started_at))[0];
