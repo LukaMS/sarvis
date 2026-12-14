@@ -1,6 +1,7 @@
 // The runs list and detail (P5.8) at desktop width. Runs, events, failures and raw files are
 // fixture rows created here under the `fixture` source (one raw file really uploaded) and deleted
-// afterwards. Real runs are only read. A non-admin gets no signed URL for a raw file.
+// afterwards. Real runs are only read. A non-admin gets no signed URL for a raw file. A run older
+// than 30 days with no events or failure examples left says they were purged (P6.9).
 import { createClient } from '@supabase/supabase-js';
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
@@ -17,7 +18,13 @@ const { url, key } = devAdminEnv();
 const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 
 const tag = randomUUID().slice(0, 8);
-const ids = { ok: randomUUID(), bad: randomUUID(), file: randomUUID(), gone: randomUUID() };
+const ids = {
+  ok: randomUUID(),
+  bad: randomUUID(),
+  old: randomUUID(),
+  file: randomUUID(),
+  gone: randomUUID(),
+};
 const path = `raw/fixture/${ids.ok}/1.json.gz`;
 const body = JSON.stringify({ hello: tag });
 
@@ -58,6 +65,14 @@ test.beforeAll(async () => {
         finished_at: iso(now - 50_000),
         counts: { fetched: 1 },
         error_summary: `E2E boom ${tag}`,
+      },
+      {
+        ...run,
+        id: ids.old,
+        status: 'completed_with_errors',
+        started_at: iso(now - 40 * 86_400_000),
+        finished_at: iso(now - 40 * 86_400_000 + 60_000),
+        counts: { fetched: 9, valid: 4, invalid: 5, inserted: 4 },
       },
     ]),
   );
@@ -112,7 +127,7 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   await db.storage.from('raw').remove([path]);
-  await db.from('ingestion_runs').delete().in('id', [ids.ok, ids.bad]); // children cascade
+  await db.from('ingestion_runs').delete().in('id', [ids.ok, ids.bad, ids.old]); // children cascade
 });
 
 test.describe('admin runs', () => {
@@ -164,6 +179,13 @@ test.describe('admin runs', () => {
     expect(download.suggestedFilename()).toBe('1.json.gz');
     const saved = await download.path();
     expect(readFileSync(saved).length).toBeGreaterThan(10);
+
+    // A run past the 30 days: its events and failure examples were purged; the counts stay.
+    await page.goto(`/admin/runs/${ids.old}`, { waitUntil: 'networkidle' });
+    await expect(page.getByTestId('run-count-invalid')).toContainText('5', { timeout: 20_000 });
+    await expect(page.getByTestId('run-events-purged')).toBeVisible();
+    await expect(page.getByTestId('run-failures-purged')).toBeVisible();
+    await page.screenshot({ path: '.screenshots/p69-run-purged.png', fullPage: true });
 
     expect(consoleErrors).toEqual([]);
   });

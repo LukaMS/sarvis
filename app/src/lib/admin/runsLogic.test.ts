@@ -11,6 +11,7 @@ import {
   payloadText,
   rawFileName,
   rawState,
+  runDetailPurged,
   statusTone,
 } from './runsLogic';
 
@@ -96,5 +97,14 @@ describe('misc', () => {
     expect(rawState({ deletedAt: null })).toBe('available');
     expect(rawState({ deletedAt: '2026-01-01' })).toBe('deleted');
     expect(rawFileName('raw/off/abc/1.json.gz')).toBe('1.json.gz');
+  });
+});
+
+describe('runDetailPurged', () => {
+  const now = new Date('2026-12-14T12:00:00Z');
+  it('says purged only for a run older than 30 days with no rows left', () => {
+    expect(runDetailPurged({ startedAt: '2026-11-01T00:00:00Z' }, 0, now)).toBe(true);
+    expect(runDetailPurged({ startedAt: '2026-11-01T00:00:00Z' }, 3, now)).toBe(false);
+    expect(runDetailPurged({ startedAt: '2026-12-01T00:00:00Z' }, 0, now)).toBe(false);
   });
 });

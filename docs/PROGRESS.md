@@ -3,6 +3,19 @@
 
 Newest entry first.
 
+## 2026-12-14 — P6.9 Row-retention purges (done)
+
+**What changed** (D-160): `npm run pipeline -- rows cleanup [--dry-run]` (`pipeline/src/rows/cleanup.ts`): six rules, each a pure plan plus guarded deletes in batches of 200; prints per rule what went and why the rest stayed. Weekly as the `rows-cleanup` job of `Pipeline OFF` (after the raw cleanup, `needs` + `always()`, issue "Row cleanup failed"; dispatch `rows-cleanup` / `rows-cleanup-dry-run`). The admin run page says when a 30-day-old run's events or failure examples were purged.
+**Rules:** events and validation failures after 30 days; `off_lookups` misses, errors and stuck claims after 30 days (found rows stay: categorize-tags reads them); `off_lookup_calls` after a day; `brand_company` candidates brand-candidates superseded 30+ days ago with no queue row, edge or listing; queue rows a job resolved 90+ days ago whose item is gone.
+**Kept, unlike BUDGET's old plan:** rejected candidates, admin-superseded and listing candidates, resolved queue rows of live items (every "queue once" check reads them), rows a person resolved, and all `raw_objects` rows of deleted files (927 of 2,935 still named by a fact; OFF and SEC skip re-fetches by them).
+**Dev:** dry run = real run: 1,038 events, 421 failures, 2 lookup calls (1,461 rows); kept 56 superseded candidates (all < 30 days), 72 resolved queue rows (66 person-resolved, 6 live items). Second run: 0. `ingestion_run_events` 1,822 → 795 live rows, `validation_failures` 576 → 155; sizes unchanged (2.1 MB, 0.5 MB) until autovacuum reuses the space (dead tuples 260 → 1,298 and 135 → 556). `brand-candidates`, `apply-brand-links`, `defunct-owners` `--dry-run`: 0 / 0 / 0 before and after.
+**Budget (re-baselined, BUDGET §1, §3, §4, §7):** +21 MB in §3 (`raw_objects` 6k → 22k rows, `review_queue` 15k → 25k, `match_candidates` 40k → 45k, new `off_lookups` line). Catalog estimate 331 → **≈ 352 MB (~2 MB over 350)**, whole DB 422 → **≈ 445 MB** (critical line 450). New §7 lever 6: purge deleted raw files' rows nothing names (≈ 9 MB a year). P6.10's monitor watches the measured numbers (today 146 MB).
+`typecheck`, `npm test` (1,721 pass), lint and format (my files), `e2e/admin-runs.spec.ts` (screenshot `.screenshots/p69-run-purged.png`) pass.
+
+**Next:** P6.10.
+
+---
+
 ## 2026-12-14 — P6.18 Wikidata: fix what the first full run got wrong, then switch its schedule on (done)
 
 **What changed** (D-159): `wikidata@1.8.0`: no pick for a brand string on fewer than 3 products (every tier: Nuts and Mirage came through the brand-class tier, a stricter reading of D-158's "single-candidate", easy to narrow); under 20 products a lone pick also needs a grocery, food or consumer-goods class or industry (new `goods`/`consumer` class flags). OFF brands are reused only by the item's label, so no rename and no `-2` from a shared alias. `brand-resolver@1.2.0`: a product on a Wikidata brand stays unless a seed, merge or rejection moves it (`stays`); `IGNORED_KEYS.kelloggs = ['kellanova']`. Cron `7 10 2 * *` on in `Pipeline sources`.

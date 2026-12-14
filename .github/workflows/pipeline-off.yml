@@ -11,6 +11,8 @@
 #
 # Weekly, the same workflow runs the raw-retention cleanup (P6.3, D-092): raw files past their
 # source's retention (DATA_MODEL §5) are deleted and their rows marked. A dispatch picks the task.
+# After it, the row-retention cleanup (P6.9, D-160): run events, validation failures, stale on-scan
+# lookups, candidates the job superseded and resolved queue rows whose item is gone (DATA_MODEL §3).
 #
 # Weekly, it also backs up what a re-import can't rebuild (P6.4, D-154): `export backup` to the
 # private `backups` bucket, and the same folder to the private repository <owner>/sarvis-backups
@@ -32,11 +34,18 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: 'off (default; then the derived chain), derived (the chain alone), raw-cleanup, raw-cleanup-dry-run (lists what would go), or backup'
+        description: 'off (default; then the derived chain), derived (the chain alone), raw-cleanup, raw-cleanup-dry-run (lists what would go), rows-cleanup, rows-cleanup-dry-run (counts per rule), or backup'
         type: choice
         # 'off' is quoted: bare, YAML reads it as false, the input has no valid default and a
         # manual dispatch skips both jobs (found in P5B.13).
-        options: ['off', derived, raw-cleanup, raw-cleanup-dry-run, backup]
+        options:
+          - 'off'
+          - derived
+          - raw-cleanup
+          - raw-cleanup-dry-run
+          - rows-cleanup
+          - rows-cleanup-dry-run
+          - backup
         default: 'off'
       mode:
         description: 'OFF only: auto (default), delta or full'
@@ -173,6 +182,37 @@ jobs:
         uses: ./.github/actions/failure-issue
         with:
           title: Raw cleanup failed
+
+  # Its own job, so a failure has its own issue. On the schedule it runs after the raw cleanup
+  # (`needs`), whatever that job's result: `always()`, so a failed or skipped raw cleanup can't skip
+  # or hang it.
+  rows-cleanup:
+    needs: raw-cleanup
+    if: ${{ always() && (github.event.schedule == '47 10 * * 0' || (github.event_name == 'workflow_dispatch' && startsWith(inputs.task, 'rows-cleanup'))) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      # Prints counts per rule and the reasons rows were kept: no row contents.
+      - name: Row-retention cleanup
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_DEV_URL }}
+          SUPABASE_DEV_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_DEV_SERVICE_ROLE_KEY }}
+          DRY_RUN: ${{ inputs.task == 'rows-cleanup-dry-run' && '--dry-run' || '' }}
+        run: npm run pipeline -- rows cleanup $DRY_RUN
+
+      - name: Open or update the failure issue
+        # `cancelled()` too: a job that hits timeout-minutes ends cancelled, not failed.
+        if: ${{ failure() || cancelled() }}
+        uses: ./.github/actions/failure-issue
+        with:
+          title: Row cleanup failed
 
   backup:
     if: ${{ github.event.schedule == '17 11 * * 0' || (github.event_name == 'workflow_dispatch' && inputs.task == 'backup') }}
