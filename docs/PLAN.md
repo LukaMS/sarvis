@@ -228,7 +228,7 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - The Phase 4 rules (provenance, idempotent, decisions don't get overwritten) and the Phase 5 rule (tests never decide real rows) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P6.5 Derived jobs run after the daily OFF run
+### [~] P6.5 Derived jobs run after the daily OFF run
 - **Slice:** ops.
 - **Goal:** a product that a delta adds has its brand, owner and category the same day, with no manual step.
 - **Deps:** P6.0.

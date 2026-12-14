@@ -38,7 +38,7 @@ describe('pipeline-off workflow', () => {
   });
 
   it("quotes 'off' in the task input: bare, YAML reads it as false and a dispatch skips every job", () => {
-    expect(text).toMatch(/options: \['off', raw-cleanup, raw-cleanup-dry-run, backup\]/);
+    expect(text).toMatch(/options: \['off', derived, raw-cleanup, raw-cleanup-dry-run, backup\]/);
     expect(text).toMatch(/^ {8}default: 'off'$/m);
   });
 
@@ -54,6 +54,9 @@ describe('pipeline-off workflow', () => {
       'SUPABASE_DEV_URL',
       'SUPABASE_DEV_SERVICE_ROLE_KEY',
       'PIPELINE_CONTACT_EMAIL',
+      // The derived chain reads our own tables only: no contact email.
+      'SUPABASE_DEV_URL',
+      'SUPABASE_DEV_SERVICE_ROLE_KEY',
       // The cleanup sends nothing to an outside host, so it doesn't get the contact email.
       'SUPABASE_DEV_URL',
       'SUPABASE_DEV_SERVICE_ROLE_KEY',
@@ -84,6 +87,12 @@ describe('pipeline-off workflow', () => {
     expect(text).toMatch(/npm run pipeline -- raw cleanup \$DRY_RUN/);
   });
 
+  it('runs the derived chain after a successful OFF run, or alone by dispatch', () => {
+    expect(text).toMatch(/npm run pipeline -- chain derived/);
+    expect(text).toMatch(/needs\.off\.result == 'success'/);
+    expect(text).toMatch(/inputs\.task == 'derived'/);
+  });
+
   it('backs up weekly to the bucket and to the private backup repository, keeping 8', () => {
     expect(text).toMatch(/- cron: '17 11 \* \* 0'/);
     expect(text).toMatch(
@@ -97,14 +106,17 @@ describe('pipeline-off workflow', () => {
 
   it('opens a failure issue when any job fails, from a step in that job', () => {
     // A separate job that `needs` both hung for 30 minutes when one of them was skipped (P6.3).
-    expect(text).not.toMatch(/^ {4}needs:/m);
+    // The one `needs` (derived -> off) has `always()` in its condition, so a skipped `off` can't hang it.
+    expect([...text.matchAll(/^ {4}needs:.*$/gm)].map((m) => m[0].trim())).toEqual(['needs: off']);
+    expect(text).toMatch(/^ {4}if: \$\{\{ always\(\) && /m);
     const steps = [
       ...text.matchAll(
         /if: \$\{\{ failure\(\) \|\| cancelled\(\) \}\}\r?\n\s+uses: \.\/\.github\/actions\/failure-issue/g,
       ),
     ];
-    expect(steps).toHaveLength(3);
+    expect(steps).toHaveLength(4);
     expect(text).toMatch(/title: Pipeline OFF failed/);
+    expect(text).toMatch(/title: Derived jobs failed/);
     expect(text).toMatch(/title: Raw cleanup failed/);
     expect(text).toMatch(/title: Backup failed/);
     const action = readFileSync(
