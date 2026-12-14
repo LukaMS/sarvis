@@ -174,6 +174,7 @@ This table is mirrored in the `public.sources` table (one row per S-id, joined o
 | Key fields | **`product_code` (GTIN, key)**, **`price` (key)**, **`currency` (key)**, **`date` (key)**, **`price_is_discounted` (key)**, `price_without_discount`, `price_per`, **`location_osm_id` / `location_osm_type` (key)**, `proof_id`, `source`. |
 | Est. rows / size | Hundreds of Canadian rows today. Negligible size. |
 | Verdict | **use**: free, open and GTIN-keyed (ODbL accepted, D1). Too thin to rely on. Prices from consenting users' receipts may be contributed back (D7). |
+| Refresh (P6.7) | Mondays 10:07 UTC, `Pipeline sources`, `--mode full` (the daily dump has no delta), then `price-bounds`. Stale after 15 days. Terms re-checked 2026-12-14: `prices.openfoodfacts.org/robots.txt` is still empty (200, 0 bytes), so nothing is disallowed. |
 | Pipeline (P3.9) | Source `open-prices` (D-060). Reads both daily dumps; on 2026-11-03 prices.jsonl.gz was 22.6 MB (340,038 prices, 715 CAD) and locations.jsonl.gz 1.2 MB (7,781 locations, 100 Canadian OSM). Terms re-checked 2026-11-03: robots.txt still empty; the data guide still asks for ODbL compliance and adds "contributing back any product you add using this SDK" (we don't use their SDK). No change, so `terms_checked_at` stays 2026-10-26. Since P3.10a, price URLs are rebuilt from `url_template` `https://prices.openfoodfacts.org/prices/{external_id}` (D-061). |
 | ODbL extract (P3.8) | Published as `public-exports/odbl/<export id>/` (`products.csv.gz`, plus the Open Prices `stores.csv.gz` and `price_observations.csv.gz`, and a `README.md` naming the ODbL, the sources and the date). Public URL: `<SUPABASE_URL>/storage/v1/object/public/public-exports/odbl/<export id>/<file>`; the latest 2 exports are kept (D-062). |
 
@@ -193,6 +194,7 @@ This table is mirrored in the `public.sources` table (one row per S-id, joined o
 | Key fields | **product name and unit (key)**, **geography (key)**, **reference month (key)**, **value (CAD, key)**, vector id. |
 | Est. rows / size | About 220 Ontario + Canada series × monthly values, a few thousand rows. Under 1 MB. |
 | Verdict | **use** as a **price-sanity reference** for validation (flag observations far from the Ontario average) and for context in the app. Not a store price. |
+| Refresh (P6.7) | Mondays 10:27 UTC, `--mode full` (the cube publishes monthly; a re-run within 12 h is served from the HTTP cache), then `price-bounds`. Stale after 15 days. Terms re-checked 2026-12-14: robots.txt names only scraper bots (none of ours), no rule on `/t1/wds/`. |
 | Pipeline (P3.11) | Source `statcan-18100245` (D-063). WDS `getCubeMetadata`, then `getDataFromCubePidCoordAndLatestNPeriods` for the Canada and Ontario series of all 110 products (220 series, 20 per POST, 12 requests a run at 0.5 req/s). On 2026-11-03: cube end 2026-08-01, release 2026-10-07; 25,520 values, none suppressed. Terms re-checked 2026-11-03: the Open Licence page (modified 2025-07-10) and robots.txt (`Crawl-delay: 2`, `/t1/wds/` allowed) are unchanged, so `terms_checked_at` stays 2026-10-26. Attribution: "Source: Statistics Canada, Table 18-10-0245-01, <reference month>." |
 
 ---
@@ -454,6 +456,7 @@ Under CLAUDE.md ("Ask me before using a source whose terms prohibit automated ac
 | Key fields | **CIK (key)**, company name (key), filing accession number and date (key; provenance), Exhibit 21 subsidiary names (key) and jurisdictions. |
 | Est. rows / size | About 50–100 parent companies × tens to hundreds of subsidiaries each. Under 5 MB. |
 | Verdict | **use**: authoritative evidence for parent → subsidiary edges. Exhibit 21 is free text, so parsing goes to the review queue. |
+| Refresh (P6.7) | The 1st of each month, 10:07 UTC, `--mode full`; an exhibit already stored by a completed run isn't fetched again. Stale after 62 days. Needs `PIPELINE_CONTACT_EMAIL` (declared User-Agent, SEC Fair Access policy). Terms: not re-fetched on 2026-12-14, because `www.sec.gov` answers a request without a declared User-Agent with the rate-limit page; the Fair Access policy text of 2026-11-04 stands, and the first dispatch is the check. |
 
 ### S21 Corporations Canada: federal corporations open data
 
@@ -471,6 +474,7 @@ Under CLAUDE.md ("Ask me before using a source whose terms prohibit automated ac
 | Key fields | Confirmed 2026-11-04 (all four English files share them): Corporation number, Business number (BN), Corporate name - form 1, Corporate name - form 2, Governing legislation, Status, Status Detail, Anniversary date, Year of last annual filing, Date of last annual meeting, Street, Street 2, City/town, Province/territory, Country, Postal code, Minimum number of directors, Maximum number of directors. UTF-8 with a BOM, RFC 4180 quoting, no line breaks inside fields. The number has no check-digit hyphen or leading zero: `126764` is shown as `012676-4` on the Corporations Canada page. One corporation's page: `https://ised-isde.canada.ca/cc/lgcy/fdrlCrpDtls.html?p=0&corpId=<number>`. |
 | Est. rows / size | Measured 2026-11-04: active CBCA 645,496 rows (104 MB), active other 51,319 (9 MB), inactive CBCA 837,960 (159 MB), inactive other 42,890 (9 MB). P3.18 reads the two active files and stores only matches: 20 of 160 Canadian companies (D-075). |
 | Verdict | **use**, low priority: an identity check, not an ownership graph. |
+| Refresh (P6.7) | The 1st of each month, 10:37 UTC, `--mode full`. Stale after 62 days. The runner downloads the 113 MB once a month and does **not** `actions/cache` it: GitHub evicts caches unused for 7 days, so a monthly job would never hit it. Terms re-checked 2026-12-14: `ised-isde.canada.ca` robots.txt sets crawl delays for named bots only; the pipeline keeps its 20 s delay. |
 
 ### S22 OpenCorporates API
 
