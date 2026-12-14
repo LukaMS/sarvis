@@ -2900,3 +2900,17 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Out:** changing what a full run deactivates.
 - **Files:** `pipeline/src/runs/auto-mode.ts` and its test, `pipeline/src/sources/off/**`, `docs/COMMANDS.md`, `docs/DECISIONS.md`.
 - **Verification:** unit tests (13 days since the full run: delta; 14: full; the day after a full run: delta; a failed full run doesn't count); one `mode=full` dispatch on Actions completes: duration, products deactivated with 5 examples checked against OFF (gone there), `npm run pipeline -- raw cleanup --dry-run` lists the older delta runs as deletable; `check:off-delta` and `check:taxonomy` pass; the next scheduled run chooses delta.
+
+### [x] P6.7 Schedules: Open Prices, StatCan, SEC EDGAR and Corporations Canada
+- **Slice:** ops.
+- **Goal:** the four short sources refresh on their own, each with a failure issue.
+- **Deps:** P6.5.
+- **In:**
+  - A new workflow `Pipeline sources` (`.github/workflows/pipeline-sources.yml`) under the phase's workflow rules: a `source` choice on dispatch, one job per source, each with its own failure-issue title.
+  - Schedules (the table above): Open Prices and StatCan on Mondays, then `price-bounds`; SEC EDGAR and Corporations Canada on the 1st. None has deltas, so each runs `--mode full`. Pick minutes that leave the 09:17 OFF run first in the queue.
+  - Re-check each source's terms and robots.txt (the phase rule). SEC needs `PIPELINE_CONTACT_EMAIL`, which is already a secret.
+  - Corporations Canada reads 113 MB of CSV through the dump cache. Say whether the runner caches it (`actions/cache`, 10 GB limit) or downloads it once a month, and why.
+  - SOURCES.md: a "Refresh" line per source with its interval.
+- **Out:** Wikidata and Wikipedia (P6.8). GDELT and RSS (Phase 7).
+- **Files:** `.github/workflows/pipeline-sources.yml`, `pipeline/test/workflow-sources.test.ts`, `docs/catalog/SOURCES.md`, `docs/COMMANDS.md`.
+- **Verification:** the workflow test; one dispatch per source with its run URL and run row; a second dispatch of each inserts and updates 0 rows; a forced failure of one job opens its issue; no key or email in a log; the budget lines for `price_observations` and `reference_prices` if their rows grew.
