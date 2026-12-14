@@ -3,17 +3,6 @@
 
 Newest entry first.
 
-## Waiting on Luka
-
-**P6.18: the first unattended full Wikidata run approved wrong items for long-tail OFF brands. How should Wikidata matches be handled? (D-054 says a systematic class of wrong matches comes to you.)**
-On 2026-12-14 the run gave OFF brands unrelated Wikidata items and approved them by rule (D-054). Examples: GV → Google Ventures, Voisin → an aircraft maker, Andi → an AI search engine, Templar → a car, Mochi → a shoe brand, Ems → a chemicals group. It also renamed some OFF brands ("Sweets" became "Lavela Food Mart"), and it moved 270 Kellogg's products onto the Kellanova company item, now shown under Mars. These are mostly brands on 1 to 3 products each, except Kellogg's. The monthly Wikidata schedule is off until this is fixed, and nobody uses the app yet. Options:
-1. **Keep "no review" (D-054), but tighten the matching** *(recommended)*. A match whose item isn't a food, drink, retail or consumer-goods brand or company (by its Wikidata class and industry) isn't taken. Neither is a single-candidate match for a brand string on fewer than 3 products. An OFF brand is never renamed to an item whose label doesn't share its name, and products aren't moved between brands by an alias alone. Then fix the dev data from the snapshot. You still review nothing. Some real long-tail owners are lost.
-2. **Hold long-tail Wikidata matches** (brands on fewer than 20 products, the D-077 line) as `pending`, hidden from users and not queued. This is safest, but most of the 85 owners this run added would stay hidden.
-3. **Send every new Wikidata match to the review queue** (about 100 a month at this run's rate). This reverses D-054.
-In every option the code fixes (a) and (b) in P6.18, the renames and the product moves, go ahead, and the run's wrong rows on dev get corrected.
-
----
-
 ## 2026-12-14 — P6.8 Schedules: Wikidata and Wikipedia (done; Wikidata's schedule split to P6.18)
 
 **What changed:** `Pipeline sources` gains `wikipedia` (Mondays 10:47 UTC, `--mode full`) and `wikidata` (`--mode full`, then `job defunct-owners`, then `chain derived`; 300-minute timeout; its own HTTP cache key `wikidata-http-`). **Wikidata's cron is off**: the full run below took wrong items, so P6.18 adds it back after the fixes. **Ownership stop rule** (D-157): a run that would end more than 25 approved edges of a table fails before writing that batch (`SafeguardError`, override `PIPELINE_MAX_ENDED_EDGES`). Terms re-checked (S17, S19): nothing prohibits our access. New: Wikimedia's 2026 API limit (200/min with a compliant User-Agent; we send ≤ 60), and WDQS v1 may degrade from February 2027, so P6.17 was added (sonnet).
@@ -26,7 +15,9 @@ In every option the code fixes (a) and (b) in P6.18, the renames and the product
 **Budget:** DB 150.0 → 151.8 MB; `companies` 1.92 → 2.05 MB, `brand_ownership` 1.23 MB and `company_ownership` 0.60 → 0.61 MB; `documents` 1,203 → 1,252 rows (1.42 → 1.57 MB); `raw` bucket 22.7 → 25.5 MB (+1,188 objects, 1,135 of them Wikidata's).
 `typecheck`, `lint`, `npm test` (1,697 + new) pass; CI green on the wip commit, and `Dev DB checks` passed.
 
-**Next:** P6.18 is waiting on the question above; P6.9 is ready.
+**Owner's answer (2026-12-14, via the dashboard, D-158):** option 1. Wikidata stays unreviewed (D-054), and matching is tightened instead: a food, drink, retail or consumer-goods class or industry is required; no single-candidate match for a string on fewer than 3 products; no renames; no product moves by an alias alone; and the dev data gets fixed.
+
+**Next:** P6.18 (opus), then P6.9.
 
 ---
 

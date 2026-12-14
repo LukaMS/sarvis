@@ -1358,3 +1358,13 @@ The independent review (`docs/REVIEW.md`) ended with eight questions. The owner 
 - **Override:** `PIPELINE_MAX_ENDED_EDGES=<n>` for one run a person has checked. Not set in any workflow.
 - **Rejected:** a share of all approved edges (the number moves as the catalog grows, and a fixed count is easier to read in an issue); counting added owners (a brand gaining its first owner is the normal case, and a second owner is already held by the index); a pre-run dry pass (a dry run doesn't diff against stored rows, and it would double a 66 to 99 minute run).
 - **Wikidata's HTTP cache** is saved under its own key (`wikidata-http-`), not the shared `pipeline-http-`: its ~50 MB of SPARQL answers expire after 12 h, so only a same-day re-run uses them, and every other job would otherwise restore them. A deliberate exception to the Phase 6 "as Pipeline OFF does" cache rule.
+
+## D-158 Wikidata long-tail matches: tighten the rules, keep no review — Accepted by owner (2026-12-14, for P6.18)
+- **Why it came up:** the first unattended full Wikidata run (P6.8) took unrelated items for long-tail OFF brands and approved them by D-054 (GV → Google Ventures, Voisin → an aircraft maker, Andi → an AI search engine). It also renamed OFF brands and moved 270 Kellogg's products by alias. D-054 sends a systematic class of wrong matches to the owner.
+- **Answer (option 1 of 3):** Wikidata stays unreviewed (D-054 stands). The matching gets stricter:
+  - an item must have a food, drink, retail or consumer-goods class or industry;
+  - no single-candidate match for a brand string on fewer than 3 products;
+  - an OFF brand is never renamed to an item whose label doesn't share its name;
+  - products don't move between brands by an alias alone;
+  - the wrong rows on dev are corrected.
+- **Rejected:** holding long-tail matches as `pending` (most new owners would stay hidden); a review queue for every new match (reverses D-054). The owner accepts losing some real long-tail owners.

@@ -228,18 +228,18 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - The Phase 4 rules (provenance, idempotent, decisions don't get overwritten) and the Phase 5 rule (tests never decide real rows) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P6.18 Wikidata: fix what the first full run got wrong, then switch its schedule on 🟡
+### [ ] P6.18 Wikidata: fix what the first full run got wrong, then switch its schedule on
 - **Slice:** pipeline-runs.
 - **Origin:** found in P6.8 (the full dispatch of 2026-12-14, Actions run 49366376486, `ingestion_runs` 636f2dfb).
 - **Goal:** the monthly Wikidata run adds owners without taking wrong items for OFF brands or moving products between brands, and nothing it gets wrong reaches users.
 - **Deps:** P6.8.
-- ⏸ 2026-12-14: waiting on the owner (PROGRESS "Waiting on Luka"): how to handle a systematic class of wrong long-tail matches under D-054. Left: everything below.
+- **Decided by the owner (2026-12-14, D-158):** keep D-054 (no review) and tighten the matching: an item must have a food, drink, retail or consumer-goods class or industry; no single-candidate match for a brand string on fewer than 3 products; no renames; no product moves by an alias alone; fix the dev data.
 - **What the run did** (before and after in PROGRESS P6.8; the snapshots are `.cache/p68/before.json.gz` and `after.json.gz` on the owner's machine, local only): 100 existing brand rows changed (most took a QID), 88 brand and 23 company edges approved, 3 brand and 1 company approved edges ended, 82 brands' visible owner changed (480 products), 8 new `-2` brands, 0 rows a person decided changed.
   - **(a) An OFF brand renamed to another thing.** `reuseOffBrands` (D-102) gives an OFF brand to a Wikidata item whose alias has its key, and the item's label replaces the name: "Sweets" became "Lavela Food Mart", "GIM" a Belgian GIS company, "WCD" an Estonian design firm, "Il Casolare", "Walker & Sons". `link-brands` then finds no brand for the string, makes `<slug>-2` and moves the products (5 of the 8 `-2` brands).
   - **(b) A new Wikidata brand takes products by alias.** `link-brands` moved 270 products from `kelloggs` (Q130326112) to `kellanova` (Q856897, the company item, named "Kellogg's", now under Mars; Canadian cereal is WK Kellogg's), 8 from `cooks-venture` to `cooks`, 2 from `dunkin` to `dunkin-2`; `waisa-2` and `kellanova-2` are new duplicates.
   - **(c) Long-tail single-candidate matches to unrelated items**, approved by rule: GV → Google Ventures, Voisin → an aircraft maker, Andi → an AI search engine, Templar → a car, Mochi → a shoe brand, Iru → Kandji, Curato → an AI firm, Ems → a Swiss chemicals group, Arabia → Finnish ceramics, OK Mart (Taiwan), Joe's → a British company, Nuts → Nestlé's bar.
 - **In:**
-  - The fix the owner picks for (c), plus (a) and (b): no rename of an OFF brand whose name the item's label doesn't share; no product move by an alias alone when the product's brand already has a QID; both with tests and a version bump. Record in DECISIONS.
+  - The D-158 rule for (c), plus (a) and (b): no rename of an OFF brand whose name the item's label doesn't share; no product move by an alias alone when the product's brand already has a QID; both with tests and a version bump. Record in DECISIONS.
   - Correct the dev data from the snapshots: restore the changed brand rows and product links, reject or end the wrong edges (rejected, never deleted), merge or reject the `-2` duplicates.
   - One more full dispatch and the P6.8 comparison (edges added, ended, re-pointed; held; queue rows; `-2` slugs 0; person-decided changes 0), 20 products listed and 10 checked by hand, then a second dispatch that writes nothing.
   - Add the cron `7 10 2 * *` back to `Pipeline sources` and its workflow test. If P6.11 is done, its stale table's Wikidata row counts from then.
