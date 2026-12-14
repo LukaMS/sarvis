@@ -162,33 +162,249 @@ Planned in P5.0 (D-124).
 
 ---
 
-## Phase 6 — Scheduling and operations (outline)
+## Phase 6 — Scheduling and operations
 
-**Exit:** scheduled runs work on GitHub Actions for a full week with no manual steps. Failures open an issue, and budget alarms work.
+**Exit:**
+- Scheduled runs work on GitHub Actions for a full week with no manual steps. Failures open an issue, and budget alarms work.
+- Added in P6.0 (D-155): no test signs in to or writes to the dev project, and a restore from the backup repository has been run and timed.
 
-### [ ] P6.0 Refine Phase 6 into session-sized tasks
-- **Goal:** turn this outline into session-sized tasks in the Phase 4 format, ending with an exit-check task, and point the next phase's `.0` Deps at that exit check.
-- **Models:** give every task you create a model (`opus`, `sonnet` or `haiku`) under the rule in **How this file works**, set it on the dashboard with the PATCH call there, and list the models in PROGRESS. This refinement task is `opus`.
-- **Deps:** P5.15, P5B.3.
-- **Already done early (review, D-080):** P6.1 (scheduled OFF refresh and keep-alive), P6.2 (dev-database checks in CI) and P6.3 (raw-retention cleanup) ran inside Phase 4 and are under **Done**. P2.24 added the run lock and database retries. P6.4 (backups) was added by the 2026-12-12 review and runs first. P6.0 numbers its tasks from P6.5.
-- **Inputs from the review (D-080):**
-  - **Production:** the dev project becomes production at launch (owner decision). Plan the cut-over: remove test users and fixture rows, rotate keys, rename the env variables, and give the pipeline an explicit target that can't be set by accident. The dev-only checks (`check:*`, the e2e users) need somewhere to run afterwards.
-  - **Backups:** P6.4 builds the weekly export and the restore. Left for this phase: a restore drill in the exit check, and the decision on user data once Phase 8 defines it.
-  - **Schedules for the other sources,** each with the P6.1 concurrency group.
-- **Inputs from the 2026-12-12 review (D-143):**
-  - **Derived jobs after an OFF delta.** Phase 4 left this to Phase 6 and the outline never listed it. A product that a delta adds gets no brand, owner or category until `link-brands`, `categorize-tags`, `categorize-names`, `brand-candidates`, `apply-brand-links` and `price-bounds` run. Chain them after the daily OFF run, in dependency order, each idempotent, and report what a normal day costs in minutes.
-  - **Where the tests run after the cut-over (decided):** on a local Supabase stack, in CI and on this machine (P5B.3 proves the migrations and the SQL tests there). Production is never a test target. Plan the move of the Playwright e2e, the pipeline e2e and `check:writers`, with a small seeded catalog, before the cut-over removes the test users. Read-only checks (`check:gtin`, `check:taxonomy`, the `eval` commands) may keep reading production.
-  - **The schedule can switch itself off.** GitHub disables scheduled workflows in a public repository after 60 days with no repository activity, and then nothing stops Supabase pausing the project a week later. Check the current rule, then decide: a keep-alive that doesn't depend on Actions, or an alert the owner sees.
-  - **`off_lookups` grows with every lookup and has no retention** (up to 14,400 rows a day at the cap). Add it to the row-retention purges.
-  - **Sessions no longer watch `Dev DB checks`** (PLAN "Verification budget"): a red run opens a `pipeline-failure` issue. Keep that true for every workflow this phase adds.
-- **Milestones:**
-  - Cron workflows per source with `workflow_dispatch`, concurrency groups, and `actions/cache` for the HTTP cache. (OFF done in P6.1, `Pipeline OFF`.)
-  - Supabase keep-alive. (Done: the daily `Pipeline OFF` run, P6.1.)
-  - Freshness policy: per-source refresh intervals and stale-price thresholds. OFF (P3.7): a daily `--mode delta` run plus a periodic `--mode full`. A gap of more than 14 days between delta runs loses files, so it should trigger a full run. A robots.txt 5xx fails a run (D-059), so the next scheduled run is the retry. (OFF done in P6.1: `--mode auto`.)
-  - Raw-retention cleanup job (retention per DATA_MODEL §5, using `retentionFor()` and `deleteRawFile()` from P2.14; the per-subject limit for Wikipedia and EDGAR needs a subject derived from `request_url`, D-044). (Done in P6.3, weekly.) Still open: the row-retention purges (events, validation failures, candidates, queue).
-  - A budget monitor (DB size, storage size, OpenRouter spend, egress) that warns at the thresholds in BUDGET §6, including the 330 MB trigger for the reserve lever 1 (D-070). Pick one unit for the thresholds: BUDGET is decimal MB, `pg_size_pretty` is 2^20 bytes (§2, found in P3.19a).
-  - Budget purges adopted in P3.13c (D-070): store-level `price_points_monthly` rows older than 6 months roll up to the banner; `company_scores` versions beyond the latest 2 (with their `score_citations`); `documents` that no entity, score or company links to.
-  - Failure notification by opening a GitHub issue. (Done for `Pipeline OFF` in P6.1.)
+Planned in P6.0 (D-155). P6.1 to P6.4 ran early and are under **Done**.
+
+**Measured when the phase was planned** (dev project, 2026-12-14; MB are decimal):
+- Whole DB 149.6 MB (first warning at 330 MB). Storage 29.1 MB (warning at 700 MB).
+- Scheduled today: OFF daily (31 scheduled delta runs in 45 days, 15 s on average), raw cleanup and the backup weekly. Every other source has only run from this machine. A full run takes: Open Prices 9 s, Corporations Canada 42 s, StatCan 92 s, Wikipedia 100 s, SEC EDGAR 199 s, OFF 5.5 min (8.8 at most), Wikidata 66 min (99 at most).
+- **The scheduled OFF run has never been a full run.** `--mode auto` picks `full` only when no completed run started in the last 13 days, so daily deltas keep it on `delta` for good. The last full run was 2026-12-08, from the CLI. Deltas can't signal deletions, and D-152 keeps every delta file after the newest full run, so deleted products and delta files both pile up until one happens (P6.6).
+- Derived jobs with little to do: `link-brands` 53 s, `categorize-tags` 27 s, `brand-candidates` 25 s, `categorize-names` 9 s, `apply-brand-links` 5 s, `price-bounds` 3 s. About 2 minutes together.
+- Rows past their planned retention: 1,038 of 1,431 `ingestion_run_events` and 421 of 508 `validation_failures` are older than 30 days. `off_lookups` 6 rows, `match_candidates` 1,301 (1,298 pending, 3 superseded), `review_queue` 667 (598 open, 69 dismissed), `raw_objects` 4,354 (2,935 marked deleted).
+- **BUDGET §4 plans to purge rejected candidates after 30 days, but `brand-candidates` reads them** to know which pairs an admin turned down (`pipeline/src/jobs/brand-candidates.ts:464-470`). Purging them would bring the proposals back (P6.9).
+- `company_scores` 66 rows (legacy, no later versions), `document_entities` 0, `price_points_monthly` 0, `ai_calls` 0: the D-070 budget purges have no rows to work on yet.
+- 7 auth users: 6 `e2e-*@example.com` and the owner. No `fixture` product or brand rows between test runs. `pg_cron` isn't installed.
+- The pipeline refuses any URL but the dev project's (`pipeline/src/env.ts`), so nothing can run against the local stack yet. The app specs open real rows by slug and id (`/company/kellanova`, `/company/loblaw-companies`, product `53a91862-…`, GTIN `010000005998`).
+- GitHub's rule, checked 2026-12-14 (docs.github.com, "Disabling and enabling a workflow"): in a public repository, scheduled workflows are disabled after 60 days with no repository activity.
+
+**Milestones:**
+
+| Milestone | What it covers | Tasks |
+|---|---|---|
+| Done early | OFF daily and keep-alive, dev-database checks in CI, raw retention, the weekly backup | P6.1 to P6.4 (done) |
+| M1 A fresh catalog every day | the derived jobs after the daily OFF run; a full OFF run every 14 days | P6.5, P6.6 |
+| M2 The other sources | schedules for Open Prices, StatCan, SEC EDGAR and Corporations Canada, then Wikidata and Wikipedia | P6.7, P6.8 |
+| M3 Retention and alarms | row purges; the budget monitor; stale schedules, self re-enable and the runbook | P6.9, P6.10, P6.11 |
+| M4 Tests leave the dev project | an explicit pipeline target and the pipeline tests on the local stack; a seeded catalog; the Playwright e2e on the local stack; test users and fixtures removed, neutral names | P6.12 to P6.15 |
+| Exit criteria | the exit check, with the week of runs and the restore drill | P6.16 |
+
+**Refresh intervals** (decided in P6.0, D-155; times are UTC; P6.11 alarms on the last column):
+
+| Source or job | Schedule | Stale when the newest completed scheduled run is older than |
+|---|---|---|
+| OFF (`--mode auto`: delta, or full every 14 days) | daily 09:17 (P6.1) | 2 days |
+| Derived jobs (`link-brands`, `categorize-tags`, `categorize-names`, `brand-candidates`, `apply-brand-links`, `price-bounds`) | after every source run | 2 days |
+| Open Prices, StatCan | Mondays | 15 days |
+| Wikipedia | Mondays | 15 days |
+| Wikidata, then `defunct-owners` | the 2nd of each month | 62 days |
+| SEC EDGAR, Corporations Canada | the 1st of each month | 62 days |
+| Raw cleanup, row cleanup, backup, budget check | Sundays | 15 days |
+
+A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.5); that stays.
+
+**Not in Phase 6:**
+- The production lock-down: rotating the keys, a read-only MCP, and migrations through a reviewed path. The owner put it in Phase 10, just before launch (2026-12-14, D-155). Until then the hosted project is still called dev, and sessions still apply migrations through the `supabase-dev` MCP.
+- The D-070 purges of old score versions, the `document_entities` cap, unlinked documents and store-level price rollups. None has a row to act on. Phase 7 and Phase 8 add each rule to the `rows cleanup` command (P6.9) when they create the rows (inputs added to P7.0 and P8.0).
+- Schedules for GDELT and RSS (Phase 7, with the sources themselves).
+- Starting pipeline runs from the admin portal (deferred, D-080).
+- Reading Supabase egress from a job: it needs an account-wide token, which doesn't belong in a public repository's secrets. It goes on the owner's monthly checklist (P6.11).
+- Backups of user data beyond `profiles` (Phase 8 defines it; input added to P8.0).
+- An outside uptime or cron service (a new dependency; P6.11 says whether one is still needed).
+
+**Feature slices** (each task touches exactly one): `ops`, `pipeline-runs`, `retention`, `monitor`, `test-infra`, `release-check`.
+
+**Rules for every task in this phase:**
+- **Workflows.** A workflow that writes to the hosted project runs on `schedule` and `workflow_dispatch` only (never `push` or `pull_request`), uses the concurrency group `dev-db` with `queue: max`, has `permissions: contents: read, issues: write`, restores and saves the HTTP cache as `Pipeline OFF` does, and ends every job with the `failure-issue` step on `failure() || cancelled()` under its own title. Exit code 2 (completed with errors) fails the job. A text-level test like `pipeline/test/workflow-off.test.ts` guards each of these.
+- **Nobody watches a run.** A red run opens a `pipeline-failure` issue (a crossed budget line opens a `budget-alarm` issue), and the next session reads the open issues first.
+- **Public logs** (D-003): counts and ids of catalog rows, never keys, the contact email or anything about a user.
+- **Proof by dispatch.** A new schedule is verified by one manual dispatch: the run URL, the `ingestion_runs` row (`triggered_by`, counts, duration) and a second dispatch that writes nothing, in PROGRESS. The scheduled runs themselves are checked in the exit check.
+- **Purges.** Every purge has a `--dry-run` that prints counts per rule, deletes in batches, never removes a row a person decided (D-153's definition) or a row a job reads to avoid repeating itself, and has a test that proves both.
+- **Sources' terms.** Before a source is scheduled, re-read its terms and robots.txt and update `terms_checked_at` in SOURCES.md. Ask the owner if anything now prohibits automated access.
+- The Phase 4 rules (provenance, idempotent, decisions don't get overwritten) and the Phase 5 rule (tests never decide real rows) still apply. A new or changed command goes in `docs/COMMANDS.md`.
+- **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
+
+### [ ] P6.5 Derived jobs run after the daily OFF run
+- **Slice:** ops.
+- **Goal:** a product that a delta adds has its brand, owner and category the same day, with no manual step.
+- **Deps:** P6.0.
+- **In:**
+  - One definition of the chain, in dependency order: `link-brands`, `categorize-tags`, `categorize-names`, `brand-candidates`, `apply-brand-links`, `price-bounds`. Read what each job reads and writes first and confirm the order. A composite action or one CLI command, so P6.7 and P6.8 reuse it. A failed job stops the chain.
+  - The `off` job of `Pipeline OFF` runs the chain after the OFF step when that step succeeded. A dispatch can run the chain alone (`task=derived`). The chain's failure opens its own issue title.
+  - The first chain after a full import is the slow one (`link-brands` took 4.5 min on its first full run): check the job's timeout.
+  - The `off-lookup` edge function already links looked-up products (P4B.7). Say in PROGRESS whether the chain changes any of those rows.
+- **Out:** the seed jobs (`brand-seed`, `brand-fix`, `banner-seed`, `generic-items`): they follow their lists and are run by hand. Other sources' schedules (P6.7, P6.8).
+- **Files:** `.github/workflows/pipeline-off.yml`, `.github/actions/**` or `pipeline/src/cli.ts` and `pipeline/src/jobs/**`, `pipeline/test/workflow-off.test.ts`, `docs/COMMANDS.md`.
+- **Verification:** unit and workflow tests; one dispatch of the daily run: each job's run row (rows read and written) and the minutes for the whole job in PROGRESS, as the cost of a normal day; a second dispatch right after reads 0 in every job; a query showing that no product created by that day's delta has a brand string that resolves and no `brand_id`; `-f force_failure=true` still opens the issue.
+
+### [ ] P6.6 OFF: a full run every 14 days
+- **Slice:** pipeline-runs.
+- **Origin:** found in P6.0 (see "Measured"): `auto` never picks `full` while daily deltas succeed.
+- **Goal:** products that OFF deleted leave the catalog, and the delta files kept since the last full run stop piling up.
+- **Deps:** P6.5.
+- **Decided in P6.0 (D-155):** `auto` also picks `full` when the newest completed full run started 14 or more days ago. That makes D-152's sentence ("`auto` runs a full import at least every 14 days") true, and the 3 full extracts the raw retention keeps then cover 6 weeks.
+- **In:**
+  - `pipeline/src/runs/auto-mode.ts`: the second rule, set per source (`fullEveryDays: 14` on OFF; a source without it behaves as before). The log line gives the reason.
+  - A full run on the runner downloads the 1.5 GB export: check the 120-minute timeout and the runner's disk, and say how long the run took there.
+  - The chain (P6.5) runs after it. The deactivation safeguards (D-058, D-152) are not changed.
+- **Out:** changing what a full run deactivates.
+- **Files:** `pipeline/src/runs/auto-mode.ts` and its test, `pipeline/src/sources/off/**`, `docs/COMMANDS.md`, `docs/DECISIONS.md`.
+- **Verification:** unit tests (13 days since the full run: delta; 14: full; the day after a full run: delta; a failed full run doesn't count); one `mode=full` dispatch on Actions completes: duration, products deactivated with 5 examples checked against OFF (gone there), `npm run pipeline -- raw cleanup --dry-run` lists the older delta runs as deletable; `check:off-delta` and `check:taxonomy` pass; the next scheduled run chooses delta.
+
+### [ ] P6.7 Schedules: Open Prices, StatCan, SEC EDGAR and Corporations Canada
+- **Slice:** ops.
+- **Goal:** the four short sources refresh on their own, each with a failure issue.
+- **Deps:** P6.5.
+- **In:**
+  - A new workflow `Pipeline sources` (`.github/workflows/pipeline-sources.yml`) under the phase's workflow rules: a `source` choice on dispatch, one job per source, each with its own failure-issue title.
+  - Schedules (the table above): Open Prices and StatCan on Mondays, then `price-bounds`; SEC EDGAR and Corporations Canada on the 1st. None has deltas, so each runs `--mode full`. Pick minutes that leave the 09:17 OFF run first in the queue.
+  - Re-check each source's terms and robots.txt (the phase rule). SEC needs `PIPELINE_CONTACT_EMAIL`, which is already a secret.
+  - Corporations Canada reads 113 MB of CSV through the dump cache. Say whether the runner caches it (`actions/cache`, 10 GB limit) or downloads it once a month, and why.
+  - SOURCES.md: a "Refresh" line per source with its interval.
+- **Out:** Wikidata and Wikipedia (P6.8). GDELT and RSS (Phase 7).
+- **Files:** `.github/workflows/pipeline-sources.yml`, `pipeline/test/workflow-sources.test.ts`, `docs/catalog/SOURCES.md`, `docs/COMMANDS.md`.
+- **Verification:** the workflow test; one dispatch per source with its run URL and run row; a second dispatch of each inserts and updates 0 rows; a forced failure of one job opens its issue; no key or email in a log; the budget lines for `price_observations` and `reference_prices` if their rows grew.
+
+### [ ] P6.8 Schedules: Wikidata and Wikipedia
+- **Slice:** ops.
+- **Goal:** ownership and company summaries refresh unattended, and what a run is unsure of lands in the review queue, not in front of users.
+- **Deps:** P6.7.
+- **In:**
+  - `Pipeline sources` gains Wikidata (the 2nd of each month, full; 66 to 99 minutes measured, so a 180-minute timeout) and Wikipedia (Mondays). After Wikidata: `defunct-owners`, then the P6.5 chain.
+  - This is the first full Wikidata run since `wikidata@1.7.0` (P5B.12) and the first with nobody watching. Before the schedule is switched on: a dry run on a sample, then one full run by dispatch, compared before and after: approved owner and parent edges added, ended and re-pointed; edges held and queue rows opened; new brand slugs ending in `-2` (must be 0); rows a person decided that changed (must be 0, D-153). List 20 products whose visible owner changed and check 10 by hand, with sources.
+  - A stop rule for an unattended run. Read which safeguards the ownership writer has today (products have the D-058 deactivation guard). If one run could end or re-point a large share of approved edges with nothing stopping it, add a limit that fails the run before it writes, and record the number in DECISIONS.
+  - The run holds the `dev-db` queue for over an hour. Say how long the daily OFF run and `Dev DB checks` waited.
+  - WDQS: one query at a time and the User-Agent as today; re-check the terms (the phase rule).
+- **Out:** changing the match rules or the auto-approve rule (D-054, D-067).
+- **Files:** `.github/workflows/pipeline-sources.yml`, `pipeline/test/workflow-sources.test.ts`, `pipeline/src/sources/wikidata/**` or `pipeline/src/db/writers/ownership.ts` only for the stop rule, `docs/catalog/SOURCES.md`, `docs/COMMANDS.md`, `docs/DECISIONS.md`.
+- **Verification:** the before-and-after numbers and the 10 hand checks in PROGRESS; a wrong owner found becomes a correction or a task, and the schedule stays off until it is understood; a Wikipedia dispatch with nothing changed fetches only the checks and stores no raw file; the budget lines for the ownership tables, `documents` and the `raw` bucket (BUDGET §3, §5); the workflow test.
+
+### [ ] P6.9 Row-retention purges
+- **Slice:** retention.
+- **Goal:** the bookkeeping tables stop growing without bound, and no purge removes a decision or makes a job repeat itself.
+- **Deps:** P6.0.
+- **In:**
+  - `npm run pipeline -- rows cleanup [--dry-run]`, built like `raw cleanup` (D-092): one pure plan per rule, guarded deletes in batches. Weekly in `Pipeline OFF`, after the raw cleanup, with its own failure issue. Rules are a list, because Phases 7 and 8 add theirs.
+  - `ingestion_run_events` and `validation_failures`: older than 30 days (DATA_MODEL §3.1). The admin runs page must still open an old run and say its events were purged.
+  - `off_lookups`: read how the lookup uses a row first (a cached miss, a hit, `asked`, the hold after a failed call), then delete what no longer answers anything. `off_lookup_calls` is purged by the lookup code after a day: add it here as a safety net.
+  - `match_candidates`: only rows the job itself superseded, after 30 days. **Never `rejected`, `accepted` or admin-superseded rows:** `brand-candidates` reads rejected rows to block the pair. BUDGET §4 assumed otherwise.
+  - `review_queue`: BUDGET planned to purge resolved rows after 90 days. First check every job that "queues once" (`apply-brand-links`, `defunct-owners`, the Wikidata holds, `admin_end_edge`): if it finds its earlier row to avoid queueing again, that row stays. Purge only what nothing reads, and say what is kept.
+  - `raw_objects` rows marked deleted: check which facts still point at them (`raw_object_id`) and decide keep or purge.
+  - `ingestion_runs` and `audit_log` are never purged.
+  - Re-baseline BUDGET §3 and §4 (the "≈ 45 MB" retention line) for everything kept longer than planned.
+- **Out:** the D-070 purges (Phases 7 and 8). Raw files (P6.3).
+- **Files:** `pipeline/src/rows/**`, `pipeline/src/cli.ts`, their tests, `.github/workflows/pipeline-off.yml`, `pipeline/test/workflow-off.test.ts`, `app/src/components/admin/runs/**` if the runs page needs the "purged" state, `docs/catalog/BUDGET.md`, `docs/catalog/DATA_MODEL.md`, `docs/COMMANDS.md`, `docs/DECISIONS.md`.
+- **Verification:** unit tests per rule, each with a decided row inside the window that survives; `--dry-run` on dev with counts per rule in PROGRESS, then the real run, then a second run that deletes 0; `brand-candidates`, `apply-brand-links` and `defunct-owners` with `--dry-run` report the same numbers before and after; `npm run e2e -- e2e/admin-runs.spec.ts`; table sizes and dead tuples before and after.
+
+### [ ] P6.10 Budget monitor
+- **Slice:** monitor.
+- **Goal:** the owner hears when a budget line is crossed, well before the limit.
+- **Deps:** P6.9.
+- **Decided in P6.0 (D-155):** one unit. The code compares bytes; BUDGET and every message use decimal MB (10^6 bytes), as §1, §3 and §5 already do.
+- **In:**
+  - `npm run pipeline -- budget check`: whole DB, catalog tables, each table, Storage per bucket, and `ai_calls.cost_usd` this month. The numbers come from one SQL function for the service role only (a migration and a SQL test; `private.admin_quality_stats` already has most of the queries).
+  - The BUDGET §6 thresholds as one typed table in code, each with its action text: DB 330, 400 and 450 MB; catalog 320 and 350 MB; Storage 700 and 800 MB; a table that grew 20 MB in a week; OpenRouter 80% and 95% of the cap.
+  - Weekly growth needs last week's numbers: a small `budget_snapshots` table (RLS on, admins read, one row per run and metric, kept for a year by a `rows cleanup` rule).
+  - A weekly job in `Pipeline OFF`, after `rows cleanup`. A crossed line opens or updates one `budget-alarm` issue per metric with the number, the line and the §6 action. Crossing a line is not a failed job; a job that can't measure is.
+  - OpenRouter: `ai_calls` is empty and the cap is set in Phase 7. Build the measure, test it on fixture rows, and skip it with a log line while no cap is configured.
+  - Rewrite BUDGET §2's unit note and §6 so each line says where it is measured and who acts.
+- **Out:** applying the §7 levers. Egress (the owner's checklist, P6.11). Changes to the Quality page, which already shows DB and Storage size.
+- **Files:** a new migration, `supabase/tests/budget_stats.sql`, `packages/core/src/db/database.types.ts`, `pipeline/src/budget/**`, `pipeline/src/cli.ts`, their tests, `.github/workflows/pipeline-off.yml`, `pipeline/test/workflow-off.test.ts`, `docs/catalog/BUDGET.md`, `docs/COMMANDS.md`.
+- **Verification:** unit tests per threshold (under, warning, critical); the SQL test (`anon` and a signed-in user are refused); `budget check` on dev with each metric and its line in PROGRESS (the DB should read about 150 MB); a dispatch with the thresholds scaled down by a test input opens the `budget-alarm` issue, with numbers and no row data; a run at the real thresholds opens none; the BUDGET line for the new table.
+
+### [ ] P6.11 A schedule that can't stop silently
+- **Slice:** monitor.
+- **Goal:** if scheduled runs stop, because GitHub disabled them, a job no longer starts, or the project paused, the owner finds out within days and knows what to do.
+- **Deps:** P6.8, P6.10.
+- **Decided in P6.0 (D-155):** both halves. The workflows keep themselves enabled, and one alert doesn't depend on Actions, because the first half can't be proven in less than 60 days.
+- **In:**
+  - Read the current rules and record them with URL and date: GitHub (the 60-day rule is confirmed; what counts as activity, whether the owner is emailed first, how a workflow is re-enabled) and Supabase (the 7-day pause, what counts as activity, the warning email, how long a paused project can be restored).
+  - **Keep enabled:** a weekly step calls the workflow-enable API for each scheduled workflow (`gh workflow enable`), with `actions: write` on that job only.
+  - **Stale schedules:** the monitor compares each row of the phase's "Refresh intervals" table (one typed table in code) with the newest completed scheduled run, and opens or updates a `pipeline-failure` issue "Stale: <job>". This catches one job that stopped starting, not Actions being off.
+  - **Without Actions:** the admin Quality page shows the age of the newest scheduled run, with a red banner past 48 hours (`testID`; the page already reads `ingestion_runs`).
+  - `docs/RUNBOOK.md`: what to do when workflows were disabled, the project paused, a run failed, a budget alarm opened, or a restore is needed; and a monthly owner checklist (Supabase egress on the dashboard against the 4 GB line, the Actions tab, mail from GitHub and Supabase).
+  - Say whether an outside ping is still worth a task, given what the two services email the owner.
+- **Out:** an outside uptime or cron service. A keep-alive inside the database (`pg_cron` isn't installed; add a task only if Supabase's docs say database-side activity counts).
+- **Files:** `.github/workflows/*.yml`, `pipeline/src/budget/**`, their tests, `app/src/app/(admin)/admin/quality/**`, `app/src/components/admin/**`, `e2e/admin-quality.spec.ts`, `docs/RUNBOOK.md`, `docs/DECISIONS.md`, `docs/COMMANDS.md`.
+- **Verification:** unit tests for the stale table (fresh, stale, never run); a dispatch shows the enable call succeeding for each scheduled workflow; a dispatch with the ages scaled down opens a "Stale" issue; `npm run e2e -- e2e/admin-quality.spec.ts e2e/admin-gate.spec.ts`; screenshots of the Quality page at 1280 × 800 with and without the banner (the stale state from a mocked response, not from real rows), 0 console errors.
+
+### [ ] P6.12 The pipeline names its target, and its tests run on the local stack
+- **Slice:** test-infra.
+- **Goal:** the pipeline, its e2e and the write checks run against the local stack, and nothing writes to a hosted project unless the target says so.
+- **Deps:** P6.0.
+- **In:**
+  - A required `PIPELINE_TARGET`: `local` (the local stack from `supabase/config.toml`, API on :56321, with the stack's own service key) or `dev` (the hosted project; Phase 10 renames it `production`). The URL must match the target, a mismatch is refused by name without printing a value, and there is no default. One module decides it (`pipeline/src/env.ts`); `scripts/dev-create-test-user.ts` and the dev-db test setup use it and drop their own copies of the project ref.
+  - The local stack needs PostgREST and Storage as well as Postgres (`supabase db start` is Postgres only). Check that the buckets, the `sources` rows and the taxonomy come from the migrations, so `pipeline run fixture` works on an empty catalog.
+  - Checks that write accept only `local`: the pipeline e2e, `check:writers`, `check:raw`, `check:admin-decisions`, `check:off-lookup`. Read-only ones keep reading `dev`: `check:gtin`, `check:taxonomy`, `check:units`, `check:off-delta`, `check:takeover`, `eval`, `match`.
+  - CI runs the write checks on the local stack on every push and pull request, with no secrets. `Dev DB checks` drops them and keeps `check:gtin` and the Playwright e2e until P6.14. The workflows set `PIPELINE_TARGET=dev`.
+- **Out:** the Playwright e2e (P6.14). Renaming the `SUPABASE_DEV_*` variables (P6.15).
+- **Files:** `pipeline/src/env.ts` and its test, `pipeline/src/db/devdb-setup.ts`, the pipeline vitest configs, `pipeline/test/e2e/**`, `scripts/**`, `.github/workflows/*.yml`, `pipeline/test/workflow-*.test.ts`, `.env.example`, `supabase/README.md`, `docs/COMMANDS.md`, `CLAUDE.md`, `docs/DECISIONS.md`.
+- **Verification:** unit tests for every target and URL pair; on the local stack the pipeline e2e and the four write checks pass, with their times; each refuses `PIPELINE_TARGET=dev`; on dev the count of `fixture` runs is the same before and after (4 on 2026-12-14); a green CI run with the new job and its minutes; one `Pipeline OFF` dispatch still completes.
+
+### [ ] P6.13 A seeded catalog for the local stack
+- **Slice:** test-infra.
+- **Goal:** the local stack holds a small real catalog that the app screens and the admin pages can be tested on.
+- **Deps:** P6.12.
+- **In:**
+  - List what the specs read from dev: every slug, id, GTIN and search term in `e2e/*.spec.ts` (`kellanova`, `loblaw-companies`, `h-j-heinz-company`, `dr-pepper-snapple-group`, product `53a91862-…`, GTIN `010000005998` and its UPC-E, the Nutella code), and what the admin specs read without writing (a legacy product, runs with events and raw files, sources, the queue, the quality numbers).
+  - `npm run pipeline -- export seed`: those rows with everything they point at (brand, the owner chain, edges and their `edge_sources`, the category path, sources, a few runs, queue rows, candidates and legacy facts), plus a few hundred products around them so search has something to rank. Same ids as dev. Reuse the backup's writer and the `restore backup` loader (P6.4).
+  - Committed under `supabase/seed/` as NDJSON, under 1 MB, in a stable order so a rebuild gives a readable diff. No `profiles`, no `auth` rows, no admin ids.
+  - A README in the folder with the attributions (OFF under ODbL, Wikipedia text under CC BY-SA), as the ODbL export has.
+  - `npm run seed:local` loads it after `supabase db reset --local`. Say whether the SQL tests run before the seed or pass with it loaded, and which `[dev-data]` checks can now run locally.
+- **Out:** moving the specs (P6.14).
+- **Files:** `pipeline/src/exports/**`, `pipeline/src/cli.ts`, their tests, `supabase/seed/**`, `scripts/**`, `package.json`, `.github/workflows/ci.yml`, `supabase/README.md`, `docs/COMMANDS.md`.
+- **Verification:** two exports give identical files; loaded into a freshly reset local stack, every table reports exported = present = equal; as `anon` on the local stack, `get_product`, `get_company` and `search_products` return the same JSON as dev for each listed case; the folder's bytes; `npm run test:sql` passes in the order chosen.
+
+### [ ] P6.14 Playwright e2e on the local stack
+- **Slice:** test-infra.
+- **Goal:** the whole e2e suite runs against the local stack, here and in CI, and no test signs in to or writes to the dev project.
+- **Deps:** P6.13.
+- **In:**
+  - `scripts/e2e.mjs` exports the web app with the local URL and anon key, global setup creates its users in the local auth service, and every service-role client in `e2e/**` uses the P6.12 target. The suite refuses to start against a URL that isn't local.
+  - Local auth: redirect URLs for :8081 and :8082, PKCE and the recovery links the auth specs make. No mail is sent (the specs use admin-made links). `scan.spec` already mocks the `off-lookup` function; confirm nothing else needs the edge runtime.
+  - Specs that read real dev rows read the seed. Where a spec needs a row the seed lacks, add it through `export seed`; don't weaken the assertion.
+  - Measure the admin project with 1, 2 and 4 workers (D-145 kept 1 because of RPC time on dev) and keep the fastest that passes three times.
+  - CI: a job that starts the stack, loads the seed and runs `npm run e2e` on every push and pull request, with no secrets. A red run on `main` still opens a `pipeline-failure` issue. `Dev DB checks` drops Playwright.
+  - The rule against running the e2e locally while CI runs (shared dev users) no longer applies: update `CLAUDE.md`, COMMANDS, the "Verification budget" wording and the session memory note.
+- **Out:** deleting the dev e2e users and renaming variables (P6.15).
+- **Files:** `scripts/e2e.mjs`, `playwright.config.ts`, `e2e/**`, `scripts/dev-create-test-user.ts`, `supabase/config.toml`, `.github/workflows/*.yml`, `CLAUDE.md`, `docs/COMMANDS.md`, `docs/PLAN.md`, `docs/DECISIONS.md`.
+- **Verification:** the full `npm run e2e` locally (this task changes the e2e setup): tests passed, time per project and the worker counts tried; the suite passes with the dev keys absent from the environment; on dev, `last_sign_in_at` of the `e2e-*` users and the `audit_log` count are unchanged by a run; two green CI runs in a row, with minutes.
+
+### [ ] P6.15 Tests leave the dev project: users and fixtures removed, neutral names
+- **Slice:** test-infra.
+- **Goal:** the hosted project holds only real data, and nothing in the repository treats it as a place for tests.
+- **Deps:** P6.8, P6.14.
+- **In:**
+  - Run `export backup` first. Then list, with counts in PROGRESS, and delete from dev: the 6 `e2e-*@example.com` users with their profiles (the owner agreed, 2026-12-14), rows and runs of the `fixture` source, rows the checks tag (`p5b15-check`, the `sweep-stale-fixtures` patterns) and the raw files of fixture runs. The owner's account and every real row stay.
+  - Rename `SUPABASE_DEV_SERVICE_ROLE_KEY` to `SUPABASE_SERVICE_ROLE_KEY` in the code, `.env.example` and the workflows, and the Actions secrets `SUPABASE_DEV_*` to `SUPABASE_*`: set the new ones from the local `.env` with `gh secret set` (never printed), delete the old ones after a green dispatch, and rename the line in the local `.env`.
+  - `Dev DB checks` becomes the read-only checks of the hosted project (`check:gtin`, `check:taxonomy`, `check:units`, `check:takeover`), run after the daily OFF run, not on every push, with a failure issue. Rename it.
+  - `dev:test-user` makes test users on the local stack only. Making an admin on the hosted project is a separate, explicit command (Phase 5 names it as the way to create one).
+  - Docs: `CLAUDE.md` (Commands, "Verifying your work", the Supabase conventions), COMMANDS, `supabase/README.md`, `.claude/commands/next.md` and `auto-next.md` (they name `dev-db-checks.yml`), and "Verification budget" in this file.
+- **Out:** rotating the keys, a read-only MCP and the migration path (Phase 10 lock-down).
+- **Files:** `pipeline/src/env.ts`, `scripts/**`, `e2e/**`, `.github/workflows/*.yml`, `pipeline/test/workflow-*.test.ts`, `.env.example`, `CLAUDE.md`, `.claude/commands/*.md`, `docs/COMMANDS.md`, `docs/PLAN.md`, `supabase/README.md`, `docs/DECISIONS.md`.
+- **Verification:** dev has 1 auth user and 0 rows of the `fixture` source in every table with a `source_id` (the query and its result in PROGRESS); `SUPABASE_DEV_` appears only in the history documents; one dispatch each of `Pipeline OFF` and `Pipeline sources` is green on the new secrets, and `gh secret list` shows the old names gone; CI and the e2e job are green.
+
+### [ ] P6.16 Phase 6 exit check
+- **Slice:** release-check.
+- **Goal:** prove the phase's exit lines, or list what is missing as tasks.
+- **Deps:** P6.5 to P6.15.
+- **In:**
+  - **A week of runs:** 7 days in a row in which every job in the "Refresh intervals" table that was due ran on its schedule and completed, with no dispatch, re-run or fix in between (`ingestion_runs` with `triggered_by = 'schedule'`, and `gh run list` per workflow). If the last workflow change is less than 7 days old, pause the task (the pause marker in **How this file works**) with the first date the check can run, and stop.
+  - **Fresh every day:** for each of the 7 days, the products that day's delta added, and how many had a brand and a category by the end of the day.
+  - **Failures open an issue:** a forced failure of each workflow opens its issue; close them afterwards.
+  - **Budget alarms work:** scaled-down thresholds open a `budget-alarm` issue and the real ones open none; scaled-down ages open a "Stale" issue.
+  - **Restore drill:** clone the backup repository, restore its newest folder into a freshly reset local stack (`restore backup <dir>`), every table exported = present = equal, and the time it took. P10.0 keeps the full drill (a new project from the migrations plus the backup).
+  - **Tests are off dev:** the P6.15 queries again.
+  - **Budget:** DB, Storage and the largest tables against BUDGET, run rows written per week, and Actions minutes per week.
+  - No open `pipeline-failure` or `budget-alarm` issue; `get_advisors` shows nothing new; the full `npm run e2e` locally.
+  - Then move the phase's rules to `docs/PLAN_ARCHIVE.md` with a milestone coverage table, as the earlier phases have.
+- **Out:** fixing what it finds (each gap becomes a task).
+- **Files:** `docs/PROGRESS.md`, `docs/PLAN.md`, `docs/PLAN_ARCHIVE.md`, `docs/catalog/BUDGET.md`, `docs/RUNBOOK.md`.
+- **Verification:** every line above has a result in PROGRESS, with run URLs and queries; a line that fails is a new task, and the phase stays open until it is done.
 
 ## Phase 7 — AI enrichment: scores and articles (outline)
 
@@ -197,7 +413,7 @@ Planned in P5.0 (D-124).
 ### [ ] P7.0 Refine Phase 7 into session-sized tasks
 - **Goal:** turn this outline into session-sized tasks in the Phase 4 format, ending with an exit-check task, and point the next phase's `.0` Deps at that exit check.
 - **Models:** give every task you create a model (`opus`, `sonnet` or `haiku`) under the rule in **How this file works**, set it on the dashboard with the PATCH call there, and list the models in PROGRESS. This refinement task is `opus`.
-- **Deps:** P6.0.
+- **Deps:** P6.16.
 - **Inputs from the review (D-080, review H-4):**
   - **Evidence first.** Before any prompt is written, research evidence sources for each of the five rubric categories, with terms checked as in SOURCES.md. Include Canadian public registers (for example the federal supply-chain reports and the lobbying registry). A score built on a Wikipedia summary alone isn't publishable.
   - **Score in order of products covered, with a target.** On 2026-11-10, 10 top parent companies covered 50% of products with a known owner, and 69 covered 80%. The first target is those 69.
@@ -212,12 +428,15 @@ Planned in P5.0 (D-124).
   - **Fetched text is data, not instructions.** Evidence pages and articles are written by third parties, including the companies being scored. The prompt passes them as quoted material, the output is schema-checked, and every citation must point at a stored document that contains the quoted passage (checked in code, not by the model).
   - **Where scores appear first:** the Phase 4B company and product pages. The exit line needs them there, so one Phase 7 task adds the rating block to those two pages; Phase 8 polishes it.
   - **A score has a date and goes stale.** Decide when a company is scored again (new evidence, or an age limit) and what users see meanwhile.
+- **Inputs from P6.0 (D-155):**
+  - **Every new scheduled job follows the Phase 6 workflow rules** (in `docs/PLAN_ARCHIVE.md` once Phase 6 closes): the `dev-db` queue, a failure issue, a line in the stale-schedule table (P6.11), and GDELT and RSS get their schedules here.
+  - **The budget monitor measures OpenRouter spend but has no cap to compare with** (P6.10). The spend guard task sets the cap where the monitor reads it.
 - **Milestones:**
   - The single OpenRouter module (D-009): configurable model, zod-validated output, a token and cost log, a mock mode, a spend guard. **First task:** a spike proving the same module runs in a Deno edge function and in the Node pipeline.
   - 🟡 Rubric v1 (`docs/catalog/RUBRIC.md`): 5 categories × Good/Mixed/Poor, 0–100 and letter grade (D-004), evidence requirements, confidence levels. The owner approves the rubric before scoring runs.
   - Company scoring job → review queue (model, rubric version, sources, confidence).
   - Article collection: GDELT (weekly, because the API searches a rolling 3-month window) and RSS (the provisional list from SOURCES.md S24, with each feed's terms checked before it's added, D-013 D4), plus Wikipedia. Relevance and good/bad tagging → review queue.
-  - Budget (D-070): at most 30 `document_entities` per company or brand, keeping the most relevant, and only the latest 2 score versions are kept (the Phase 6 purge enforces both).
+  - Budget (D-070): at most 30 `document_entities` per company or brand, keeping the most relevant, and only the latest 2 score versions are kept. Phase 6 built the `rows cleanup` command (P6.9) without these rules, because no such rows existed (D-155): the task that first writes a second score version or a `document_entities` row adds the rule for it, and one for documents nothing links to.
   - Review queue UI in the admin portal.
   - 🟡 Auto-publish rule (D-006: none until the owner decides).
 
@@ -244,6 +463,10 @@ Planned in P5.0 (D-124).
   - **One pattern for reads.** Every screen fetches with its own hook over bare `supabase-js` calls. Before home, history and receipts add many more reads, pick one pattern for caching, refetching and offline (the "Offline cache" milestone below), not one per screen.
   - **Price bounds before receipt prices are checked against them.** Observed bounds count readings, not products, are as tight at an aisle as at a leaf, and prices they reject never widen them (`pipeline/src/jobs/price-bounds.ts:39-131`). One observed bound exists today. Redesign and recalibrate when receipt prices start to arrive.
   - **App tests.** The app has no hook or component tests and nothing covers the native camera or the native auth-link path (P5B.9 found bugs there by reading). Decide what each new screen must have: at least unit tests for its data hook.
+- **Inputs from P6.0 (D-155):**
+  - **Backups of user data.** The weekly backup (P6.4) holds `profiles` and nothing else about a user. Decide what of receipts and history is backed up, where, and for how long, with the privacy wording.
+  - **The price rollup purge.** Store-level `price_points_monthly` rows older than 6 months roll up to the banner (D-070). The task that writes the first rollup row adds that rule to `rows cleanup` (P6.9).
+  - **Tests run on the local stack** (P6.12 to P6.15) and its seed (`supabase/seed/`, P6.13). A new screen's e2e needs its rows in the seed.
 - **Gold sets (P4.23, D-115):** the owner closed Phase 4 with the product gold sets under target. Before any listing or receipt match is accepted without the user, grow `product_catalog.csv` to about 200 pairs and `receipt_lines.csv` to about 100 lines (from the owner's receipts), then re-run `eval product_catalog` and `eval receipt_lines`.
 - **Milestones:** one task per screen or flow.
   - Home.
@@ -300,6 +523,8 @@ Planned in P5.0 (D-124).
   - **Anonymous callers and abuse.** Every public RPC and the `off-lookup` function are open to anyone with the public key. Re-check per-caller limits, argument clamps and statement timeouts for each one (P5B.6, P5B.10 and P5B.11 fix what the review found), and decide whether sign-up needs a CAPTCHA.
   - **A restore drill:** rebuild a project from the migration files (P5B.3) plus the latest backup (P6.4), and time it.
   - **iOS is not in any phase.** The owner develops on Windows with Android only. Say so on the store page and the website, or ask the owner whether an EAS cloud build for iOS (and Apple's US$99 a year) belongs in this phase.
+- **Inputs from P6.0 (owner, 2026-12-14, D-155):**
+  - **The production lock-down is one task here, just before launch.** Phase 6 moved the tests off the hosted project and gave the pipeline an explicit target (P6.12 to P6.15). Left for this task: rotate every key this machine and the Actions secrets have held and redeploy the `off-lookup` function; rename the target `dev` to `production`; make the Supabase MCP read-only; choose how a migration reaches production once the MCP can't apply it (a reviewed workflow, or the CLI by the owner) and how the list-driven jobs (`brand-seed`, `brand-fix`, `banner-seed`, `generic-items`) are run when this machine holds no production key; and rewrite the `CLAUDE.md` rules that name the dev project.
 - **Inputs from P1.18 (D-028):**
   - **Reset links last about 5 minutes.** With PKCE, Supabase measures the reset flow's expiry from the request (a 21-minute-old code was refused, `flow_state_expired`). Once a real mail provider exists (H-7), time a real email end to end, and check whether the hosted project lets the flow-state expiry be raised.
   - **Android sends a `plain` PKCE challenge** (Expo Go has no WebCrypto). It still stops a link being redeemed on another device. Check the release build; if it's still `plain`, a SHA-256 polyfill (`expo-crypto`) would make it `s256`.
@@ -557,6 +782,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 
 ### Phase 6 — Scheduling and operations
 
+- [x] P6.0 Refine Phase 6
 - [x] P6.1 Scheduled keep-alive and OFF refresh
 - [x] P6.2 CI runs the dev-database checks
 - [x] P6.3 Raw-retention cleanup

@@ -2361,6 +2361,31 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** `docs/catalog/BRAND_AUDIT.md`.
 - **Verification:** all 11 rows have a verdict and a source URL that opens.
 
+### P6.0 Refine Phase 6 into session-sized tasks
+- **Goal:** turn this outline into session-sized tasks in the Phase 4 format, ending with an exit-check task, and point the next phase's `.0` Deps at that exit check.
+- **Models:** give every task you create a model (`opus`, `sonnet` or `haiku`) under the rule in **How this file works**, set it on the dashboard with the PATCH call there, and list the models in PROGRESS. This refinement task is `opus`.
+- **Deps:** P5.15, P5B.3.
+- **Already done early (review, D-080):** P6.1 (scheduled OFF refresh and keep-alive), P6.2 (dev-database checks in CI) and P6.3 (raw-retention cleanup) ran inside Phase 4 and are under **Done**. P2.24 added the run lock and database retries. P6.4 (backups) was added by the 2026-12-12 review and runs first. P6.0 numbers its tasks from P6.5.
+- **Inputs from the review (D-080):**
+  - **Production:** the dev project becomes production at launch (owner decision). Plan the cut-over: remove test users and fixture rows, rotate keys, rename the env variables, and give the pipeline an explicit target that can't be set by accident. The dev-only checks (`check:*`, the e2e users) need somewhere to run afterwards.
+  - **Backups:** P6.4 builds the weekly export and the restore. Left for this phase: a restore drill in the exit check, and the decision on user data once Phase 8 defines it.
+  - **Schedules for the other sources,** each with the P6.1 concurrency group.
+- **Inputs from the 2026-12-12 review (D-143):**
+  - **Derived jobs after an OFF delta.** Phase 4 left this to Phase 6 and the outline never listed it. A product that a delta adds gets no brand, owner or category until `link-brands`, `categorize-tags`, `categorize-names`, `brand-candidates`, `apply-brand-links` and `price-bounds` run. Chain them after the daily OFF run, in dependency order, each idempotent, and report what a normal day costs in minutes.
+  - **Where the tests run after the cut-over (decided):** on a local Supabase stack, in CI and on this machine (P5B.3 proves the migrations and the SQL tests there). Production is never a test target. Plan the move of the Playwright e2e, the pipeline e2e and `check:writers`, with a small seeded catalog, before the cut-over removes the test users. Read-only checks (`check:gtin`, `check:taxonomy`, the `eval` commands) may keep reading production.
+  - **The schedule can switch itself off.** GitHub disables scheduled workflows in a public repository after 60 days with no repository activity, and then nothing stops Supabase pausing the project a week later. Check the current rule, then decide: a keep-alive that doesn't depend on Actions, or an alert the owner sees.
+  - **`off_lookups` grows with every lookup and has no retention** (up to 14,400 rows a day at the cap). Add it to the row-retention purges.
+  - **Sessions no longer watch `Dev DB checks`** (PLAN "Verification budget"): a red run opens a `pipeline-failure` issue. Keep that true for every workflow this phase adds.
+- **Milestones:**
+  - Cron workflows per source with `workflow_dispatch`, concurrency groups, and `actions/cache` for the HTTP cache. (OFF done in P6.1, `Pipeline OFF`.)
+  - Supabase keep-alive. (Done: the daily `Pipeline OFF` run, P6.1.)
+  - Freshness policy: per-source refresh intervals and stale-price thresholds. OFF (P3.7): a daily `--mode delta` run plus a periodic `--mode full`. A gap of more than 14 days between delta runs loses files, so it should trigger a full run. A robots.txt 5xx fails a run (D-059), so the next scheduled run is the retry. (OFF done in P6.1: `--mode auto`.)
+  - Raw-retention cleanup job (retention per DATA_MODEL §5, using `retentionFor()` and `deleteRawFile()` from P2.14; the per-subject limit for Wikipedia and EDGAR needs a subject derived from `request_url`, D-044). (Done in P6.3, weekly.) Still open: the row-retention purges (events, validation failures, candidates, queue).
+  - A budget monitor (DB size, storage size, OpenRouter spend, egress) that warns at the thresholds in BUDGET §6, including the 330 MB trigger for the reserve lever 1 (D-070). Pick one unit for the thresholds: BUDGET is decimal MB, `pg_size_pretty` is 2^20 bytes (§2, found in P3.19a).
+  - Budget purges adopted in P3.13c (D-070): store-level `price_points_monthly` rows older than 6 months roll up to the banner; `company_scores` versions beyond the latest 2 (with their `score_citations`); `documents` that no entity, score or company links to.
+  - Failure notification by opening a GitHub issue. (Done for `Pipeline OFF` in P6.1.)
+- ✅ 2026-12-14: the outline became P6.5 to P6.16 (D-155), ending with the exit check P6.16; P7.0 now depends on P6.16. Owner answer: the cut-over is split, with the tests leaving dev in Phase 6 and the lock-down in Phase 10. Two findings became tasks: scheduled OFF never ran a full import (P6.6), and rejected candidates can't be purged as BUDGET planned (P6.9). Models set on the dashboard (PROGRESS).
+
 ### P6.1 🟡 Scheduled keep-alive and OFF refresh (pulled forward by the review; runs here)
 - **Slice:** ops.
 - **Goal:** the dev project never pauses, and OFF stays fresh without anyone remembering (review H-8).
