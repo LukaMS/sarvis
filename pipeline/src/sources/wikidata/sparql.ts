@@ -3,8 +3,9 @@
 //
 // - match: which brand- or business-class items have one of these labels or aliases (en, fr, mul),
 //   whether by label or alias, their countries, P31 classes and P452 industries;
-// - classes: which of those classes are excluded, a grocery brand class or a grocery store
-//   class, and which industries are a grocery trade or bare retail;
+// - classes: which of those classes are excluded, a grocery brand class, a grocery store class
+//   or a food or consumer-goods class, and which industries are a grocery trade, bare retail or
+//   consumer goods;
 // - entities: the facts for a set of items (labels, aliases, P31, country, website, enwiki title,
 //   SEC CIK, OpenCorporates id, P576), their own owner statements (P127 / P749, with rank, P580,
 //   P582 and P1107), and the statements of the given children that point at them.
@@ -97,6 +98,39 @@ export const GROCERY_BRAND_CLASSES = [
   'Q1378329', // generic brand
   'Q136305047', // pet food brand
 ] as const;
+/**
+ * P31/P279* classes that count as evidence for a long-tail match (D-158, P6.18) besides the
+ * grocery ones: food and drink makers and products, and consumer goods. Measured on the P6.8
+ * full run: they add Whittaker's, Purdys, Terry's, Jack Daniel's, CeraVe and Finish to the 3 to
+ * 19-product matches and none of the wrong ones. Restaurants and farms are left out: their
+ * subclasses are single restaurants, inns, manors and settlements.
+ */
+export const GOODS_CLASSES = [
+  'Q1252971', // food manufacturer
+  'Q762548', // chocolaterie
+  'Q2992505', // confectioner
+  'Q47505416', // confectionery
+  'Q274393', // bakery
+  'Q131734', // brewery
+  'Q156362', // winery
+  'Q1251750', // distillery
+  'Q2095', // food
+  'Q40050', // drink
+  'Q114392939', // drink brand
+  'Q111651093', // coffee brand
+  'Q131620254', // chocolate brand
+  'Q55315112', // cosmetics brand
+  'Q131207', // cosmetics
+  'Q3246832', // personal care product
+  'Q369594', // household goods
+  'Q1974312', // cleaning product
+] as const;
+/** P452/P279* industries that count as consumer-goods evidence for a long-tail match (D-158). */
+export const GOODS_INDUSTRIES = [
+  'Q56573357', // consumer goods industry
+  'Q12752882', // cosmetics industry
+  'Q3246832', // personal care product
+] as const;
 /** The `cc` value for a country with no ISO alpha-2 code (P297), e.g. Q55 Netherlands. */
 export const NO_CODE = '??';
 /** Label languages for matching OFF brand strings, and for aliases. */
@@ -148,6 +182,8 @@ export function classQuery(qids: readonly string[]): string {
     ...GROCERY_BRAND_CLASSES.map((q) => `(${wd(q)} "grocery")`),
     ...RETAIL_INDUSTRIES.map((q) => `(${wd(q)} "retail")`),
     ...GROCERY_STORE_CLASSES.map((q) => `(${wd(q)} "store")`),
+    ...GOODS_CLASSES.map((q) => `(${wd(q)} "goods")`),
+    ...GOODS_INDUSTRIES.map((q) => `(${wd(q)} "consumer")`),
   ].join(' ');
   return `SELECT DISTINCT ?c ?flag WHERE {
   VALUES ?c { ${qids.map(wd).join(' ')} }

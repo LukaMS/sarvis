@@ -11,7 +11,7 @@ import { NAME_LANGS, type SparqlRow, dateOf, qidOf, rankOf, sparqlRows } from '.
 
 export const WD_KEY = 'wikidata';
 export const WD_JOB = 'wikidata-ownership';
-export const WD_VERSION = '1.7.0';
+export const WD_VERSION = '1.8.0';
 export const WD_METHOD_VERSION = `${WD_KEY}@${WD_VERSION}`;
 /** Labels per match query and items per entities query (PLAN P3.12: ≤ 50). */
 export const MAX_LABELS = 50;
@@ -73,13 +73,16 @@ export interface Candidate {
   retail: boolean;
   /** In a GROCERY_STORE_CLASSES class (P31/P279*): supermarket, grocery or convenience chain … */
   store: boolean;
+  /** In a GOODS_CLASSES class or with a GOODS_INDUSTRIES industry: long-tail evidence (D-158). */
+  goods: boolean;
 }
 
 export type MatchTier = 'single' | 'CA' | 'brand-class' | 'US';
 
 export interface MatchDecision {
   brand: string;
-  status: 'matched' | 'ambiguous' | 'unmatched';
+  /** `dropped`: picked, but the string is in the long tail and fails D-158 (`dropLongTail`). */
+  status: 'matched' | 'ambiguous' | 'unmatched' | 'dropped';
   candidates: number;
   qid?: string;
   /** `company`: a business-class item, which becomes a company and its own brand. */
@@ -89,6 +92,10 @@ export interface MatchDecision {
   countries?: string[];
   /** Why the pick's ownership edges stay pending (D-066, P4.26), set by `holdForeign`. */
   hold?: string;
+  /** The pick has grocery, food or consumer-goods evidence (`grocer` or `goods`). */
+  evidence?: boolean;
+  /** Why a long-tail pick was dropped (D-158), set by `dropLongTail`. */
+  drop?: 'few-products' | 'no-evidence';
 }
 
 /** A lone foreign candidate on this many products or more is held for review (D-080, P4.26). */
@@ -112,6 +119,29 @@ export function holdForeign(d: MatchDecision, products: number): MatchDecision {
       `Wikidata's only candidate for "${d.brand}" (${d.qid}, ${countries.join('/')}) is outside ` +
       `Canada and the US, and the string is on ${products} products. Check it is the same company.`,
   };
+}
+
+/** Below this many products a brand string is long tail: never audited (D-080, D-158). */
+export const LONG_TAIL_PRODUCTS = HOLD_MIN_PRODUCTS;
+/** A pick needs a brand string on at least this many products (D-158). */
+export const MIN_MATCH_PRODUCTS = 3;
+
+/**
+ * The long-tail rule (D-158, P6.18). The first unattended full run took unrelated items for
+ * small OFF strings (GV → Google Ventures, Voisin → an aircraft maker, Nuts → Nestlé's bar on
+ * a product that isn't one), and D-054 approved them. A pick on a string with fewer than
+ * MIN_MATCH_PRODUCTS products is dropped, whatever its tier (the owner's rule names the `single`
+ * tier; Nuts and Mirage came through the brand-class tier). Below LONG_TAIL_PRODUCTS products, a
+ * `single` pick also needs a grocery, food or consumer-goods class or industry; the other tiers
+ * already need grocery evidence. Strings on LONG_TAIL_PRODUCTS or more were audited (P4.27) and
+ * keep the foreign-candidate hold instead. Returns the decision with `status: 'dropped'`, or
+ * unchanged.
+ */
+export function dropLongTail(d: MatchDecision, products: number): MatchDecision {
+  if (d.status !== 'matched' || products >= LONG_TAIL_PRODUCTS) return d;
+  if (products < MIN_MATCH_PRODUCTS) return { ...d, status: 'dropped', drop: 'few-products' };
+  if (d.tier === 'single' && !d.evidence) return { ...d, status: 'dropped', drop: 'no-evidence' };
+  return d;
 }
 
 /**
@@ -167,8 +197,9 @@ export function pickCandidate(candidates: readonly Candidate[]): {
 export const isShortBrand = (brand: string) => (brand.match(/\p{L}/gu) ?? []).length <= 2;
 
 /**
- * Whether a P31 class is excluded, a grocery brand class or a grocery store class, and whether a
- * P452 industry is a grocery trade or bare retail (D-066).
+ * Whether a P31 class is excluded, a grocery brand class, a grocery store class or a food or
+ * consumer-goods class, and whether a P452 industry is a grocery trade, bare retail or consumer
+ * goods (D-066, D-158).
  */
 export interface ClassFlags {
   excluded: boolean;
@@ -176,8 +207,12 @@ export interface ClassFlags {
   grocery: boolean;
   retail: boolean;
   store: boolean;
+  /** A food or consumer-goods class (GOODS_CLASSES, D-158). */
+  goods: boolean;
+  /** A consumer-goods industry (GOODS_INDUSTRIES, D-158). */
+  consumer: boolean;
 }
-const FLAGS = ['excluded', 'trade', 'grocery', 'retail', 'store'] as const;
+const FLAGS = ['excluded', 'trade', 'grocery', 'retail', 'store', 'goods', 'consumer'] as const;
 /** All flags false: a class the classes query hasn't flagged. */
 export const noFlags = (): ClassFlags => ({
   excluded: false,
@@ -185,6 +220,8 @@ export const noFlags = (): ClassFlags => ({
   grocery: false,
   retail: false,
   store: false,
+  goods: false,
+  consumer: false,
 });
 export type ClassTable = Record<string, ClassFlags>;
 
@@ -247,6 +284,7 @@ export function decideMatches(
         grocery: false,
         retail: false,
         store: false,
+        goods: false,
       };
       const cc = row.cc?.value;
       if (cc && !c.countries.includes(cc)) c.countries.push(cc);
@@ -255,6 +293,7 @@ export function decideMatches(
       if (p31 && classes[p31]?.store) c.store = true;
       if (ind && classes[ind]?.retail) c.retail = true;
       if (ind && classes[ind]?.trade) c.trade = true;
+      if ((p31 && classes[p31]?.goods) || (ind && classes[ind]?.consumer)) c.goods = true;
       per.set(qid, c);
     }
   }
@@ -276,6 +315,7 @@ export function decideMatches(
       role: pick.business ? 'company' : 'brand',
       tier,
       countries: pick.countries,
+      evidence: grocer(pick) || pick.goods,
     };
   });
 }

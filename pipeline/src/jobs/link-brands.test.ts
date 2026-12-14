@@ -189,6 +189,76 @@ describe('createResolver', () => {
     const r = createResolver({ ...catalog(), seeded: new Map([['nope', 'missing-brand']]) });
     expect(() => r.resolve('nope')).toThrow(ConfigurationError);
   });
+
+  // P6.18 (D-158): the first unattended Wikidata run moved 270 products from `kelloggs` to
+  // `kellanova` (relabelled "Kellogg's", a name tie it won on slug order) and 8 from
+  // `cooks-venture` to a new `cooks` item.
+  describe('stays (D-158)', () => {
+    const kelloggs = brand('kelloggs', { name: "Kellogg's", wikidata_qid: 'Q130326112' });
+    const kellanova = brand('kellanova', { name: "Kellogg's", wikidata_qid: 'Q856897' });
+    const venture = brand('cooks-venture', {
+      name: 'Cooks Venture',
+      aliases: ["Cook's"],
+      wikidata_qid: 'Q135483847',
+    });
+    const offCooks = brand('cooks-off', { name: 'Cooks Off', source_id: OFF });
+    const input = (): ResolverInput => {
+      const base = catalog();
+      return {
+        ...base,
+        brands: [...base.brands, kelloggs, kellanova, venture, offCooks],
+        ownedBrandIds: new Set([...base.ownedBrandIds, 'b-kellanova']),
+      };
+    };
+
+    it('keeps a product on its Wikidata brand when that brand still carries the key', () => {
+      const r = createResolver(input());
+      const t = r.resolve('kelloggs');
+      expect(t).toMatchObject({ brand: { slug: 'kellanova' }, via: 'name' });
+      expect(r.stays('b-kelloggs', 'kelloggs', t)).toBe(true);
+      // A product with no brand, or on an OFF brand without an item, still moves.
+      expect(r.stays(null, 'kelloggs', t)).toBe(false);
+      expect(r.stays('b-cooks-off', 'kelloggs', t)).toBe(false);
+    });
+
+    it('lets IGNORED_KEYS undo a wrong name tie', () => {
+      const r = createResolver({ ...input(), ignored: { kelloggs: ['kellanova'] } });
+      const t = r.resolve('kelloggs');
+      expect(t).toMatchObject({ brand: { slug: 'kelloggs' } });
+      // Products already on `kellanova` go back: it no longer carries the key.
+      expect(r.stays('b-kellanova', 'kelloggs', t)).toBe(false);
+    });
+
+    it('never moves a product off its Wikidata brand by an alias alone', () => {
+      const base = input();
+      const cooks = brand('cooks', { name: 'Cooks Dept', aliases: ['Cooks'], wikidata_qid: 'Q9' });
+      const r = createResolver({ ...base, brands: [...base.brands, cooks] });
+      const t = r.resolve('cooks');
+      expect(t).toMatchObject({ brand: { slug: 'cooks' }, via: 'alias' });
+      expect(r.stays('b-cooks-venture', 'cooks', t)).toBe(true);
+      // A split brand is an alias match too.
+      const split = r.resolve('christie');
+      expect(split).toMatchObject({ kind: 'new', owner: { slug: 'mondelez-international' } });
+      expect(r.stays('b-kelloggs', 'christie', split)).toBe(true);
+    });
+
+    it('still follows a seed, a merge and a rejection, and leaves an unusable brand', () => {
+      const base = input();
+      const r = createResolver({
+        ...base,
+        brands: [
+          ...base.brands,
+          brand('pending-wd', { name: 'Thriftys', wikidata_qid: 'Q7', review_status: 'pending' }),
+        ],
+      });
+      expect(r.stays('b-kelloggs', 'pc', r.resolve('pc'))).toBe(false);
+      const merged = r.resolve('thriftys');
+      expect(merged).toMatchObject({ via: 'merged' });
+      expect(r.stays('b-kelloggs', 'thriftys', merged)).toBe(false);
+      expect(r.stays('b-pending-wd', 'thriftys', merged)).toBe(false);
+      expect(r.stays('b-kelloggs', 'x', { kind: 'none', rejected: kelloggs })).toBe(false);
+    });
+  });
 });
 
 describe('seedKeys', () => {
@@ -367,6 +437,31 @@ describe('link-brands job', () => {
     expect(r2.counts).toMatchObject({ fetched: 1, inserted: 0, updated: 0, skipped_locked: 1 });
   });
 
+  it('keeps products on their Wikidata brand through a name tie it would lose (D-158)', async () => {
+    const base = catalog();
+    const input: ResolverInput = {
+      ...base,
+      brands: [
+        ...base.brands,
+        brand('kelloggs', { name: "Kellogg's", wikidata_qid: 'Q130326112' }),
+        brand('kellanova', { name: "Kellogg's", wikidata_qid: 'Q856897' }),
+      ],
+      ownedBrandIds: new Set([...base.ownedBrandIds, 'b-kellanova']),
+    };
+    const ps = [product('k1', "Kellogg's", { brand_id: 'b-kelloggs' }), product('k2', "Kellogg's")];
+    const m = memory(input, ps);
+    const store = createMemoryRunStore({ sources: [JOB_SOURCE] });
+    const r = await runJob(createLinkBrandsJob(m.deps, jobOpts(input)), full, {
+      store,
+      log: silent,
+    });
+    expect(r.status).toBe('completed');
+    // k1 stays; a product with no brand still takes the tie's winner.
+    expect(ps.map((p) => p.brand_id)).toEqual(['b-kelloggs', 'b-kellanova']);
+    const summary = store.events.find((e) => e.event_type === 'link_brands_summary');
+    expect(summary?.details).toMatchObject({ kept: 1 });
+  });
+
   it('a dry run writes nothing; a sample stops at N products', async () => {
     const input = catalog();
     const dry = memory(input, products());
@@ -389,7 +484,7 @@ describe('link-brands job', () => {
   });
 
   it('writes OFF brands as derived with the resolver version', () => {
-    expect(BRAND_RESOLVER_VERSION).toBe('brand-resolver@1.1.0');
+    expect(BRAND_RESOLVER_VERSION).toBe('brand-resolver@1.2.0');
   });
 
   it('makes no replacement for a brand an admin rejected, and unlinks its products', async () => {

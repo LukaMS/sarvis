@@ -1,7 +1,8 @@
 // Wikidata ownership source (SOURCES.md S17, PLAN P3.12, D-065).
 //
 //   plan     the OFF brand strings, most frequent first (public.off_brand_strings)
-//   match    ≤ 50 strings per SPARQL query → one item per string, or none (map.ts pickCandidate);
+//   match    ≤ 50 strings per SPARQL query → one item per string, or none (map.ts pickCandidate;
+//            a pick needs a string on 3+ products, and a long-tail lone one evidence, dropLongTail);
 //            the candidates' classes and industries this run hasn't seen get one more query
 //   entities ≤ 50 items per query: their facts and owner statements, plus the statements of the
 //            previous hop's items that point at them. Each response writes its items, then the
@@ -39,6 +40,7 @@ import {
   candidateClasses,
   classFlagsOf,
   decideMatches,
+  dropLongTail,
   hitSteps,
   holdForeign,
   labelVariants,
@@ -91,6 +93,8 @@ interface MatchCounts {
   byRole: { brand: number; company: number };
   /** Matched strings whose edges are held as a lone foreign candidate (P4.26). */
   held: number;
+  /** Long-tail picks dropped (D-158): string on < 3 products, or a lone pick with no evidence. */
+  dropped: { fewProducts: number; noEvidence: number };
   /** Product rows behind the matched strings. */
   products: number;
 }
@@ -104,6 +108,7 @@ const emptyMatchCounts = (): MatchCounts => ({
   byTier: { single: 0, CA: 0, 'brand-class': 0, US: 0 },
   byRole: { brand: 0, company: 0 },
   held: 0,
+  dropped: { fewProducts: 0, noEvidence: 0 },
   products: 0,
 });
 
@@ -205,7 +210,10 @@ export function createWikidataSource(
           batch.map((b) => b.brand),
           result,
           classes,
-        ).map((d) => holdForeign(d, productsOf.get(d.brand) ?? 0));
+        ).map((d) => {
+          const n = productsOf.get(d.brand) ?? 0;
+          return holdForeign(dropLongTail(d, n), n);
+        });
 
         const hits: MatchDecision[] = [];
         const considered: MatchDecision[] = [];
@@ -214,6 +222,10 @@ export function createWikidataSource(
           if (!room) break;
           considered.push(d);
           counts.strings++;
+          if (d.status === 'dropped') {
+            counts.dropped[d.drop === 'few-products' ? 'fewProducts' : 'noEvidence']++;
+            continue;
+          }
           if (d.status !== 'matched' || !d.qid) {
             counts[d.status === 'ambiguous' ? 'ambiguous' : 'unmatched']++;
             continue;
@@ -250,11 +262,13 @@ export function createWikidataSource(
           eventType: 'wikidata_match',
           message:
             `Brand strings so far: ${counts.strings}; matched ${counts.matched} ` +
-            `(${matched.size} items), ambiguous ${counts.ambiguous}, unmatched ${counts.unmatched}.`,
+            `(${matched.size} items), ambiguous ${counts.ambiguous}, unmatched ${counts.unmatched}, ` +
+            `long tail dropped ${counts.dropped.fewProducts + counts.dropped.noEvidence}.`,
           details: {
             ...counts,
             byTier: { ...counts.byTier },
             byRole: { ...counts.byRole },
+            dropped: { ...counts.dropped },
             items: matched.size,
             usableStrings: brands.length,
             decisions: considered.map((d) => ({
@@ -264,6 +278,7 @@ export function createWikidataSource(
               qid: d.qid ?? null,
               tier: d.tier ?? null,
               held: d.hold !== undefined,
+              drop: d.drop ?? null,
             })),
           },
         };

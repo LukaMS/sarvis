@@ -707,6 +707,9 @@ export const IGNORED_KEYS: Readonly<Record<string, readonly string[]>> = {
   saveon: ['save-on'],
   igaextra: ['iga'],
   twigz: ['twigz-labs'],
+  // P6.18 (D-158): Wikidata relabelled Kellanova's item "Kellogg's", and the name tie moved 270
+  // Kellogg's products from `kelloggs` (the cereal brand) to it.
+  kelloggs: ['kellanova'],
   // P4.41, approved by the owner 2026-12-08: long-tail Wikidata matches that are not food brands.
   hoya: ['hoya-corporation'],
   samyang: ['samyang-optics'],
