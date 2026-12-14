@@ -3,9 +3,13 @@
 
 Newest entry first.
 
-## Waiting on Luka
+## 2026-12-14 — P6.4 follow-up: backup repository deploy key
 
-**P6.4: the deploy key for the backup repository.** The private repository `LukaMS/sarvis-backups` exists. Still to do: a write deploy key on it, with its private half as the Actions secret `BACKUP_REPO_DEPLOY_KEY` on `LukaMS/sarvis` (my call to do that was held for your approval). Until then the weekly `backup` job uploads to the bucket, then fails at the push step and opens a "Backup failed" issue. By hand: `ssh-keygen -t ed25519 -N "" -f key`, `gh repo deploy-key add key.pub --repo LukaMS/sarvis-backups --allow-write`, `gh secret set BACKUP_REPO_DEPLOY_KEY --repo LukaMS/sarvis < key`, delete both files, then dispatch `Pipeline OFF` with `task=backup`.
+**Owner approved.** Created an ed25519 key pair in the session scratchpad; public half added to `LukaMS/sarvis-backups` as the read-write deploy key "sarvis backup job", private half saved as the Actions secret `BACKUP_REPO_DEPLOY_KEY` on `LukaMS/sarvis`; both files deleted.
+
+**Verification:** dispatched `Pipeline OFF` with `task=backup` (run 49340410365): `backup` job succeeded. `sarvis-backups` now holds commit d59c848 "Backup 2026-12-14 from fe75cce" with folder `2026-12-14/` and `README.md`. No open "Backup failed" issue.
+
+**Next:** P6.0.
 
 ---
 
@@ -20,7 +24,7 @@ Newest entry first.
 
 **Verification:** export on dev: 1,962,141 B; brands 18,149, companies 1,764, audit_log 379, review_queue 69, company_scores 66, brand_ownership 105, company_ownership 39, banners 40, profiles 7, edge_sources 1, product_keys 3, other tables 0. Restore into a freshly reset local stack: all 26 tables equal (exported = present = equal), 11.6 s from the folder, 8.9 s from the bucket download. Bucket: 1.96 MB × 8 = 15.7 MB against the new 40 MB line in BUDGET §5 (storage total now ≈ 331 MB of 700). `backups_bucket.sql` 7/7 (private; no policy; anon, user and admin list 0 and can't upload). `typecheck`, `lint`, `format:check`, `npm test` pass (new `backup.test.ts`, `restore.test.ts`, CLI and workflow cases).
 
-**Not verified yet:** the push to the backup repository (needs the deploy key above).
+**Push to the backup repository:** verified 2026-12-14 (entry above).
 
 **Next:** P6.0.
 
