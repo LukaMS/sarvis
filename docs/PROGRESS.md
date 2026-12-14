@@ -3,6 +3,19 @@
 
 Newest entry first.
 
+## 2026-12-14 — P6.5 Derived jobs run after the daily OFF run (done)
+
+**What changed:** `npm run pipeline -- chain derived` (`pipeline/src/jobs/chain.ts`) runs `link-brands`, `categorize-tags`, `categorize-names`, `brand-candidates`, `apply-brand-links`, `price-bounds` in that order (each reads what the one before writes; the order in the plan was confirmed) and stops at the first job that doesn't complete. `Pipeline OFF` has a new `derived` job: `needs: off`, runs when `off` succeeded or for `task=derived`; own issue "Derived jobs failed"; timeout 60 min. P6.7 and P6.8 can reuse `CHAINS`/`runChain`.
+
+**Dispatch (run 49346141115):** `off` 1.5 min, then `derived` 4.5 min (job start to end; the cost of a normal day: ~6 min). Rows: link-brands read 95 (20 new brands), categorize-tags 17, categorize-names 37, brand-candidates 124, apply-brand-links 5, price-bounds 0. Second dispatch (`task=derived`, run 49349381175, 2.9 min): every job read 0. Query: of 507 products created in the last 2 days, 0 have `brand_text` and no `brand_id`. `-f force_failure=true` with `task=derived`: run failed and opened the issue (closed by hand).
+**`off-lookup`:** the chain can still touch looked-up products (link-brands and categorize-tags read the on-scan lookup answers), by the same rules the function applies; no new write path. The first chain after a full import is the slow one: the 60-min timeout is generous against 4.5 min for link-brands' first full run.
+
+**Verification:** `typecheck`, `lint`, `format:check`, `npm test` pass (new `chain.test.ts`, workflow tests updated); CI green.
+
+**Next:** P6.6 (P6.9 and P6.12 are also ready).
+
+---
+
 ## 2026-12-14 — P6.0 Refine Phase 6 into session-sized tasks (done)
 
 **What changed:** docs only (D-155). The Phase 6 outline became 12 tasks, P6.5 to P6.16; P7.0 now depends on P6.16.
