@@ -3,6 +3,33 @@
 
 Newest entry first.
 
+## Waiting on Luka
+
+**P6.18: the first unattended full Wikidata run approved wrong items for long-tail OFF brands. How should Wikidata matches be handled? (D-054 says a systematic class of wrong matches comes to you.)**
+On 2026-12-14 the run gave OFF brands unrelated Wikidata items and approved them by rule (D-054). Examples: GV → Google Ventures, Voisin → an aircraft maker, Andi → an AI search engine, Templar → a car, Mochi → a shoe brand, Ems → a chemicals group. It also renamed some OFF brands ("Sweets" became "Lavela Food Mart"), and it moved 270 Kellogg's products onto the Kellanova company item, now shown under Mars. These are mostly brands on 1 to 3 products each, except Kellogg's. The monthly Wikidata schedule is off until this is fixed, and nobody uses the app yet. Options:
+1. **Keep "no review" (D-054), but tighten the matching** *(recommended)*. A match whose item isn't a food, drink, retail or consumer-goods brand or company (by its Wikidata class and industry) isn't taken. Neither is a single-candidate match for a brand string on fewer than 3 products. An OFF brand is never renamed to an item whose label doesn't share its name, and products aren't moved between brands by an alias alone. Then fix the dev data from the snapshot. You still review nothing. Some real long-tail owners are lost.
+2. **Hold long-tail Wikidata matches** (brands on fewer than 20 products, the D-077 line) as `pending`, hidden from users and not queued. This is safest, but most of the 85 owners this run added would stay hidden.
+3. **Send every new Wikidata match to the review queue** (about 100 a month at this run's rate). This reverses D-054.
+In every option the code fixes (a) and (b) in P6.18, the renames and the product moves, go ahead, and the run's wrong rows on dev get corrected.
+
+---
+
+## 2026-12-14 — P6.8 Schedules: Wikidata and Wikipedia (done; Wikidata's schedule split to P6.18)
+
+**What changed:** `Pipeline sources` gains `wikipedia` (Mondays 10:47 UTC, `--mode full`) and `wikidata` (`--mode full`, then `job defunct-owners`, then `chain derived`; 300-minute timeout; its own HTTP cache key `wikidata-http-`). **Wikidata's cron is off**: the full run below took wrong items, so P6.18 adds it back after the fixes. **Ownership stop rule** (D-157): a run that would end more than 25 approved edges of a table fails before writing that batch (`SafeguardError`, override `PIPELINE_MAX_ENDED_EDGES`). Terms re-checked (S17, S19): nothing prohibits our access. New: Wikimedia's 2026 API limit (200/min with a compliant User-Agent; we send ≤ 60), and WDQS v1 may degrade from February 2027, so P6.17 was added (sonnet).
+**Wikidata dry run** (sample 100): 512 records, 0 invalid, 1.5 min.
+**Wikidata full dispatch** (run 49366376486, `ingestion_runs` 636f2dfb, `dispatch`): 152 min (66 to 99 in November). 6,249 fetched, 203 inserted, 172 updated, 5,809 unchanged, 65 skipped. 1,445 requests; 16 × HTTP 429 at `Retry-After` 120 s (32 min) and 25 HTTP 5xx retries explain the time. Then `defunct-owners` queued 3 and the chain ran (link-brands relinked 287), 2.5 min.
+**Before and after** (snapshots `.cache/p68/*.json.gz`): brand edges +89 (88 approved, 1 pending), company edges +31 (23 approved, 8 pending); approved edges ended: brand 3, company 1; owners re-pointed: 3 brands, 1 company; 85 brands and 14 companies gained an owner. 26 queue rows opened (14 lone foreign candidates, 8 one-owner blocks, 1 unknown end, 3 defunct owners). **New `-2` brands: 8** (must be 0). Rows a person decided that changed: 0. 82 brands' visible owner changed (480 products).
+**Hand checks (10, against the Wikidata statements linked on each edge):** correct: Thai Kitchen → McCormick, PAM → Conagra, Aveeno and Benylin → Kenvue, Herbal Essences → P&G, Kraft Singles → Kraft Heinz, Speed Stick → Colgate-Palmolive, KitchenAid → Whirlpool. **Wrong:** GV → Google Ventures; 270 Kellogg's products moved onto the Kellanova company item, under Mars. More wrong ones are in the list (P6.18 has them all, with the causes: OFF brands renamed, products moved by alias, unrelated long-tail matches).
+**Wikipedia:** dispatch 49366424188, 2 min: 2,113 records, 49 new documents, 53 raw files. Second dispatch 49398804655, 26 s: 0 records, 0 raw files.
+**Queue:** Wikipedia waited 2 h 37 min behind Wikidata. No OFF run or `Dev DB checks` fell in the window; on the 2nd, OFF (09:17) runs first, but a push between 10:07 and about 12:45 UTC waits up to 2.5 h.
+**Budget:** DB 150.0 → 151.8 MB; `companies` 1.92 → 2.05 MB, `brand_ownership` 1.23 MB and `company_ownership` 0.60 → 0.61 MB; `documents` 1,203 → 1,252 rows (1.42 → 1.57 MB); `raw` bucket 22.7 → 25.5 MB (+1,188 objects, 1,135 of them Wikidata's).
+`typecheck`, `lint`, `npm test` (1,697 + new) pass; CI green on the wip commit, and `Dev DB checks` passed.
+
+**Next:** P6.18 is waiting on the question above; P6.9 is ready.
+
+---
+
 ## 2026-12-14 — P6.7 Schedules: Open Prices, StatCan, SEC EDGAR and Corporations Canada (done)
 
 **What changed:** new workflow `Pipeline sources` (`.github/workflows/pipeline-sources.yml`): one job per source, `source` choice on dispatch, its own failure-issue title each, group `dev-db` with `queue: max`, schedule and dispatch only. Open Prices Mondays 10:07 UTC and StatCan Mondays 10:27 (each `--mode full`, then `job price-bounds`); SEC EDGAR the 1st 10:07 and Corporations Canada the 1st 10:37 (`--mode full`). Only SEC gets `PIPELINE_CONTACT_EMAIL` (the only one of the four whose terms ask for it). Corporations Canada's 113 MB CSVs are **not** cached: a monthly job is outside GitHub's 7-day eviction of unused caches, so it would never hit; one download a month at 1 request per 20 s is cheap. SOURCES.md has a "Refresh" row for S5, S6, S20, S21; COMMANDS.md a row. Terms re-checked 2026-12-14: Open Prices robots.txt still empty; StatCan robots names only scraper bots; ISED sets crawl delays for named bots only. `www.sec.gov` answered my plain request with the rate-limit page (no declared User-Agent), so its terms were not re-fetched: the 2026-11-04 reading stands and the SEC dispatch worked with the declared agent.

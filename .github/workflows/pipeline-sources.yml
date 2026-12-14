@@ -5,9 +5,11 @@
 #   Open Prices, StatCan   Mondays, then `price-bounds` (new prices move the per-category bounds)
 #   Wikipedia   Mondays (revision checks; only changed pages are fetched again)
 #   SEC EDGAR, Corporations Canada   the 1st of each month
-#   Wikidata   the 2nd of each month, then `defunct-owners` and the derived chain (P6.5). It runs
-#              66 to 99 minutes and holds the `dev-db` queue that long; the ownership stop rule
-#              (D-157) fails it before it ends more than 25 approved edges of a table.
+#   Wikidata   by dispatch only, for now: the first full run with these steps (P6.8, 2026-12-14)
+#              took wrong items for OFF brands, so its monthly cron (the 2nd, 10:07 UTC) waits for
+#              P6.18. Then `defunct-owners` and the derived chain (P6.5). The run took 152 min
+#              (16 WDQS 429s at 120 s each) and holds the `dev-db` queue that long; the ownership
+#              stop rule (D-157) fails it before it ends more than 25 approved edges of a table.
 #
 # Times leave the 09:17 OFF run (and its derived chain, ~10 min) first in the queue; every job
 # shares the `dev-db` group anyway, so a late OFF run only delays these, never overlaps them.
@@ -37,8 +39,6 @@ on:
     # The 1st at 10:07 UTC: SEC EDGAR. 10:37: Corporations Canada.
     - cron: '7 10 1 * *'
     - cron: '37 10 1 * *'
-    # The 2nd at 10:07 UTC: Wikidata.
-    - cron: '7 10 2 * *'
   workflow_dispatch:
     inputs:
       source:
@@ -255,10 +255,12 @@ jobs:
           title: Corporations Canada refresh failed
 
   wikidata:
-    if: ${{ github.event.schedule == '7 10 2 * *' || (github.event_name == 'workflow_dispatch' && inputs.source == 'wikidata') }}
+    # Dispatch only until P6.18 adds the cron ('7 10 2 * *') back.
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.source == 'wikidata' }}
     runs-on: ubuntu-latest
-    # 66 to 99 minutes measured for the run, plus a few for the jobs after it.
-    timeout-minutes: 180
+    # 152 minutes measured on the runner (2026-12-14, throttled by WDQS), 66 to 99 from this
+    # machine; the jobs after it take 3. GitHub's limit for a job is 360.
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
