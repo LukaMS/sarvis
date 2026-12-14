@@ -16,7 +16,7 @@ const NOW = new Date('2026-12-14T12:00:00Z');
 const daysAgo = (d: number) => new Date(NOW.getTime() - d * 86_400_000).toISOString();
 
 describe('the rule list', () => {
-  it('runs the six rules in order and never names a table that is never purged', () => {
+  it('runs the seven rules in order and never names a table that is never purged', () => {
     expect(ROW_RULES.map((r) => r.name)).toEqual([
       'run-events',
       'validation-failures',
@@ -24,6 +24,7 @@ describe('the rule list', () => {
       'off-lookup-calls',
       'match-candidates',
       'review-queue',
+      'budget-snapshots',
     ]);
     const never = new Set(NEVER_PURGED.map((t) => t.table));
     expect(['ingestion_runs', 'audit_log', 'raw_objects'].every((t) => never.has(t))).toBe(true);

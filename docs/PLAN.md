@@ -228,7 +228,7 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - The Phase 4 rules (provenance, idempotent, decisions don't get overwritten) and the Phase 5 rule (tests never decide real rows) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P6.10 Budget monitor
+### [~] P6.10 Budget monitor
 - **Slice:** monitor.
 - **Goal:** the owner hears when a budget line is crossed, well before the limit.
 - **Deps:** P6.9.

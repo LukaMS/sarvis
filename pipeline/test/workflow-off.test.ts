@@ -47,6 +47,7 @@ describe('pipeline-off workflow', () => {
       '- raw-cleanup-dry-run',
       '- rows-cleanup',
       '- rows-cleanup-dry-run',
+      '- budget-check',
       '- backup',
     ]);
     expect(text).toMatch(/^ {8}default: 'off'$/m);
@@ -70,6 +71,9 @@ describe('pipeline-off workflow', () => {
       // The cleanups send nothing to an outside host, so they don't get the contact email.
       'SUPABASE_DEV_URL',
       'SUPABASE_DEV_SERVICE_ROLE_KEY',
+      'SUPABASE_DEV_URL',
+      'SUPABASE_DEV_SERVICE_ROLE_KEY',
+      // The budget check: sizes only; the OpenRouter cap is a repository variable, not a secret.
       'SUPABASE_DEV_URL',
       'SUPABASE_DEV_SERVICE_ROLE_KEY',
       // The backup: the export, then the deploy key that can write the backup repository only.
@@ -110,6 +114,25 @@ describe('pipeline-off workflow', () => {
     expect(text).toMatch(/npm run pipeline -- rows cleanup \$DRY_RUN/);
   });
 
+  it('runs the budget check weekly after the row cleanup, whatever its result, or by dispatch', () => {
+    expect(text).toMatch(/^ {2}budget:\r?\n {4}needs: rows-cleanup$/m);
+    expect(text).toMatch(
+      /^ {4}if: \$\{\{ always\(\) && \(github\.event\.schedule == '47 10 \* \* 0' \|\| \(github\.event_name == 'workflow_dispatch' && inputs\.task == 'budget-check'\)\) \}\}$/m,
+    );
+    expect(text).toMatch(
+      /npm run pipeline -- budget check --out "\$RUNNER_TEMP\/budget-alarms\.json"/,
+    );
+    // A scale goes to the CLI only when the dispatch gave one.
+    expect(text).toMatch(/\$\{SCALE:\+--scale "\$SCALE"\}/);
+    expect(text).toMatch(/uses: \.\/\.github\/actions\/budget-alarm/);
+    const action = readFileSync(
+      new URL('../../.github/actions/budget-alarm/action.yml', import.meta.url),
+      'utf8',
+    );
+    expect(action).toMatch(/gh issue create --title "\$title" --label budget-alarm/);
+    expect(action).toMatch(/gh issue comment/);
+  });
+
   it('runs the derived chain after a successful OFF run, or alone by dispatch', () => {
     expect(text).toMatch(/npm run pipeline -- chain derived/);
     expect(text).toMatch(/needs\.off\.result == 'success'/);
@@ -129,23 +152,25 @@ describe('pipeline-off workflow', () => {
 
   it('opens a failure issue when any job fails, from a step in that job', () => {
     // A separate job that `needs` both hung for 30 minutes when one of them was skipped (P6.3).
-    // Each `needs` (derived -> off, rows-cleanup -> raw-cleanup) has `always()` in its condition,
+    // Each `needs` (derived -> off, rows-cleanup -> raw-cleanup, budget -> rows-cleanup) has `always()` in its condition,
     // so a skipped job before it can't hang it.
     expect([...text.matchAll(/^ {4}needs:.*$/gm)].map((m) => m[0].trim())).toEqual([
       'needs: off',
       'needs: raw-cleanup',
+      'needs: rows-cleanup',
     ]);
-    expect([...text.matchAll(/^ {4}needs:.*\r?\n {4}if: \$\{\{ always\(\) && /gm)]).toHaveLength(2);
+    expect([...text.matchAll(/^ {4}needs:.*\r?\n {4}if: \$\{\{ always\(\) && /gm)]).toHaveLength(3);
     const steps = [
       ...text.matchAll(
         /if: \$\{\{ failure\(\) \|\| cancelled\(\) \}\}\r?\n\s+uses: \.\/\.github\/actions\/failure-issue/g,
       ),
     ];
-    expect(steps).toHaveLength(5);
+    expect(steps).toHaveLength(6);
     expect(text).toMatch(/title: Pipeline OFF failed/);
     expect(text).toMatch(/title: Derived jobs failed/);
     expect(text).toMatch(/title: Raw cleanup failed/);
     expect(text).toMatch(/title: Row cleanup failed/);
+    expect(text).toMatch(/title: Budget check failed/);
     expect(text).toMatch(/title: Backup failed/);
     const action = readFileSync(
       new URL('../../.github/actions/failure-issue/action.yml', import.meta.url),

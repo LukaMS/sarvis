@@ -29,7 +29,7 @@ A first pass with no cuts came to **≈ 425 MB of catalog** (over budget). The d
 - **Index** = rows × the summed per-row bytes of the planned indexes (btree on uuid ≈ 36 B per entry including overhead; trigram GIN ≈ 3× the text length).
 - **Bloat:** +10% on top for dead tuples between autovacuum runs.
 - Byte counts per row come from the column lists in DATA_MODEL.md §3, using typical values: OFF names ≈ 35 characters, GTIN `char(14)`, uuid 16 B, timestamptz 8 B, `numeric` ≈ 8 B.
-- **Units:** §1, §3 and §5 are decimal MB (10^6 bytes). The measured totals in the Actuals notes are `pg_size_pretty`-style MB (2^20 bytes), about 4.6% smaller for the same bytes, so they read slightly low against §3.
+- **Units:** the monitor (§6) compares bytes and prints decimal MB (10^6 bytes, D-155). §1, §3 and §5 are decimal MB (10^6 bytes). The measured totals in the Actuals notes are `pg_size_pretty`-style MB (2^20 bytes), about 4.6% smaller for the same bytes, so they read slightly low against §3.
 - These are estimates. Phase 2 checks them against `pg_total_relation_size` after the first seed, and Phase 3 after each scale-up (PLAN: "budget check after each scale-up task").
 
 ## 3. Database estimate per table
@@ -578,6 +578,10 @@ The P3.19 widths, split by column. Rows are the same 75 runs as P3.19.
 | Whole database | 392 MB | **139 MB** |
 | `raw` bucket | 1 GB | 22.0 MB (the job stores no raw files) |
 
+### Actuals: budget snapshots (P6.10, 2026-12-14, dev project)
+
+`budget_snapshots` gets 47 rows per run (3 totals and each public table): 48 kB after the first run. Weekly runs make ≈ 2,400 rows a year, well under 1 MB, and the rows cleanup rule drops rows after 365 days. The first `budget check` read: whole DB 153.5 MB, catalog 128.0 MB, Storage 39.0 MB, all under the first lines (330, 320, 700).
+
 ### Actuals: row retention (P6.9, 2026-12-14, dev project)
 
 The first `rows cleanup` (D-160) deleted 1,038 `ingestion_run_events`, 421 `validation_failures` and 2 `off_lookup_calls`; a second run deleted 0. Kept: 56 job-superseded candidates (all under 30 days), 72 resolved queue rows (66 resolved by a person, 6 whose item exists), 5 found lookups. `ingestion_run_events` went from 1,822 to 795 live rows and `validation_failures` from 576 to 155; their sizes (2.1 MB, 0.5 MB) stay until the space is reused, since autovacuum frees space inside the table, not to the disk. `raw_objects`: 6,286 rows, 2,935 of them for deleted files (2,739 Wikidata), 927 of those still named by a fact. All kept (§3 re-baselined above; lever 6 in §7).
@@ -605,6 +609,8 @@ Measured with `pg_total_relation_size`, `pg_database_size` and `storage.objects`
 
 ## 6. Thresholds and alarms (Phase 6 budget monitor)
 
+**Where measured, who acts (P6.10, D-161):** `npm run pipeline -- budget check`, weekly on Sundays after the rows cleanup (the `budget` job of `Pipeline OFF`), reads `public.budget_stats()` and `budget_snapshots`. A crossed line opens or updates one `budget-alarm` issue per metric (`Budget alarm: database`, `catalog`, `storage`, `openrouter`, `table-growth:<table>`) with the number, the line and the action below; the owner reads it, applies the action and closes it. The lines are one typed table in `pipeline/src/budget/lines.ts` (the test pins them to this table). Supabase egress isn't measurable from the database: it is the owner's monthly checklist (P6.11).
+
 | Metric | Measure | Warn | Critical / action |
 |---|---|---|---|
 | Whole DB | `pg_database_size(current_database())` | 330 MB: apply the reserve §7 lever 1 (D-070); 400 MB | 450 MB: pause non-essential imports (GDELT, RSS) and apply the §7 levers |
@@ -612,7 +618,7 @@ Measured with `pg_total_relation_size`, `pg_database_size` and `storage.objects`
 | Largest table growth | per-table size vs. last week | +20 MB in a week | investigate before the next scale-up |
 | Storage | sum of `storage.objects.metadata->size` | 700 MB | 800 MB: run cleanup now; shorten retention |
 | OpenRouter spend | sum of `ai_calls.cost_usd` this month vs. the hard cap | 80% of cap | 95%: the spend guard blocks batch jobs (`status = budget_blocked`) |
-| Supabase egress | dashboard (free tier 5 GB a month) | 4 GB | stop serving the ODbL extract from Storage (move it elsewhere) |
+| Supabase egress | dashboard, by the owner (P6.11); not measured by the monitor (free tier 5 GB a month) | 4 GB | stop serving the ODbL extract from Storage (move it elsewhere) |
 
 **Egress note (P3.8):** one full ODbL export is **3.74 MB** (products 3.73 MB, stores 5 KB, prices 11 KB, README 2 KB; 2026-11-03). About 1,070 full downloads a month reach the 4 GB warning, so the extract alone won't trigger it at today's traffic. The CDN caches files for 1 h (`cacheControl: 3600`), and cache hits may still count as egress.
 

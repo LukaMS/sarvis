@@ -31,6 +31,9 @@ export const SUPERSEDED_CANDIDATE_DAYS = 30;
 /** Resolved queue rows whose item is gone go 90 days after they were resolved. */
 export const RESOLVED_QUEUE_DAYS = 90;
 
+/** Budget snapshots (P6.10) are kept a year. */
+export const BUDGET_SNAPSHOT_DAYS = 365;
+
 export type RowKey = string | number;
 
 /** One rule's plan: the keys to delete, and how many rows it read but keeps, by reason. */
@@ -231,6 +234,36 @@ const runEvents: RowRule = {
         .delete({ count: 'exact' })
         .in('id', batch as number[])
         .lt('at', iso(before(now, RUN_DETAIL_DAYS))),
+    ),
+};
+
+const budgetSnapshots: RowRule = {
+  name: 'budget-snapshots',
+  table: 'budget_snapshots',
+  what: `budget snapshots older than ${BUDGET_SNAPSHOT_DAYS} days (the growth line reads a week back)`,
+  async plan(db, now) {
+    const cutoff = iso(before(now, BUDGET_SNAPSHOT_DAYS)).slice(0, 10);
+    const rows = await allPages('Reading budget_snapshots', (a, b) =>
+      db
+        .from('budget_snapshots')
+        .select('id, taken_on')
+        .lt('taken_on', cutoff)
+        .order('id')
+        .range(a, b),
+    );
+    return planAged(
+      rows.map((r) => ({ key: r.id, at: r.taken_on })),
+      now,
+      BUDGET_SNAPSHOT_DAYS,
+    );
+  },
+  remove: (db, keys, now) =>
+    guardedDeletes(keys, 'Deleting budget_snapshots', (batch) =>
+      db
+        .from('budget_snapshots')
+        .delete({ count: 'exact' })
+        .in('id', batch as number[])
+        .lt('taken_on', iso(before(now, BUDGET_SNAPSHOT_DAYS)).slice(0, 10)),
     ),
 };
 
@@ -444,6 +477,7 @@ export const ROW_RULES: readonly RowRule[] = [
   offLookupCalls,
   matchCandidates,
   reviewQueue,
+  budgetSnapshots,
 ];
 
 /** Tables no rule touches, and why. Printed with every listing. */
