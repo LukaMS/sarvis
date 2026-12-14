@@ -56,4 +56,34 @@ test.describe('admin', () => {
 
     expect(consoleErrors).toEqual([]);
   });
+
+  // The age of the newest scheduled run, from a mocked response so the state doesn't depend on
+  // when the real schedule last ran (P6.11).
+  for (const [name, hoursAgo, banner] of [
+    ['fresh', 5, false],
+    ['stale', 80, true],
+  ] as const) {
+    test(`the schedule age is ${name}`, async ({ page }) => {
+      test.setTimeout(90_000);
+      const consoleErrors = collectConsoleErrors(page);
+      await page.route('**/rest/v1/ingestion_runs*', (route) =>
+        route.fulfill({
+          contentType: 'application/json',
+          body: JSON.stringify([
+            { finished_at: new Date(Date.now() - hoursAgo * 3_600_000).toISOString() },
+          ]),
+        }),
+      );
+      await page.goto('/', { waitUntil: 'networkidle' });
+      await expect(page.getByTestId('screen-impact')).toBeVisible();
+      await page.goto('/admin', { waitUntil: 'networkidle' });
+      await expect(page.getByTestId('quality-tile-products-value')).toBeVisible({
+        timeout: 20_000,
+      });
+      await expect(page.getByTestId('quality-schedule-stale')).toHaveCount(banner ? 1 : 0);
+      await expect(page.getByTestId('quality-schedule-age')).toHaveCount(banner ? 0 : 1);
+      await page.screenshot({ path: `.screenshots/p611-quality-${name}.png` });
+      expect(consoleErrors).toEqual([]);
+    });
+  }
 });

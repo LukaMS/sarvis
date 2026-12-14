@@ -62,6 +62,12 @@ describe('parseCliArgs', () => {
     ).toEqual({ command: 'budget-check', dryRun: true, out: 'a.json', scale: 0.01 });
     expect(() => parseCliArgs(['budget', 'check', '--scale', '0'])).toThrow(/above 0/);
     expect(() => parseCliArgs(['budget', 'check', '--scale', 'x'])).toThrow(/above 0/);
+    expect(parseCliArgs(['budget', 'stale', '--out', 'a.json', '--scale', '0.01'])).toEqual({
+      command: 'budget-stale',
+      out: 'a.json',
+      scale: 0.01,
+    });
+    expect(() => parseCliArgs(['budget', 'stale', '--dry-run'])).toThrow(/takes --out and --scale/);
     expect(() => parseCliArgs(['budget', 'show'])).toThrow(/Unknown budget command: show/);
     expect(() => parseCliArgs(['budget', 'check', '--sample', '5'])).toThrow(/takes --dry-run/);
     expect(() => parseCliArgs(['rows', 'cleanup', '--scale', '2'])).toThrow(

@@ -206,3 +206,29 @@ export function ago(iso: string | null, now: Date = new Date()): string {
   if (days < 1) return 'today';
   return days === 1 ? '1 day ago' : `${days} days ago`;
 }
+
+/** The banner turns red when the newest completed scheduled run is older than this (P6.11). */
+export const SCHEDULE_STALE_HOURS = 48;
+
+export interface ScheduleAge {
+  /** The finish time of the newest completed scheduled run, or null when there is none. */
+  finishedAt: string | null;
+  hours: number | null;
+  stale: boolean;
+  /** For the page: "5 hours ago", "3 days ago" or "never". */
+  label: string;
+}
+
+/** How old the newest scheduled run is. No run at all counts as stale. */
+export function scheduleAge(finishedAt: string | null, now: Date = new Date()): ScheduleAge {
+  const ms = finishedAt ? now.getTime() - new Date(finishedAt).getTime() : Number.NaN;
+  if (!Number.isFinite(ms)) return { finishedAt: null, hours: null, stale: true, label: 'never' };
+  const hours = Math.max(0, ms / 3_600_000);
+  const label =
+    hours < 1
+      ? 'under an hour ago'
+      : hours < 48
+        ? `${Math.floor(hours)} ${Math.floor(hours) === 1 ? 'hour' : 'hours'} ago`
+        : `${Math.floor(hours / 24)} days ago`;
+  return { finishedAt, hours, stale: hours > SCHEDULE_STALE_HOURS, label };
+}

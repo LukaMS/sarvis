@@ -1,4 +1,5 @@
-# Opens or updates one `budget-alarm` issue per alarm in the file `budget check --out` wrote (P6.10):
+# Opens or updates one issue (label `budget-alarm`, or the `label` input: the stale-schedule check uses
+# `pipeline-failure`) per alarm in the file `budget check --out` wrote (P6.10):
 # the title is "Budget alarm: <key>", so a metric that stays over its line adds a comment to the same
 # open issue instead of a new one. The text holds sizes and table names only, never row data. A
 # crossed line is not a failed job; the owner closes the issue once it is dealt with.
@@ -8,6 +9,12 @@ inputs:
   file:
     description: Path of the alarms JSON written by `budget check --out`
     required: true
+  label:
+    description: Label of the issues, one open issue per title
+    default: budget-alarm
+  label-description:
+    description: Description for the label if it has to be created
+    default: A free-tier budget line was crossed
 runs:
   using: composite
   steps:
@@ -16,22 +23,24 @@ runs:
       env:
         GH_TOKEN: ${{ github.token }}
         ALARMS: ${{ inputs.file }}
+        LABEL: ${{ inputs.label }}
+        LABEL_DESCRIPTION: ${{ inputs.label-description }}
         RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       run: |
         count=$(jq length "$ALARMS")
         echo "$count alarm(s)"
         [ "$count" -eq 0 ] && exit 0
-        gh label create budget-alarm --color D93F0B --description "A free-tier budget line was crossed" 2>/dev/null || true
+        gh label create "$LABEL" --color D93F0B --description "$LABEL_DESCRIPTION" 2>/dev/null || true
         jq -c '.[]' "$ALARMS" | while read -r alarm; do
           title=$(jq -r .title <<<"$alarm")
           body="$(jq -r .body <<<"$alarm")
 
         Measured by the run: ${RUN_URL}"
-          existing=$(gh issue list --state open --label budget-alarm --search "\"${title}\" in:title" --json number,title --jq "[.[] | select(.title == \"${title}\")][0].number // empty")
+          existing=$(gh issue list --state open --label "$LABEL" --search "\"${title}\" in:title" --json number,title --jq "[.[] | select(.title == \"${title}\")][0].number // empty")
           if [ -n "$existing" ]; then
             gh issue comment "$existing" --body "$body"
           else
-            gh issue create --title "$title" --label budget-alarm --body "$body
+            gh issue create --title "$title" --label "$LABEL" --body "$body
 
         Close this issue once it is dealt with; the next run that still sees the line crossed opens a new one."
           fi

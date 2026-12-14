@@ -79,6 +79,7 @@ import {
 } from './exports/restore.ts';
 import { cleanupRaw, describePlan, kb } from './raw/cleanup.ts';
 import { budgetCheck, describeBudget } from './budget/check.ts';
+import { describeStale, staleCheck } from './budget/stale.ts';
 import { cleanupRows, describeRows } from './rows/cleanup.ts';
 import { ConfigurationError, classifyError } from './errors.ts';
 import { chainJobs, runChain } from './jobs/chain.ts';
@@ -100,6 +101,7 @@ export const USAGE = `Usage: npm run pipeline -- run <source> [--sample N] [--dr
        npm run pipeline -- raw cleanup [--dry-run]
        npm run pipeline -- rows cleanup [--dry-run]
        npm run pipeline -- budget check [--out <alarms.json>] [--dry-run] [--scale <n>]
+       npm run pipeline -- budget stale [--out <alarms.json>] [--scale <n>]
        npm run pipeline -- eval <set>
        npm run pipeline -- match <line>... [--banner <slug>]
 
@@ -144,6 +146,11 @@ export const USAGE = `Usage: npm run pipeline -- run <source> [--sample N] [--dr
                --scale <n> multiplies every line (to test the alarm path; writes no snapshot).
                Crossing a line is not a failure.
 
+  budget stale  Compare the newest completed scheduled run of each job with its limit (PLAN
+               Phase 6, "Refresh intervals") and print the ones that are older. --out writes the
+               alarms (JSON) for the workflow's "Stale: <job>" issues; --scale <n> multiplies
+               every limit (to test the issue path). Stale jobs are not a failure.
+
   eval <set>   Score the matcher's current output against a gold set in docs/catalog/gold
                (read-only): per tier and threshold, tune and test halves. Sets: brand_company,
                category (the name rules, P4.17), product_catalog (the product matcher on catalog pairs, P4.19),
@@ -161,6 +168,7 @@ export type CliCommand =
   | { command: 'raw-cleanup'; dryRun: boolean }
   | { command: 'rows-cleanup'; dryRun: boolean }
   | { command: 'budget-check'; dryRun: boolean; out: string | null; scale: number | null }
+  | { command: 'budget-stale'; out: string | null; scale: number | null }
   | { command: 'eval'; set: string }
   | { command: 'match'; lines: string[]; banner: string | null }
   | { command: 'run'; sourceKey: string; mode: RunMode | 'auto'; sampleSize: number | null }
@@ -204,15 +212,19 @@ ${USAGE}`);
   }
   if (values.banner !== undefined) throw new ConfigurationError('--banner is for match only.');
   if (command === 'budget') {
-    if (sourceKey !== 'check') {
+    if (sourceKey !== 'check' && sourceKey !== 'stale') {
       throw new ConfigurationError(
-        `Unknown budget command: ${sourceKey ?? '(none)'}. Commands: check.`,
+        `Unknown budget command: ${sourceKey ?? '(none)'}. Commands: check, stale.`,
       );
     }
     if (extra.length > 0) throw new ConfigurationError(`Unexpected arguments: ${extra.join(' ')}`);
     const { 'dry-run': dryRun, out, scale, ...rest } = values;
-    if (Object.keys(rest).length > 0) {
-      throw new ConfigurationError('budget check takes --dry-run, --out and --scale only.');
+    if (Object.keys(rest).length > 0 || (sourceKey === 'stale' && dryRun !== undefined)) {
+      throw new ConfigurationError(
+        sourceKey === 'stale'
+          ? 'budget stale takes --out and --scale only.'
+          : 'budget check takes --dry-run, --out and --scale only.',
+      );
     }
     let scaleValue: number | null = null;
     if (scale !== undefined) {
@@ -221,6 +233,8 @@ ${USAGE}`);
         throw new ConfigurationError('--scale must be a number above 0.');
       }
     }
+    if (sourceKey === 'stale')
+      return { command: 'budget-stale', out: out ?? null, scale: scaleValue };
     return {
       command: 'budget-check',
       dryRun: dryRun === true,
@@ -745,6 +759,22 @@ ${formatMatches(results)}
     } catch (err) {
       const c = classifyError(err);
       log.error('budget check failed', { errorType: c.type, err });
+      return 1;
+    }
+  }
+
+  if (cmd.command === 'budget-stale') {
+    try {
+      const report = await staleCheck(getServiceClient(), { scale: cmd.scale ?? undefined, log });
+      process.stdout.write(['', ...describeStale(report), ''].join('\n'));
+      if (cmd.out) {
+        await mkdir(dirname(cmd.out), { recursive: true });
+        await writeFile(cmd.out, JSON.stringify(report.alarms, null, 2));
+      }
+      return 0;
+    } catch (err) {
+      const c = classifyError(err);
+      log.error('stale check failed', { errorType: c.type, err });
       return 1;
     }
   }
