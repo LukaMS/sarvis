@@ -1,4 +1,4 @@
-// Guards on the scheduled short-source workflow (P6.7), as workflow-off.test.ts does for OFF:
+// Guards on the scheduled other-source workflow (P6.7, P6.8), as workflow-off.test.ts does for OFF:
 // no fork can reach the secrets, runs share the dev-database queue, each job has its own cron
 // and its own failure issue. Plain text checks.
 import { readFileSync } from 'node:fs';
@@ -51,14 +51,26 @@ describe('pipeline-sources workflow', () => {
   });
 
   it('has one job per source, each with its own cron and dispatch choice', () => {
-    expect(childKeys('jobs')).toEqual(['open-prices', 'statcan', 'sec-edgar', 'corp-canada']);
-    expect(text).toMatch(/options: \[open-prices, statcan, sec-edgar, corp-canada\]/);
+    expect(childKeys('jobs')).toEqual([
+      'open-prices',
+      'statcan',
+      'sec-edgar',
+      'corp-canada',
+      'wikidata',
+      'wikipedia',
+    ]);
+    expect(text).toMatch(
+      /options: \[open-prices, statcan, sec-edgar, corp-canada, wikidata, wikipedia\]/,
+    );
     const crons: Record<string, string> = {
       'open-prices': '7 10 * * 1',
       statcan: '27 10 * * 1',
       'sec-edgar': '7 10 1 * *',
       'corp-canada': '37 10 1 * *',
+      wikidata: '7 10 2 * *',
+      wikipedia: '47 10 * * 1',
     };
+    expect([...text.matchAll(/- cron: '/g)]).toHaveLength(Object.keys(crons).length);
     for (const [name, cron] of Object.entries(crons)) {
       expect(text).toContain(`- cron: '${cron}'`);
       expect(job(name)).toContain(
@@ -76,6 +88,30 @@ describe('pipeline-sources workflow', () => {
     expect(job('statcan')).toContain('npm run pipeline -- job price-bounds');
     expect(job('sec-edgar')).not.toContain('price-bounds');
     expect(job('corp-canada')).not.toContain('price-bounds');
+    expect(text).toMatch(/npm run pipeline -- run wikipedia --mode full/);
+    expect(job('wikipedia')).not.toContain('price-bounds');
+  });
+
+  it('runs Wikidata in full with room for 99 minutes, then defunct-owners and the derived chain', () => {
+    const wd = job('wikidata');
+    expect(wd).toMatch(/timeout-minutes: 180/);
+    const order = [
+      'npm run pipeline -- run wikidata --mode full',
+      'npm run pipeline -- job defunct-owners',
+      'npm run pipeline -- chain derived',
+    ].map((cmd) => wd.indexOf(cmd));
+    expect(order.every((i) => i >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+
+  it("keeps Wikidata's HTTP cache under its own key, out of the shared one", () => {
+    const wd = job('wikidata');
+    expect(wd).toContain('key: wikidata-http-${{ github.run_id }}');
+    expect(wd).toContain('restore-keys: wikidata-http-');
+    expect(wd).not.toContain('pipeline-http-');
+    for (const name of ['open-prices', 'statcan', 'sec-edgar', 'corp-canada', 'wikipedia']) {
+      expect(job(name)).not.toContain('wikidata-http-');
+    }
   });
 
   it('gives the contact email to SEC EDGAR only, and never prints a secret', () => {
@@ -97,12 +133,14 @@ describe('pipeline-sources workflow', () => {
         /if: \$\{\{ failure\(\) \|\| cancelled\(\) \}\}\r?\n\s+uses: \.\/\.github\/actions\/failure-issue/g,
       ),
     ];
-    expect(steps).toHaveLength(4);
+    expect(steps).toHaveLength(6);
     for (const title of [
       'Open Prices refresh failed',
       'StatCan refresh failed',
       'SEC EDGAR refresh failed',
       'Corporations Canada refresh failed',
+      'Wikidata refresh failed',
+      'Wikipedia refresh failed',
     ]) {
       expect(text).toContain(`title: ${title}`);
     }

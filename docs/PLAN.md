@@ -228,7 +228,7 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - The Phase 4 rules (provenance, idempotent, decisions don't get overwritten) and the Phase 5 rule (tests never decide real rows) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P6.8 Schedules: Wikidata and Wikipedia
+### [~] P6.8 Schedules: Wikidata and Wikipedia
 - **Slice:** ops.
 - **Goal:** ownership and company summaries refresh unattended, and what a run is unsure of lands in the review queue, not in front of users.
 - **Deps:** P6.7.
@@ -290,6 +290,19 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - **Out:** an outside uptime or cron service. A keep-alive inside the database (`pg_cron` isn't installed; add a task only if Supabase's docs say database-side activity counts).
 - **Files:** `.github/workflows/*.yml`, `pipeline/src/budget/**`, their tests, `app/src/app/(admin)/admin/quality/**`, `app/src/components/admin/**`, `e2e/admin-quality.spec.ts`, `docs/RUNBOOK.md`, `docs/DECISIONS.md`, `docs/COMMANDS.md`.
 - **Verification:** unit tests for the stale table (fresh, stale, never run); a dispatch shows the enable call succeeding for each scheduled workflow; a dispatch with the ages scaled down opens a "Stale" issue; `npm run e2e -- e2e/admin-quality.spec.ts e2e/admin-gate.spec.ts`; screenshots of the Quality page at 1280 × 800 with and without the banner (the stale state from a mocked response, not from real rows), 0 console errors.
+
+### [ ] P6.17 Wikidata queries on WDQS v2
+- **Slice:** pipeline-runs.
+- **Origin:** found in P6.8 (terms re-check, 2026-12-14).
+- **Goal:** the monthly Wikidata run keeps working when the old query service degrades.
+- **Deps:** P6.8.
+- **In:**
+  - The WDQS User Manual (checked 2026-12-14) says v2 is live and v1 is kept "through June 2027" but may degrade "starting in February 2027"; some Blazegraph-only features don't work on v2. Read the v2 notes: its endpoint URL, its limits, and what it drops.
+  - Our match, class and entities queries use no `hint:` or `bd:` and no label service, so they may already work. Run the three against v2 on a sample and compare the records with v1's for the same items.
+  - If v2 needs a different endpoint, switch `WD_ENDPOINT` (and the D-065 robots exemption prefix) with a version bump; if it differs in results, record how in DECISIONS.
+- **Out:** changing the match rules (D-054, D-067).
+- **Files:** `pipeline/src/sources/wikidata/**`, `docs/catalog/SOURCES.md`, `docs/DECISIONS.md`.
+- **Verification:** `npm run pipeline -- run wikidata --sample 100 --dry-run` against v2: same record counts as v1 (or the difference explained); the Wikidata unit tests pass.
 
 ### [ ] P6.12 The pipeline names its target, and its tests run on the local stack
 - **Slice:** test-infra.
