@@ -188,7 +188,7 @@ Planned in P6.0 (D-155). P6.1 to P6.4 ran early and are under **Done**.
 |---|---|---|
 | Done early | OFF daily and keep-alive, dev-database checks in CI, raw retention, the weekly backup | P6.1 to P6.4 (done) |
 | M1 A fresh catalog every day | the derived jobs after the daily OFF run; a full OFF run every 14 days | P6.5, P6.6 |
-| M2 The other sources | schedules for Open Prices, StatCan, SEC EDGAR and Corporations Canada, then Wikidata and Wikipedia; the fixes the first full Wikidata run needs | P6.7, P6.8, P6.18 |
+| M2 The other sources | schedules for Open Prices, StatCan, SEC EDGAR and Corporations Canada, then Wikidata and Wikipedia; the fixes the first full Wikidata run needs, raw uploads that retry | P6.7, P6.8, P6.18, P6.19 |
 | M3 Retention and alarms | row purges; the budget monitor; stale schedules, self re-enable and the runbook | P6.9, P6.10, P6.11 |
 | M4 Tests leave the dev project | an explicit pipeline target and the pipeline tests on the local stack; a seeded catalog; the Playwright e2e on the local stack; test users and fixtures removed, neutral names | P6.12 to P6.15 |
 | Exit criteria | the exit check, with the week of runs and the restore drill | P6.16 |
@@ -227,25 +227,6 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - **Sources' terms.** Before a source is scheduled, re-read its terms and robots.txt and update `terms_checked_at` in SOURCES.md. Ask the owner if anything now prohibits automated access.
 - The Phase 4 rules (provenance, idempotent, decisions don't get overwritten) and the Phase 5 rule (tests never decide real rows) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
-
-### [~] P6.18 Wikidata: fix what the first full run got wrong, then switch its schedule on
-- **Slice:** pipeline-runs.
-- **Origin:** found in P6.8 (the full dispatch of 2026-12-14, Actions run 49366376486, `ingestion_runs` 636f2dfb).
-- **Goal:** the monthly Wikidata run adds owners without taking wrong items for OFF brands or moving products between brands, and nothing it gets wrong reaches users.
-- **Deps:** P6.8.
-- **Decided by the owner (2026-12-14, D-158):** keep D-054 (no review) and tighten the matching: an item must have a food, drink, retail or consumer-goods class or industry; no single-candidate match for a brand string on fewer than 3 products; no renames; no product moves by an alias alone; fix the dev data.
-- **What the run did** (before and after in PROGRESS P6.8; the snapshots are `.cache/p68/before.json.gz` and `after.json.gz` on the owner's machine, local only): 100 existing brand rows changed (most took a QID), 88 brand and 23 company edges approved, 3 brand and 1 company approved edges ended, 82 brands' visible owner changed (480 products), 8 new `-2` brands, 0 rows a person decided changed.
-  - **(a) An OFF brand renamed to another thing.** `reuseOffBrands` (D-102) gives an OFF brand to a Wikidata item whose alias has its key, and the item's label replaces the name: "Sweets" became "Lavela Food Mart", "GIM" a Belgian GIS company, "WCD" an Estonian design firm, "Il Casolare", "Walker & Sons". `link-brands` then finds no brand for the string, makes `<slug>-2` and moves the products (5 of the 8 `-2` brands).
-  - **(b) A new Wikidata brand takes products by alias.** `link-brands` moved 270 products from `kelloggs` (Q130326112) to `kellanova` (Q856897, the company item, named "Kellogg's", now under Mars; Canadian cereal is WK Kellogg's), 8 from `cooks-venture` to `cooks`, 2 from `dunkin` to `dunkin-2`; `waisa-2` and `kellanova-2` are new duplicates.
-  - **(c) Long-tail single-candidate matches to unrelated items**, approved by rule: GV → Google Ventures, Voisin → an aircraft maker, Andi → an AI search engine, Templar → a car, Mochi → a shoe brand, Iru → Kandji, Curato → an AI firm, Ems → a Swiss chemicals group, Arabia → Finnish ceramics, OK Mart (Taiwan), Joe's → a British company, Nuts → Nestlé's bar.
-- **In:**
-  - The D-158 rule for (c), plus (a) and (b): no rename of an OFF brand whose name the item's label doesn't share; no product move by an alias alone when the product's brand already has a QID; both with tests and a version bump. Record in DECISIONS.
-  - Correct the dev data from the snapshots: restore the changed brand rows and product links, reject or end the wrong edges (rejected, never deleted), merge or reject the `-2` duplicates.
-  - One more full dispatch and the P6.8 comparison (edges added, ended, re-pointed; held; queue rows; `-2` slugs 0; person-decided changes 0), 20 products listed and 10 checked by hand, then a second dispatch that writes nothing.
-  - Add the cron `7 10 2 * *` back to `Pipeline sources` and its workflow test. If P6.11 is done, its stale table's Wikidata row counts from then.
-- **Out:** WDQS v2 (P6.17).
-- **Files:** `pipeline/src/sources/wikidata/**`, `pipeline/src/db/writers/ownership.ts`, `pipeline/src/jobs/link-brands.ts`, their tests, `.github/workflows/pipeline-sources.yml`, `pipeline/test/workflow-sources.test.ts`, `docs/DECISIONS.md`, `docs/catalog/SOURCES.md`.
-- **Verification:** the comparison numbers and hand checks in PROGRESS, with no wrong owner among the 10; `-2` brands 0; the Wikidata and link-brands unit tests; the workflow test.
 
 ### [ ] P6.9 Row-retention purges
 - **Slice:** retention.
@@ -309,6 +290,18 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - **Files:** `pipeline/src/sources/wikidata/**`, `docs/catalog/SOURCES.md`, `docs/DECISIONS.md`.
 - **Verification:** `npm run pipeline -- run wikidata --sample 100 --dry-run` against v2: same record counts as v1 (or the difference explained); the Wikidata unit tests pass.
 
+### [ ] P6.19 Raw uploads retry a dropped connection
+- **Slice:** pipeline-runs.
+- **Origin:** found in P6.18 (Wikidata dispatch 49406971336, 2026-12-14: the run failed at its 96th raw file on one Storage upload `fetch failed`, after 21 minutes; the re-dispatch went through).
+- **Goal:** one dropped connection to Storage doesn't fail a 2.5-hour unattended run.
+- **Deps:** P6.18.
+- **In:**
+  - `storeRaw` (`pipeline/src/raw/store.ts`) retries the upload and the `raw_objects` insert on a network error or a 5xx/429 from Storage: a few attempts with backoff (the polite client's numbers), never on a 4xx such as an existing key. The file key is the run's seq, so a retried upload that landed the first time needs `upsert` or a "same sha-256 already there" check; decide which and say why in DECISIONS.
+  - Log each retry as a warn event with the attempt number; the error after the last attempt stays a `database_error` that fails the run.
+- **Out:** retries for the catalog writers (their own task if a run shows the need).
+- **Files:** `pipeline/src/raw/store.ts`, `pipeline/src/raw/store.test.ts`, `docs/DECISIONS.md`.
+- **Verification:** unit tests (a network error then success stores one file and one row; a 4xx isn't retried; the last failure still throws); `npm run check:raw`.
+
 ### [ ] P6.12 The pipeline names its target, and its tests run on the local stack
 - **Slice:** test-infra.
 - **Goal:** the pipeline, its e2e and the write checks run against the local stack, and nothing writes to a hosted project unless the target says so.
@@ -368,7 +361,7 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 ### [ ] P6.16 Phase 6 exit check
 - **Slice:** release-check.
 - **Goal:** prove the phase's exit lines, or list what is missing as tasks.
-- **Deps:** P6.5 to P6.15, P6.17, P6.18.
+- **Deps:** P6.5 to P6.15, P6.17, P6.18, P6.19.
 - **In:**
   - **A week of runs:** 7 days in a row in which every job in the "Refresh intervals" table that was due ran on its schedule and completed, with no dispatch, re-run or fix in between (`ingestion_runs` with `triggered_by = 'schedule'`, and `gh run list` per workflow). If the last workflow change is less than 7 days old, pause the task (the pause marker in **How this file works**) with the first date the check can run, and stop.
   - **Fresh every day:** for each of the 7 days, the products that day's delta added, and how many had a brand and a category by the end of the day.
@@ -768,3 +761,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P6.6 OFF: a full run every 14 days
 - [x] P6.7 Schedules: Open Prices, StatCan, SEC EDGAR and Corporations Canada
 - [x] P6.8 Schedules: Wikidata and Wikipedia (Wikipedia scheduled; Wikidata by dispatch until P6.18)
+- [x] P6.18 Wikidata: fix what the first full run got wrong, then switch its schedule on
