@@ -3,6 +3,17 @@
 
 Newest entry first.
 
+## 2026-12-14 — P6.10 Budget monitor (done)
+
+**What changed** (D-161): `npm run pipeline -- budget check [--out] [--dry-run] [--scale n]` (`pipeline/src/budget/`). Migration `20261214233055_budget_monitor`: `public.budget_stats()` (service role only: whole DB, catalog tables, each table, each bucket, this month's `ai_calls` cost, in bytes) and `budget_snapshots` (RLS, admins read, one row per day and metric). The BUDGET §6 lines are one typed table (`lines.ts`; DB 330/400/450, catalog 320/350, Storage 700/800, table +20 MB in a week, OpenRouter 80/95%). A new `budget-snapshots` rule in `rows cleanup` keeps a year. Weekly `budget` job in `Pipeline OFF` after `rows cleanup`; composite action `budget-alarm` opens or comments on one `Budget alarm: <metric>` issue per metric (sizes and table names only). A crossed line is exit 0; a run that can't measure fails with `Budget check failed`. BUDGET §2, §6 and an actuals note rewritten; `OPENROUTER_MONTHLY_CAP_USD` (repo variable) is the cap, skipped with a log line while unset (the spend-guard task sets it).
+**Dev numbers** (`budget check`): DB 153.5 MB, catalog 128.0 MB, Storage 39.0 MB; no line crossed. `budget_snapshots`: 47 rows a run, 48 kB. Growth is skipped until a snapshot 5 to 10 days old exists (next week's run is the first that can compare).
+**Dispatches:** scaled 0.01 (run 49421466055): 3 critical issues (#10 to #12, closed as tests), text checked: sizes and the action only, no snapshot written. Real lines (run 49423032146): "No line crossed", 0 issues.
+**Checks:** `supabase/tests/budget_stats.sql` on dev: 14 of 14 ok (anon and a signed-in user refused, admin reads snapshots, user none, cost counts this month only, one row per day and metric). Unit tests: each line under, at and over; growth; baseline pick; cap skipped; CLI parse; workflow guards. `typecheck`, `npm test` (pipeline), eslint on my files pass. CI green on the wip commit. `database.types.ts` was edited by hand to the generator's format (Docker isn't running here); CI regenerates it, so a difference would show there.
+
+**Next:** P6.11.
+
+---
+
 ## 2026-12-14 — P6.9 Row-retention purges (done)
 
 **What changed** (D-160): `npm run pipeline -- rows cleanup [--dry-run]` (`pipeline/src/rows/cleanup.ts`): six rules, each a pure plan plus guarded deletes in batches of 200; prints per rule what went and why the rest stayed. Weekly as the `rows-cleanup` job of `Pipeline OFF` (after the raw cleanup, `needs` + `always()`, issue "Row cleanup failed"; dispatch `rows-cleanup` / `rows-cleanup-dry-run`). The admin run page says when a 30-day-old run's events or failure examples were purged.
