@@ -3,6 +3,21 @@
 
 Newest entry first.
 
+## 2026-12-14 — P6.18 Wikidata: fix what the first full run got wrong, then switch its schedule on (done)
+
+**What changed** (D-159): `wikidata@1.8.0`: no pick for a brand string on fewer than 3 products (every tier: Nuts and Mirage came through the brand-class tier, a stricter reading of D-158's "single-candidate", easy to narrow); under 20 products a lone pick also needs a grocery, food or consumer-goods class or industry (new `goods`/`consumer` class flags). OFF brands are reused only by the item's label, so no rename and no `-2` from a shared alias. `brand-resolver@1.2.0`: a product on a Wikidata brand stays unless a seed, merge or rejection moves it (`stays`); `IGNORED_KEYS.kelloggs = ['kellanova']`. Cron `7 10 2 * *` on in `Pipeline sources`.
+**Measured offline on the P6.8 run's 1,135 stored responses:** 1,984 strings matched → 569 pass (523 items). Every wrong match in the P6.8 list is dropped; right ones lost include Dr Pepper, Maxwell House, Nescafé, Aveeno (plain "brand" P31), as the owner accepted.
+**Dev corrections** (one-off script from the P6.8 snapshots, 234 `audit_log` rows, note "P6.18 (D-158)"): 83 brand rows restored, 6 P6.8 Wikidata brands and 61 companies set back to `pending`, 79 approved brand edges `rejected` (incl. Rebel → a store chain) and 3 queue rows dismissed, 5 split OFF brands (`sweets-2` …) merged back. link-brands then moved all 287 products P6.8 moved back to their old brand (0 left over).
+**Full dispatch** (run 49411135912, `ingestion_runs` 8ae673d0, `dispatch`, 15.9 min with the same-day HTTP cache): 20,189 strings, 540 matched (494 items), 1,443 dropped by the rule; 1,935 records, 0 inserted, 0 updated, 1,881 unchanged, 54 locked; 0 HTTP 429. Compared with the corrected state: edges added 0, ended 0, re-pointed 0, held 0, queue rows 0, new brands 0 (`-2` slugs 0), person-decided rows changed 0; `defunct-owners` queued 0, link-brands linked 0. Since it wrote nothing it doubles as the write-nothing run: **no second dispatch was made**.
+**Hand checks** (net effect of P6.8 + P6.18 against pre-P6.8: 11 brands, 62 products changed owner; listed: Aveeno 09d8d968/583c7702, Benylin 5841f1c1, Bonpreu 84079176/d1143c52, Findus 6d8dce23, Herbal Essences cde69810, Kraft Singles 59f3f169/98c677f3, Listerine 267631ab/72ac788c, Meßmer 34bbd8d2, PAM 0391c52f/3a1a50cc, Stonewall Kitchen 09a71917/1b4ec535, Thai Kitchen 00173a05/0eb9ba61): 10 checked against live Wikidata, **all right**: Aveeno, Benylin, Listerine → Kenvue (from J&J, 2023); Herbal Essences → P&G (Clairol ended 2001); Thai Kitchen → McCormick; PAM → Conagra; Kraft Singles → Kraft Heinz; Meßmer → Laurens Spethmann; Findus → Nomad Foods; Bonpreu → Grup Bon Preu.
+**Failure seen:** the first dispatch (49406971336) failed at its 96th raw file on one Storage upload `fetch failed` (wrote nothing); issue #9 closed. Added **P6.19** (raw uploads retry, sonnet).
+**Also:** `Dev DB checks` of P6.8 failed on `company.spec` (Wikipedia's Kellanova summary changed); the spec now checks "Kellogg", and the wip run passed (issue #8 closed). Budget: DB 146 MB; raw bucket 27.5 MB (+2.0 MB for the two dispatches).
+`typecheck`, `npm test` (1,709 pass), `format:check` (my files), `e2e/company.spec.ts`, the workflow test pass; `lint` passes outside the gitignored `.cache` scripts.
+
+**Next:** P6.9.
+
+---
+
 ## 2026-12-14 — P6.8 Schedules: Wikidata and Wikipedia (done; Wikidata's schedule split to P6.18)
 
 **What changed:** `Pipeline sources` gains `wikipedia` (Mondays 10:47 UTC, `--mode full`) and `wikidata` (`--mode full`, then `job defunct-owners`, then `chain derived`; 300-minute timeout; its own HTTP cache key `wikidata-http-`). **Wikidata's cron is off**: the full run below took wrong items, so P6.18 adds it back after the fixes. **Ownership stop rule** (D-157): a run that would end more than 25 approved edges of a table fails before writing that batch (`SafeguardError`, override `PIPELINE_MAX_ENDED_EDGES`). Terms re-checked (S17, S19): nothing prohibits our access. New: Wikimedia's 2026 API limit (200/min with a compliant User-Agent; we send ≤ 60), and WDQS v1 may degrade from February 2027, so P6.17 was added (sonnet).

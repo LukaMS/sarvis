@@ -67,6 +67,7 @@ describe('pipeline-sources workflow', () => {
       statcan: '27 10 * * 1',
       'sec-edgar': '7 10 1 * *',
       'corp-canada': '37 10 1 * *',
+      wikidata: '7 10 2 * *',
       wikipedia: '47 10 * * 1',
     };
     expect([...text.matchAll(/- cron: '/g)]).toHaveLength(Object.keys(crons).length);
@@ -89,13 +90,6 @@ describe('pipeline-sources workflow', () => {
     expect(job('corp-canada')).not.toContain('price-bounds');
     expect(text).toMatch(/npm run pipeline -- run wikipedia --mode full/);
     expect(job('wikipedia')).not.toContain('price-bounds');
-  });
-
-  it('runs Wikidata by dispatch only until P6.18 switches its schedule on', () => {
-    expect(text).not.toContain(`- cron: '7 10 2 * *'`);
-    expect(job('wikidata')).toContain(
-      "if: ${{ github.event_name == 'workflow_dispatch' && inputs.source == 'wikidata' }}",
-    );
   });
 
   it('runs Wikidata in full with room for a throttled run, then defunct-owners and the derived chain', () => {
