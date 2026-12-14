@@ -2873,3 +2873,16 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Out:** changing the scoring or the thresholds. Growing the gold sets (P8.0).
 - **Files:** a new migration, `supabase/tests/matching_review.sql`, `pipeline/src/eval/**` only if the call shape changes, `docs/COMMANDS.md`.
 - **Verification:** timings before and after for 1, 10 and 30 lines as a signed-in user, with buffer counts, in PROGRESS; both `eval` outputs identical to before; a SQL check that `anon` is refused or clamped; the budget line for any new index (BUDGET §3).
+
+### [x] P6.5 Derived jobs run after the daily OFF run
+- **Slice:** ops.
+- **Goal:** a product that a delta adds has its brand, owner and category the same day, with no manual step.
+- **Deps:** P6.0.
+- **In:**
+  - One definition of the chain, in dependency order: `link-brands`, `categorize-tags`, `categorize-names`, `brand-candidates`, `apply-brand-links`, `price-bounds`. Read what each job reads and writes first and confirm the order. A composite action or one CLI command, so P6.7 and P6.8 reuse it. A failed job stops the chain.
+  - The `off` job of `Pipeline OFF` runs the chain after the OFF step when that step succeeded. A dispatch can run the chain alone (`task=derived`). The chain's failure opens its own issue title.
+  - The first chain after a full import is the slow one (`link-brands` took 4.5 min on its first full run): check the job's timeout.
+  - The `off-lookup` edge function already links looked-up products (P4B.7). Say in PROGRESS whether the chain changes any of those rows.
+- **Out:** the seed jobs (`brand-seed`, `brand-fix`, `banner-seed`, `generic-items`): they follow their lists and are run by hand. Other sources' schedules (P6.7, P6.8).
+- **Files:** `.github/workflows/pipeline-off.yml`, `.github/actions/**` or `pipeline/src/cli.ts` and `pipeline/src/jobs/**`, `pipeline/test/workflow-off.test.ts`, `docs/COMMANDS.md`.
+- **Verification:** unit and workflow tests; one dispatch of the daily run: each job's run row (rows read and written) and the minutes for the whole job in PROGRESS, as the cost of a normal day; a second dispatch right after reads 0 in every job; a query showing that no product created by that day's delta has a brand string that resolves and no `brand_id`; `-f force_failure=true` still opens the issue.

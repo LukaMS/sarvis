@@ -228,19 +228,6 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - The Phase 4 rules (provenance, idempotent, decisions don't get overwritten) and the Phase 5 rule (tests never decide real rows) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [~] P6.5 Derived jobs run after the daily OFF run
-- **Slice:** ops.
-- **Goal:** a product that a delta adds has its brand, owner and category the same day, with no manual step.
-- **Deps:** P6.0.
-- **In:**
-  - One definition of the chain, in dependency order: `link-brands`, `categorize-tags`, `categorize-names`, `brand-candidates`, `apply-brand-links`, `price-bounds`. Read what each job reads and writes first and confirm the order. A composite action or one CLI command, so P6.7 and P6.8 reuse it. A failed job stops the chain.
-  - The `off` job of `Pipeline OFF` runs the chain after the OFF step when that step succeeded. A dispatch can run the chain alone (`task=derived`). The chain's failure opens its own issue title.
-  - The first chain after a full import is the slow one (`link-brands` took 4.5 min on its first full run): check the job's timeout.
-  - The `off-lookup` edge function already links looked-up products (P4B.7). Say in PROGRESS whether the chain changes any of those rows.
-- **Out:** the seed jobs (`brand-seed`, `brand-fix`, `banner-seed`, `generic-items`): they follow their lists and are run by hand. Other sources' schedules (P6.7, P6.8).
-- **Files:** `.github/workflows/pipeline-off.yml`, `.github/actions/**` or `pipeline/src/cli.ts` and `pipeline/src/jobs/**`, `pipeline/test/workflow-off.test.ts`, `docs/COMMANDS.md`.
-- **Verification:** unit and workflow tests; one dispatch of the daily run: each job's run row (rows read and written) and the minutes for the whole job in PROGRESS, as the cost of a normal day; a second dispatch right after reads 0 in every job; a query showing that no product created by that day's delta has a brand string that resolves and no `brand_id`; `-f force_failure=true` still opens the issue.
-
 ### [ ] P6.6 OFF: a full run every 14 days
 - **Slice:** pipeline-runs.
 - **Origin:** found in P6.0 (see "Measured"): `auto` never picks `full` while daily deltas succeed.
@@ -787,3 +774,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P6.2 CI runs the dev-database checks
 - [x] P6.3 Raw-retention cleanup
 - [x] P6.4 Back up what the sources can't rebuild
+- [x] P6.5 Derived jobs run after the daily OFF run
