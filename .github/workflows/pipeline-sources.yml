@@ -1,0 +1,243 @@
+# Scheduled refresh of the four short sources on the dev project (PLAN P6.7, D-155). None has a
+# delta feed, so each runs `--mode full`; a run whose upstream file or response is unchanged
+# writes nothing (idempotent upserts, the HTTP cache).
+#
+#   Open Prices, StatCan   Mondays, then `price-bounds` (new prices move the per-category bounds)
+#   SEC EDGAR, Corporations Canada   the 1st of each month
+#
+# Times leave the 09:17 OFF run (and its derived chain, ~10 min) first in the queue; every job
+# shares the `dev-db` group anyway, so a late OFF run only delays these, never overlaps them.
+#
+# Corporations Canada reads 113 MB of CSV through the dump cache. The runner does NOT cache it
+# (actions/cache): a monthly run is far outside GitHub's 7-day eviction of unused caches, so the
+# cache would always be gone, and one 113 MB download a month at 1 request per 20 s is cheap.
+# The HTTP cache (robots.txt and small responses) is restored and saved as in Pipeline OFF.
+#
+# Only SEC EDGAR gets PIPELINE_CONTACT_EMAIL: it is the one of the four whose terms ask for it.
+#
+# Never on pull_request or push: forks can't reach the secrets. The logs are public (D-003): the
+# pipeline logger redacts keys and the contact email, and Actions masks every secret as well.
+name: Pipeline sources
+
+on:
+  schedule:
+    # Mondays at 10:07 UTC: Open Prices. 10:27: StatCan.
+    - cron: '7 10 * * 1'
+    - cron: '27 10 * * 1'
+    # The 1st at 10:07 UTC: SEC EDGAR. 10:37: Corporations Canada.
+    - cron: '7 10 1 * *'
+    - cron: '37 10 1 * *'
+  workflow_dispatch:
+    inputs:
+      source:
+        description: 'The source to refresh now'
+        type: choice
+        options: [open-prices, statcan, sec-edgar, corp-canada]
+        default: open-prices
+      force_failure:
+        description: 'Fail before the run, to test the failure issue'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+# Shared with every workflow that writes to the dev project, so they queue, not overlap.
+concurrency:
+  group: dev-db
+  queue: max
+
+jobs:
+  open-prices:
+    if: ${{ github.event.schedule == '7 10 * * 1' || (github.event_name == 'workflow_dispatch' && inputs.source == 'open-prices') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Restore the HTTP cache
+        uses: actions/cache/restore@v6
+        with:
+          path: .cache/http
+          key: pipeline-http-${{ github.run_id }}
+          restore-keys: pipeline-http-
+
+      - name: Forced failure
+        if: ${{ inputs.force_failure }}
+        run: |
+          echo "Failing on purpose (force_failure), to test the failure issue."
+          exit 1
+
+      - name: Run Open Prices
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_DEV_URL }}
+          SUPABASE_DEV_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_DEV_SERVICE_ROLE_KEY }}
+        # Exit 2 (completed with errors) fails the job too, so it opens an issue.
+        run: npm run pipeline -- run open-prices --mode full
+
+      - name: Update the price bounds
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_DEV_URL }}
+          SUPABASE_DEV_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_DEV_SERVICE_ROLE_KEY }}
+        run: npm run pipeline -- job price-bounds
+
+      - name: Save the HTTP cache
+        if: ${{ always() }}
+        uses: actions/cache/save@v6
+        with:
+          path: .cache/http
+          key: pipeline-http-${{ github.run_id }}
+
+      - name: Open or update the failure issue
+        # `cancelled()` too: a job that hits timeout-minutes ends cancelled, not failed.
+        if: ${{ failure() || cancelled() }}
+        uses: ./.github/actions/failure-issue
+        with:
+          title: Open Prices refresh failed
+
+  statcan:
+    if: ${{ github.event.schedule == '27 10 * * 1' || (github.event_name == 'workflow_dispatch' && inputs.source == 'statcan') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Restore the HTTP cache
+        uses: actions/cache/restore@v6
+        with:
+          path: .cache/http
+          key: pipeline-http-${{ github.run_id }}
+          restore-keys: pipeline-http-
+
+      - name: Forced failure
+        if: ${{ inputs.force_failure }}
+        run: |
+          echo "Failing on purpose (force_failure), to test the failure issue."
+          exit 1
+
+      - name: Run StatCan
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_DEV_URL }}
+          SUPABASE_DEV_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_DEV_SERVICE_ROLE_KEY }}
+        run: npm run pipeline -- run statcan-18100245 --mode full
+
+      - name: Update the price bounds
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_DEV_URL }}
+          SUPABASE_DEV_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_DEV_SERVICE_ROLE_KEY }}
+        run: npm run pipeline -- job price-bounds
+
+      - name: Save the HTTP cache
+        if: ${{ always() }}
+        uses: actions/cache/save@v6
+        with:
+          path: .cache/http
+          key: pipeline-http-${{ github.run_id }}
+
+      - name: Open or update the failure issue
+        if: ${{ failure() || cancelled() }}
+        uses: ./.github/actions/failure-issue
+        with:
+          title: StatCan refresh failed
+
+  sec-edgar:
+    if: ${{ github.event.schedule == '7 10 1 * *' || (github.event_name == 'workflow_dispatch' && inputs.source == 'sec-edgar') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Restore the HTTP cache
+        uses: actions/cache/restore@v6
+        with:
+          path: .cache/http
+          key: pipeline-http-${{ github.run_id }}
+          restore-keys: pipeline-http-
+
+      - name: Forced failure
+        if: ${{ inputs.force_failure }}
+        run: |
+          echo "Failing on purpose (force_failure), to test the failure issue."
+          exit 1
+
+      # SEC refuses a URL in the User-Agent, so the pipeline sends the contact email (D-074).
+      - name: Run SEC EDGAR
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_DEV_URL }}
+          SUPABASE_DEV_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_DEV_SERVICE_ROLE_KEY }}
+          PIPELINE_CONTACT_EMAIL: ${{ secrets.PIPELINE_CONTACT_EMAIL }}
+        run: npm run pipeline -- run sec-edgar --mode full
+
+      - name: Save the HTTP cache
+        if: ${{ always() }}
+        uses: actions/cache/save@v6
+        with:
+          path: .cache/http
+          key: pipeline-http-${{ github.run_id }}
+
+      - name: Open or update the failure issue
+        if: ${{ failure() || cancelled() }}
+        uses: ./.github/actions/failure-issue
+        with:
+          title: SEC EDGAR refresh failed
+
+  corp-canada:
+    if: ${{ github.event.schedule == '37 10 1 * *' || (github.event_name == 'workflow_dispatch' && inputs.source == 'corp-canada') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      # The 113 MB CSVs are deliberately not cached (see the header).
+      - name: Restore the HTTP cache
+        uses: actions/cache/restore@v6
+        with:
+          path: .cache/http
+          key: pipeline-http-${{ github.run_id }}
+          restore-keys: pipeline-http-
+
+      - name: Forced failure
+        if: ${{ inputs.force_failure }}
+        run: |
+          echo "Failing on purpose (force_failure), to test the failure issue."
+          exit 1
+
+      - name: Run Corporations Canada
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_DEV_URL }}
+          SUPABASE_DEV_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_DEV_SERVICE_ROLE_KEY }}
+        run: npm run pipeline -- run corp-canada --mode full
+
+      - name: Save the HTTP cache
+        if: ${{ always() }}
+        uses: actions/cache/save@v6
+        with:
+          path: .cache/http
+          key: pipeline-http-${{ github.run_id }}
+
+      - name: Open or update the failure issue
+        if: ${{ failure() || cancelled() }}
+        uses: ./.github/actions/failure-issue
+        with:
+          title: Corporations Canada refresh failed
