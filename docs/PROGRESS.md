@@ -3,6 +3,26 @@
 
 Newest entry first.
 
+## 2026-12-14 — P6.7 Schedules: Open Prices, StatCan, SEC EDGAR and Corporations Canada (done)
+
+**What changed:** new workflow `Pipeline sources` (`.github/workflows/pipeline-sources.yml`): one job per source, `source` choice on dispatch, its own failure-issue title each, group `dev-db` with `queue: max`, schedule and dispatch only. Open Prices Mondays 10:07 UTC and StatCan Mondays 10:27 (each `--mode full`, then `job price-bounds`); SEC EDGAR the 1st 10:07 and Corporations Canada the 1st 10:37 (`--mode full`). Only SEC gets `PIPELINE_CONTACT_EMAIL` (the only one of the four whose terms ask for it). Corporations Canada's 113 MB CSVs are **not** cached: a monthly job is outside GitHub's 7-day eviction of unused caches, so it would never hit; one download a month at 1 request per 20 s is cheap. SOURCES.md has a "Refresh" row for S5, S6, S20, S21; COMMANDS.md a row. Terms re-checked 2026-12-14: Open Prices robots.txt still empty; StatCan robots names only scraper bots; ISED sets crawl delays for named bots only. `www.sec.gov` answered my plain request with the rate-limit page (no declared User-Agent), so its terms were not re-fetched: the 2026-11-04 reading stands and the SEC dispatch worked with the declared agent.
+
+**Dispatches (1st / 2nd, `ingestion_runs`, triggered_by `dispatch`):**
+| Source | Run 1 (fetched / ins / upd / unch) | Run 2 |
+|---|---|---|
+| Open Prices (49353988742 / 49358470876) | 811 / 7 / 0 / 699 (34 invalid, as before), 8 s | 811 / 0 / 0 / 706 |
+| StatCan (49354007035 / 49358488746) | 25,960 / 0 / 0 / 25,960, 65 s | same counts, 24 s |
+| SEC EDGAR (49354021943 / 49358506946) | 14 / 9 / 0 / 5, 3.1 min | 0 / 0 / 0 / 0 |
+| Corporations Canada (49354037739 / 49358524405) | 21 / 0 / 1 / 20, 42 s | 21 / 0 / 0 / 21, 45 s |
+Each followed by `price-bounds` (open-prices, statcan): read 0 rows. Forced failure (`source=statcan`, `force_failure=true`, run 49358538690) opened issue "StatCan refresh failed" (closed by hand). No key or email in the logs (grep of the four second-dispatch logs found only npm warnings). `price_observations` grew by 7 rows; `reference_prices` didn't grow: no budget line moved.
+**Queue:** the four dispatches waited about 12 minutes for the `Dev DB checks` run of the wip commit; the four runs together took about 20 minutes.
+**Dev DB checks (wip commit 56af335) failed**: `product.spec` timed out on `page.goto` in `mobile-web` (and `admin-merge` was flaky); the commit changes only a workflow, a test and docs. The re-run of the failed job passed (a flake from the shared dev project, not this change); issue #6 closed.
+`typecheck`, `lint`, `format:check` pass; new `workflow-sources.test.ts` (8 tests) passes.
+
+**Next:** P6.8 (P6.9 and P6.12 also ready).
+
+---
+
 ## 2026-12-14 — P6.6 OFF: a full run every 14 days (done)
 
 **What changed:** `--mode auto` also picks `full` when the newest completed full run started 14 or more days ago (`fullEveryDays: 14` on OFF, `RunStore.lastFullAt`; a source without it behaves as before). The log line gives the reason. Tests: 13 days since the full run delta, 14 full, the day after delta, a failed or errored full run doesn't count, no setting no change. The workflow needed no change (120-minute timeout is generous).

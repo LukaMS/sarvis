@@ -228,20 +228,6 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - The Phase 4 rules (provenance, idempotent, decisions don't get overwritten) and the Phase 5 rule (tests never decide real rows) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [~] P6.7 Schedules: Open Prices, StatCan, SEC EDGAR and Corporations Canada
-- **Slice:** ops.
-- **Goal:** the four short sources refresh on their own, each with a failure issue.
-- **Deps:** P6.5.
-- **In:**
-  - A new workflow `Pipeline sources` (`.github/workflows/pipeline-sources.yml`) under the phase's workflow rules: a `source` choice on dispatch, one job per source, each with its own failure-issue title.
-  - Schedules (the table above): Open Prices and StatCan on Mondays, then `price-bounds`; SEC EDGAR and Corporations Canada on the 1st. None has deltas, so each runs `--mode full`. Pick minutes that leave the 09:17 OFF run first in the queue.
-  - Re-check each source's terms and robots.txt (the phase rule). SEC needs `PIPELINE_CONTACT_EMAIL`, which is already a secret.
-  - Corporations Canada reads 113 MB of CSV through the dump cache. Say whether the runner caches it (`actions/cache`, 10 GB limit) or downloads it once a month, and why.
-  - SOURCES.md: a "Refresh" line per source with its interval.
-- **Out:** Wikidata and Wikipedia (P6.8). GDELT and RSS (Phase 7).
-- **Files:** `.github/workflows/pipeline-sources.yml`, `pipeline/test/workflow-sources.test.ts`, `docs/catalog/SOURCES.md`, `docs/COMMANDS.md`.
-- **Verification:** the workflow test; one dispatch per source with its run URL and run row; a second dispatch of each inserts and updates 0 rows; a forced failure of one job opens its issue; no key or email in a log; the budget lines for `price_observations` and `reference_prices` if their rows grew.
-
 ### [ ] P6.8 Schedules: Wikidata and Wikipedia
 - **Slice:** ops.
 - **Goal:** ownership and company summaries refresh unattended, and what a run is unsure of lands in the review queue, not in front of users.
@@ -762,3 +748,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P6.4 Back up what the sources can't rebuild
 - [x] P6.5 Derived jobs run after the daily OFF run
 - [x] P6.6 OFF: a full run every 14 days
+- [x] P6.7 Schedules: Open Prices, StatCan, SEC EDGAR and Corporations Canada
