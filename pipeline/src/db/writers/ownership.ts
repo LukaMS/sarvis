@@ -15,6 +15,9 @@
 import type { CompanyEnrichmentRecord, TablesInsert } from '@sarvis/core';
 import { brandKeyRaw, slugify, uniqueSlug } from '@sarvis/core';
 
+import { parseMaxEndedEdges } from '../../env.ts';
+import { SafeguardError } from '../../errors.ts';
+import type { SourceEvent } from '../../sources/source.ts';
 import type { ServiceClient } from '../client.ts';
 import { byteaHash, roundTo, sameValue } from '../change.ts';
 import { type KeyedSpec, type WriteResult, emptyWriteResult, upsertKeyed } from '../keyed.ts';
@@ -393,6 +396,61 @@ export function rejectedPairDrops<P extends AnyRow>(
 }
 
 /**
+ * The ownership stop rule (P6.8, D-157): one run may end at most this many approved current
+ * edges per edge table. Ending an auto-approved edge takes the owner off every product of the
+ * brand (or the parent off the company), and a re-point is an end plus a new owner, so a burst
+ * of them (a vandalised item, a parse change) must stop for a person, not reach users. A person
+ * who checked the run raises it for one run with PIPELINE_MAX_ENDED_EDGES.
+ */
+export const MAX_ENDED_EDGES_PER_RUN = 25;
+
+/** Approved edges each run has ended so far, by `run:table`. Writers are made per batch. */
+const endedByRun = new Map<string, number>();
+
+/**
+ * The stored edges this batch would end: approved by the rule (a person's decision is frozen
+ * anyway), current, and matched by a payload with the same key that carries an end date.
+ */
+export function endingApproved(
+  stored: readonly AnyRow[],
+  payloads: readonly AnyRow[],
+  key: (r: AnyRow) => string,
+): AnyRow[] {
+  const ends = new Set(payloads.filter((p) => (p.valid_to ?? null) !== null).map(key));
+  return stored.filter(
+    (s) =>
+      s.review_status === 'approved' &&
+      s.decision_method === 'auto' &&
+      (s.valid_to ?? null) === null &&
+      ends.has(key(s)),
+  );
+}
+
+/**
+ * Counts a batch's ended edges against the run's limit, and throws before the batch is written
+ * when the run would pass it. Returns the run's total so far. `limit` defaults to the env value,
+ * else MAX_ENDED_EDGES_PER_RUN.
+ */
+export function chargeEndedEdges(
+  runId: string,
+  table: EdgeTable,
+  ending: number,
+  limit: number = parseMaxEndedEdges(process.env) ?? MAX_ENDED_EDGES_PER_RUN,
+): number {
+  const id = `${runId}:${table}`;
+  const total = (endedByRun.get(id) ?? 0) + ending;
+  if (total > limit) {
+    throw new SafeguardError(
+      `Ownership stop rule: this run would end ${total} approved ${table} edges, more than ` +
+        `${limit} (D-157). Nothing in this batch was written. Check the changes, then re-run ` +
+        'with PIPELINE_MAX_ENDED_EDGES set if they are real.',
+    );
+  }
+  endedByRun.set(id, total);
+  return total;
+}
+
+/**
  * The rest of an edge batch after its payloads are built: upsert the edges (an edge another
  * source created is left alone, `keep_row`), approve by rule, record each confirming source in
  * edge_sources, and queue the review reasons plus every owner pick the one-current-owner index
@@ -410,11 +468,16 @@ async function finishEdges<P extends AnyRow>(
   labels: ReadonlyMap<string, string>,
   /** The edge's endpoints, without relation or start: what an admin's reject covers. */
   pair: (r: AnyRow) => string,
+  /** Null outside an ingestion run (the on-scan lookup), which the stop rule doesn't count. */
+  runId: string | null,
 ): Promise<WriteResult> {
   const table = spec.table as EdgeTable;
   const key = (p: P) => edgeKey(spec, p);
   const stored = payloads.length > 0 ? await spec.load(db, payloads) : [];
   const { keep, dropped } = rejectedPairDrops(stored, payloads, pair, (r) => edgeKey(spec, r as P));
+  const ending = endingApproved(stored, keep, (r) => edgeKey(spec, r as P));
+  const endedSoFar =
+    runId !== null && ending.length > 0 ? chargeEndedEdges(runId, table, ending.length) : 0;
   const out = await upsertKeyed(db, spec, keep);
   const result: WriteResult = {
     ...out.result,
@@ -448,6 +511,21 @@ async function finishEdges<P extends AnyRow>(
     result.rejected.push(...ev.result.rejected);
   }
 
+  const events: SourceEvent[] = [];
+  if (ending.length > 0) {
+    events.push({
+      severity: 'info',
+      eventType: 'approved_edges_ended',
+      message: `${ending.length} approved ${table} edge(s) ended by this batch (${endedSoFar} this run).`,
+      details: {
+        table,
+        count: ending.length,
+        runTotal: endedSoFar,
+        edge_ids: ending.slice(0, 20).map((r) => r.id),
+      },
+    });
+  }
+
   const blockedItems: ReviewItem[] = blocked.map((r) => ({
     item_type: table,
     item_table: table,
@@ -458,24 +536,23 @@ async function finishEdges<P extends AnyRow>(
   await queueForReview(db, [...blockedItems, ...notes.items(spec, out.rows)]);
   if (blocked.length > 0) {
     const child = OWNER_LIMITS[table].child;
-    result.events = [
-      {
-        severity: 'warn',
-        eventType: 'owner_change_blocked',
-        message:
-          `${blocked.length} ${table} owner pick(s) left pending: the ${child} already has, or ` +
-          'shares this batch with, another current owner. Queued for review.',
-        details: {
-          table,
-          count: blocked.length,
-          examples: blocked.slice(0, 5).map((r) => ({
-            key: labels.get(key(r.payload)) ?? spec.label(r.payload),
-            edge_id: r.id,
-          })),
-        },
+    events.push({
+      severity: 'warn',
+      eventType: 'owner_change_blocked',
+      message:
+        `${blocked.length} ${table} owner pick(s) left pending: the ${child} already has, or ` +
+        'shares this batch with, another current owner. Queued for review.',
+      details: {
+        table,
+        count: blocked.length,
+        examples: blocked.slice(0, 5).map((r) => ({
+          key: labels.get(key(r.payload)) ?? spec.label(r.payload),
+          edge_id: r.id,
+        })),
       },
-    ];
+    });
   }
+  if (events.length > 0) result.events = [...(result.events ?? []), ...events];
   return result;
 }
 
@@ -566,6 +643,7 @@ export function brandOwnershipWriter(db: ServiceClient): DomainWriter<'brand_own
         held,
         labels,
         (r) => `${r.brand_id as string}>${r.company_id as string}`,
+        ctx.runId,
       );
       return { ...out, rejected: [...result.rejected, ...out.rejected] };
     },
@@ -658,6 +736,7 @@ export function companyOwnershipWriter(db: ServiceClient): DomainWriter<'company
         held,
         labels,
         (r) => `${r.parent_company_id as string}>${r.child_company_id as string}`,
+        ctx.runId,
       );
       return { ...out, rejected: [...result.rejected, ...out.rejected] };
     },

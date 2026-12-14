@@ -47,6 +47,15 @@ const EnvSchema = z.object({
     emptyToUndefined,
     z.email({ error: 'not a valid email address' }).optional(),
   ),
+  // Optional: raises the ownership stop rule's limit for one run a person has checked (D-157).
+  PIPELINE_MAX_ENDED_EDGES: z.preprocess(
+    emptyToUndefined,
+    z.coerce
+      .number({ error: 'not a number' })
+      .int('must be a whole number')
+      .min(0, 'must be 0 or more')
+      .optional(),
+  ),
 });
 
 export interface PipelineEnv {
@@ -79,6 +88,16 @@ export function parseContactEmail(source: Record<string, string | undefined>): s
   const parsed = EnvSchema.pick({ PIPELINE_CONTACT_EMAIL: true }).safeParse(source);
   if (!parsed.success) throw envError(parsed.error);
   return parsed.data.PIPELINE_CONTACT_EMAIL ?? null;
+}
+
+/**
+ * Just `PIPELINE_MAX_ENDED_EDGES`, or null when unset (the default limit applies). A bad value
+ * throws a ConfigurationError naming the variable.
+ */
+export function parseMaxEndedEdges(source: Record<string, string | undefined>): number | null {
+  const parsed = EnvSchema.pick({ PIPELINE_MAX_ENDED_EDGES: true }).safeParse(source);
+  if (!parsed.success) throw envError(parsed.error);
+  return parsed.data.PIPELINE_MAX_ENDED_EDGES ?? null;
 }
 
 function envError(error: z.ZodError): ConfigurationError {

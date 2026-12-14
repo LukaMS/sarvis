@@ -1,11 +1,16 @@
 // The pure parts of company enrichment: which company a record names, and what it may write.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { SafeguardError } from '../../errors.ts';
 
 import type { ServiceClient } from '../client.ts';
 import {
+  MAX_ENDED_EDGES_PER_RUN,
   assignEntitySlugs,
   brandSlugs,
+  chargeEndedEdges,
   edgeSourceSpec,
+  endingApproved,
   evidenceOf,
   matchCompany,
   planEnrichment,
@@ -305,5 +310,58 @@ describe('rejectedPairDrops (P5B.12)', () => {
       ['c2', '2021-01-01'],
       ['c3', null],
     ]);
+  });
+});
+
+describe('ownership stop rule (P6.8, D-157)', () => {
+  const key = (r: Record<string, unknown>) => `${r.brand_id as string}>${r.company_id as string}`;
+  const edge = (brand: string, extra: Record<string, unknown> = {}) => ({
+    id: `e-${brand}`,
+    brand_id: brand,
+    company_id: 'c1',
+    review_status: 'approved',
+    decision_method: 'auto',
+    valid_to: null,
+    ...extra,
+  });
+
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('counts only rule-approved current edges that the batch gives an end date', () => {
+    const stored = [
+      edge('b1'),
+      edge('b2'),
+      edge('b3', { decision_method: 'admin' }),
+      edge('b4', { review_status: 'pending', decision_method: null }),
+      edge('b5', { valid_to: '2020-01-01' }),
+    ];
+    const payloads = ['b1', 'b2', 'b3', 'b4', 'b5'].map((b) => ({
+      brand_id: b,
+      company_id: 'c1',
+      valid_to: b === 'b2' ? null : '2026-06-01',
+    }));
+    expect(endingApproved(stored, payloads, key).map((r) => r.id)).toEqual(['e-b1']);
+    expect(endingApproved(stored, [], key)).toEqual([]);
+  });
+
+  it('adds up across batches of one run and throws before the batch that passes the limit', () => {
+    expect(chargeEndedEdges('run-a', 'brand_ownership', 10, 25)).toBe(10);
+    expect(chargeEndedEdges('run-a', 'brand_ownership', 15, 25)).toBe(25);
+    expect(() => chargeEndedEdges('run-a', 'brand_ownership', 1, 25)).toThrow(SafeguardError);
+    // The refused batch isn't counted, and each table and run has its own count.
+    expect(chargeEndedEdges('run-a', 'brand_ownership', 0, 25)).toBe(25);
+    expect(chargeEndedEdges('run-a', 'company_ownership', 25, 25)).toBe(25);
+    expect(chargeEndedEdges('run-b', 'brand_ownership', 25, 25)).toBe(25);
+  });
+
+  it('uses 25 by default and PIPELINE_MAX_ENDED_EDGES when a person sets it', () => {
+    expect(MAX_ENDED_EDGES_PER_RUN).toBe(25);
+    expect(() => chargeEndedEdges('run-c', 'brand_ownership', 26)).toThrow(/more than 25/);
+    vi.stubEnv('PIPELINE_MAX_ENDED_EDGES', '100');
+    expect(chargeEndedEdges('run-d', 'brand_ownership', 26)).toBe(26);
+    vi.stubEnv('PIPELINE_MAX_ENDED_EDGES', 'lots');
+    expect(() => chargeEndedEdges('run-e', 'brand_ownership', 1)).toThrow(
+      /PIPELINE_MAX_ENDED_EDGES/,
+    );
   });
 });

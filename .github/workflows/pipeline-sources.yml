@@ -1,9 +1,13 @@
-# Scheduled refresh of the four short sources on the dev project (PLAN P6.7, D-155). None has a
-# delta feed, so each runs `--mode full`; a run whose upstream file or response is unchanged
-# writes nothing (idempotent upserts, the HTTP cache).
+# Scheduled refresh of the sources other than OFF on the dev project (PLAN P6.7, P6.8, D-155).
+# None has a delta feed, so each runs `--mode full`; a run whose upstream file or response is
+# unchanged writes nothing (idempotent upserts, the HTTP cache).
 #
 #   Open Prices, StatCan   Mondays, then `price-bounds` (new prices move the per-category bounds)
+#   Wikipedia   Mondays (revision checks; only changed pages are fetched again)
 #   SEC EDGAR, Corporations Canada   the 1st of each month
+#   Wikidata   the 2nd of each month, then `defunct-owners` and the derived chain (P6.5). It runs
+#              66 to 99 minutes and holds the `dev-db` queue that long; the ownership stop rule
+#              (D-157) fails it before it ends more than 25 approved edges of a table.
 #
 # Times leave the 09:17 OFF run (and its derived chain, ~10 min) first in the queue; every job
 # shares the `dev-db` group anyway, so a late OFF run only delays these, never overlaps them.
@@ -12,6 +16,10 @@
 # (actions/cache): a monthly run is far outside GitHub's 7-day eviction of unused caches, so the
 # cache would always be gone, and one 113 MB download a month at 1 request per 20 s is cheap.
 # The HTTP cache (robots.txt and small responses) is restored and saved as in Pipeline OFF.
+#
+# Wikidata keeps its HTTP cache under its own key (`wikidata-http-`): its ~50 MB of SPARQL answers
+# expire after 12 h, so only a re-run the same day uses them, and the other jobs shouldn't restore
+# them every time. Its robots.txt check is exempt (D-065), so it needs nothing from the shared cache.
 #
 # Only SEC EDGAR gets PIPELINE_CONTACT_EMAIL: it is the one of the four whose terms ask for it.
 #
@@ -24,15 +32,19 @@ on:
     # Mondays at 10:07 UTC: Open Prices. 10:27: StatCan.
     - cron: '7 10 * * 1'
     - cron: '27 10 * * 1'
+    # Mondays at 10:47 UTC: Wikipedia.
+    - cron: '47 10 * * 1'
     # The 1st at 10:07 UTC: SEC EDGAR. 10:37: Corporations Canada.
     - cron: '7 10 1 * *'
     - cron: '37 10 1 * *'
+    # The 2nd at 10:07 UTC: Wikidata.
+    - cron: '7 10 2 * *'
   workflow_dispatch:
     inputs:
       source:
         description: 'The source to refresh now'
         type: choice
-        options: [open-prices, statcan, sec-edgar, corp-canada]
+        options: [open-prices, statcan, sec-edgar, corp-canada, wikidata, wikipedia]
         default: open-prices
       force_failure:
         description: 'Fail before the run, to test the failure issue'
@@ -241,3 +253,109 @@ jobs:
         uses: ./.github/actions/failure-issue
         with:
           title: Corporations Canada refresh failed
+
+  wikidata:
+    if: ${{ github.event.schedule == '7 10 2 * *' || (github.event_name == 'workflow_dispatch' && inputs.source == 'wikidata') }}
+    runs-on: ubuntu-latest
+    # 66 to 99 minutes measured for the run, plus a few for the jobs after it.
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      # Its own cache key (see the header).
+      - name: Restore the Wikidata HTTP cache
+        uses: actions/cache/restore@v6
+        with:
+          path: .cache/http
+          key: wikidata-http-${{ github.run_id }}
+          restore-keys: wikidata-http-
+
+      - name: Forced failure
+        if: ${{ inputs.force_failure }}
+        run: |
+          echo "Failing on purpose (force_failure), to test the failure issue."
+          exit 1
+
+      # One query at a time, the Sarvis User-Agent (D-015, D-065). The stop rule (D-157) fails
+      # the run before a batch that would end too many approved edges.
+      - name: Run Wikidata
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_DEV_URL }}
+          SUPABASE_DEV_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_DEV_SERVICE_ROLE_KEY }}
+        run: npm run pipeline -- run wikidata --mode full
+
+      # Owner edges that now end at a defunct company go to review (P5B.7).
+      - name: Queue owners that are defunct
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_DEV_URL }}
+          SUPABASE_DEV_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_DEV_SERVICE_ROLE_KEY }}
+        run: npm run pipeline -- job defunct-owners
+
+      - name: Run the derived chain
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_DEV_URL }}
+          SUPABASE_DEV_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_DEV_SERVICE_ROLE_KEY }}
+        run: npm run pipeline -- chain derived
+
+      - name: Save the Wikidata HTTP cache
+        if: ${{ always() }}
+        uses: actions/cache/save@v6
+        with:
+          path: .cache/http
+          key: wikidata-http-${{ github.run_id }}
+
+      - name: Open or update the failure issue
+        if: ${{ failure() || cancelled() }}
+        uses: ./.github/actions/failure-issue
+        with:
+          title: Wikidata refresh failed
+
+  wikipedia:
+    if: ${{ github.event.schedule == '47 10 * * 1' || (github.event_name == 'workflow_dispatch' && inputs.source == 'wikipedia') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Restore the HTTP cache
+        uses: actions/cache/restore@v6
+        with:
+          path: .cache/http
+          key: pipeline-http-${{ github.run_id }}
+          restore-keys: pipeline-http-
+
+      - name: Forced failure
+        if: ${{ inputs.force_failure }}
+        run: |
+          echo "Failing on purpose (force_failure), to test the failure issue."
+          exit 1
+
+      # Revision checks of 50 titles a request; extracts only for pages that changed (P3.14).
+      - name: Run Wikipedia
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_DEV_URL }}
+          SUPABASE_DEV_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_DEV_SERVICE_ROLE_KEY }}
+        run: npm run pipeline -- run wikipedia --mode full
+
+      - name: Save the HTTP cache
+        if: ${{ always() }}
+        uses: actions/cache/save@v6
+        with:
+          path: .cache/http
+          key: pipeline-http-${{ github.run_id }}
+
+      - name: Open or update the failure issue
+        if: ${{ failure() || cancelled() }}
+        uses: ./.github/actions/failure-issue
+        with:
+          title: Wikipedia refresh failed

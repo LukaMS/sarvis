@@ -11,6 +11,7 @@ export type ErrorType =
   | 'schema_validation_error'
   | 'database_error'
   | 'cancelled'
+  | 'safeguard_failed'
   | 'unknown';
 
 const TRANSIENT: ReadonlySet<ErrorType> = new Set(['network_error', 'source_response_error']);
@@ -154,6 +155,17 @@ export class DatabaseError extends CatalogError {
   constructor(message: string, cause?: unknown) {
     super('database_error', message, { retryable: false, cause });
     this.name = 'DatabaseError';
+  }
+}
+
+/**
+ * A run-level limit stopped the run before a write that would change too much at once (the
+ * ownership stop rule, D-157). Not retried: a person has to look first.
+ */
+export class SafeguardError extends CatalogError {
+  constructor(message: string) {
+    super('safeguard_failed', message, { retryable: false, alert: true });
+    this.name = 'SafeguardError';
   }
 }
 
