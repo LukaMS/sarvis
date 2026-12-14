@@ -22,6 +22,12 @@ export interface SourceCapabilities {
    */
   deltaWindowDays?: number;
   /**
+   * `--mode auto` also runs `full` when the newest completed full run started this many days ago or
+   * more, so records the source deleted leave the catalog and old delta files can be cleaned (P6.6).
+   * Unset: no such rule.
+   */
+  fullEveryDays?: number;
+  /**
    * A full run sees every record the source has, so records missing from a clean full run may be
    * marked inactive. False for lookups and searches, which only ever see part of the source.
    */

@@ -331,6 +331,8 @@ export function createOffSource(options: OffSourceOptions = {}): Source<'product
       supportsDelta: true,
       // /data/delta/index.txt lists the last 14 days of files.
       deltaWindowDays: 14,
+      // Deltas can't signal deletions, so a full run at least every 14 days (D-155).
+      fullEveryDays: 14,
       // The export holds every product, so one missing from a clean full run left the Canadian set.
       supportsDeactivation: true,
       storeSpecificPricing: false,

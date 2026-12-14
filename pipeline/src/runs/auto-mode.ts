@@ -1,6 +1,6 @@
 // `--mode auto` (P6.1): what the scheduled workflow runs. A source with deltas runs `delta` while
 // its delta window still reaches back to the last clean full or delta run, and `full` once it no
-// longer does (or it has never had one). A source without deltas always runs `full`.
+// longer does (or it has never had one), or when the newest full run is `fullEveryDays` old (P6.6). A source without deltas always runs `full`.
 import type { Source } from '../sources/source.ts';
 import type { RunStore } from './store.ts';
 
@@ -25,7 +25,7 @@ export function maxDeltaGapDays(windowDays: number): number {
 
 export async function chooseAutoMode(
   source: Pick<Source, 'key' | 'job' | 'capabilities'>,
-  store: Pick<RunStore, 'loadSource' | 'lastCaughtUpAt'>,
+  store: Pick<RunStore, 'loadSource' | 'lastCaughtUpAt' | 'lastFullAt'>,
   now: Date = new Date(),
 ): Promise<AutoModeChoice> {
   if (!source.capabilities.supportsDelta) {
@@ -52,6 +52,20 @@ export async function chooseAutoMode(
       lastCaughtUpAt,
       gapDays,
     };
+  }
+  const every = source.capabilities.fullEveryDays;
+  if (every !== undefined && row) {
+    const lastFull = await store.lastFullAt(row.id, source.job);
+    if (!lastFull || now.getTime() - lastFull.getTime() >= every * DAY_MS) {
+      return {
+        mode: 'full',
+        reason: lastFull
+          ? `last completed full run is ${every} or more days old (every ${every} days)`
+          : `no completed full run (every ${every} days)`,
+        lastCaughtUpAt,
+        gapDays,
+      };
+    }
   }
   return { mode: 'delta', reason: 'inside the delta window', lastCaughtUpAt, gapDays };
 }

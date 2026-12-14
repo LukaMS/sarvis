@@ -74,6 +74,35 @@ describe('chooseAutoMode', () => {
     expect(late.reason).toMatch(/over 13 days/);
   });
 
+  describe('fullEvery (P6.6)', () => {
+    const every = () => source({ fullEveryDays: 14 });
+    it('13 days since the full run: delta; 14: full', async () => {
+      const at = (d: number) =>
+        storeWith([run('full', 'completed', d), run('delta', 'completed', 1)]);
+      expect((await chooseAutoMode(every(), at(13), NOW)).mode).toBe('delta');
+      const c = await chooseAutoMode(every(), at(14), NOW);
+      expect(c.mode).toBe('full');
+      expect(c.reason).toMatch(/full run/);
+    });
+    it('the day after a full run: delta', async () => {
+      const store = storeWith([run('full', 'completed', 1)]);
+      expect((await chooseAutoMode(every(), store, NOW)).mode).toBe('delta');
+    });
+    it("a failed or errored full run doesn't count", async () => {
+      const store = storeWith([
+        run('full', 'completed', 20),
+        run('full', 'failed', 1),
+        run('full', 'completed_with_errors', 1),
+        run('delta', 'completed', 1),
+      ]);
+      expect((await chooseAutoMode(every(), store, NOW)).mode).toBe('full');
+    });
+    it('without the setting, old full runs change nothing', async () => {
+      const store = storeWith([run('full', 'completed', 30), run('delta', 'completed', 1)]);
+      expect((await chooseAutoMode(source(), store, NOW)).mode).toBe('delta');
+    });
+  });
+
   it('ignores failed, errored, cancelled, running, sample and dry runs', async () => {
     const store = storeWith([
       run('delta', 'completed', 15),
