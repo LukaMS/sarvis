@@ -3,6 +3,20 @@
 
 Newest entry first.
 
+## 2026-12-14 — P6.6 OFF: a full run every 14 days (done)
+
+**What changed:** `--mode auto` also picks `full` when the newest completed full run started 14 or more days ago (`fullEveryDays: 14` on OFF, `RunStore.lastFullAt`; a source without it behaves as before). The log line gives the reason. Tests: 13 days since the full run delta, 14 full, the day after delta, a failed or errored full run doesn't count, no setting no change. The workflow needed no change (120-minute timeout is generous).
+
+**Dispatch (run 49350783237, `mode=full`):** `off` job 6 min (run row: fetched 96,742, 0 inserted, 0 updated, 96,742 unchanged), then `derived` 3 min. Products: active 97,001 to 97,000, discontinued 31 to 32.
+**Deactivation, honestly:** only one product left: OFF 11405738. It is still on OFF (`product found`, Canada), so it wasn't deleted there: its EAN-8 check digit is bad, so it goes by the bad-code duplicate rule (D-086). The 5-example check against OFF could not be done: a run 6 days after the last full one found no deletions. The 14-day rule makes that sweep routine.
+**Raw cleanup dry-run:** lists the delta run of 2026-11-14 and the full run of 2026-11-11 (outside the last 3 fulls) as deletable.
+**Checks:** `check:taxonomy` passes. **`check:off-delta` fails** (`discontinued.length > 0`): of 78 bad-code rows replayed from the stored delta files, none is `discontinued` now. It is data-dependent (needs a discontinued no-GTIN row among the replayed files), not in CI, and nothing I changed touches the delta path; I did not weaken it. Whether it passed before this run is unknown. Follow-up: make the check's precondition independent of what's stored (not planned yet).
+`typecheck`, `lint`, `npm test` for pipeline runs pass; CI green.
+
+**Next:** P6.7 (P6.9 and P6.12 also ready).
+
+---
+
 ## 2026-12-14 — P6.5 Derived jobs run after the daily OFF run (done)
 
 **What changed:** `npm run pipeline -- chain derived` (`pipeline/src/jobs/chain.ts`) runs `link-brands`, `categorize-tags`, `categorize-names`, `brand-candidates`, `apply-brand-links`, `price-bounds` in that order (each reads what the one before writes; the order in the plan was confirmed) and stops at the first job that doesn't complete. `Pipeline OFF` has a new `derived` job: `needs: off`, runs when `off` succeeded or for `task=derived`; own issue "Derived jobs failed"; timeout 60 min. P6.7 and P6.8 can reuse `CHAINS`/`runChain`.
