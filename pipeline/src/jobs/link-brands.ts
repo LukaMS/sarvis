@@ -23,7 +23,10 @@
 // `read` pages through the OFF products with a `brand_text` (the bulk import's `off` and the
 // on-scan lookup's `off-api`, P4B.7), in id order, picks the part that
 // names the product (`pickBrandPart`: the first part with an owned brand, else the first part)
-// and returns those whose `brand_id` would change, so a second run reads nothing. `write` handles
+// and returns those whose `brand_id` would change, so a second run reads nothing. A product on a
+// brand with a Wikidata item stays there unless a seed, a merge or a rejection moves it, when
+// that brand still carries the key or the new target came only through an alias (`stays`, D-158).
+// `write` handles
 // a batch in order: new brands (source `off`, auto-approved, D-054), their owner edges (source
 // `wikidata`, auto-approved as the Wikidata match already is), new spellings on existing brands
 // (aliases appended and locked), then the products, through `set_product_brands`. A product whose
@@ -59,7 +62,7 @@ import { FIX_BRANDS, IGNORED_KEYS } from './brand-fix-list.ts';
 import type { Job, JobContext } from './job.ts';
 
 export const LINK_BRANDS_JOB_NAME = 'link-brands';
-export const LINK_BRANDS_JOB_VERSION = '1.1.0';
+export const LINK_BRANDS_JOB_VERSION = '1.2.0';
 /** `method_version` of every row the job writes (PLAN Phase 4 rules). */
 export const BRAND_RESOLVER_VERSION = `brand-resolver@${LINK_BRANDS_JOB_VERSION}`;
 export const OFF_SOURCE_KEY = 'off';
@@ -157,6 +160,13 @@ export interface ResolverInput {
 
 export interface Resolver {
   resolve(key: string): Target;
+  /**
+   * Whether a product on `currentId` keeps it although its key resolves to `target` (D-158,
+   * P6.18): the current brand is usable and has a Wikidata item, the target isn't a seed, a merge
+   * or a rejection, and either the current brand still carries the key (by name or alias, after
+   * IGNORED_KEYS) or the target was reached only through an alias (a split brand included).
+   */
+  stays(currentId: string | null, key: string, target: Target): boolean;
   /** Whether a key resolves to a brand that has, or will get, an owner (the pick rule). */
   isOwned(key: string): boolean;
   /** Keys whose chosen tier held more than one brand. */
@@ -323,8 +333,21 @@ export function createResolver(input: ResolverInput): Resolver {
     return t;
   };
 
+  const stays = (currentId: string | null, key: string, t: Target): boolean => {
+    if (!currentId || t.kind === 'none') return false;
+    if (t.kind === 'brand' && (t.via === 'seed' || t.via === 'merged')) return false;
+    const cur = byId.get(currentId);
+    if (!cur?.wikidata_qid || cur.status === 'merged' || !usable(cur)) return false;
+    const carries =
+      notIgnored(key, names.get(key)).includes(cur) ||
+      notIgnored(key, aliases.get(key)).includes(cur);
+    const aliasOnly = t.kind === 'new' ? t.owner !== null : t.via === 'alias';
+    return carries || aliasOnly;
+  };
+
   return {
     resolve,
+    stays,
     isOwned(key) {
       const t = resolve(key);
       if (t.kind === 'none') return false;
@@ -430,6 +453,8 @@ export function createLinkBrandsJob(
   let edged = new Set<string>();
   let spelled = new Set<string>();
   let tally = emptyTally();
+  /** Products that stayed on their brand under `stays` (D-158). */
+  let kept = 0;
 
   /** The brand_id a target gives: null for a rejected key, undefined for a brand not yet made. */
   const targetId = (t: Target): string | null | undefined =>
@@ -442,6 +467,7 @@ export function createLinkBrandsJob(
 
     async prepare(ctx) {
       tally = emptyTally();
+      kept = 0;
       created = new Map();
       edged = new Set();
       spelled = new Set();
@@ -479,6 +505,10 @@ export function createLinkBrandsJob(
           const target = r.resolve(pick.key);
           const id = targetId(target);
           if (id !== undefined && id === row.brand_id) continue;
+          if (r.stays(row.brand_id, pick.key, target)) {
+            kept++;
+            continue;
+          }
           out.push({
             row,
             key: pick.key,
@@ -605,10 +635,11 @@ export function createLinkBrandsJob(
             `brand(s), ${tally.byVia.new} to ${tally.newBrands.size} new brand(s), ` +
             `${tally.byVia.rejected} unlinked (a rejected brand's key); ` +
             `${tally.spellings.size} new spelling(s); ${tally.locked} locked; ` +
-            `${amb.length} ambiguous key(s).`,
+            `${kept} kept on their Wikidata brand; ${amb.length} ambiguous key(s).`,
           details: {
             ...tally.byVia,
             locked: tally.locked,
+            kept,
             new_brands: tally.newBrands.size,
             split_brands: tally.splits.size,
             spellings: [...tally.spellings].slice(0, 20),

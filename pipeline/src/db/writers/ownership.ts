@@ -144,6 +144,11 @@ export async function assignEntitySlugs<
  * keyed write matches it by slug, sets the QID and the fields, and leaves the OFF +prov block
  * alone (`keep_prov`). A brand another source created is never taken, and two OFF brands with
  * the key leave the record as it is (link-brands reports that as an ambiguous key).
+ *
+ * Only the item's label counts, not its aliases (D-158, P6.18): the write replaces the OFF name
+ * with the label, so an alias match renamed "Sweets" to "Lavela Food Mart" and "GIM" to a Belgian
+ * GIS firm, and link-brands then split the products off to `sweets-2`. An item whose label has
+ * another key gets a row of its own, and the OFF brand keeps its name and products.
  */
 export async function reuseOffBrands<
   R extends {
@@ -157,10 +162,8 @@ export async function reuseOffBrands<
   if (withQid.length === 0) return records;
   const [off] = await selectIn(db, 'sources', 'id', 'key', ['off']);
   if (!off) return records;
-  const keysOf = (r: R) =>
-    new Set([r.name!, ...(r.aliases ?? [])].map(brandKeyRaw).filter(Boolean));
   const slugsOf = (r: R) => {
-    const base = [r.slug, ...[r.name!, ...(r.aliases ?? [])].map(slugify)].filter(Boolean);
+    const base = [r.slug, slugify(r.name!)].filter(Boolean);
     return base.flatMap((b) => [b, `${b}-2`, `${b}-3`]);
   };
   const stored = await selectIn(
@@ -186,9 +189,9 @@ export async function reuseOffBrands<
   const taken = new Set<string>();
   return records.map((r) => {
     if (!r.wikidata_qid || !r.name || known.has(r.wikidata_qid)) return r;
-    const keys = keysOf(r);
+    const key = brandKeyRaw(r.name);
     const hits = offRows.filter(
-      (b) => keys.has(brandKeyRaw(b.name as string)) && !taken.has(b.slug as string),
+      (b) => key !== '' && brandKeyRaw(b.name as string) === key && !taken.has(b.slug as string),
     );
     if (hits.length !== 1) return r;
     const slug = hits[0]!.slug as string;

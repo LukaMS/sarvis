@@ -277,6 +277,22 @@ describe('reuseOffBrands (P4.40)', () => {
     ]);
     expect(out.map((r) => r.slug)).toEqual(['freybe', 'organika', 'kettle-2']);
   });
+
+  // P6.18 (D-158): an alias match renamed the OFF brand to the item's label ("Sweets" became
+  // "Lavela Food Mart"), and link-brands then split the products off to `sweets-2`.
+  it('never takes an OFF brand whose key is only one of the aliases', async () => {
+    const [out] = await reuseOffBrands(db, [
+      { ...rec('lavela-food-mart', 'Lavela Food Mart', 'Q130467847'), aliases: ['Freybe'] },
+    ]);
+    expect(out!.slug).toBe('lavela-food-mart');
+  });
+  it('folds accents, and an alias shared with a second OFF brand no longer blocks it', async () => {
+    // P6.8 made `waisa-2`: "Waísa" had an alias that another OFF brand carries.
+    const [out] = await reuseOffBrands(db, [
+      { ...rec('freybe-2', 'Fréybe', 'Q1'), aliases: ['Dove'] },
+    ]);
+    expect(out!.slug).toBe('freybe');
+  });
 });
 
 describe('rejectedPairDrops (P5B.12)', () => {

@@ -228,7 +228,7 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - The Phase 4 rules (provenance, idempotent, decisions don't get overwritten) and the Phase 5 rule (tests never decide real rows) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P6.18 Wikidata: fix what the first full run got wrong, then switch its schedule on
+### [~] P6.18 Wikidata: fix what the first full run got wrong, then switch its schedule on
 - **Slice:** pipeline-runs.
 - **Origin:** found in P6.8 (the full dispatch of 2026-12-14, Actions run 49366376486, `ingestion_runs` 636f2dfb).
 - **Goal:** the monthly Wikidata run adds owners without taking wrong items for OFF brands or moving products between brands, and nothing it gets wrong reaches users.

@@ -16,7 +16,8 @@ test('a company with a parent shows the summary, attribution, parents and brands
   await page.goto(`/company/${WITH_PARENT}`, { waitUntil: 'networkidle' });
   await expect(page.getByTestId('company-name')).toHaveText("Kellogg's");
   await expect(page.getByTestId('company-unrated')).toBeVisible();
-  await expect(page.getByTestId('company-about')).toContainText('Kellanova');
+  // The Wikipedia summary changes with the article (P6.8 replaced the Kellanova text).
+  await expect(page.getByTestId('company-about')).toContainText('Kellogg');
   await expect(page.getByTestId('company-wiki-attribution')).toContainText('CC BY-SA');
   await expect(page.getByTestId('company-wiki-link')).toBeVisible();
   await expect(page.getByTestId('company-parents').getByRole('button')).toHaveCount(2);

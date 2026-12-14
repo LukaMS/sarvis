@@ -27,6 +27,7 @@ import {
   companyRelation,
   currentOwner,
   decideMatches,
+  dropLongTail,
   factsOf,
   hitSteps,
   holdForeign,
@@ -156,6 +157,107 @@ describe('Lone foreign candidate (P4.26)', () => {
   });
 });
 
+describe('Long tail (D-158, P6.18)', () => {
+  const W = 'http://www.wikidata.org/entity/';
+  const lit = (value: string) => ({ type: 'literal' as const, value });
+  const uri = (q: string) => ({ type: 'uri' as const, value: W + q });
+  /** One match row: a lone candidate for `label` with one P31 and maybe one P452. */
+  const row = (label: string, qid: string, p31: string, ind?: string) => ({
+    label: { ...lit(label), 'xml:lang': 'en' },
+    item: uri(qid),
+    how: lit('label'),
+    brand: lit('false'),
+    business: lit('true'),
+    p31: uri(p31),
+    ...(ind ? { ind: uri(ind) } : {}),
+  });
+  const flags = (more: Partial<ReturnType<typeof noFlags>>) => ({ ...noFlags(), ...more });
+  // Seen in the P6.8 full run: GV (venture capital), Joe's (a pub), Ensure (insurance), Thai
+  // Kitchen (food brand), Whittaker's (chocolaterie), CeraVe (cosmetics industry).
+  const classes = {
+    Q3487908: noFlags(), // venture capital firm
+    Q4201895: noFlags(), // venture capital
+    Q212198: noFlags(), // pub
+    Q4830453: noFlags(), // business
+    Q43183: noFlags(), // insurance
+    Q16323605: flags({ grocery: true }), // food brand
+    Q762548: flags({ goods: true }), // chocolaterie
+    Q12752882: flags({ consumer: true }), // cosmetics industry
+  };
+  const result = {
+    results: {
+      bindings: [
+        row('GV', 'Q2591662', 'Q3487908', 'Q4201895'),
+        row("Joe's", 'Q142558793', 'Q212198'),
+        row('Ensure', 'Q142402700', 'Q4830453', 'Q43183'),
+        row('Thai Kitchen', 'Q142204257', 'Q16323605'),
+        row("Whittaker's", 'Q4019577', 'Q762548'),
+        row('CeraVe', 'Q23731275', 'Q4830453', 'Q12752882'),
+      ],
+    },
+  };
+  const products: Record<string, number> = {
+    GV: 1,
+    "Joe's": 17,
+    Ensure: 12,
+    'Thai Kitchen': 11,
+    "Whittaker's": 6,
+    CeraVe: 6,
+  };
+  const decide = (counts: Record<string, number> = products) =>
+    decideMatches(Object.keys(products), result, classes).map((d) =>
+      dropLongTail(d, counts[d.brand] ?? 0),
+    );
+
+  it('drops a lone pick on < 3 products, and one with no evidence below 20 products', () => {
+    expect(decide().map((d) => [d.brand, d.status, d.drop ?? null])).toEqual([
+      ['GV', 'dropped', 'few-products'],
+      ["Joe's", 'dropped', 'no-evidence'],
+      ['Ensure', 'dropped', 'no-evidence'],
+      ['Thai Kitchen', 'matched', null],
+      // A food or consumer-goods class or industry counts as evidence.
+      ["Whittaker's", 'matched', null],
+      ['CeraVe', 'matched', null],
+    ]);
+  });
+
+  it('drops any tier below 3 products, and leaves 20+ products as they were', () => {
+    const big = Object.fromEntries(Object.keys(products).map((b) => [b, 20]));
+    expect(decide(big).every((d) => d.status === 'matched')).toBe(true);
+    // Nuts (Nestlé's bar) and Mirage came through the brand-class tier on 1 product each.
+    const nuts = {
+      brand: 'Nuts',
+      status: 'matched' as const,
+      candidates: 3,
+      qid: 'Q2005613',
+      tier: 'brand-class' as const,
+      evidence: true,
+    };
+    expect(dropLongTail(nuts, 1)).toMatchObject({ status: 'dropped', drop: 'few-products' });
+    // From 3 products, the other tiers need no more than they did (their own grocery evidence).
+    expect(dropLongTail({ ...nuts, evidence: false }, 3)).toMatchObject({ status: 'matched' });
+    const amb = { brand: 'x', status: 'ambiguous' as const, candidates: 2 };
+    expect(dropLongTail(amb, 1)).toBe(amb);
+  });
+
+  it('asks the classes query for the new roots, and reads both flags', () => {
+    expect(classQuery(['Q1'])).toContain('(wd:Q762548 "goods")');
+    expect(classQuery(['Q1'])).toContain('(wd:Q56573357 "consumer")');
+    const r = {
+      results: {
+        bindings: [
+          { c: uri('Q762548'), flag: lit('goods') },
+          { c: uri('Q12752882'), flag: lit('consumer') },
+        ],
+      },
+    };
+    expect(classFlagsOf(r, ['Q762548', 'Q12752882'])).toEqual({
+      Q762548: flags({ goods: true }),
+      Q12752882: flags({ consumer: true }),
+    });
+  });
+});
+
 describe('Kinds (P4.33)', () => {
   const W = 'http://www.wikidata.org/entity/';
   const kindOfQid = (qid: string, p31: string) =>
@@ -208,6 +310,7 @@ describe('Matching', () => {
     grocery: brand,
     retail: false,
     store: false,
+    goods: false,
     ...more,
   });
 
@@ -419,7 +522,7 @@ describe('Entities', () => {
       source_url: 'https://www.wikidata.org/wiki/Q1145669',
       source_key: 'wikidata',
       method: 'api',
-      method_version: 'wikidata@1.7.0',
+      method_version: 'wikidata@1.8.0',
       fetched_at: FETCHED_AT,
     });
     expect(r.brandEdges).toEqual([
@@ -828,7 +931,19 @@ describe('Wikidata source run', () => {
     };
   }
 
-  async function run(sampleSize: number | null, labelsPerQuery?: number, failMatch?: number) {
+  const BRANDS = [
+    { brand: "President's Choice", products: 1820 },
+    { brand: 'null', products: 10 },
+    { brand: 'Metro', products: 384 },
+    { brand: 'Kirkland', products: 758 },
+  ];
+
+  async function run(
+    sampleSize: number | null,
+    labelsPerQuery?: number,
+    failMatch?: number,
+    brands = BRANDS,
+  ) {
     const store = createMemoryRunStore({ sources: [SOURCE_ROW] });
     const written: { kind: RecordKind; records: unknown[] }[] = [];
     const writerOf = (kind: RecordKind): RecordWriter<RecordKind> => ({
@@ -849,12 +964,7 @@ describe('Wikidata source run', () => {
       createWikidataSource({
         endpoint: 'https://wdqs.example/sparql',
         labelsPerQuery,
-        loadBrands: async () => [
-          { brand: "President's Choice", products: 1820 },
-          { brand: 'null', products: 10 },
-          { brand: 'Metro', products: 384 },
-          { brand: 'Kirkland', products: 758 },
-        ],
+        loadBrands: async () => brands,
       }),
       {
         mode: sampleSize === null ? 'full' : 'sample',
@@ -920,6 +1030,29 @@ describe('Wikidata source run', () => {
     expect(matches.map((e) => e.classQueries.length)).toEqual([1, 0, 0]);
     // Each envelope carries the flags it used, so a decision can be re-checked from storage.
     for (const e of matches) expect(Object.keys(e.classes)).toEqual(candidateClasses(e.result));
+  });
+
+  it('drops a long-tail lone pick before any entity step, and counts it (D-158)', async () => {
+    // President's Choice is the `single` pick; on 2 products it is dropped. Metro (CA tier) stays.
+    const brands = BRANDS.map((b) =>
+      b.brand === "President's Choice" ? { ...b, products: 2 } : b,
+    );
+    const { result, store, requests } = await run(null, undefined, undefined, brands);
+    expect(result.status).toBe('completed');
+    // Only Metro's item is asked for; President's Choice never reaches an entity step.
+    const entities = requests
+      .map((r) => new URLSearchParams(r.body ?? '').get('query') ?? '')
+      .filter((q) => q.includes('VALUES ?item'));
+    expect(entities[0]).toContain('wd:Q1145669');
+    expect(entities.some((q) => q.includes('wd:Q845185'))).toBe(false);
+    const match = store.events.find((e) => e.event_type === 'wikidata_match');
+    expect(match?.details).toMatchObject({
+      matched: 1,
+      dropped: { fewProducts: 1, noEvidence: 0 },
+      decisions: expect.arrayContaining([
+        expect.objectContaining({ brand: "President's Choice", status: 'dropped' }),
+      ]),
+    });
   });
 
   it('a failed match query costs its own strings, not the rest (P5B.13)', async () => {
