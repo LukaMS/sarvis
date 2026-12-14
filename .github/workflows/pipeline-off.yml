@@ -4,6 +4,10 @@
 # `--mode auto` runs a delta while OFF's 14-day delta index still reaches back to the last clean
 # full or delta run, and a full import once it doesn't (more than 13 days).
 #
+# After a successful OFF run the `derived` job runs the chain of derived jobs (P6.5: link-brands,
+# categorize-*, brand-candidates, apply-brand-links, price-bounds), so a new product has its brand,
+# owner and category the same day. A dispatch can run it alone (task=derived).
+#
 # Weekly, the same workflow runs the raw-retention cleanup (P6.3, D-092): raw files past their
 # source's retention (DATA_MODEL §5) are deleted and their rows marked. A dispatch picks the task.
 #
@@ -27,11 +31,11 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: 'off (default), raw-cleanup, raw-cleanup-dry-run (lists what would go), or backup'
+        description: 'off (default; then the derived chain), derived (the chain alone), raw-cleanup, raw-cleanup-dry-run (lists what would go), or backup'
         type: choice
         # 'off' is quoted: bare, YAML reads it as false, the input has no valid default and a
         # manual dispatch skips both jobs (found in P5B.13).
-        options: ['off', raw-cleanup, raw-cleanup-dry-run, backup]
+        options: ['off', derived, raw-cleanup, raw-cleanup-dry-run, backup]
         default: 'off'
       mode:
         description: 'OFF only: auto (default), delta or full'
@@ -106,6 +110,41 @@ jobs:
         uses: ./.github/actions/failure-issue
         with:
           title: Pipeline OFF failed
+
+  # The chain of derived jobs (P6.5), its own job so a failure has its own issue. It runs after a
+  # successful `off` job (scheduled or dispatched) and alone for task=derived; a failed or skipped
+  # `off` job skips it. `always()` is needed because `off` is skipped on a derived-only dispatch.
+  derived:
+    needs: off
+    if: ${{ always() && ((needs.off.result == 'success') || (github.event_name == 'workflow_dispatch' && inputs.task == 'derived')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Forced failure
+        if: ${{ inputs.force_failure }}
+        run: |
+          echo "Failing on purpose (force_failure), to test the failure issue."
+          exit 1
+
+      # One run row per job; the chain stops at the first job that doesn't complete cleanly.
+      - name: Run the derived chain
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_DEV_URL }}
+          SUPABASE_DEV_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_DEV_SERVICE_ROLE_KEY }}
+        run: npm run pipeline -- chain derived
+
+      - name: Open or update the failure issue
+        if: ${{ failure() || cancelled() }}
+        uses: ./.github/actions/failure-issue
+        with:
+          title: Derived jobs failed
 
   raw-cleanup:
     if: ${{ github.event.schedule == '47 10 * * 0' || (github.event_name == 'workflow_dispatch' && startsWith(inputs.task, 'raw-cleanup')) }}

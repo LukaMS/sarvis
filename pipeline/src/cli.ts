@@ -77,6 +77,7 @@ import {
 } from './exports/restore.ts';
 import { cleanupRaw, describePlan, kb } from './raw/cleanup.ts';
 import { ConfigurationError, classifyError } from './errors.ts';
+import { chainJobs, runChain } from './jobs/chain.ts';
 import { type Job, createJob, listJobNames } from './jobs/index.ts';
 import { type JobMode, runJob } from './jobs/runner.ts';
 import { type Logger, logger as rootLogger } from './log.ts';
@@ -88,6 +89,7 @@ import { type Source, createSource, listSourceKeys, registerAllSources } from '.
 
 export const USAGE = `Usage: npm run pipeline -- run <source> [--sample N] [--dry-run] [--mode full|delta]
        npm run pipeline -- job <name> [--sample N] [--dry-run]
+       npm run pipeline -- chain derived
        npm run pipeline -- export odbl
        npm run pipeline -- export backup [--out <dir>]
        npm run pipeline -- restore backup [<dir>]
@@ -105,6 +107,10 @@ export const USAGE = `Usage: npm run pipeline -- run <source> [--sample N] [--dr
 
   job <name>   Run a derived job over our own tables (only the rows that need work).
                Takes --sample and --dry-run, not --mode.
+
+  chain <name>  Run a chain of derived jobs in dependency order, stopping at the first that
+               does not complete (P6.5). Chains: derived (link-brands, categorize-tags,
+               categorize-names, brand-candidates, apply-brand-links, price-bounds). No options.
 
   export odbl  Publish the ODbL extract (OFF products, Open Prices stores and prices) to the
                public-exports bucket, keeping the latest 2 exports.
@@ -139,6 +145,7 @@ export type CliCommand =
   | { command: 'eval'; set: string }
   | { command: 'match'; lines: string[]; banner: string | null }
   | { command: 'run'; sourceKey: string; mode: RunMode | 'auto'; sampleSize: number | null }
+  | { command: 'chain'; name: string }
   | { command: 'job'; name: string; mode: JobMode; sampleSize: number | null };
 
 /** Parses argv (without node and the script). Throws ConfigurationError on a bad command. */
@@ -221,6 +228,13 @@ ${USAGE}`);
     if (extra.length > 0) throw new ConfigurationError(`Unexpected arguments: ${extra.join(' ')}`);
     if (Object.keys(values).length > 0) throw new ConfigurationError('eval takes no options.');
     return { command: 'eval', set: sourceKey };
+  }
+  if (command === 'chain') {
+    if (!sourceKey) throw new ConfigurationError(`Missing the chain name.\n\n${USAGE}`);
+    chainJobs(sourceKey);
+    if (extra.length > 0) throw new ConfigurationError(`Unexpected arguments: ${extra.join(' ')}`);
+    if (Object.keys(values).length > 0) throw new ConfigurationError('chain takes no options.');
+    return { command: 'chain', name: sourceKey };
   }
   if (command === 'raw') {
     if (sourceKey !== 'cleanup') {
@@ -669,6 +683,42 @@ ${formatMatches(results)}
   }
 
   const shutdown = createShutdownController({ log });
+  if (cmd.command === 'chain') {
+    try {
+      const db = getServiceClient();
+      const result = await runChain(chainJobs(cmd.name), async (name) => {
+        const r = await jobCommand(
+          { command: 'job', name, mode: 'full', sampleSize: null },
+          { db, signal: shutdown.signal, log },
+        );
+        log.info('pipeline chain step', {
+          chain: cmd.name,
+          job: name,
+          runId: r.runId,
+          runStatus: r.status,
+          counts: r.counts,
+        });
+        process.stdout.write(
+          `${name}: ${r.status} (${Object.entries(r.counts)
+            .map(([k, v]) => `${k} ${v}`)
+            .join(', ')})\n`,
+        );
+        return { status: r.status, runId: r.runId };
+      });
+      log.info('pipeline chain finished', {
+        chain: cmd.name,
+        ok: result.ok,
+        ran: result.steps.length,
+      });
+      return EXIT_CODES[result.exitStatus];
+    } catch (err) {
+      const c = classifyError(err);
+      log.error('pipeline chain failed', { chain: cmd.name, errorType: c.type, err });
+      return 1;
+    } finally {
+      shutdown.dispose();
+    }
+  }
   if (cmd.command === 'job') {
     try {
       const { runId, status, counts, errorSummary } = await jobCommand(cmd, {
