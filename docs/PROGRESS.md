@@ -10,6 +10,21 @@ Newest entry first.
 
 ---
 
+## 2026-12-15 — P7.6 Rubric v1 and the staleness rule (done)
+
+**What changed:** `docs/catalog/RUBRIC.md` v1, **approved by you on 2026-12-15** (D-175, recommended option on every point). Each source gives a G, M or P signal from a table, and one rule makes the rating: a serious finding gives Poor; otherwise one clear independent signal decides unless contradicted or outnumbered by middling ones. The rubric also sets the least evidence (two documents, one independent), the roll-up (Good 100, Mixed 50, Poor 0, at least 3 rated, `scoreToGrade`), confidence computed in code, staleness (due at 12 months or when evidence or the rubric changes; "Rated in <year>, being reviewed" from 24 months), the rationale wording, and the GAO-09-157 haven list (context only).
+- **Hosted project:** migration `20261215195148_rubric_v1` added one `rubrics` row: `v1`, approved 2026-12-15, published, 13 grade thresholds, 5 categories, `doc_url` at commit `a7f4ad2`.
+- **Corrections found:** the haven list is in **GAO-09-157**, not GAO-08-778 (D-173 amended). **Canada Bread belonged to Maple Leaf Foods** during the bread conduct, not George Weston (SOURCES §8.6 fixed): its 2023 guilty plea counts against Maple Leaf, and Loblaw and George Weston are Poor through their 2017 admission.
+- **Indicative, from P7.3's lookups (not scores):** Nestlé 75 B, Mondelez 70 B-, PepsiCo 63 C+, Walmart 38 D+, Maple Leaf 33 D+, Kraft Heinz 17 D-, Empire, Loblaw and Saputo 0 F, Metro no grade (2 rated). No company on the first 40 reaches Good on animal welfare (BBFAW 2025's Tier 2 companies are all British).
+
+**Verified:** a worked Good and a worked Poor in each category, with the documents named (Nestlé and Walmart environment; Marks & Spencer and Empire animal welfare; Nestlé and Saputo labour; Mondelez and Coca-Cola human rights; Walmart and George Weston politics and tax). Facts were checked against the BBFAW 2025 PDF, the MFA 2026 scorecard, WBA pages, the Competition Bureau and Loblaw releases, and SEC XBRL (Walmart 24.4%, PepsiCo 19.4%, Mondelez 25.0% over three years). Your approval is in D-175, and the hosted project has exactly one `rubrics` row. `npm run test:sql -- scoring_evidence.sql admin_scoring_targets.sql` passed 55/55 and 15/15, after the fixture rubrics moved to `v901`/`v902`. Types are unchanged (data-only migration). typecheck clean; `npm test` 1,829 pass; eslint clean outside the gitignored `.cache/` scratch files (as in P7.2).
+
+**For you:** still open: the BBFAW email (above). P7.15 should note that the Canada Bread plea belongs to Maple Leaf.
+
+**Next:** P7.7 (score logic: output schema, roll-up and the citation check).
+
+---
+
 ## 2026-12-15 — P7.5 The scoring list (done)
 
 **What changed:** migration `20261215190000_admin_scoring_targets` (applied to the hosted project): `admin_scoring_targets(p_limit)`, for admins and the service role, gives each shown top parent with active products, its share and running share, subsidiaries, brands and score state (none, pending, published with the date). Each product's chain is cut at the first hidden company (D-144); hidden and defunct companies are never targets and a defunct company's products are not in the base. `docs/catalog/SCORING_LIST.md`: the first 40, each with a verdict and a source URL.

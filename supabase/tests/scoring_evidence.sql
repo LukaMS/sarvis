@@ -51,8 +51,8 @@ begin
   values (v_br, 'rls-score-brand', 'RLS Score Brand', v_src, now(), 'manual', 'manual@test');
 
   insert into public.rubrics (id, version, categories, grade_thresholds, evidence_rules, published_at)
-  values (v_r1, 'v1', '{"environment": "test"}', '[[95, "A+"], [0, "F"]]', 'At least one source.', now()),
-         (v_r2, 'v2', '{"environment": "draft"}', '[[0, "F"]]', 'Draft.', null);
+  values (v_r1, 'v901', '{"environment": "test"}', '[[95, "A+"], [0, "F"]]', 'At least one source.', now()),
+         (v_r2, 'v902', '{"environment": "draft"}', '[[0, "F"]]', 'Draft.', null);
 
   insert into public.documents (id, url, url_normalized, kind, title, source_id, fetched_at, method, method_version)
   values (v_d_cited, 'https://example.org/cited', 'https://example.org/cited', 'news', 'Cited', v_src, now(), 'manual', 'manual@test'),
@@ -279,7 +279,7 @@ begin
   res := res || format('anon sees no pending or superseded score|%s|%s rows', n = 0, n);
   select string_agg(category || ':' || coalesce(rubric_version, '-'), ',' order by category) into t
   from public.published_company_scores where company_id = v_co;
-  res := res || format('published_company_scores has one row per category with its rubric|%s|%s', t = 'environment:v1,overall:v1', t);
+  res := res || format('published_company_scores has one row per category with its rubric|%s|%s', t = 'environment:v901,overall:v901', t);
   select count(*) into n from public.score_citations where score_id = v_s_pending;
   res := res || format('anon cannot see a pending score''s citation|%s|%s rows', n = 0, n);
   select count(*) into n from public.score_citations where score_id = v_s_approved;
@@ -290,7 +290,7 @@ begin
   select count(*) into n from public.documents where id = v_d_unlinked;
   res := res || format('a document with no visible link is hidden from anon|%s|%s rows', n = 0, n);
   select string_agg(version, ',') into t from public.rubrics where id in (v_r1, v_r2);
-  res := res || format('anon sees only published rubrics|%s|%s', t = 'v1', t);
+  res := res || format('anon sees only published rubrics|%s|%s', t = 'v901', t);
   select (select count(*) from public.document_entities where company_id = v_co)
        + (select count(*) from public.company_events where company_id = v_co)
   into n;

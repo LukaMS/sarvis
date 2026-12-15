@@ -1535,7 +1535,7 @@ The six questions P7.3 left (SOURCES §8.9), read against D-015's commercial sta
     - **The licence doesn't cover personal information (Privacy Act s.3).** We store organisation-level facts only: the client or corporation, registration number, dates, subject matters and the institutions lobbied. We don't store the names of individual lobbyists or public office holders.
     - Don't use the Office's name, crest or logo in a way that suggests it endorses Sarvis.
     - Access stays a monthly manual download, because robots.txt disallows ClaudeBot and Cloudflare blocks scripts.
-- **Tax-haven list for the Exhibit 21 count (P7.6): start from the US GAO's 2008 list (GAO-08-778),** a US government work built for counting Exhibit 21 subsidiaries. P7.6 checks its contents and terms, drafts the list, and the owner reviews it with the rubric. The haven count is context, never a negative on its own: many subsidiaries in such places (Ireland, for example) are real operations.
+- **Tax-haven list for the Exhibit 21 count (P7.6): start from the US GAO's 2008 list (GAO-08-778),** (corrected in D-175: the list is in GAO-09-157; GAO-08-778 is the Cayman Islands report) a US government work built for counting Exhibit 21 subsidiaries. P7.6 checks its contents and terms, drafts the list, and the owner reviews it with the rubric. The haven count is context, never a negative on its own: many subsidiaries in such places (Ireland, for example) are real operations.
 - **Unchanged:** BHRRC and KnowTheChain (S46, S47) stay cite-by-hand only, because their terms couldn't be read.
 
 **Why:** owner answers to P7.3's list, 2026-12-15, following the recommendations given.
@@ -1549,3 +1549,19 @@ All six provisional feeds (S24) were checked with our User-Agent and the owner d
 
 **Why:** the CLAUDE.md rule on sources whose terms prohibit automated access, and the owner's answer of 2026-12-15.
 
+## D-175 Rubric v1: signals, one rule, the roll-up, confidence and staleness — Accepted (owner, 2026-12-15, P7.6)
+
+`docs/catalog/RUBRIC.md` v1; the `rubrics` row (migration `20261215195148_rubric_v1`) links to it at commit `a7f4ad2`.
+- **Signals, not judgment.** Each independent source gives one signal per category (G, M, P, or C for context) from a table: WBA, CHRB and KnowTheChain bands G ≥ 50, M 20 to < 50, P < 20; BBFAW Tier 1-2 G, 3-4 M, 5-6 P (Tier 6 cited as "not disclosed"); SBTi is never G (a target is a commitment), removed or expired is P; three-year effective tax rate G ≥ 15%, P < 10%. Code applies the tables to structured evidence; the model reads, quotes and classifies unstructured documents, and where its rating differs from the rule's, the rule wins and the reviewer is told.
+- **One rule (owner: one clear signal decides):** a serious finding gives Poor; else Good if g ≥ 1, p = 0 and g ≥ m; Poor if p ≥ 1, g = 0 and p ≥ m; else Mixed. Least evidence: two documents, one independent with a signal. Rejected: two agreeing sources for Good or Poor (most categories would be Mixed or unrated).
+- **Claims:** a company's claims in its favour are context and never move a rating; admissions against interest and audited figures count as independent. A former unit's conduct stays with its owner at the time.
+- **Findings:** serious (10 years) = a criminal conviction or guilty plea, a penalty or settlement ≥ 1 million dollars, or an admission of conduct a court penalised in the same matter (owner: cartel immunity applicants count, so Loblaw and George Weston are Poor on bread). Lesser (5 years) = a P signal. Allegations, investigations and absence from a file are never signals.
+- **Roll-up (owner):** Good 100, Mixed 50, Poor 0; mean of rated categories, rounded half up; at least 3 rated for a grade; legacy `scoreToGrade`. On P7.3's lookups Empire, Loblaw and Saputo come out F. Rejected: 90/55/20.
+- **Politics and tax (owner):** rated on findings even for companies with no tax data, knowing that makes the category one-sided (Poor or unrated) for Canadian-only companies.
+- **Category split:** WBA Social and KnowTheChain sit in labour only, CHRB in human rights only, so a benchmark never counts twice.
+- **Confidence** = 0.2 per independent source (max 3) + 0.2 × share agreeing + recency (0.2 within 24 months, 0.1 within 48); overall = mean × rated / 5. Computed in code.
+- **Staleness:** due when a category's evidence changes, the rubric version changes, or the score is 12 months old; the published rating stays until a new one is approved; from 24 months it reads "Rated in <year>, being reviewed".
+- **Corrections found:** the haven list is GAO-09-157 (Table 1, 50 jurisdictions, US government work), not GAO-08-778; Canada Bread belonged to **Maple Leaf Foods** during the bread conduct, not George Weston (SOURCES §8.6 fixed).
+- **Tests:** fixture rubrics use versions `v9xx`, because `v1` is now a real row on every stack (the migration runs on reset).
+
+**Why:** the owner's approval of the draft, 2026-12-15, choosing the recommended option on each point.
