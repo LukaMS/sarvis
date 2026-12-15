@@ -3,6 +3,17 @@
 
 Newest entry first.
 
+## 2026-12-15 — P6.12 The pipeline names its target, and its tests run on the local stack (done)
+
+**What changed** (D-165): `PIPELINE_TARGET` is required (`local` or `dev`, no default). `pipeline/src/env.ts` reads each target's own variables (`dev`: the `EXPO_PUBLIC_*` pair and `SUPABASE_DEV_SERVICE_ROLE_KEY`; `local`: `SUPABASE_LOCAL_URL/_ANON_KEY/_SERVICE_ROLE_KEY`) and refuses a URL that doesn't match, by name, without the value. `devAdminEnv` in `scripts/dev-create-test-user.ts` uses it (the second copy of the ref is gone). The write checks are now `*.localdb.ts` (`vitest.local.config.ts`, `local-setup.ts`). Their npm scripts run through the new `scripts/local-stack.mjs` (keys from `supabase status`, dev variables removed, `.env` not loaded), and each refuses any other target. `check:off-lookup` seeds its own owned brand (it used dev's Twix), and `check:admin-decisions` runs link-brands without the seed list. New `local-stack` job in CI. `Dev DB checks` keeps `check:gtin` + Playwright. `PIPELINE_TARGET: dev` is set at the top of the three hosted workflows.
+**Local stack** (buckets, 36 `sources` incl. `fixture`, 421 categories, all from the migrations): `check:writers` 9/9 in 8 s, `check:raw` 4 s, `check:admin-decisions` 5/5 in 6 s, `check:off-lookup` 10/10 in 6 s, pipeline e2e 2/2 in 14 s (second pass; a re-run leaves 0 rows). With `PIPELINE_TARGET=dev`, the wrapper refuses, and all five refuse when run directly.
+**CI** (run 49435214610, green): `local-stack` job 2 min 34 s (stack start 51 s, the five checks 22 s), no secrets. `Dev DB checks` green in 7 min 20 s (was ~13). `Pipeline OFF` dispatch `rows-cleanup-dry-run` (49435222631) completed with `PIPELINE_TARGET: dev`. Dev `fixture` runs: 4 before, 4 after.
+**Also:** unit tests 1,790 pass (env: every target and URL pair, 30 tests; workflow guards incl. new `workflow-ci.test.ts`); `typecheck` and lint clean (outside the gitignored `.cache`). This machine's `.env` gained `PIPELINE_TARGET=dev`: **add it to any other `.env` you use**, or every pipeline command refuses to start.
+
+**Next:** P6.13.
+
+---
+
 ## 2026-12-15 — P6.19 Raw uploads retry a dropped connection (done)
 
 **What changed** (D-164): `storeRaw` retries the upload and the `raw_objects` insert (4 attempts, backoff from `withRetry`) on a network error, 5xx or 429; never on a 4xx. Retried uploads use `upsert`; a duplicate key on a retried insert counts as stored. The driver records each retry as a `raw_store_retry` warn event. The final failure still throws `database_error`.

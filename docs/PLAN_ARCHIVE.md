@@ -3029,3 +3029,16 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Verification:** unit tests (a network error then success stores one file and one row; a 4xx isn't retried; the last failure still throws); `npm run check:raw`.
 - **Done (2026-12-15, D-164):** `storeRaw` retries the upload and the insert (4 attempts, `withRetry` numbers) on a network error, 5xx or 429; each retry is a `raw_store_retry` warn event. 4xx not retried; last failure still a `database_error`.
 
+### P6.12 The pipeline names its target, and its tests run on the local stack
+- **Slice:** test-infra.
+- **Goal:** the pipeline, its e2e and the write checks run against the local stack, and nothing writes to a hosted project unless the target says so.
+- **Deps:** P6.0.
+- **In:**
+  - A required `PIPELINE_TARGET`: `local` (the local stack from `supabase/config.toml`, API on :56321, with the stack's own service key) or `dev` (the hosted project; Phase 10 renames it `production`). The URL must match the target, a mismatch is refused by name without printing a value, and there is no default. One module decides it (`pipeline/src/env.ts`); `scripts/dev-create-test-user.ts` and the dev-db test setup use it and drop their own copies of the project ref.
+  - The local stack needs PostgREST and Storage as well as Postgres (`supabase db start` is Postgres only). Check that the buckets, the `sources` rows and the taxonomy come from the migrations, so `pipeline run fixture` works on an empty catalog.
+  - Checks that write accept only `local`: the pipeline e2e, `check:writers`, `check:raw`, `check:admin-decisions`, `check:off-lookup`. Read-only ones keep reading `dev`: `check:gtin`, `check:taxonomy`, `check:units`, `check:off-delta`, `check:takeover`, `eval`, `match`.
+  - CI runs the write checks on the local stack on every push and pull request, with no secrets. `Dev DB checks` drops them and keeps `check:gtin` and the Playwright e2e until P6.14. The workflows set `PIPELINE_TARGET=dev`.
+- **Out:** the Playwright e2e (P6.14). Renaming the `SUPABASE_DEV_*` variables (P6.15).
+- **Files:** `pipeline/src/env.ts` and its test, `pipeline/src/db/devdb-setup.ts`, the pipeline vitest configs, `pipeline/test/e2e/**`, `scripts/**`, `.github/workflows/*.yml`, `pipeline/test/workflow-*.test.ts`, `.env.example`, `supabase/README.md`, `docs/COMMANDS.md`, `CLAUDE.md`, `docs/DECISIONS.md`.
+- **Verification:** unit tests for every target and URL pair; on the local stack the pipeline e2e and the four write checks pass, with their times; each refuses `PIPELINE_TARGET=dev`; on dev the count of `fixture` runs is the same before and after (4 on 2026-12-14); a green CI run with the new job and its minutes; one `Pipeline OFF` dispatch still completes.
+- **Done (2026-12-15, D-165):** required `PIPELINE_TARGET` (`local`/`dev`, per-target variables, URL must match); write checks renamed `*.localdb.ts`, run through `scripts/local-stack.mjs` and refuse any other target; CI `local-stack` job; hosted workflows set `PIPELINE_TARGET: dev`.
