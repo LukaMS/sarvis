@@ -377,7 +377,7 @@ jobs:
         run: |
           for wf in pipeline-off.yml pipeline-sources.yml; do
             gh workflow enable "$wf"
-            echo "enabled: $wf -> $(gh workflow view "$wf" --json state --jq .state)"
+            echo "enabled: $wf -> $(gh api "repos/$GH_REPO/actions/workflows/$wf" --jq .state)"
           done
 
       - name: Open or update the failure issue
