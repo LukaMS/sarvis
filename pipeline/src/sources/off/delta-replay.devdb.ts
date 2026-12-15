@@ -24,7 +24,6 @@ import { type OffRow, parseExtract } from './csv.ts';
 import { type OffStep, OFF_JOB, OFF_KEY, createOffSource } from './index.ts';
 import { hasBadCheckDigit } from './map.ts';
 
-const enabled = !!process.env.SUPABASE_DEV_SERVICE_ROLE_KEY;
 const silent = createLogger({}, () => {});
 const PAGE = 1000;
 
@@ -43,7 +42,7 @@ const asDeltaLine = (r: OffRow) =>
     last_modified_t: r.last_modified_t,
   });
 
-describe.skipIf(!enabled)('OFF delta replay (P4.30)', () => {
+describe('OFF delta replay (P4.30)', () => {
   const db = getServiceClient();
   let server: Server;
   let base = '';

@@ -9,7 +9,6 @@ import { describe, expect, it } from 'vitest';
 
 import { getServiceClient } from './client.ts';
 
-const enabled = !!process.env.SUPABASE_DEV_SERVICE_ROLE_KEY;
 const PAGE = 1000;
 const LOST_SHOWN = Number(process.env.CHECK_UNITS_SHOW ?? 20);
 
@@ -42,7 +41,7 @@ async function readQuantityTexts(): Promise<Map<string, Seen>> {
 
 const pct = (n: number, d: number) => `${((100 * n) / d).toFixed(1)}%`;
 
-describe.runIf(enabled)('size parser on dev quantity_text', () => {
+describe('size parser on dev quantity_text', () => {
   it('reads every distinct string into a valid product size', { timeout: 120_000 }, async () => {
     const texts = await readQuantityTexts();
     const results = new Map<string, SizeParse>();

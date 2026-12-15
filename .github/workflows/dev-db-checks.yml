@@ -1,6 +1,6 @@
-# The checks that need the dev Supabase project (PLAN P6.2, D-091): the SQL GTIN helpers, the
-# writers, the pipeline e2e (fixture source and job, each run twice) and the Playwright web e2e.
-# CI (ci.yml) runs everything that needs no secrets.
+# The checks that need the dev Supabase project (PLAN P6.2, D-091): the SQL GTIN helpers and the
+# Playwright web e2e (until P6.14 moves it to the local stack). The checks that write (the writers,
+# the pipeline e2e and the rest) run on the local stack in ci.yml since P6.12, with no secrets.
 #
 # Pushes to main only, plus by hand on any branch (`gh workflow run dev-db-checks.yml --ref <branch>`).
 # Never on pull_request: forks can't reach the secrets. The logs are public (D-003): the pipeline
@@ -26,6 +26,11 @@ on:
 permissions:
   contents: read
 
+# The pipeline needs an explicit target (P6.12, D-165): every step here reads and writes the dev
+# project, so the URL secret must be dev's or the pipeline refuses to start.
+env:
+  PIPELINE_TARGET: dev
+
 # Shared with every workflow that writes to the dev project (P6.1), so they queue, not overlap.
 concurrency:
   group: dev-db
@@ -41,7 +46,7 @@ jobs:
       SUPABASE_DEV_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_DEV_SERVICE_ROLE_KEY }}
       EXPO_NO_TELEMETRY: '1'
     steps:
-      # The dev-DB checks skip themselves without the key, which would read as green.
+      # Fail at once, naming the missing secret, before a check fails on it less clearly.
       - name: Check the secrets are set
         run: |
           missing=""
@@ -63,14 +68,6 @@ jobs:
       # Each check runs even when an earlier one failed, so one red run shows every failure.
       - name: check:gtin
         run: npm run check:gtin --workspace @sarvis/pipeline
-
-      - name: check:writers
-        if: ${{ !cancelled() }}
-        run: npm run check:writers --workspace @sarvis/pipeline
-
-      - name: Pipeline e2e
-        if: ${{ !cancelled() }}
-        run: npm run e2e --workspace @sarvis/pipeline
 
       # The browser download is cached by Playwright version (P5B.2); the system libraries are not part
       # of the cache, so `install-deps` runs every time and is quick.

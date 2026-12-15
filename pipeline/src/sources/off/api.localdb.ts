@@ -1,4 +1,4 @@
-// Dev-project check for the on-scan OFF API lookup (P4B.6, D-121), with OFF mocked: no request
+// Local-stack check (P6.12: PIPELINE_TARGET=local only) for the on-scan OFF API lookup (P4B.6, D-121), with OFF mocked: no request
 // leaves the machine. Since P4B.7 it also checks that a stored product whose brand string names a
 // known brand is linked to it at once; since P5B.10, the code forms sent for a UPC-E and the
 // per-caller budget. Uses made-up GTINs (Japan prefix 45, and three UPC-E codes) that no source
@@ -10,13 +10,15 @@ import { normalizeGtin } from '@sarvis/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { getServiceClient } from '../../db/client.ts';
+import { loadEnv } from '../../env.ts';
+import type { BrandSeed, CompanySeed } from '../../jobs/brand-list.ts';
+import { createBrandSeedJob, supabaseBrandSeedDeps } from '../../jobs/brand-seed.ts';
+import { runJob } from '../../jobs/runner.ts';
+import { createLogger } from '../../log.ts';
+import { createSupabaseRunStore } from '../../runs/store.ts';
 import { type LookupDeps, lookupOffProduct, offApiCodeUrl, offApiUrl } from './api.ts';
 import { callerKey } from './caller.ts';
 import { OFF_VERSION } from './map.ts';
-
-const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
-const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
-const enabled = !!process.env.SUPABASE_DEV_SERVICE_ROLE_KEY && !!url && !!anonKey;
 
 /** A valid EAN-13 from 12 digits. */
 function ean13(base: string): string {
@@ -39,6 +41,39 @@ const UPC_MISS = '09876569';
 const UPC_LONG = '09876576';
 const CODES = [HIT, MISS, BUSY, DOWN, BRANDED, LIMITED];
 const UPC_CODES = [UPC_HIT, UPC_MISS, UPC_LONG];
+/**
+ * A brand with an approved owner, seeded by the check itself (P6.12: the local stack has no real
+ * catalog). It plays the part a known brand such as Twix played on dev.
+ */
+const OWNED_CO = 'p4b7-check-co';
+const OWNED_BRAND = 'p4b7-check-bar';
+const OWNED_BRAND_NAME = 'P4B7 Check Bar';
+const SEED_COMPANIES: CompanySeed[] = [
+  {
+    slug: OWNED_CO,
+    name: 'P4B7 Check Co',
+    legal_name: null,
+    kind: 'company',
+    ownership_type: 'private',
+    country: 'CA',
+    headquarters: 'Nowhere',
+    wikipedia_title: null,
+    citation: 'https://example.test/p4b7/co',
+  },
+];
+const SEED_BRANDS: BrandSeed[] = [
+  {
+    slug: OWNED_BRAND,
+    name: OWNED_BRAND_NAME,
+    owner: OWNED_CO,
+    relation: 'owner',
+    isPrivateLabel: false,
+    existing: false,
+    spellings: [],
+    citation: 'https://example.test/p4b7/brand',
+  },
+];
+
 const gtinOf = (code: string) => {
   const n = normalizeGtin(code);
   if (n.kind !== 'gtin') throw new Error(`${code} is not a GTIN`);
@@ -76,9 +111,10 @@ function mockFetch(reply: (url: string) => Response | Promise<Response>) {
   return { fn, calls };
 }
 
-describe.skipIf(!enabled)('OFF API lookup on a scan miss (P4B.6)', () => {
+describe('OFF API lookup on a scan miss (P4B.6)', () => {
   const db = getServiceClient();
-  const anon = createClient(url ?? '', anonKey ?? '', { auth: { persistSession: false } });
+  const { supabaseUrl, anonKey } = loadEnv();
+  const anon = createClient(supabaseUrl, anonKey ?? '', { auth: { persistSession: false } });
   const UA = 'Sarvis/0.0.0 (test@example.com)';
   // Keys made with a secret of this run, so a re-run within the hour starts with fresh budgets.
   const secret = `check-off-lookup-${Date.now()}`;
@@ -98,6 +134,45 @@ describe.skipIf(!enabled)('OFF API lookup on a scan miss (P4B.6)', () => {
     ...extra,
   });
 
+  const seedRunIds: string[] = [];
+
+  async function seedOwnedBrand() {
+    const r = await runJob(
+      createBrandSeedJob(supabaseBrandSeedDeps(db), {
+        brands: SEED_BRANDS,
+        companies: SEED_COMPANIES,
+        parents: [],
+      }),
+      { mode: 'full', trigger: 'cli' },
+      { store: createSupabaseRunStore(db), log: createLogger({}, () => {}) },
+    );
+    seedRunIds.push(r.runId);
+    if (r.status !== 'completed') throw new Error(`seeding the check brand: ${r.status}`);
+  }
+
+  async function removeOwnedBrand() {
+    const brandIds = (await db.from('brands').select('id').eq('slug', OWNED_BRAND)).data!.map(
+      (r) => r.id,
+    );
+    const companyIds = (await db.from('companies').select('id').eq('slug', OWNED_CO)).data!.map(
+      (r) => r.id,
+    );
+    const edgeIds = (
+      await db.from('brand_ownership').select('id').in('brand_id', brandIds)
+    ).data!.map((r) => String(r.id));
+    const rowIds = [...brandIds, ...companyIds, ...edgeIds];
+    const steps = [
+      await db.from('review_queue').delete().in('item_id', rowIds),
+      await db.from('audit_log').delete().in('row_id', rowIds),
+      await db.from('brand_ownership').delete().in('brand_id', brandIds),
+      await db.from('brands').delete().in('id', brandIds),
+      await db.from('companies').delete().in('id', companyIds),
+      await db.from('ingestion_runs').delete().in('id', seedRunIds),
+    ];
+    const failed = steps.filter((s) => s.error).map((s) => s.error!.message);
+    if (failed.length > 0) throw new Error(`removing the check brand: ${failed.join('; ')}`);
+  }
+
   async function cleanup() {
     const { data: rows, error } = await db.from('products').select('id').in('gtin', GTINS);
     if (error) throw error;
@@ -112,8 +187,15 @@ describe.skipIf(!enabled)('OFF API lookup on a scan miss (P4B.6)', () => {
     }
   }
 
-  beforeAll(cleanup);
-  afterAll(cleanup);
+  beforeAll(async () => {
+    await cleanup();
+    await removeOwnedBrand();
+    await seedOwnedBrand();
+  });
+  afterAll(async () => {
+    await cleanup();
+    await removeOwnedBrand();
+  });
 
   it('stores a product OFF has, and a second scan makes no OFF call', async () => {
     const off = mockFetch(() => Response.json(answer(HIT)));
@@ -180,16 +262,19 @@ describe.skipIf(!enabled)('OFF API lookup on a scan miss (P4B.6)', () => {
   });
 
   it('links a known brand at once, picking the part with an owner (P4B.7)', async () => {
-    const off = mockFetch(() => Response.json(answer(BRANDED, 'Sarvis Test Maker, Twix')));
+    const off = mockFetch(() =>
+      Response.json(answer(BRANDED, `Sarvis Test Maker, ${OWNED_BRAND_NAME}`)),
+    );
     const out = await lookupOffProduct(BRANDED, deps(off.fn));
     expect(out).toMatchObject({ status: 'found', fromOff: true });
-    const { data: twix } = await db.from('brands').select('id').eq('slug', 'twix').single();
+    const { data: owned } = await db.from('brands').select('id').eq('slug', OWNED_BRAND).single();
     const { data: p } = await db
       .from('products')
       .select('brand_id')
       .eq('gtin', GTINS[4] as string)
       .single();
-    expect(p?.brand_id).toBe(twix?.id);
+    expect(owned?.id).toBeTruthy();
+    expect(p?.brand_id).toBe(owned?.id);
     const { data: log } = await db
       .from('off_lookups')
       .select('reason')
@@ -200,7 +285,7 @@ describe.skipIf(!enabled)('OFF API lookup on a scan miss (P4B.6)', () => {
     const { data: page } = await anon.rpc('get_product', {
       p_id: out.status === 'found' ? out.productId : '',
     });
-    expect(page?.[0]).toMatchObject({ brand_slug: 'twix', owner_relation: 'owner' });
+    expect(page?.[0]).toMatchObject({ brand_slug: OWNED_BRAND, owner_relation: 'owner' });
     expect(page?.[0]?.chain).toEqual([expect.objectContaining({ kind: 'company' })]);
   });
 

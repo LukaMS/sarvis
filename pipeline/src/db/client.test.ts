@@ -2,12 +2,15 @@
 // a fake fetch, so the test sees what PostgREST calls actually do.
 import { describe, expect, it } from 'vitest';
 
+import type { PipelineEnv } from '../env.ts';
 import { createLogger } from '../log.ts';
 import { createServiceClient, retryingFetch } from './client.ts';
 
-const ENV = {
+const ENV: PipelineEnv = {
+  target: 'local',
   supabaseUrl: 'https://dev.example.test',
   serviceRoleKey: 'test-service-role-key',
+  anonKey: null,
   contactEmail: null,
 };
 const quiet = createLogger({}, () => {});

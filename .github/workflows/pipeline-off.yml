@@ -69,11 +69,11 @@ on:
         options: [auto, delta, full]
         default: auto
       budget_scale:
-        description: 'budget-check only: multiply every line by this (0.01 puts them under today''s numbers, to test the alarm issues; no snapshot is written). Empty = the real lines.'
+        description: "budget-check only: multiply every line by this (0.01 puts them under today's numbers, to test the alarm issues; no snapshot is written). Empty = the real lines."
         type: string
         default: ''
       stale_scale:
-        description: 'stale-check only: multiply every limit by this (0.01 makes today''s runs stale, to test the issues). Empty = the real limits.'
+        description: "stale-check only: multiply every limit by this (0.01 makes today's runs stale, to test the issues). Empty = the real limits."
         type: string
         default: ''
       force_failure:
@@ -84,6 +84,11 @@ on:
 permissions:
   contents: read
   issues: write
+
+# The pipeline needs an explicit target (P6.12, D-165): every step here reads and writes the dev
+# project, so the URL secret must be dev's or the pipeline refuses to start.
+env:
+  PIPELINE_TARGET: dev
 
 # Shared with every workflow that writes to the dev project (P6.2), so they queue, not overlap.
 # A queued run waits; it is never cancelled mid-import. `queue: max` lets up to 100 wait: the

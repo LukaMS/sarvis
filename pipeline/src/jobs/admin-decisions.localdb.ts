@@ -1,4 +1,4 @@
-// Dev-project check for P5B.15 (D-153): the seed jobs and link-brands respect what an admin
+// Local-stack check for P5B.15 (P6.12: it writes, so PIPELINE_TARGET=local only) (D-153): the seed jobs and link-brands respect what an admin
 // decided. Everything runs on fixture rows tagged `p5b15-check`, with a throwaway admin account,
 // and is deleted afterwards, even when a step fails.
 //
@@ -23,6 +23,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { getServiceClient } from '../db/client.ts';
 import { writerFor } from '../db/writers/index.ts';
 import { releaseLegacyGtins } from '../db/writers/products.ts';
+import { loadEnv } from '../env.ts';
 import { createLogger } from '../log.ts';
 import type { WriteContext } from '../runs/driver.ts';
 import { createSupabaseRunStore } from '../runs/store.ts';
@@ -34,7 +35,6 @@ import { createBrandSeedJob, supabaseBrandSeedDeps } from './brand-seed.ts';
 import { createLinkBrandsJob, supabaseLinkBrandsDeps } from './link-brands.ts';
 import { type JobOptions, runJob } from './runner.ts';
 
-const enabled = !!process.env.SUPABASE_DEV_SERVICE_ROLE_KEY;
 const TAG = 'p5b15-check';
 const CO = `${TAG}-co`;
 const SEEDED = `${TAG}-seeded`;
@@ -44,6 +44,11 @@ const PRODUCT_IDS = [`${TAG}-p1`, `${TAG}-p2`];
 const LEGACY_ID = `${TAG}-legacy`;
 const full: JobOptions = { mode: 'full', trigger: 'cli' };
 const silent = createLogger({}, () => {});
+/**
+ * link-brands without the private-label seed list: the check's products name none of its keys, and
+ * the seeded brands exist only where brand-seed has run (P6.12: not on a fresh local stack).
+ */
+const NO_SEEDS = { seeded: new Map<string, string>() };
 
 const COMPANIES: CompanySeed[] = [
   {
@@ -78,9 +83,9 @@ function gtin(n: number): string {
   return body + String((10 - (sum % 10)) % 10);
 }
 
-describe.skipIf(!enabled)('admin decisions against the dev project (P5B.15)', () => {
-  const db = enabled ? getServiceClient() : (undefined as never);
-  const store = enabled ? createSupabaseRunStore(db) : (undefined as never);
+describe('admin decisions on the local stack (P5B.15)', () => {
+  const db = getServiceClient();
+  const store = createSupabaseRunStore(db);
   const runIds: string[] = [];
   const userIds: string[] = [];
   let admin: ReturnType<typeof createClient<Database>>;
@@ -111,11 +116,9 @@ describe.skipIf(!enabled)('admin decisions against the dev project (P5B.15)', ()
     userIds.push(created.data.user.id);
     const p = await db.from('profiles').update({ role: 'admin' }).eq('id', created.data.user.id);
     if (p.error) throw new Error(`profiles: ${p.error.message}`);
-    admin = createClient<Database>(
-      process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
-      process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '',
-      { auth: { persistSession: false, autoRefreshToken: false } },
-    );
+    admin = createClient<Database>(loadEnv().supabaseUrl, loadEnv().anonKey ?? '', {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
     const s = await admin.auth.signInWithPassword({ email, password });
     if (s.error) throw new Error(`signIn: ${s.error.message}`);
 
@@ -239,7 +242,7 @@ describe.skipIf(!enabled)('admin decisions against the dev project (P5B.15)', ()
     };
     const brandsBefore = (await db.from('brands').select('id', { count: 'exact', head: true }))
       .count;
-    const r1 = await runJob(createLinkBrandsJob(scoped), full, { store, log: silent });
+    const r1 = await runJob(createLinkBrandsJob(scoped, NO_SEEDS), full, { store, log: silent });
     runIds.push(r1.runId);
     expect(r1.status).toBe('completed');
     expect(r1.counts).toMatchObject({ fetched: 1, inserted: 0, updated: 1 });
@@ -248,7 +251,7 @@ describe.skipIf(!enabled)('admin decisions against the dev project (P5B.15)', ()
     expect(brandsAfter).toBe(brandsBefore);
     const linked = await db.from('products').select('brand_id').in('external_id', PRODUCT_IDS);
     expect(linked.data!.map((p) => p.brand_id)).toEqual([null, null]);
-    const r2 = await runJob(createLinkBrandsJob(scoped), full, { store, log: silent });
+    const r2 = await runJob(createLinkBrandsJob(scoped, NO_SEEDS), full, { store, log: silent });
     runIds.push(r2.runId);
     expect(r2.counts.fetched).toBe(0);
   });
@@ -385,7 +388,6 @@ describe.skipIf(!enabled)('admin decisions against the dev project (P5B.15)', ()
   });
 
   afterAll(async () => {
-    if (!enabled) return;
     const brandIds = (
       await db.from('brands').select('id').in('slug', [SEEDED, REJECTED])
     ).data!.map((r) => r.id);

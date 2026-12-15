@@ -9,7 +9,6 @@ import { describe, expect, it } from 'vitest';
 import vectors from '../../../packages/core/src/gtin.vectors.json';
 import { getServiceClient } from './client.ts';
 
-const enabled = !!process.env.SUPABASE_DEV_SERVICE_ROLE_KEY;
 const CONCURRENCY = 8;
 
 type Rpc = 'gtin_is_valid' | 'gtin_upce_to_upca' | 'gtin_normalize' | 'gtin_is_restricted';
@@ -44,7 +43,7 @@ const VECTORS: [Rpc, { code: string; expected: unknown }[]][] = [
   ['gtin_is_restricted', vectors.isRestricted],
 ];
 
-describe.runIf(enabled)('SQL GTIN helpers', () => {
+describe('SQL GTIN helpers', () => {
   it.each(VECTORS)('%s passes the shared vectors', async (fn, list) => {
     const got = await sql(
       fn,

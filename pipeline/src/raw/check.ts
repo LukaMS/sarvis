@@ -1,4 +1,4 @@
-// Dev-project check for the raw store (P2.14). Stores a 3-record fixture under a throwaway run,
+// Local-stack check for the raw store (P2.14; P6.12: it writes, so PIPELINE_TARGET=local only). Stores a 3-record fixture under a throwaway run,
 // reads it back and compares bytes, shows the raw_objects row, deletes the file, confirms readRaw
 // then fails, and removes the row and the run. Leaves nothing behind, even when a step fails.
 //
@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs';
 
 import { getServiceClient } from '../db/client.ts';
+import { loadEnv, requireTarget } from '../env.ts';
 import { DatabaseError, NotFoundError } from '../errors.ts';
 import { logger } from '../log.ts';
 import { RAW_BUCKET, deleteRawFile, readRaw, storeRaw } from './store.ts';
@@ -31,6 +32,7 @@ const FIXTURE = JSON.stringify({
 });
 
 async function main() {
+  requireTarget(loadEnv(), 'local', 'check:raw');
   const db = getServiceClient();
   const source = await db.from('sources').select('id, key').eq('key', 'fixture').single();
   if (source.error)

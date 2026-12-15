@@ -1,6 +1,6 @@
-# Typecheck, lint and unit tests, and the migration replay with the SQL tests (P5B.3), on every
-# push and PR. No secrets. The checks that need the dev project (dev-DB checks, both e2e suites)
-# run in dev-db-checks.yml, on main only (P6.2).
+# Typecheck, lint and unit tests, the migration replay with the SQL tests (P5B.3), and the checks
+# that write, on a local Supabase stack (P6.12), on every push and PR. No secrets. The checks that
+# still need the dev project (check:gtin, the Playwright e2e) run in dev-db-checks.yml, on main only.
 name: CI
 
 on:
@@ -71,3 +71,45 @@ jobs:
         run: node scripts/test-sql.mjs
       - name: Types match the replayed schema
         run: node scripts/db-types.mjs --check
+
+  # The checks that write (P6.12, D-165): the writers, the raw store, admin decisions, the on-scan
+  # OFF lookup and the pipeline e2e, on a local stack (Postgres, PostgREST, auth, storage) built from
+  # the migrations. No secrets: scripts/local-stack.mjs reads the stack's own demo keys from
+  # `supabase status` and runs each check with PIPELINE_TARGET=local; a check refuses any other target.
+  local-stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 2.106.0
+      - run: mkdir -p supabase/.temp && echo 17.11.0.003 > supabase/.temp/postgres-version
+      # config.toml turns realtime, studio, mail, analytics and the edge runtime off.
+      - name: Start the local stack
+        run: supabase start
+
+      # Each check runs even when an earlier one failed, so one red run shows every failure.
+      - name: check:writers
+        run: npm run check:writers --workspace @sarvis/pipeline
+
+      - name: check:raw
+        if: ${{ !cancelled() }}
+        run: npm run check:raw --workspace @sarvis/pipeline
+
+      - name: check:admin-decisions
+        if: ${{ !cancelled() }}
+        run: npm run check:admin-decisions --workspace @sarvis/pipeline
+
+      - name: check:off-lookup
+        if: ${{ !cancelled() }}
+        run: npm run check:off-lookup --workspace @sarvis/pipeline
+
+      - name: Pipeline e2e
+        if: ${{ !cancelled() }}
+        run: npm run e2e --workspace @sarvis/pipeline

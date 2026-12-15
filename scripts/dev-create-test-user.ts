@@ -1,6 +1,6 @@
-// Creates (or resets) a confirmed email/password user on the DEV Supabase project, for e2e tests and
-// manual checks (D-015 option a). Uses SUPABASE_DEV_SERVICE_ROLE_KEY, so it is Node-only, never bundled,
-// and refuses any project but dev.
+// Creates (or resets) a confirmed email/password user on the PIPELINE_TARGET's Supabase project (dev,
+// or the local stack), for e2e tests and manual checks (D-015 option a). Uses the target's
+// service-role key, so it is Node-only, never bundled, and refuses any other project (P6.12).
 //
 //   npm run dev:test-user -- --email you+test@example.com --password '<8+ chars>' [--name 'Test User'] [--role admin]
 //
@@ -10,8 +10,7 @@ import { createClient } from '@supabase/supabase-js';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
-/** The dev project's ref. The legacy project, or anything else, is refused. */
-export const DEV_PROJECT_REF = 'smqovgawfjmxernqlxjd';
+import { parseEnv } from '../pipeline/src/env.ts';
 
 export interface TestUserOptions {
   email: string;
@@ -23,31 +22,14 @@ export interface TestUserOptions {
 
 export type TestUserRole = 'user' | 'admin';
 
-/** Reads the dev URL and key from the environment, and checks the URL is the dev project. */
+/**
+ * The URL and service-role key of the PIPELINE_TARGET's project (P6.12, D-165): the pipeline's
+ * env module decides, so `dev` must be the dev project and `local` the local stack, and anything
+ * else (the legacy project included) is refused by variable name.
+ */
 export function devAdminEnv(env: NodeJS.ProcessEnv = process.env): { url: string; key: string } {
-  const url = env.EXPO_PUBLIC_SUPABASE_URL;
-  const key = env.SUPABASE_DEV_SERVICE_ROLE_KEY;
-  if (!url || !key) {
-    throw new Error(
-      'EXPO_PUBLIC_SUPABASE_URL and SUPABASE_DEV_SERVICE_ROLE_KEY must be set in the repo-root .env.',
-    );
-  }
-  let parsed: URL;
-  try {
-    parsed = new URL(url);
-  } catch {
-    throw new Error('EXPO_PUBLIC_SUPABASE_URL is not a valid URL.');
-  }
-  if (parsed.pathname !== '/') {
-    throw new Error(
-      'EXPO_PUBLIC_SUPABASE_URL must be the bare project URL (https://<ref>.supabase.co), with no path like /rest/v1.',
-    );
-  }
-  const host = parsed.hostname;
-  if (host !== `${DEV_PROJECT_REF}.supabase.co`) {
-    throw new Error(`Refusing to run: ${host} is not the dev project (${DEV_PROJECT_REF}).`);
-  }
-  return { url, key };
+  const { supabaseUrl, serviceRoleKey } = parseEnv(env);
+  return { url: supabaseUrl, key: serviceRoleKey };
 }
 
 /** Creates the user, or resets an existing one. Returns the user's id. */
