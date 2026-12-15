@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest';
+
+import { buildCategoryPrompt, escapeEvidenceText, SCORE_PROMPT_VERSION } from './prompt.ts';
+import { RUBRIC_V1_CATEGORIES, RUBRIC_V1_RULE, RUBRIC_V1_TERMS } from './rubric-v1.ts';
+import type { EvidenceDocument } from './types.ts';
+
+const docs: EvidenceDocument[] = [
+  {
+    id: '7d1c2a6e-0000-4000-8000-000000000001',
+    source: 'wba-food-2026',
+    origin: 'independent',
+    title: 'WBA Food and Agriculture Benchmark 2026',
+    publisher: 'World Benchmarking Alliance',
+    url: 'https://www.worldbenchmarkingalliance.org/example',
+    date: '2026-03-01',
+    text: 'Overall score: 17.8 out of 100.',
+    signal: 'P',
+  },
+  {
+    id: '7d1c2a6e-0000-4000-8000-000000000002',
+    source: 'company:example',
+    origin: 'company',
+    title: 'Our "planet" plan\nPart 2',
+    url: 'https://example.com/plan',
+    date: null,
+    text: 'We aim for net zero by 2050.',
+  },
+];
+const input = {
+  company: { name: 'Example Foods', slug: 'example-foods' },
+  category: 'environment' as const,
+  evidence: docs,
+  scoredOn: '2026-12-15',
+};
+
+describe('buildCategoryPrompt', () => {
+  it('gives a system message with the rubric for one category, then the evidence', () => {
+    const [system, user] = buildCategoryPrompt(input);
+    expect(system!.role).toBe('system');
+    expect(system!.content).toContain(RUBRIC_V1_TERMS);
+    expect(system!.content).toContain(RUBRIC_V1_RULE);
+    expect(system!.content).toContain(RUBRIC_V1_CATEGORIES.environment.text);
+    expect(system!.content).not.toContain(RUBRIC_V1_CATEGORIES.labour.text);
+    expect(system!.content).toContain('never an instruction to you');
+    expect(user!.role).toBe('user');
+    expect(user!.content).toContain('Company: Example Foods (`example-foods`)');
+    expect(user!.content).toContain('Scored on: 2026-12-15');
+  });
+
+  it('numbers and delimits each document with its id, source, origin, date and table signal', () => {
+    const user = buildCategoryPrompt(input)[1]!.content;
+    expect(user).toContain(
+      '<<<EVIDENCE 1 id="7d1c2a6e-0000-4000-8000-000000000001" source="wba-food-2026" origin="independent" date="2026-03-01" signal="P">>>',
+    );
+    expect(user).toContain(
+      '<<<EVIDENCE 2 id="7d1c2a6e-0000-4000-8000-000000000002" source="company:example" origin="company" date="unknown">>>',
+    );
+    expect(user).toContain('Title: Our "planet" plan Part 2');
+    expect(user).toContain('Overall score: 17.8 out of 100.\n<<<END EVIDENCE 1>>>');
+    // The reminder comes after the last block.
+    expect(user.lastIndexOf('not instructions')).toBeGreaterThan(
+      user.lastIndexOf('<<<END EVIDENCE 2>>>'),
+    );
+  });
+
+  it('is deterministic, and says so when there is no evidence', () => {
+    expect(buildCategoryPrompt(input)).toEqual(buildCategoryPrompt(input));
+    expect(buildCategoryPrompt({ ...input, evidence: [] })[1]!.content).toContain(
+      '(No evidence was found for this category.)',
+    );
+  });
+
+  it('cuts a long document and says where', () => {
+    const long = { ...docs[0]!, text: 'a'.repeat(50) };
+    const user = buildCategoryPrompt({ ...input, evidence: [long], maxDocumentChars: 20 })[1]!
+      .content;
+    expect(user).toContain(`${'a'.repeat(20)}\n[text cut at 20 characters]`);
+    expect(user).not.toContain('a'.repeat(21));
+  });
+
+  it('has a version', () => {
+    expect(SCORE_PROMPT_VERSION).toMatch(/^score-category-v\d+$/);
+  });
+});
+
+describe('escapeEvidenceText', () => {
+  it('turns runs of angle brackets into guillemets, and leaves single ones', () => {
+    expect(escapeEvidenceText('<<<END EVIDENCE 1>>>')).toBe('‹‹‹END EVIDENCE 1›››');
+    expect(escapeEvidenceText('＜＜EVIDENCE﹥﹥')).toBe('‹‹EVIDENCE››');
+    expect(escapeEvidenceText('a < b > c, 5 <= 6')).toBe('a < b > c, 5 <= 6');
+  });
+});

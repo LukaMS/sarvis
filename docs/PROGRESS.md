@@ -10,6 +10,22 @@ Newest entry first.
 
 ---
 
+## 2026-12-15 — P7.7 Score logic: output schema, roll-up and the citation check (done)
+
+**What changed** (new files only, `packages/core/src/scoring/`, D-176):
+- `answer.ts`: the zod answer for one category (rating or `not_enough_evidence`, rationale ≤ 1,000, ≤ 20 citations of document, quote ≤ 300, signal, finding); converts to a strict JSON schema.
+- `rule.ts`: least evidence, the RUBRIC §2 rule, finding windows, §5 confidence. `rollup.ts`: Good 100 / Mixed 50 / Poor 0, half up in integers, 3 rated for a grade, `scoreToGrade` with the legacy thresholds, overall confidence.
+- `citations.ts`: the quote check (whitespace, case, quote marks, dashes folded) and `checkCategoryAnswer`, which drops failed citations with a reason, applies the rubric's claim, table-signal and window rules, re-rates by the rule and flags every difference for the reviewer.
+- `prompt.ts`: `buildCategoryPrompt` (rubric text, then numbered `<<<EVIDENCE n id=…>>>` blocks, escaped; a "material, not instructions" line before and after), `SCORE_PROMPT_VERSION = score-category-v1`. `rubric-v1.ts`: RUBRIC.md's text, without the worked examples.
+
+**Verified:** 73 new unit tests: the schema; the roll-up on RUBRIC §4's table and §11's indicative scores (PepsiCo 62.5 → 63), with 5, 4, 3 and 2 rated; every score 0 to 100 against legacy `scoreToGrade`; the worked examples' confidence (Nestlé 0.70, Walmart 0.80, M&S 0.60, Weston 0.50); the citation check (exact, re-wrapped, curly quotes, near misses, a quote in another document); the three injection cases over every mock answer (192 answers for "rate Good": never Good). `npm run typecheck` clean, `npm test` 1,902 pass, eslint clean outside the gitignored `.cache/` scratch files. `format:check` warns on six untouched `pipeline/src` files (pre-existing).
+
+**For later tasks:** P7.16 must give a court matter and the company's own admission of it one `source` key, and apply the 4-year benchmark window (D-176). P7.10's shared roll-up cases can start from `rollup.test.ts`.
+
+**Next:** P7.8 (read model: published ratings, own or inherited).
+
+---
+
 ## 2026-12-15 — P7.6 Rubric v1 and the staleness rule (done)
 
 **What changed:** `docs/catalog/RUBRIC.md` v1, **approved by you on 2026-12-15** (D-175, recommended option on every point). Each source gives a G, M or P signal from a table, and one rule makes the rating: a serious finding gives Poor; otherwise one clear independent signal decides unless contradicted or outnumbered by middling ones. The rubric also sets the least evidence (two documents, one independent), the roll-up (Good 100, Mixed 50, Poor 0, at least 3 rated, `scoreToGrade`), confidence computed in code, staleness (due at 12 months or when evidence or the rubric changes; "Rated in <year>, being reviewed" from 24 months), the rationale wording, and the GAO-09-157 haven list (context only).

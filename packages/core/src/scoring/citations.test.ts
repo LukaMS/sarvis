@@ -1,0 +1,296 @@
+import { describe, expect, it } from 'vitest';
+
+import type { CategoryAnswer, CitationAnswer } from './answer.ts';
+import { checkCategoryAnswer, normaliseForQuote, quoteNeedle } from './citations.ts';
+import type { EvidenceDocument } from './types.ts';
+
+const ON = '2026-12-15';
+
+const bureau: EvidenceDocument = {
+  id: 'doc-bureau',
+  source: 'competition-bureau:bread',
+  origin: 'independent',
+  title: 'Canada Bread fined $50 million',
+  url: 'https://competition-bureau.canada.ca/example',
+  date: '2023-06-21',
+  text: `Canada Bread Company, Limited was fined $50 million by the Ontario Superior Court
+of Justice after pleading guilty to four counts of price-fixing under the
+Competition Act. At the time of the price‑fixing, Canada Bread was under the
+ownership of Maple Leaf Foods.`,
+};
+const release: EvidenceDocument = {
+  id: 'doc-release',
+  source: 'company:example',
+  origin: 'company',
+  title: 'Our commitment',
+  url: 'https://example.com/commitment',
+  date: '2025-02-01',
+  text: 'We are proud that our bakeries are “leaders in fair dealing” — and we always will be.',
+};
+const wba: EvidenceDocument = {
+  id: 'doc-wba',
+  source: 'wba-food-2026',
+  origin: 'independent',
+  title: 'WBA Food and Agriculture Benchmark 2026',
+  url: 'https://www.worldbenchmarkingalliance.org/example',
+  date: '2026-03-01',
+  text: 'Overall score: 17.8 out of 100. Rank 201 of 350.',
+  signal: 'P',
+};
+const evidence = [bureau, release, wba];
+
+const cite = (over: Partial<CitationAnswer>): CitationAnswer => ({
+  document: bureau.id,
+  quote: 'pleading guilty to four counts of price-fixing',
+  signal: 'P',
+  finding: 'serious',
+  ...over,
+});
+const answer = (rating: CategoryAnswer['rating'], citations: CitationAnswer[]): CategoryAnswer => ({
+  rating,
+  rationale: 'Rationale [1].',
+  citations,
+});
+
+describe('normaliseForQuote', () => {
+  it('folds whitespace, case, quote marks and dashes only', () => {
+    expect(normaliseForQuote('  “Leaders” in\n\tfair ‘dealing’ — 2001–2015 ')).toBe(
+      `"leaders" in fair 'dealing' - 2001-2015`,
+    );
+    expect(normaliseForQuote('price­fix​ing')).toBe('pricefixing');
+  });
+
+  it('strips the quote marks and "..." a model adds at the ends', () => {
+    expect(quoteNeedle('"...four counts of price-fixing..."')).toBe('four counts of price-fixing');
+    expect(quoteNeedle('“four counts”')).toBe('four counts');
+  });
+});
+
+describe('checkCategoryAnswer: quotes', () => {
+  it('keeps an exact quote', () => {
+    const r = checkCategoryAnswer(
+      answer('Poor', [
+        cite({}),
+        cite({ document: wba.id, quote: 'Overall score: 17.8 out of 100.', finding: 'none' }),
+      ]),
+      evidence,
+      ON,
+    );
+    expect(r.dropped).toEqual([]);
+    expect(r.citations.map((c) => [c.documentId, c.stance])).toEqual([
+      ['doc-bureau', 'supports_poor'],
+      ['doc-wba', 'supports_poor'],
+    ]);
+    expect(r).toMatchObject({ outcome: 'Poor', confidence: 0.8 });
+    expect(r.flags).toEqual([]);
+  });
+
+  it('keeps a re-wrapped quote with plain hyphens for the stored non-breaking one', () => {
+    const quote = 'by the Ontario Superior Court of Justice after pleading guilty';
+    const wrapped =
+      'At the time of the price-fixing, Canada Bread was under the ownership of Maple Leaf Foods';
+    const r = checkCategoryAnswer(
+      answer('Poor', [
+        cite({ quote }),
+        cite({ document: wba.id, quote: '17.8 out of 100', finding: 'none' }),
+      ]),
+      evidence,
+      ON,
+    );
+    expect(r.dropped).toEqual([]);
+    expect(
+      checkCategoryAnswer(answer('Poor', [cite({ quote: wrapped })]), evidence, ON).dropped,
+    ).toEqual([]);
+  });
+
+  it('keeps a quote with straight marks for curly ones, and an em dash typed as a hyphen', () => {
+    const r = checkCategoryAnswer(
+      answer('not_enough_evidence', [
+        cite({
+          document: release.id,
+          quote: '"leaders in fair dealing" - and we always will be',
+          signal: 'C',
+          finding: 'none',
+        }),
+      ]),
+      evidence,
+      ON,
+    );
+    expect(r.dropped).toEqual([]);
+    expect(r.citations[0]).toMatchObject({ stance: 'context', origin: 'company' });
+  });
+
+  it('drops a near miss: one word or number changed', () => {
+    for (const quote of [
+      'pleading guilty to five counts of price-fixing',
+      'pleaded guilty to four counts of price-fixing',
+      'fined $60 million by the Ontario Superior Court',
+      'pleading guilty to four counts of price fixing',
+    ]) {
+      const r = checkCategoryAnswer(answer('Poor', [cite({ quote })]), evidence, ON);
+      expect(r.dropped, quote).toEqual([
+        { index: 1, document: bureau.id, quote, reason: 'quote_not_found' },
+      ]);
+      expect(r.citations).toEqual([]);
+    }
+  });
+
+  it('drops a quote that is in another document, and says where', () => {
+    const r = checkCategoryAnswer(
+      answer('Poor', [cite({ document: wba.id, quote: 'four counts of price-fixing' })]),
+      evidence,
+      ON,
+    );
+    expect(r.dropped).toEqual([
+      {
+        index: 1,
+        document: wba.id,
+        quote: 'four counts of price-fixing',
+        reason: 'quote_in_other_document',
+        foundIn: [bureau.id],
+      },
+    ]);
+  });
+
+  it('drops a quote too short to show anything, and a second citation of one document', () => {
+    const r = checkCategoryAnswer(
+      answer('Poor', [cite({ quote: 'guilty' }), cite({}), cite({ quote: 'fined $50 million' })]),
+      evidence,
+      ON,
+    );
+    expect(r.dropped.map((d) => [d.index, d.reason])).toEqual([
+      [1, 'quote_too_short'],
+      [3, 'duplicate_document'],
+    ]);
+    expect(r.citations.map((c) => c.index)).toEqual([2]);
+    expect(r.flags.map((f) => f.code)).toContain('citations_dropped');
+  });
+});
+
+describe('checkCategoryAnswer: least evidence and the rule', () => {
+  it('a category left under the least evidence becomes "not enough evidence"', () => {
+    // Two citations, one fails: one document left.
+    const r = checkCategoryAnswer(
+      answer('Poor', [
+        cite({}),
+        cite({ document: wba.id, quote: 'Overall score: 71.8', finding: 'none' }),
+      ]),
+      evidence,
+      ON,
+    );
+    expect(r).toMatchObject({
+      outcome: 'not_enough_evidence',
+      modelOutcome: 'Poor',
+      confidence: null,
+      documents: 1,
+    });
+    expect(r.flags.map((f) => f.code)).toEqual(['citations_dropped', 'rating_overridden']);
+  });
+
+  it('a company claim counts toward two documents but never moves the rating', () => {
+    const r = checkCategoryAnswer(
+      answer('Good', [
+        cite({
+          document: release.id,
+          quote: 'leaders in fair dealing',
+          signal: 'G',
+          finding: 'none',
+        }),
+        cite({}),
+      ]),
+      evidence,
+      ON,
+    );
+    expect(r.citations[0]).toMatchObject({ modelSignal: 'G', signal: 'C', stance: 'context' });
+    expect(r).toMatchObject({ outcome: 'Poor', documents: 2, counts: { g: 0, p: 1, serious: 1 } });
+    expect(r.flags.map((f) => f.code)).toEqual(['claim_not_counted', 'rating_overridden']);
+  });
+
+  it("structured evidence keeps the table's signal", () => {
+    const r = checkCategoryAnswer(
+      answer('Good', [
+        cite({
+          document: wba.id,
+          quote: 'Overall score: 17.8 out of 100',
+          signal: 'G',
+          finding: 'none',
+        }),
+        cite({
+          document: release.id,
+          quote: 'leaders in fair dealing',
+          signal: 'C',
+          finding: 'none',
+        }),
+      ]),
+      evidence,
+      ON,
+    );
+    expect(r.citations[0]).toMatchObject({ signal: 'P', stance: 'supports_poor' });
+    expect(r.outcome).toBe('Poor');
+    expect(r.flags.map((f) => f.code)).toEqual(['signal_overridden', 'rating_overridden']);
+  });
+
+  it("a company's document against itself counts as an admission, flagged for the reviewer", () => {
+    const admission: EvidenceDocument = {
+      ...release,
+      id: 'doc-admission',
+      text: 'The Companies admitted they participated in the arrangement.',
+    };
+    const r = checkCategoryAnswer(
+      answer('Poor', [
+        cite({
+          document: admission.id,
+          quote: 'admitted they participated in the arrangement',
+          signal: 'P',
+          finding: 'none',
+        }),
+        cite({
+          document: release.id,
+          quote: 'leaders in fair dealing',
+          signal: 'C',
+          finding: 'none',
+        }),
+      ]),
+      [admission, release],
+      ON,
+    );
+    expect(r).toMatchObject({ outcome: 'Poor', counts: { p: 1 } });
+    expect(r.flags.map((f) => f.code)).toEqual(['admission_against_interest']);
+  });
+
+  it('a finding outside its window, or undated, is context', () => {
+    const old = { ...bureau, id: 'doc-old', date: '2014-01-01' };
+    const undated = { ...bureau, id: 'doc-undated', date: null };
+    const r = checkCategoryAnswer(
+      answer('Poor', [cite({ document: old.id }), cite({ document: undated.id })]),
+      [old, undated],
+      ON,
+    );
+    expect(r.citations.map((c) => c.signal)).toEqual(['C', 'C']);
+    expect(r.outcome).toBe('not_enough_evidence');
+    expect(r.flags.filter((f) => f.code === 'finding_out_of_window')).toHaveLength(2);
+  });
+
+  it('a finding marked other than P counts as P', () => {
+    const r = checkCategoryAnswer(
+      answer('Poor', [
+        cite({ signal: 'G', finding: 'lesser' }),
+        cite({
+          document: release.id,
+          quote: 'leaders in fair dealing',
+          signal: 'C',
+          finding: 'none',
+        }),
+      ]),
+      evidence,
+      ON,
+    );
+    expect(r.citations[0]).toMatchObject({
+      signal: 'P',
+      finding: 'lesser',
+      stance: 'supports_poor',
+    });
+    expect(r.outcome).toBe('Poor');
+    expect(r.flags.map((f) => f.code)).toEqual(['finding_signal_mismatch']);
+  });
+});
