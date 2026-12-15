@@ -3072,3 +3072,17 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Out:** deleting the dev e2e users and renaming variables (P6.15).
 - **Files:** `scripts/e2e.mjs`, `playwright.config.ts`, `e2e/**`, `scripts/dev-create-test-user.ts`, `supabase/config.toml`, `.github/workflows/*.yml`, `CLAUDE.md`, `docs/COMMANDS.md`, `docs/PLAN.md`, `docs/DECISIONS.md`.
 - **Verification:** the full `npm run e2e` locally (this task changes the e2e setup): tests passed, time per project and the worker counts tried; the suite passes with the dev keys absent from the environment; on dev, `last_sign_in_at` of the `e2e-*` users and the `audit_log` count are unchanged by a run; two green CI runs in a row, with minutes.
+
+### P6.15 Tests leave the dev project: users and fixtures removed, neutral names
+- **Slice:** test-infra.
+- **Goal:** the hosted project holds only real data, and nothing in the repository treats it as a place for tests.
+- **Deps:** P6.8, P6.14.
+- **In:**
+  - Run `export backup` first. Then list, with counts in PROGRESS, and delete from dev: the 6 `e2e-*@example.com` users with their profiles (the owner agreed, 2026-12-14), rows and runs of the `fixture` source, rows the checks tag (`p5b15-check`, the `sweep-stale-fixtures` patterns) and the raw files of fixture runs. The owner's account and every real row stay.
+  - Rename `SUPABASE_DEV_SERVICE_ROLE_KEY` to `SUPABASE_SERVICE_ROLE_KEY` in the code, `.env.example` and the workflows, and the Actions secrets `SUPABASE_DEV_*` to `SUPABASE_*`: set the new ones from the local `.env` with `gh secret set` (never printed), delete the old ones after a green dispatch, and rename the line in the local `.env`.
+  - `Dev DB checks` becomes the read-only checks of the hosted project (`check:gtin`, `check:taxonomy`, `check:units`, `check:takeover`), run after the daily OFF run, not on every push, with a failure issue. Rename it.
+  - `dev:test-user` makes test users on the local stack only. Making an admin on the hosted project is a separate, explicit command (Phase 5 names it as the way to create one).
+  - Docs: `CLAUDE.md` (Commands, "Verifying your work", the Supabase conventions), COMMANDS, `supabase/README.md`, `.claude/commands/next.md` and `auto-next.md` (they name `dev-db-checks.yml`), and "Verification budget" in this file.
+- **Out:** rotating the keys, a read-only MCP and the migration path (Phase 10 lock-down).
+- **Files:** `pipeline/src/env.ts`, `scripts/**`, `e2e/**`, `.github/workflows/*.yml`, `pipeline/test/workflow-*.test.ts`, `.env.example`, `CLAUDE.md`, `.claude/commands/*.md`, `docs/COMMANDS.md`, `docs/PLAN.md`, `supabase/README.md`, `docs/DECISIONS.md`.
+- **Verification:** dev has 1 auth user and 0 rows of the `fixture` source in every table with a `source_id` (the query and its result in PROGRESS); `SUPABASE_DEV_` appears only in the history documents; one dispatch each of `Pipeline OFF` and `Pipeline sources` is green on the new secrets, and `gh secret list` shows the old names gone; CI and the e2e job are green.
