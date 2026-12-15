@@ -3086,3 +3086,37 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Out:** rotating the keys, a read-only MCP and the migration path (Phase 10 lock-down).
 - **Files:** `pipeline/src/env.ts`, `scripts/**`, `e2e/**`, `.github/workflows/*.yml`, `pipeline/test/workflow-*.test.ts`, `.env.example`, `CLAUDE.md`, `.claude/commands/*.md`, `docs/COMMANDS.md`, `docs/PLAN.md`, `supabase/README.md`, `docs/DECISIONS.md`.
 - **Verification:** dev has 1 auth user and 0 rows of the `fixture` source in every table with a `source_id` (the query and its result in PROGRESS); `SUPABASE_DEV_` appears only in the history documents; one dispatch each of `Pipeline OFF` and `Pipeline sources` is green on the new secrets, and `gh secret list` shows the old names gone; CI and the e2e job are green.
+
+## Phase 7 — AI enrichment: scores and articles (open in PLAN.md)
+
+### P7.0 Refine Phase 7 into session-sized tasks
+- **Goal:** turn this outline into session-sized tasks in the Phase 4 format, ending with an exit-check task, and point the next phase's `.0` Deps at that exit check.
+- **Models:** give every task you create a model (`opus`, `sonnet` or `haiku`) under the rule in **How this file works**, set it on the dashboard with the PATCH call there, and list the models in PROGRESS. This refinement task is `opus`.
+- **Deps:** P6.15.
+- **Runs before the Phase 6 exit check (owner, 2026-12-15, D-169):** P6.16 is paused until 2026-12-22, and this task only edits docs. Every task this refinement creates that needs something in the **Frozen until P6.16 is done** paragraph at the top of this file (the GDELT and RSS schedules, a new rule in `rows cleanup`, any change to a scheduled job) gets `P6.16` in its Deps and goes after the tasks that don't. The phase's exit-check task depends on P6.16 too.
+- **Inputs from the review (D-080, review H-4):**
+  - **Evidence first.** Before any prompt is written, research evidence sources for each of the five rubric categories, with terms checked as in SOURCES.md. Include Canadian public registers (for example the federal supply-chain reports and the lobbying registry). A score built on a Wikipedia summary alone isn't publishable.
+  - **Score in order of products covered, with a target.** On 2026-11-10, 10 top parent companies covered 50% of products with a known owner, and 69 covered 80%. The first target is those 69.
+  - **Decide which company a score attaches to.** Recommended: the top corporate parent (P4.27), inherited by its subsidiaries and brands unless one has its own score.
+  - **Review one company per screen:** five categories with their citations side by side.
+  - **Trust and legal:** a public method page, the date and sources on every rating, wording that separates cited fact from Sarvis's rating, and a contact route for a company to dispute one.
+  - **Article links:** decide whether a link from an allow-listed publisher may appear without review when it carries no good or bad tag. One reviewer can't read every article.
+  - **AI category classification (owner-approved, D-080):** a one-off job over products that P4.17 left without a category. Hard cap US$5. Measured on P4.17's gold sample (`docs/catalog/gold/category.csv`), and applied only if precision is at least 95%. After P4.17, 50,428 active products (52.7%) have no category. It gets its own `category_rule` code.
+  - If receipts are built before scoring, the module spike moves to the start of that work.
+- **Inputs from the 2026-12-12 review (D-143):**
+  - **Measure the scorer like the matchers.** The plan has gold sets for every matcher and none for scores. Before any score is published: the owner rates about 10 companies by hand from the same evidence; the job scores each company twice; report agreement with the owner and between the two runs per category. A rubric category the model can't score the same way twice isn't published.
+  - **Fetched text is data, not instructions.** Evidence pages and articles are written by third parties, including the companies being scored. The prompt passes them as quoted material, the output is schema-checked, and every citation must point at a stored document that contains the quoted passage (checked in code, not by the model).
+  - **Where scores appear first:** the Phase 4B company and product pages. The exit line needs them there, so one Phase 7 task adds the rating block to those two pages; Phase 8 polishes it.
+  - **A score has a date and goes stale.** Decide when a company is scored again (new evidence, or an age limit) and what users see meanwhile.
+- **Inputs from P6.0 (D-155):**
+  - **Every new scheduled job follows the Phase 6 workflow rules** (in `docs/PLAN_ARCHIVE.md` once Phase 6 closes): the `dev-db` queue, a failure issue, a line in the stale-schedule table (P6.11), and GDELT and RSS get their schedules here.
+  - **The budget monitor measures OpenRouter spend but has no cap to compare with** (P6.10). The spend guard task sets the cap where the monitor reads it.
+- **Milestones:**
+  - The single OpenRouter module (D-009): configurable model, zod-validated output, a token and cost log, a mock mode, a spend guard. **First task:** a spike proving the same module runs in a Deno edge function and in the Node pipeline.
+  - 🟡 Rubric v1 (`docs/catalog/RUBRIC.md`): 5 categories × Good/Mixed/Poor, 0–100 and letter grade (D-004), evidence requirements, confidence levels. The owner approves the rubric before scoring runs.
+  - Company scoring job → review queue (model, rubric version, sources, confidence).
+  - Article collection: GDELT (weekly, because the API searches a rolling 3-month window) and RSS (the provisional list from SOURCES.md S24, with each feed's terms checked before it's added, D-013 D4), plus Wikipedia. Relevance and good/bad tagging → review queue.
+  - Budget (D-070): at most 30 `document_entities` per company or brand, keeping the most relevant, and only the latest 2 score versions are kept. Phase 6 built the `rows cleanup` command (P6.9) without these rules, because no such rows existed (D-155): the task that first writes a second score version or a `document_entities` row adds the rule for it, and one for documents nothing links to.
+  - Review queue UI in the admin portal.
+  - 🟡 Auto-publish rule (D-006: none until the owner decides).
+- ✅ 2026-12-15: the outline became P7.1 to P7.31 (D-170), ending with the exit check P7.31; P8.0 now depends on P7.31. P7.1 to P7.14 need nothing in the frozen list and run while P6.16 waits; P7.15 onwards carry `P6.16`. Owner answers: a score attaches to the top corporate parent and is inherited; an untagged article link from an allow-listed publisher shows without review; the OpenRouter cap is US$10 a month. Measured: 6 top parents cover 50% of products with a known owner, 38 cover 80% and 97 cover 90%. Models set on the dashboard (PROGRESS).
