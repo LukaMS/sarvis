@@ -19,7 +19,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "e2e": "node scripts/e2e.mjs",
+    "e2e": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/e2e.mjs",
     "pipeline": "npm run pipeline --silent --workspace @sarvis/pipeline --",
     "db:types": "node scripts/db-types.mjs",
     "seed:local": "npm run pipeline --silent --workspace @sarvis/pipeline -- restore seed",

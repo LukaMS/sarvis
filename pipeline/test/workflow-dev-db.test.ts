@@ -1,7 +1,7 @@
 // Guards on the dev-DB checks workflow (P6.2): the secrets stay out of reach of forks, the run
 // shares the dev-database queue with the OFF refresh, a missing secret fails instead of skipping,
-// and its checks stay in it. The checks that write moved to the local stack (ci.yml, P6.12). Plain
-// text checks, as in workflow-off.test.ts.
+// and its check stays in it. The checks that write (P6.12) and the Playwright e2e (P6.14) moved to
+// the local stack (ci.yml). Plain text checks, as in workflow-off.test.ts.
 import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
@@ -91,26 +91,10 @@ describe('dev-db-checks workflow', () => {
     expect(text).toMatch(/exit 1/);
   });
 
-  it('runs check:gtin and the Playwright e2e, each even after an earlier one failed', () => {
-    const commands = [
-      'npm run check:gtin --workspace @sarvis/pipeline',
-      'npx playwright install --with-deps chromium',
-      'npm run e2e',
-    ];
-    let last = -1;
-    for (const command of commands) {
-      const at = lines.findIndex((l, i) => i > last && l.trim() === `run: ${command}`);
-      expect(at, command).toBeGreaterThan(last);
-      last = at;
-    }
-    // Every step after the first check runs unless the run was cancelled (the Chromium cache steps add
-    // their own cache-hit condition after `!cancelled()`, P5B.2).
-    const job = text.slice(text.indexOf('- name: check:gtin'), text.indexOf('\n  report:'));
-    const later = job.split('- name:').slice(2);
-    expect(later.length).toBeGreaterThanOrEqual(commands.length - 1);
-    for (const step of later) {
-      expect(step, step.split('\n')[0]).toMatch(/\n\s+if: \$\{\{ !cancelled\(\)( \}\}| &&)/);
-    }
+  it('runs check:gtin and nothing else: the Playwright e2e runs on the local stack (P6.14)', () => {
+    expect(text).toMatch(/^ {8}run: npm run check:gtin --workspace @sarvis\/pipeline$/m);
+    expect(text).not.toMatch(/npx playwright|ms-playwright/);
+    expect(text).not.toMatch(/npm run e2e/);
   });
 
   it('runs none of the checks that write: they run on the local stack (P6.12)', () => {

@@ -1,6 +1,7 @@
 # Typecheck, lint and unit tests, the migration replay with the SQL tests (P5B.3), and the checks
-# that write, on a local Supabase stack (P6.12), on every push and PR. No secrets. The checks that
-# still need the dev project (check:gtin, the Playwright e2e) run in dev-db-checks.yml, on main only.
+# that write, on a local Supabase stack (P6.12), on every push and PR. No secrets. The Playwright e2e
+# runs on its own local stack in e2e.yml (P6.14), so this workflow stays quick to watch. The one check
+# that still needs the dev project (check:gtin) runs in dev-db-checks.yml.
 name: CI
 
 on:

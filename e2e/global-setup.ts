@@ -1,15 +1,44 @@
-// Runs once before the suite (after the web server is up). Creates or resets three confirmed users on the
-// dev project (one of them an admin) with fresh random passwords, then signs the shell user and the admin in through
+// Runs once before the suite (after the web server is up). Refuses to go on unless the environment is the
+// local stack's (P6.14): `npm run e2e` sets it. Creates or resets three confirmed users in the local
+// stack's auth service (one of them an admin) with fresh random passwords, then signs the shell user and the admin in through
 // the UI and saves both sessions, so specs start signed in (admin specs from the admin session, P5B.2).
 import { chromium, type FullConfig } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { randomBytes } from 'node:crypto';
 
+import { parseTarget, urlMatchesTarget } from '../pipeline/src/env';
 import { devAdminEnv, ensureTestUser } from '../scripts/dev-create-test-user';
 import { sweepStaleFixtures } from './sweep-stale-fixtures';
 import { ADMIN_STORAGE_STATE, ADMIN_USER, AUTH_USER, SHELL_USER, STORAGE_STATE } from './users';
 
+/**
+ * The suite runs on the local stack only (P6.14, D-167): the pipeline target, the service-role client's
+ * URL and the URL the app was built with must all be local, and the dev service-role key absent.
+ */
+export function assertLocalStack(env: NodeJS.ProcessEnv = process.env): void {
+  const refuse = (why: string) => {
+    throw new Error(
+      `The e2e suite runs on the local stack only: ${why}. Run it with \`npm run e2e\`.`,
+    );
+  };
+  let target: string;
+  try {
+    target = parseTarget(env);
+  } catch {
+    target = '(unset)';
+  }
+  if (target !== 'local') refuse(`PIPELINE_TARGET is ${target === 'dev' ? 'dev' : 'not local'}`);
+  if (!urlMatchesTarget('local', env.SUPABASE_LOCAL_URL ?? '')) {
+    refuse('SUPABASE_LOCAL_URL is not the local stack');
+  }
+  if (env.EXPO_PUBLIC_SUPABASE_URL !== env.SUPABASE_LOCAL_URL) {
+    refuse("the app is not built with the local stack's URL");
+  }
+  if (env.SUPABASE_DEV_SERVICE_ROLE_KEY) refuse('the dev service-role key is in the environment');
+}
+
 export default async function globalSetup(config: FullConfig) {
+  assertLocalStack();
   const { url, key } = devAdminEnv();
   await sweepStaleFixtures(
     createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }),

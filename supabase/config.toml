@@ -156,11 +156,20 @@ max_indexes = 5
 enabled = true
 # The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
 # in emails.
-site_url = "http://127.0.0.1:3000"
+# The Playwright e2e (P6.14): the web export on 8082, its Metro on 8083, and `npm run web` on 8081.
+site_url = "http://localhost:8082"
 # The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-additional_redirect_urls = ["https://127.0.0.1:3000"]
+# Recovery links in the e2e send the browser back to the server under test.
+additional_redirect_urls = [
+  "http://localhost:8081/**",
+  "http://localhost:8082/**",
+  "http://localhost:8083/**",
+  "http://127.0.0.1:8081/**",
+  "http://127.0.0.1:8082/**",
+  "http://127.0.0.1:8083/**",
+]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
 # JWT issuer URL. If not set, defaults to auth.external_url.
@@ -202,11 +211,13 @@ sms_sent = 30
 # Number of anonymous sign-ins that can be made per hour per IP address. Requires enable_anonymous_sign_ins = true.
 anonymous_users = 30
 # Number of sessions that can be refreshed in a 5 minute interval per IP address.
-token_refresh = 150
+# The e2e suite runs every sign-in, refresh and verification from one address (P6.14), so the local
+# limits are far above the hosted defaults (150, 30, 30).
+token_refresh = 1000
 # Number of sign up and sign-in requests that can be made in a 5 minute interval per IP address (excludes anonymous users).
-sign_in_sign_ups = 30
+sign_in_sign_ups = 1000
 # Number of OTP / Magic link verifications that can be made in a 5 minute interval per IP address.
-token_verifications = 30
+token_verifications = 1000
 # Number of Web3 logins that can be made in a 5 minute interval per IP address.
 web3 = 30
 

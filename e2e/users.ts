@@ -1,4 +1,4 @@
-// Test users on the dev project. global-setup.ts creates them; passwords are random per run. Users
+// Test users in the local stack's auth service (P6.14). global-setup.ts creates them; passwords are random per run. Users
 // without a role field are reset to 'user', so a stray role change can't leak into other specs.
 
 /** Signed in by global setup; its saved session is the default for every spec except auth.spec. */

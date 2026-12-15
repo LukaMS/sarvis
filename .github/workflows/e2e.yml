@@ -1,0 +1,104 @@
+# The Playwright web e2e (P6.14, D-167) on a local Supabase stack with the seed catalog (P6.13), on
+# every push and pull request. No secrets: scripts/e2e.mjs reads the stack's demo keys from
+# `supabase status`, builds the web app against it, creates the test users in its auth service and
+# refuses to run if the export names the dev project. Its own workflow, not a job in ci.yml, so a
+# session watches the quick CI run and nobody waits for this one: a red run on main opens a
+# `pipeline-failure` issue, which the next session reads first (D-143).
+name: E2E
+
+on:
+  # A commit that changes only the plan and log documents runs nothing (2026-12-12 review).
+  push:
+    paths-ignore:
+      - CLAUDE.md
+      - docs/PLAN.md
+      - docs/PLAN_ARCHIVE.md
+      - docs/PROGRESS.md
+      - docs/DECISIONS.md
+      - docs/REVIEW.md
+      - docs/COMMANDS.md
+      - .claude/**
+  pull_request:
+    paths-ignore:
+      - CLAUDE.md
+      - docs/PLAN.md
+      - docs/PLAN_ARCHIVE.md
+      - docs/PROGRESS.md
+      - docs/DECISIONS.md
+      - docs/REVIEW.md
+      - docs/COMMANDS.md
+      - .claude/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  EXPO_NO_TELEMETRY: '1'
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # CI=true (set by Actions): Playwright retries twice and uses the github reporter. No report or
+  # trace artifact: the repo is public, and traces hold sessions and request headers.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 2.106.0
+      - run: mkdir -p supabase/.temp && echo 17.11.0.003 > supabase/.temp/postgres-version
+      - name: Start the local stack
+        run: supabase start
+      - name: Load the seed
+        run: npm run seed:local
+
+      # The browser download is cached by Playwright version (P5B.2); the system libraries are not part
+      # of the cache, so `install-deps` runs every time and is quick.
+      - name: Playwright version
+        id: playwright
+        run: echo "version=$(npx playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      - name: Cache Chromium
+        id: chromium-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Install Chromium
+        if: ${{ steps.chromium-cache.outputs.cache-hit != 'true' }}
+        run: npx playwright install --with-deps chromium
+      - name: Install Chromium system libraries
+        if: ${{ steps.chromium-cache.outputs.cache-hit == 'true' }}
+        run: npx playwright install-deps chromium
+
+      - name: Playwright e2e
+        run: npm run e2e
+
+  # A red run on main opens one `pipeline-failure` issue (or comments on the open one), as the Dev DB
+  # checks did while they ran the e2e (D-143). Its own job, so the only token that can write issues
+  # never meets the code the tests run. The body holds links only.
+  report:
+    needs: e2e
+    # A job that hits its timeout ends cancelled, so that counts; a run cancelled by a newer push
+    # (cancel-in-progress above) doesn't.
+    if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name == 'push' && (needs.e2e.result == 'failure' || (needs.e2e.result == 'cancelled' && !cancelled())) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Open or update the failure issue
+        uses: ./.github/actions/failure-issue
+        with:
+          title: E2E failed

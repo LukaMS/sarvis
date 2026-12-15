@@ -1,13 +1,20 @@
 // The quality dashboard (P5.5) at desktop width. Read only. The numbers are checked against direct
 // SQL in supabase/tests/admin_quality_stats.sql; here the page shows them and links to the queue.
 import { expect, test } from '@playwright/test';
+import { createClient } from '@supabase/supabase-js';
 
+import { devAdminEnv } from '../scripts/dev-create-test-user';
 import { collectConsoleErrors, tap } from './helpers';
 import { ADMIN_STORAGE_STATE } from './users';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
 const toNumber = (t: string | null) => Number((t ?? '').replace(/[^0-9.]/g, ''));
+
+const { url, key } = devAdminEnv();
+const service = createClient(url, key, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
 
 test.describe('admin', () => {
   test.use({ storageState: ADMIN_STORAGE_STATE });
@@ -19,13 +26,30 @@ test.describe('admin', () => {
     const consoleErrors = collectConsoleErrors(page);
     await page.goto('/', { waitUntil: 'networkidle' });
     await expect(page.getByTestId('screen-impact')).toBeVisible();
+
+    // The catalog's active approved products (as in supabase/tests/admin_quality_stats.sql), read before
+    // and after the page loads: specs running beside this one add and remove fixture products (P6.14).
+    const approved = async () => {
+      const { count, error } = await service
+        .from('products')
+        .select('id', { count: 'exact', head: true })
+        .eq('status', 'active')
+        .eq('review_status', 'approved');
+      expect(error).toBeNull();
+      return count ?? 0;
+    };
+    const before = await approved();
     await page.goto('/admin', { waitUntil: 'networkidle' });
     await expect(page.getByTestId('admin-page-quality')).toHaveText('Quality', { timeout: 15_000 });
 
     const products = page.getByTestId('quality-tile-products-value');
     await expect(products).toBeVisible({ timeout: 20_000 });
     const total = toNumber(await products.textContent());
-    expect(total).toBeGreaterThan(1000);
+    const after = await approved();
+    // On the seed that is about a hundred, where dev had thousands.
+    expect(Math.min(before, after)).toBeGreaterThan(50);
+    expect(total).toBeGreaterThanOrEqual(Math.min(before, after));
+    expect(total).toBeLessThanOrEqual(Math.max(before, after));
     for (const id of ['brand', 'owner', 'category', 'leaf', 'size', 'leaf-size', 'leaf-owner']) {
       const n = toNumber(await page.getByTestId(`quality-tile-${id}-value`).textContent());
       expect(n).toBeLessThanOrEqual(total);
