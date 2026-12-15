@@ -3202,3 +3202,17 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** a new migration, `supabase/tests/admin_scoring_targets.sql`, `packages/core/src/db/database.types.ts`, `e2e/admin-gate.spec.ts`, `docs/catalog/SCORING_LIST.md`.
 - **Verification:** the SQL test (the order, the shares, a hidden company left out, `anon` and a non-admin refused); `npm run e2e -- e2e/admin-gate.spec.ts`; on the hosted project the function gives 6 parents at 50% and 38 at 80%, within the day's drift; the 40 rows in SCORING_LIST, each with a source.
 
+### P7.6 🟡 Rubric v1 and the staleness rule
+- **Slice:** rubric.
+- **Goal:** a written rubric the owner has approved, precise enough that two readers, or two runs, reach the same rating from the same evidence.
+- **Deps:** P7.3.
+- **In:**
+  - `docs/catalog/RUBRIC.md`, version `v1`: the five D-004 categories, each with what counts as Good, Mixed and Poor in terms of the P7.3 evidence (observable facts, not adjectives); the least evidence for a rating (recommended: two documents, one of them not from the company; under that the category is "not enough evidence" and has no rating); and how a company's own claims are weighed.
+  - The roll-up: five ratings to 0–100 and the letter grade on the legacy `scoreToGrade` thresholds (D-004; SPEC lists them). Say how an unrated category enters it, and the fewest rated categories for an overall score (recommended: three; under that a company shows its category ratings and no grade).
+  - Confidence: what 0 to 1 means (how many documents, how independent, how recent, whether they agree), computed in code from the evidence wherever possible and not left to the model.
+  - Staleness (D-143): when a company is scored again (new evidence in a category, a new rubric version, or a score 12 months old) and what users see meanwhile (recommended: the rating stays with its date; past 24 months it reads "Rated in <year>, being reviewed"; a rubric change never hides a rating by itself).
+  - Rationale wording: the cited fact sits in the citation and Sarvis's judgment in the rating; no claim without a citation; neutral verbs.
+  - 🟡 The owner approves the rubric. Then a migration inserts the `rubrics` row (`version`, `categories`, `grade_thresholds`, `evidence_rules`, `doc_url` at the commit, `approved_by_owner_at`, `published_at`).
+- **Out:** the prompt (P7.7). The auto-publish rule (P7.30).
+- **Files:** `docs/catalog/RUBRIC.md`, a new migration (after approval), `docs/DECISIONS.md`, `docs/catalog/DATA_MODEL.md` if a rule changes its notes.
+- **Verification:** a worked Good and a worked Poor per category from real P7.3 evidence, with the documents named; the owner's approval and its date in DECISIONS; one `rubrics` row on the hosted project; `npm run test:sql` still passes `scoring_evidence.sql`.
