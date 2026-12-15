@@ -1478,3 +1478,23 @@ The independent review (`docs/REVIEW.md`) ended with eight questions. The owner 
 - **The freeze, read strictly** (D-169): before P6.16, a Phase 7 task adds new files only under `pipeline/src/` and `packages/core/src/` (no edit to a barrel, a registry, `cli.ts` or a `package.json`, so no new dependency or npm script), changes no workflow (CI included) and alters no existing table. New tables, columns and functions are allowed, as are new versions of the app's and the admin's own RPCs (no scheduled job calls them), and the generated types file follows any migration because CI requires it. That last point is my reading of the freeze, not the owner's words. P7.1 to P7.14 fit inside it; everything that registers a source or job, changes a cleanup, alters `ai_calls` or touches a workflow carries `P6.16`.
 - **Corrections to the scoring list wait for P6.16** (P7.15): the `brand-fix` list is loaded by the scheduled commands. P7.5 only writes the list.
 - **Rejected:** scoring from Wikipedia summaries alone (review H-4); a dispute form with its own table (an email link is enough for now); scheduling the AI categoriser (the owner approved a one-off).
+
+## D-171 The AI module runs unchanged in Node and Deno; no build step — Accepted (P7.1)
+
+- **Proven:** the files in `supabase/functions/_shared/ai/` give the same canonical result for six mock calls (`ok`, `schema_error`, `invalid_json`, two `http_error`, `budget_blocked`) in three runtimes: Node under Vitest, Deno 2.9.9 (`npx deno@2`), and the Supabase edge runtime 1.74.1 (Deno 2.1.4 compatible). The result covers the request body, the JSON schema `z.toJSONSchema` makes, and zod's error messages (`selftest.expected.json`). D-009's fallback (a build step that copies) is not needed.
+- **What makes it work:**
+  - relative imports name the `.ts` file;
+  - erasable TypeScript only;
+  - no `Deno.*`, `process.*` or `node:` imports;
+  - `zod` is a bare import. Node resolves it from the root `node_modules`; Deno resolves it through each function's own `deno.json` (`npm:zod@4.6.7`, as `off-lookup` does).
+- **One import map per function, not one in `supabase/functions/deno.json`** (amends D-009): `supabase functions serve` and deploy read the function's own `deno.json`. Every function that imports the module must map `zod` to the same version as the root `package-lock.json`, because the self-test compares zod's messages.
+- **The Node test lives in the pipeline workspace** (`pipeline/src/ai/shared-module.test.ts`). It imports the module by path, so `npm test` and the pipeline's `tsc` cover it with no config change. The Node side of P7.2 goes in `pipeline/src/ai/` too.
+- **The module's interface:**
+  - the caller passes the key, the model, `maxTokens` and an `allowSend` callback; the spend guard (P7.2) is that callback;
+  - a transport is injected: `fetchTransport`, or `mockTransport`, which records URL and body but never headers;
+  - every outcome is one `ai_calls.status` value. A mock's cost is always 0, as the table requires;
+  - the request sends `provider.require_parameters: true`, because an unsupported `response_format` may otherwise be silently ignored;
+  - the body is checked for `error` even on HTTP 200 (OpenRouter's error doc).
+- **`ai-selftest` stays** as a local self-test (`index.ts` for the edge runtime, `check.ts` for plain Deno). It is never deployed: `fn:deploy` names `off-lookup` only.
+- **The Deno check for CI (P7.29): `npx deno@2`.** It downloads ~40 MB and needs no stack. `supabase functions serve` needs the local stack and the 1.1 GB edge-runtime image. `edge_runtime` stays off in `config.toml` (`functions serve` starts the runtime itself), so CI's stack start is unchanged.
+- **Rejected:** a copy or build step (not needed); `deno.land/x/zod` (a second zod source, and Node couldn't use it).

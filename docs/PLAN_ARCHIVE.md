@@ -3120,3 +3120,19 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
   - Review queue UI in the admin portal.
   - 🟡 Auto-publish rule (D-006: none until the owner decides).
 - ✅ 2026-12-15: the outline became P7.1 to P7.31 (D-170), ending with the exit check P7.31; P8.0 now depends on P7.31. P7.1 to P7.14 need nothing in the frozen list and run while P6.16 waits; P7.15 onwards carry `P6.16`. Owner answers: a score attaches to the top corporate parent and is inherited; an untagged article link from an allow-listed publisher shows without review; the OpenRouter cap is US$10 a month. Measured: 6 top parents cover 50% of products with a known owner, 38 cover 80% and 97 cover 90%. Models set on the dashboard (PROGRESS).
+
+### P7.1 Spike: one AI module, two runtimes
+- **Slice:** ai-module.
+- **Goal:** prove that one set of files under `supabase/functions/_shared/ai/` runs unchanged in a Deno edge function and in the Node pipeline (D-009), before anything is built on it.
+- **Deps:** P7.0.
+- **In:**
+  - Read the current OpenRouter API documentation first: the chat completions request, structured output (a JSON schema in `response_format`) and which models support it, the usage and cost fields of a response, the error shapes, and how a key's credit limit and remaining credit are read. Record what the module relies on, with URL and date, in a README beside the module.
+  - The smallest module that proves the point: `fetch` only, no `Deno.env` or `process.env` (the caller passes the key, the model and the limits), a zod schema for the output, a mock transport that returns a canned response and sends nothing, and a typed result whose failures are the `ai_calls.status` values (`invalid_json`, `schema_error`, `http_error`, `budget_blocked`).
+  - Node: a Vitest file that imports the module and runs a mock call; `zod` resolves through npm. Say where the test lives so `npm test` picks it up.
+  - Deno: the same files imported by a throwaway function and run in the Supabase edge runtime locally (`supabase functions serve`; `edge_runtime` is off in `supabase/config.toml`, so say what switching it on costs the CI stack start, or start it only for this check) or with `npx deno`. `zod` resolves through a `deno.json` import map, as `supabase/functions/off-lookup/deno.json` does.
+  - If one file can't serve both (import specifiers, `.ts` extensions, the zod version), record the fallback D-009 names: a build step that copies, and a new decision.
+  - No real call and no key in this task.
+- **Out:** the cost log, the spend guard and real calls (P7.2). A CI step for the Deno check (P7.29; workflows are frozen).
+- **Files:** `supabase/functions/_shared/ai/**`, a scratch function under `supabase/functions/` (say whether it stays as a self-test or is deleted), `docs/DECISIONS.md`.
+- **Verification:** the same mock call returns the same parsed result under Node (Vitest) and under Deno (the command and its output in PROGRESS); a reply that breaks the schema gives `schema_error` in both; `npm run typecheck`, `lint` and `test` pass.
+- ✅ 2026-12-15: the module (`types.ts`, `call.ts`, `mock.ts`, `index.ts`, README with the OpenRouter API facts) runs unchanged in Node (Vitest, `pipeline/src/ai/shared-module.test.ts`), in Deno 2.9.9 (`npx deno@2`) and in the Supabase edge runtime 1.74.1 (`supabase functions serve ai-selftest`). Six mock calls (`ok`, `schema_error`, `invalid_json`, `http_error` twice, `budget_blocked`) give the same canonical result in all three, request body and zod messages included (`selftest.expected.json`). No build step needed (D-171). `ai-selftest` stays as a local self-test, never deployed.
