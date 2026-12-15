@@ -819,14 +819,14 @@ OSHA and WHD (S44, S45) and the Australian register (S49) were not looked up for
 | Company | Registry of Lobbyists | Competition Bureau | US LDA, 2025 filings | FEC committee | SEC effective tax rate |
 |---|---|---|---|---|---|
 | Empire | not verified (blocked) | consent agreement on grocery property controls, 2026-09-22 (a different matter from bread) | 0 | none | not a filer |
-| George Weston | Loblaw seen on a third-party mirror, not official | **Canada Bread (its former unit) pleaded guilty to four counts of price-fixing, fined $50 million, 2023-06-21**; "Weston, Loblaw and GWL received immunity from prosecution" (not a conviction); a class-action settlement of about $500M in 2025 is reported by secondary sources only | 0 | none | not a filer |
+| George Weston | Loblaw seen on a third-party mirror, not official | Loblaw and Weston Foods announced in 2017 that they took part in bread price-fixing (immunity applicants); **Canada Bread pleaded guilty to four counts of price-fixing, fined $50 million, 2023-06-21**, but it was **Maple Leaf Foods' unit at the time**, not Weston's (corrected in P7.6: "At the time of the price-fixing, Canada Bread was under the ownership of Maple Leaf Foods"); "Weston, Loblaw and GWL received immunity from prosecution" (not a conviction); a class-action settlement of about $500M in 2025 is reported by secondary sources only | 0 | none | not a filer |
 | Metro | not verified | bread: search warrants, "continues to investigate", no outcome | false hit only | not searched | F-6 ADR only |
 | Walmart | not verified | bread: search warrants, no outcome | 53 filings | C00093054 | 0.244 (FY2026), 0.234 |
 | PepsiCo | not verified | none found | 25 | C00039321 | 0.194 (FY2024), 0.19 |
 | Nestlé | not verified | none found | 12 (Nestle USA) | inactive committees | not a filer |
 | Kraft Heinz | not verified | none found | 22 | C00077701 | -2.205 (FY2024), -0.074 (FY2025) |
 | Mondelez | not verified | none found | 26 | C00529073 | 0.235, 0.259 |
-| Maple Leaf | mirror shows an active registration (not official) | none found | 0 | none | not a filer |
+| Maple Leaf | mirror shows an active registration (not official) | Canada Bread, its unit during the bread conduct, pleaded guilty in 2023 (found in P7.6) | 0 | none | not a filer |
 | Saputo | official listing shows an in-house entry (2024-05-29) | none found | 0 | none | F-6 ADR only |
 
 Sources: the bread release is https://www.canada.ca/en/competition-bureau/news/2023/06/canada-bread-sentenced-to-50-million-fine-after-pleading-guilty-to-fixing-wholesale-bread-prices.html; the Empire agreement is https://www.canada.ca/en/competition-bureau/news/2026/09/competition-bureau-reaches-agreement-with-sobeys-parent-company-empire-to-address-grocery-property-controls.html. Sobeys, Metro, Walmart Canada and Giant Tiger must **not** be rated negatively on bread: the Bureau has found no outcome for them. A search with no Bureau hit for the other six is a miss, not a clean record.
