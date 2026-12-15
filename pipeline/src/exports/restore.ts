@@ -60,12 +60,18 @@ export function readBackupDir(dir: string, manifest: Manifest): Map<string, stri
 const quoteLiteral = (s: string) => `'${s.replace(/'/g, "''")}'`;
 
 /** The restore script for psql (pure): load, replace, compare, commit. */
-export function restoreSql(tables: ReadonlyMap<string, string[]>, tag = randomTag()): string {
+export function restoreSql(
+  tables: ReadonlyMap<string, string[]>,
+  tag = randomTag(),
+  replaceAll: readonly string[] = [],
+): string {
   const dollar = `$${tag}$`;
   const out: string[] = [
     'begin;',
     'set local session_replication_role = replica;',
     "set local timezone = 'UTC';",
+    // Tables the migrations seed with ids of their own (the seed folder's `replaceAll`).
+    ...replaceAll.map((t) => `delete from public.${t.replace(/[^a-z_]/g, '')};`),
     'create temp table _backup_rows (tbl text not null, r jsonb not null) on commit drop;',
     `create function pg_temp.restore_table(t text)
   returns table (tbl text, exported bigint, present bigint, equal bigint)
@@ -101,6 +107,18 @@ end $fn$;`,
   for (const table of tables.keys()) {
     out.push(`select * from pg_temp.restore_table(${quoteLiteral(table)});`);
   }
+  // Rows came in with their ids: move each table's sequence past them, so the next insert is free.
+  const list = [...tables.keys()].map(quoteLiteral).join(', ');
+  out.push(`do $seq$
+declare t text; s text;
+begin
+  foreach t in array array[${list}] loop
+    s := pg_get_serial_sequence(format('public.%I', t), 'id');
+    if s is not null then
+      execute format('select setval(%L, (select max(id) from public.%I)) where exists (select 1 from public.%I)', s, t, t);
+    end if;
+  end loop;
+end $seq$;`);
   out.push('commit;', '');
   return out.join('\n');
 }
@@ -135,6 +153,7 @@ export function parseChecks(stdout: string): TableCheck[] {
 export function restoreToLocal(
   tables: ReadonlyMap<string, string[]>,
   container = localDbContainer(),
+  replaceAll: readonly string[] = [],
 ): TableCheck[] {
   const ping = spawnSync('docker', ['exec', container, 'pg_isready', '-U', 'postgres'], {
     encoding: 'utf8',
@@ -162,7 +181,11 @@ export function restoreToLocal(
       '-v',
       'ON_ERROR_STOP=1',
     ],
-    { input: restoreSql(tables), encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 },
+    {
+      input: restoreSql(tables, undefined, replaceAll),
+      encoding: 'utf8',
+      maxBuffer: 256 * 1024 * 1024,
+    },
   );
   if (res.error) throw res.error;
   if (res.status !== 0) {

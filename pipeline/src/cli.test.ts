@@ -4,6 +4,16 @@ import { parseCliArgs, runTrigger } from './cli.ts';
 import { ConfigurationError } from './errors.ts';
 
 describe('parseCliArgs', () => {
+  it('parses the seed export and restore', () => {
+    expect(parseCliArgs(['export', 'seed'])).toEqual({ command: 'export-seed', outDir: null });
+    expect(parseCliArgs(['export', 'seed', '--out', 'x'])).toEqual({
+      command: 'export-seed',
+      outDir: 'x',
+    });
+    expect(parseCliArgs(['restore', 'seed'])).toEqual({ command: 'restore-seed', dir: null });
+    expect(() => parseCliArgs(['restore', 'nothing'])).toThrow(/backup, seed/);
+  });
+
   it('shows help with no arguments or --help', () => {
     expect(parseCliArgs([])).toEqual({ command: 'help' });
     expect(parseCliArgs(['run', 'fixture', '--help'])).toEqual({ command: 'help' });
@@ -115,7 +125,7 @@ describe('parseCliArgs', () => {
     [['export', 'odbl', '--sample', '5'], /takes no options/],
     [['export', 'backup', 'x'], /Unexpected arguments/],
     [['export', 'backup', '--dry-run'], /--out only/],
-    [['export', 'odbl', '--out', 'x'], /export backup only/],
+    [['export', 'odbl', '--out', 'x'], /export backup and export seed only/],
     [['restore'], /Unknown restore/],
     [['restore', 'odbl'], /Unknown restore/],
     [['restore', 'backup', 'a', 'b'], /Unexpected arguments/],

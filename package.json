@@ -22,6 +22,7 @@
     "e2e": "node scripts/e2e.mjs",
     "pipeline": "npm run pipeline --silent --workspace @sarvis/pipeline --",
     "db:types": "node scripts/db-types.mjs",
+    "seed:local": "npm run pipeline --silent --workspace @sarvis/pipeline -- restore seed",
     "fn:deploy": "supabase functions deploy off-lookup --no-verify-jwt --use-api",
     "dev:test-user": "node --experimental-strip-types --no-warnings=ExperimentalWarning --env-file-if-exists=.env scripts/dev-create-test-user.ts",
     "dev:recovery-link": "node --experimental-strip-types --no-warnings=ExperimentalWarning --env-file-if-exists=.env scripts/dev-recovery-link.ts",

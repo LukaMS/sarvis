@@ -228,20 +228,6 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - The Phase 4 rules (provenance, idempotent, decisions don't get overwritten) and the Phase 5 rule (tests never decide real rows) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P6.13 A seeded catalog for the local stack
-- **Slice:** test-infra.
-- **Goal:** the local stack holds a small real catalog that the app screens and the admin pages can be tested on.
-- **Deps:** P6.12.
-- **In:**
-  - List what the specs read from dev: every slug, id, GTIN and search term in `e2e/*.spec.ts` (`kellanova`, `loblaw-companies`, `h-j-heinz-company`, `dr-pepper-snapple-group`, product `53a91862-…`, GTIN `010000005998` and its UPC-E, the Nutella code), and what the admin specs read without writing (a legacy product, runs with events and raw files, sources, the queue, the quality numbers).
-  - `npm run pipeline -- export seed`: those rows with everything they point at (brand, the owner chain, edges and their `edge_sources`, the category path, sources, a few runs, queue rows, candidates and legacy facts), plus a few hundred products around them so search has something to rank. Same ids as dev. Reuse the backup's writer and the `restore backup` loader (P6.4).
-  - Committed under `supabase/seed/` as NDJSON, under 1 MB, in a stable order so a rebuild gives a readable diff. No `profiles`, no `auth` rows, no admin ids.
-  - A README in the folder with the attributions (OFF under ODbL, Wikipedia text under CC BY-SA), as the ODbL export has.
-  - `npm run seed:local` loads it after `supabase db reset --local`. Say whether the SQL tests run before the seed or pass with it loaded, and which `[dev-data]` checks can now run locally.
-- **Out:** moving the specs (P6.14).
-- **Files:** `pipeline/src/exports/**`, `pipeline/src/cli.ts`, their tests, `supabase/seed/**`, `scripts/**`, `package.json`, `.github/workflows/ci.yml`, `supabase/README.md`, `docs/COMMANDS.md`.
-- **Verification:** two exports give identical files; loaded into a freshly reset local stack, every table reports exported = present = equal; as `anon` on the local stack, `get_product`, `get_company` and `search_products` return the same JSON as dev for each listed case; the folder's bytes; `npm run test:sql` passes in the order chosen.
-
 ### [ ] P6.14 Playwright e2e on the local stack
 - **Slice:** test-infra.
 - **Goal:** the whole e2e suite runs against the local stack, here and in CI, and no test signs in to or writes to the dev project.
@@ -678,6 +664,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P6.19 Raw uploads retry a dropped connection
 - [x] P6.17 Wikidata queries on WDQS v2
 - [x] P6.12 The pipeline names its target, and its tests run on the local stack
+- [x] P6.13 A seeded catalog for the local stack
 - [x] P6.9 Row-retention purges
 - [x] P6.10 Budget monitor
 - [x] P6.11 A schedule that can't stop silently

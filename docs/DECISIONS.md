@@ -1425,3 +1425,14 @@ The independent review (`docs/REVIEW.md`) ended with eight questions. The owner 
 - **File names say which kind:** `*.localdb.ts` (write, `vitest.local.config.ts`) and `*.devdb.ts` (read, `vitest.devdb.config.ts`). The pipeline e2e left `npm test` (excluded from the default config) instead of skipping without a key.
 - **Checks make their own fixtures rather than read dev's catalog.** `check:off-lookup` seeds a brand with an approved owner through `brand-seed` (it used dev's Twix); `check:admin-decisions` runs link-brands with an empty seed map (the seeded private-label brands exist only where `brand-seed` ran). Neither changes what is asserted.
 - **CI:** a `local-stack` job in `ci.yml` (`supabase start` with CLI 2.106.0 on dev's Postgres image, no secrets) on every push and pull request. Separate from the `db` job so the two run in parallel. The hosted workflows set `PIPELINE_TARGET: dev` once, at the top.
+
+
+## D-166 The local stack's seed: dev's ids, links nulled, sources and categories replaced — Accepted (P6.13)
+
+- **Same ids as dev**, so a spec's id, slug or GTIN means the same row on both. The migrations create `sources`, `categories` and `price_sanity_bounds` with ids of their own, so those three go into the seed whole and the loader deletes the local rows first (`replaceAll` in the manifest). Anything else on the stack at load time is replaced by id; run it after `supabase db reset --local`.
+- **Links to rows the seed leaves out are null** (runs, raw objects, AI calls, people, an unexported candidate): the load runs with foreign keys off, and a dangling id would stay dangling. So seed rows lose their run and raw links (provenance URL, time and method stay), and a screen that shows "which run wrote this" shows nothing for them. A few runs with events and `raw_objects` rows (no files in storage) are exported for the admin runs pages.
+- **Roots are listed in `seed.ts`** (company slugs, product ids, GTINs, search terms); the search terms take the products dev's own `search_products` ranks first, so local search returns rows equal to dev's. A new spec that reads a row adds its root there and re-exports; it doesn't weaken the assertion.
+- **Under 1 MB, plain NDJSON** (a diff on a rebuild is readable): per-term, per-company and per-run caps, and `ingestion_run_events` and `raw_objects` are a few rows per run. No `profiles`, no auth rows, no row that names a person.
+- **The loader moves each loaded table's id sequence past its rows.** Without it a test that inserts into a table with an identity id (`review_queue`) hit the seed's ids. The backup restore gets the same step.
+- **Rejected:** a seed with real `ingestion_runs` links kept (it needs every run, 6,000 raw rows and the raw files); a generated synthetic catalog (the point is the real ownership chains the specs were written against).
+

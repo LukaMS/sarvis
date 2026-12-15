@@ -71,6 +71,12 @@ jobs:
         run: node scripts/test-sql.mjs
       - name: Types match the replayed schema
         run: node scripts/db-types.mjs --check
+      # The seed catalog (P6.13): the same tests pass with its rows in the tables.
+      - run: npm ci
+      - name: Load the seed
+        run: npm run seed:local
+      - name: SQL tests with the seed loaded
+        run: node scripts/test-sql.mjs
 
   # The checks that write (P6.12, D-165): the writers, the raw store, admin decisions, the on-scan
   # OFF lookup and the pipeline e2e, on a local stack (Postgres, PostgREST, auth, storage) built from
