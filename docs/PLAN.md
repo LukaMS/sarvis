@@ -25,6 +25,7 @@ The single source of truth for what comes next. One task per session: `/next` st
 - **Verification budget** (2026-12-12 review, D-143): a task's checks should cost minutes, not tens of minutes.
   - Locally: `typecheck`, `lint`, `test`, the SQL test files the task touched, and only the e2e specs it touched or could break (`npm run e2e -- <spec files>`; add `admin-gate.spec.ts` when an admin RPC is added). Screenshots as the task says.
   - The full e2e suite runs once per task, in the `E2E` workflow after the push (on the local stack since P6.14, so a local run beside it is fine). Nobody waits for it: a red run opens a `pipeline-failure` issue, and the next session fixes it before starting its task.
+  - Tests run on the local stack only (P6.15, D-168). The hosted project's read-only checks run after the daily OFF run (`Hosted DB checks`), not per task; a red run is a `pipeline-failure` issue too.
   - Run the full suite locally only for an exit check, or when the task changes auth, navigation, the e2e setup or a shared component.
   - When a refinement writes a task's **Verification**, it names the specs and SQL files to run. "`npm run e2e` passes" belongs only in exit checks.
 - **Headings:** `##` is for phases and the closing sections, and `###` only for tasks and the phase lists under **Done**. Inside a phase, use bold text rather than more headings. The dashboard takes a task's phase from the `##` heading above it.
@@ -132,7 +133,7 @@ Planned in P5.0 (D-124).
 **Not in Phase 5:**
 - Bulk CSV/JSON import and starting pipeline runs from the portal: deferred by the owner (D-080). Runs start from GitHub Actions.
 - AI score review (Phase 7 builds it on the same queue and RPCs). Stories, receipt lab, submissions and QR codes from the legacy admin (Phase 8 decides them). The 6 legacy `stories` queue rows wait for Phase 8.
-- User and role management. `npm run dev:test-user -- --role admin` stays the way to make an admin.
+- User and role management. `npm run admin:set-role -- --email <e> --role admin` makes a real admin on the hosted project; `npm run dev:test-user -- --role admin` a test admin on the local stack (P6.15).
 - Hiding a single bad price observation (no status column). If the price browser (P5.13) shows bad prices that pass the sanity bounds, add a task.
 - Row-retention purges of resolved queue rows and candidates (Phase 6).
 
@@ -227,20 +228,6 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - **Sources' terms.** Before a source is scheduled, re-read its terms and robots.txt and update `terms_checked_at` in SOURCES.md. Ask the owner if anything now prohibits automated access.
 - The Phase 4 rules (provenance, idempotent, decisions don't get overwritten) and the Phase 5 rule (tests never decide real rows) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
-
-### [ ] P6.15 Tests leave the dev project: users and fixtures removed, neutral names
-- **Slice:** test-infra.
-- **Goal:** the hosted project holds only real data, and nothing in the repository treats it as a place for tests.
-- **Deps:** P6.8, P6.14.
-- **In:**
-  - Run `export backup` first. Then list, with counts in PROGRESS, and delete from dev: the 6 `e2e-*@example.com` users with their profiles (the owner agreed, 2026-12-14), rows and runs of the `fixture` source, rows the checks tag (`p5b15-check`, the `sweep-stale-fixtures` patterns) and the raw files of fixture runs. The owner's account and every real row stay.
-  - Rename `SUPABASE_DEV_SERVICE_ROLE_KEY` to `SUPABASE_SERVICE_ROLE_KEY` in the code, `.env.example` and the workflows, and the Actions secrets `SUPABASE_DEV_*` to `SUPABASE_*`: set the new ones from the local `.env` with `gh secret set` (never printed), delete the old ones after a green dispatch, and rename the line in the local `.env`.
-  - `Dev DB checks` becomes the read-only checks of the hosted project (`check:gtin`, `check:taxonomy`, `check:units`, `check:takeover`), run after the daily OFF run, not on every push, with a failure issue. Rename it.
-  - `dev:test-user` makes test users on the local stack only. Making an admin on the hosted project is a separate, explicit command (Phase 5 names it as the way to create one).
-  - Docs: `CLAUDE.md` (Commands, "Verifying your work", the Supabase conventions), COMMANDS, `supabase/README.md`, `.claude/commands/next.md` and `auto-next.md` (they name `dev-db-checks.yml`), and "Verification budget" in this file.
-- **Out:** rotating the keys, a read-only MCP and the migration path (Phase 10 lock-down).
-- **Files:** `pipeline/src/env.ts`, `scripts/**`, `e2e/**`, `.github/workflows/*.yml`, `pipeline/test/workflow-*.test.ts`, `.env.example`, `CLAUDE.md`, `.claude/commands/*.md`, `docs/COMMANDS.md`, `docs/PLAN.md`, `supabase/README.md`, `docs/DECISIONS.md`.
-- **Verification:** dev has 1 auth user and 0 rows of the `fixture` source in every table with a `source_id` (the query and its result in PROGRESS); `SUPABASE_DEV_` appears only in the history documents; one dispatch each of `Pipeline OFF` and `Pipeline sources` is green on the new secrets, and `gh secret list` shows the old names gone; CI and the e2e job are green.
 
 ### [ ] P6.16 Phase 6 exit check
 - **Slice:** release-check.
@@ -654,3 +641,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P6.9 Row-retention purges
 - [x] P6.10 Budget monitor
 - [x] P6.11 A schedule that can't stop silently
+- [x] P6.15 Tests leave the dev project: users and fixtures removed, neutral names
