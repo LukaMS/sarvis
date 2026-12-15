@@ -10,6 +10,19 @@ Newest entry first.
 
 ---
 
+## 2026-12-15 — P7.5 The scoring list (done)
+
+**What changed:** migration `20261215190000_admin_scoring_targets` (applied to the hosted project): `admin_scoring_targets(p_limit)`, for admins and the service role, gives each shown top parent with active products, its share and running share, subsidiaries, brands and score state (none, pending, published with the date). Each product's chain is cut at the first hidden company (D-144); hidden and defunct companies are never targets and a defunct company's products are not in the base. `docs/catalog/SCORING_LIST.md`: the first 40, each with a verdict and a source URL.
+- **Hosted result:** 6 parents reach 50% (51.7%), 38 reach 80% (80.6%); the first 40 reach 81.3%. Top five: Empire 16.5%, George Weston 12.7%, Metro 8.0%, Walmart 6.0%, Jim Pattison 4.6%.
+- **List:** 14 `ready`, 26 `needs fix` (stale edges such as Asda, Tropicana, Arnott's and Unilever's ice cream; missing arms such as Loblaw and Pattison Food Group; Old Dutch and Danone wrong; Kellogg's has no parent). The corrections are the work list for P7.15. The gold set and first batch of 10: Empire, Metro, Costco, Mondelez, Coca-Cola, Lindt, Hershey, Saputo, Agropur, Nature's Path.
+- **Verified:** `npm run test:sql -- admin_scoring_targets.sql` 15/15 (order, shares, subsidiaries, brands, score states, a hidden parent cutting the chain, a hidden or defunct company left out, anon and a normal user refused with 42501, the service role allowed). `npm run e2e -- e2e/admin-gate.spec.ts` 4/4 with the new RPC added to the refused list. Types regenerated.
+
+**For you:** the list was checked by two research passes from search results and single pages, not whole filings. Costco and Amazon were not searched, so Costco needs a source before P7.19. Decision for P7.15: score on the grocery arm (Loblaw, Pattison Food Group, Whole Foods, Recipe Unlimited) rather than the holding company; this means adding those companies.
+
+**Next:** P7.6 (rubric v1, needs your approval) or the next open task.
+
+---
+
 ## 2026-12-15 — P7.4 Research: the publisher feed list (done)
 
 **What changed** (docs only, D-174): SOURCES S24 rewritten as six feed cards (S24a to S24f, terms quoted with URL and date, robots.txt, how the feed answered) and the allow-list table (S24g); S23 (GDELT) re-read.

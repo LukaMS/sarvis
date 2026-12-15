@@ -317,20 +317,6 @@ Planned in P7.0 (D-170).
 - The Phase 4 rules (idempotent, decisions don't get overwritten, gold sets are real data split into tune and test halves), the Phase 5 rules (admin writes go through audited RPCs; the admin look; tests never decide real rows) and the Phase 6 rules for workflows and purges (in `docs/PLAN_ARCHIVE.md` once Phase 6 closes) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P7.5 The scoring list
-- **Slice:** scoring.
-- **Goal:** one ordered list of the companies to score, by products covered, with each one's identity checked.
-- **Deps:** P7.0.
-- **In:**
-  - `admin_scoring_targets()` (an admin RPC, also callable by the service role for the job): each top parent (`company_ultimate_parent`, D-097) with the active products under it, its share and running share of products with a known owner, its subsidiaries and brands counted, and its score state (none, pending, published with the date). A hidden or `defunct` company is never a target.
-  - Check the first 40 by hand (they cover just over 80% today) and write `docs/catalog/SCORING_LIST.md`: is this the real top parent (a source URL), the right legal entity and country, and what to fix. Start from the gaps in "Measured" above, and add: Federated Co-operatives has no Wikipedia page; holding companies whose rating would cover unrelated businesses (Jim Pattison Group, Fairfax Financial): say whether the score should sit on the grocery arm instead.
-  - Grocers lead the list because of their own brands. Under the owner's rule a private-label product inherits its grocer's score: confirm that reads right for each, and flag any that doesn't.
-  - Mark each of the 40 `ready` or `needs fix`. The fixes are a list for P7.15; nothing is changed here.
-  - Pick the 10 for the gold set and the first batch (P7.19, P7.20): `ready`, spread over grocers, multinationals and Canadian manufacturers.
-- **Out:** applying the corrections (P7.15). Scoring.
-- **Files:** a new migration, `supabase/tests/admin_scoring_targets.sql`, `packages/core/src/db/database.types.ts`, `e2e/admin-gate.spec.ts`, `docs/catalog/SCORING_LIST.md`.
-- **Verification:** the SQL test (the order, the shares, a hidden company left out, `anon` and a non-admin refused); `npm run e2e -- e2e/admin-gate.spec.ts`; on the hosted project the function gives 6 parents at 50% and 38 at 80%, within the day's drift; the 40 rows in SCORING_LIST, each with a source.
-
 ### [ ] P7.6 🟡 Rubric v1 and the staleness rule
 - **Slice:** rubric.
 - **Goal:** a written rubric the owner has approved, precise enough that two readers, or two runs, reach the same rating from the same evidence.
@@ -1073,3 +1059,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P7.2 AI module: real calls, the cost log and the spend guard
 - [x] P7.3 Research: evidence sources for the five rubric categories
 - [x] P7.4 Research: the publisher feed list
+- [x] P7.5 The scoring list
