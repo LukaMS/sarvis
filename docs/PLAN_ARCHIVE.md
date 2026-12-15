@@ -2984,3 +2984,21 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** a new migration, `supabase/tests/budget_stats.sql`, `packages/core/src/db/database.types.ts`, `pipeline/src/budget/**`, `pipeline/src/cli.ts`, their tests, `.github/workflows/pipeline-off.yml`, `pipeline/test/workflow-off.test.ts`, `docs/catalog/BUDGET.md`, `docs/COMMANDS.md`.
 - **Verification:** unit tests per threshold (under, warning, critical); the SQL test (`anon` and a signed-in user are refused); `budget check` on dev with each metric and its line in PROGRESS (the DB should read about 150 MB); a dispatch with the thresholds scaled down by a test input opens the `budget-alarm` issue, with numbers and no row data; a run at the real thresholds opens none; the BUDGET line for the new table.
 - **Done (2026-12-14, D-161):** `budget check` (`public.budget_stats()`, `budget_snapshots`, the §6 lines in `pipeline/src/budget/lines.ts`), the weekly `budget` job and the `budget-alarm` issues; a scaled dispatch opened three issues with sizes only, a real-threshold dispatch none.
+
+### P6.11 A schedule that can't stop silently
+- **Slice:** monitor.
+- **Goal:** if scheduled runs stop, because GitHub disabled them, a job no longer starts, or the project paused, the owner finds out within days and knows what to do.
+- **Deps:** P6.8, P6.10.
+- **Decided in P6.0 (D-155):** both halves. The workflows keep themselves enabled, and one alert doesn't depend on Actions, because the first half can't be proven in less than 60 days.
+- **In:**
+  - Read the current rules and record them with URL and date: GitHub (the 60-day rule is confirmed; what counts as activity, whether the owner is emailed first, how a workflow is re-enabled) and Supabase (the 7-day pause, what counts as activity, the warning email, how long a paused project can be restored).
+  - **Keep enabled:** a weekly step calls the workflow-enable API for each scheduled workflow (`gh workflow enable`), with `actions: write` on that job only.
+  - **Stale schedules:** the monitor compares each row of the phase's "Refresh intervals" table (one typed table in code) with the newest completed scheduled run, and opens or updates a `pipeline-failure` issue "Stale: <job>". This catches one job that stopped starting, not Actions being off.
+  - **Without Actions:** the admin Quality page shows the age of the newest scheduled run, with a red banner past 48 hours (`testID`; the page already reads `ingestion_runs`).
+  - `docs/RUNBOOK.md`: what to do when workflows were disabled, the project paused, a run failed, a budget alarm opened, or a restore is needed; and a monthly owner checklist (Supabase egress on the dashboard against the 4 GB line, the Actions tab, mail from GitHub and Supabase).
+  - Say whether an outside ping is still worth a task, given what the two services email the owner.
+- **Out:** an outside uptime or cron service. A keep-alive inside the database (`pg_cron` isn't installed; add a task only if Supabase's docs say database-side activity counts).
+- **Files:** `.github/workflows/*.yml`, `pipeline/src/budget/**`, their tests, `app/src/app/(admin)/admin/quality/**`, `app/src/components/admin/**`, `e2e/admin-quality.spec.ts`, `docs/RUNBOOK.md`, `docs/DECISIONS.md`, `docs/COMMANDS.md`.
+- **Verification:** unit tests for the stale table (fresh, stale, never run); a dispatch shows the enable call succeeding for each scheduled workflow; a dispatch with the ages scaled down opens a "Stale" issue; `npm run e2e -- e2e/admin-quality.spec.ts e2e/admin-gate.spec.ts`; screenshots of the Quality page at 1280 × 800 with and without the banner (the stale state from a mocked response, not from real rows), 0 console errors.
+- **Done (2026-12-15, D-162):** `budget stale` (`pipeline/src/budget/stale.ts`) and its daily `stale` job; `keep-enabled` (weekly, `actions: write` on that job only); Quality page banner (`quality-schedule-stale`) past 48 hours; `docs/RUNBOOK.md`. Dispatch run 49424707987 enabled both scheduled workflows; run 49424712313 (limits scaled 0.01) opened ten `Stale:` issues (#13 to #22, closed as tests).
+
