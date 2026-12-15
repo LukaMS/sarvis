@@ -5,13 +5,9 @@ Newest entry first.
 
 ## Waiting on Luka
 
-**P7.3 sources with limited terms (none used meanwhile; detail in SOURCES section 8.9):**
-- **Avoid:** CDP, Elections Ontario, OpenSecrets, FEC (terms ban scraping or commercial or AI use).
-- **BBFAW:** commercial use needs written authorisation. Ask, or cite with a link only?
-- **SBTi:** reuse is "non-commercial" with credit. Ask, or cite by hand only?
-- **canada.ca (Competition Bureau, S-211 records):** non-commercial reproduction only. Is a cited headline and link inside that?
-- **Registry of Lobbyists:** read its licence in a browser (script access is blocked); its robots file says `ai-train=no`. Is a monthly manual download acceptable?
-- Needed by P7.4 and P7.6: a reviewed list of tax-haven jurisdictions.
+**From D-173 (P7.3's source terms, decided 2026-12-15):**
+- **BBFAW:** email the Secretariat asking for written authorisation to use the benchmark in Sarvis (it's used by hand with a citation meanwhile).
+- **Registry of Lobbyists:** open its licence in a browser and tell me whether it's a standard open-data licence. It isn't used until then.
 
 ---
 
