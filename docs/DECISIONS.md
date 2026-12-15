@@ -1565,3 +1565,14 @@ All six provisional feeds (S24) were checked with our User-Agent and the owner d
 - **Tests:** fixture rubrics use versions `v9xx`, because `v1` is now a real row on every stack (the migration runs on reset).
 
 **Why:** the owner's approval of the draft, 2026-12-15, choosing the recommended option on each point.
+
+## D-176 Score logic: the model gives signals, code gives stance, rating and confidence — Accepted (P7.7)
+
+`packages/core/src/scoring/` (pure, imported by path until P7.16 exports it).
+- **A citation carries `signal` (G, M, P, C) and `finding` (none, lesser, serious), not a stance.** The stance is derived (`stanceOf`: G → `supports_good`; P or a finding → `supports_poor`; M, C → `context`), so a citation can't carry a stance its own signal contradicts, and the signal is there to re-run the rule (RUBRIC §6.4). Every answer field is required (OpenRouter strict JSON schema).
+- **The rule always decides.** After the citation check, `rateCategory` applies RUBRIC §2 to the kept citations; the model's rating is only compared (`rating_overridden`). Before the rule: a document with a table signal (`EvidenceDocument.signal`, set by the collector for structured evidence) keeps it; a company's own document given G or M becomes C (`claim_not_counted`), given P or a finding counts as an admission against interest (`admission_against_interest`, for the reviewer to check); a finding outside its 10- or 5-year window, or in an undated document, becomes C.
+- **Sources are the collector's `source` key.** Documents with one key count once, by the newest. P7.16 must give a court matter and the company's admission of it one key (RUBRIC §3.5's Weston example, confidence 0.50), or confidence comes out higher. The 4-year benchmark window and "newest edition" are also the collector's job: the check doesn't see editions.
+- **Quote match:** NFKC, zero-width characters and soft hyphens removed, quote marks and dashes folded, lower case, single spaces; quote marks and "..." at the quote's ends ignored; at least 10 characters. One citation per document (`score_citations` is unique on score and document): a second is dropped. A cited id that wasn't offered is dropped and flagged `unoffered_document_cited`; the answer isn't thrown away, so the rest can still be reviewed.
+- **The prompt carries RUBRIC.md's text verbatim** (terms, rule, bands, the category up to its worked examples, rationale wording); a test fails if the two drift. The worked examples are left out so the model can't copy a real company's rating. Evidence text is escaped (runs of 2+ angle brackets, full-width and small forms too, become guillemets), so it can't open or close a block.
+
+**Why:** RUBRIC §6 makes code, not the model, responsible for the rating, the stance and the confidence; these are the places a later session could put the model's answer back in charge.
