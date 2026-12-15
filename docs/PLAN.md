@@ -317,21 +317,6 @@ Planned in P7.0 (D-170).
 - The Phase 4 rules (idempotent, decisions don't get overwritten, gold sets are real data split into tune and test halves), the Phase 5 rules (admin writes go through audited RPCs; the admin look; tests never decide real rows) and the Phase 6 rules for workflows and purges (in `docs/PLAN_ARCHIVE.md` once Phase 6 closes) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P7.1 Spike: one AI module, two runtimes
-- **Slice:** ai-module.
-- **Goal:** prove that one set of files under `supabase/functions/_shared/ai/` runs unchanged in a Deno edge function and in the Node pipeline (D-009), before anything is built on it.
-- **Deps:** P7.0.
-- **In:**
-  - Read the current OpenRouter API documentation first: the chat completions request, structured output (a JSON schema in `response_format`) and which models support it, the usage and cost fields of a response, the error shapes, and how a key's credit limit and remaining credit are read. Record what the module relies on, with URL and date, in a README beside the module.
-  - The smallest module that proves the point: `fetch` only, no `Deno.env` or `process.env` (the caller passes the key, the model and the limits), a zod schema for the output, a mock transport that returns a canned response and sends nothing, and a typed result whose failures are the `ai_calls.status` values (`invalid_json`, `schema_error`, `http_error`, `budget_blocked`).
-  - Node: a Vitest file that imports the module and runs a mock call; `zod` resolves through npm. Say where the test lives so `npm test` picks it up.
-  - Deno: the same files imported by a throwaway function and run in the Supabase edge runtime locally (`supabase functions serve`; `edge_runtime` is off in `supabase/config.toml`, so say what switching it on costs the CI stack start, or start it only for this check) or with `npx deno`. `zod` resolves through a `deno.json` import map, as `supabase/functions/off-lookup/deno.json` does.
-  - If one file can't serve both (import specifiers, `.ts` extensions, the zod version), record the fallback D-009 names: a build step that copies, and a new decision.
-  - No real call and no key in this task.
-- **Out:** the cost log, the spend guard and real calls (P7.2). A CI step for the Deno check (P7.29; workflows are frozen).
-- **Files:** `supabase/functions/_shared/ai/**`, a scratch function under `supabase/functions/` (say whether it stays as a self-test or is deleted), `docs/DECISIONS.md`.
-- **Verification:** the same mock call returns the same parsed result under Node (Vitest) and under Deno (the command and its output in PROGRESS); a reply that breaks the schema gives `schema_error` in both; `npm run typecheck`, `lint` and `test` pass.
-
 ### [ ] P7.2 🟡 AI module: real calls, the cost log and the spend guard
 - **Slice:** ai-module.
 - **Goal:** every AI call is logged with its cost, and no batch can spend past the cap.
@@ -1129,3 +1114,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 ### Phase 7 — AI enrichment: scores and articles
 
 - [x] P7.0 Refine Phase 7
+- [x] P7.1 Spike: one AI module, two runtimes

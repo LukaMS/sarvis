@@ -3,6 +3,29 @@
 
 Newest entry first.
 
+## 2026-12-15 — P7.1 Spike: one AI module, two runtimes (done)
+
+**What changed** (D-171): `supabase/functions/_shared/ai/`:
+- `types.ts`, `call.ts` (`callAi`, `fetchTransport`, `buildRequestBody`), `mock.ts`, `index.ts`;
+- `README.md` with the OpenRouter API facts the module relies on (8 doc pages, read 2026-12-15);
+- `selftest.ts` + `selftest.expected.json`.
+
+Only `fetch` and zod; the caller passes the key, the model, `maxTokens` and an `allowSend` guard. Every outcome is one `ai_calls.status`. It sends `provider.require_parameters: true` and checks for `error` even on HTTP 200 (OpenRouter's docs). The Node test is `pipeline/src/ai/shared-module.test.ts` (in `npm test`, no config change). The Deno side is `supabase/functions/ai-selftest/` (`deno.json` maps `zod` to `npm:zod@4.6.7`; `index.ts` for the edge runtime, `check.ts` for plain Deno). It **stays as a local self-test**, never deployed. No build step was needed.
+
+**Verified:** six mock calls (`ok`, `schema_error`, `invalid_json`, two `http_error`, `budget_blocked`) give the same canonical JSON in all three runtimes. That JSON includes the request body, the JSON schema `z.toJSONSchema` makes, and zod's messages.
+- **Node:** Vitest 8/8.
+- **Deno 2.9.9:** `npx --yes deno@2 run --no-lock --config supabase/functions/ai-selftest/deno.json supabase/functions/ai-selftest/check.ts` printed `ok=ok, schema_error=schema_error, invalid_json=invalid_json, http_error=http_error, http_error_200=http_error, budget_blocked=budget_blocked` and `MATCH selftest.expected.json`. Its rows were byte-identical to the file. `deno check` was clean.
+- **Supabase edge runtime 1.74.1 (Deno 2.1.4):** `supabase functions serve ai-selftest --no-verify-jwt` answered HTTP 200 with `match: true`.
+- **Repo checks:** `npm run typecheck` clean, eslint and prettier clean on the new files, `npm test` 1,812 pass.
+
+`edge_runtime` stays off in `config.toml` (`functions serve` starts the runtime itself), so CI's stack start is unchanged. For P7.29, the Deno check is `npx deno@2` (~40 MB, no stack).
+
+**For you:** nothing. No key was used and nothing was sent. P7.2 still needs your OpenRouter key with a credit limit in `.env`.
+
+**Next:** P7.2 (AI module: real calls, the cost log and the spend guard).
+
+---
+
 ## 2026-12-15 — P7.0 Refine Phase 7 (done)
 
 **What changed** (docs only, D-170): the Phase 7 outline is now P7.1 to P7.31, ending with the exit check P7.31; P8.0 depends on P7.31. **P7.1 to P7.14 need nothing in the frozen list** and run while P6.16 waits (module spike and module, evidence and feed research, the scoring list, rubric, score logic, read model, rating block, score review RPCs and screen, method page, article review and article section). P7.15 onwards carry `P6.16` (they register sources or jobs, change cleanups, alter `ai_calls` or touch workflows). New inputs in P8.0 and P10.0.
