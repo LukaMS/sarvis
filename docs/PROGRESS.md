@@ -3,6 +3,17 @@
 
 Newest entry first.
 
+## 2026-12-15 — P6.13 A seeded catalog for the local stack (done)
+
+**What changed** (D-166): `export seed` (`pipeline/src/exports/seed.ts`) and `restore seed` / `npm run seed:local`. `supabase/seed/`: 22 NDJSON files (one per table) + manifest + README with attributions, 967 kB (limit 1 MB), no `profiles`, auth rows or emails (grepped). Loaded with `restore.ts` (now `replaceAll` for `sources`, `categories`, `price_sanity_bounds`, whose migration ids differ from dev's, and a step that moves id sequences past loaded rows; the first seeded `test:sql` failed on `review_queue_pkey` without it). Links to runs, raw objects, AI calls and people the seed lacks are null. CI `db` job: `npm ci`, `seed:local`, SQL tests a second time. `scripts/seed-compare.mjs` added.
+**Rows:** 98 products, 111 companies, 82 brands, 112 company and 63 brand ownership edges, 70 queue rows, 50 candidates, 15 runs, 12 stores; every spec slug, id and GTIN is in.
+**Verified:** two exports into different folders: identical. Reset + load: every table exported = present = equal (0.5 s). `seed-compare` as `anon`: `get_company` (6 slugs + unknown), `get_product` (5 ids + unknown), `find_product_by_gtin` (3) equal to dev; `search_products` for 6 terms, every local row equal to a dev row (local holds 14 to 15 of dev's 19 to 50). `npm run test:sql`: 800 of 800 passed on an empty database and with the seed, 5 `[dev-data]` skipped both ways (timings and dev row counts; they stay dev-only). Unit tests 1,797 pass; typecheck and my files' lint/format clean (lint's other errors are in the gitignored `.cache`).
+**For P6.14:** specs that need `ingestion_runs` with raw files (admin-runs) make their own rows already; the seed has no raw files in storage. `auth` users aren't seeded: global setup creates them.
+
+**Next:** P6.14.
+
+---
+
 ## 2026-12-15 — P6.12 The pipeline names its target, and its tests run on the local stack (done)
 
 **What changed** (D-165): `PIPELINE_TARGET` is required (`local` or `dev`, no default). `pipeline/src/env.ts` reads each target's own variables (`dev`: the `EXPO_PUBLIC_*` pair and `SUPABASE_DEV_SERVICE_ROLE_KEY`; `local`: `SUPABASE_LOCAL_URL/_ANON_KEY/_SERVICE_ROLE_KEY`) and refuses a URL that doesn't match, by name, without the value. `devAdminEnv` in `scripts/dev-create-test-user.ts` uses it (the second copy of the ref is gone). The write checks are now `*.localdb.ts` (`vitest.local.config.ts`, `local-setup.ts`). Their npm scripts run through the new `scripts/local-stack.mjs` (keys from `supabase status`, dev variables removed, `.env` not loaded), and each refuses any other target. `check:off-lookup` seeds its own owned brand (it used dev's Twix), and `check:admin-decisions` runs link-brands without the seed list. New `local-stack` job in CI. `Dev DB checks` keeps `check:gtin` + Playwright. `PIPELINE_TARGET: dev` is set at the top of the three hosted workflows.

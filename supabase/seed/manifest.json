@@ -1,0 +1,172 @@
+{
+  "format": "sarvis-seed",
+  "version": "1.0.0",
+  "replaceAll": [
+    "price_sanity_bounds",
+    "categories",
+    "sources"
+  ],
+  "files": [
+    {
+      "name": "sources.ndjson",
+      "table": "sources",
+      "rows": 36,
+      "bytes": 21854,
+      "sha256": "9bc53f5296cb4bca1ef77a413a426210bdd7912453541d98a9c0c2065a35aaac"
+    },
+    {
+      "name": "categories.ndjson",
+      "table": "categories",
+      "rows": 421,
+      "bytes": 126532,
+      "sha256": "7a1e354602a4ed44be9b76b221ac1cbe34e76d29e37baeb684f222393ed447ea"
+    },
+    {
+      "name": "price_sanity_bounds.ndjson",
+      "table": "price_sanity_bounds",
+      "rows": 162,
+      "bytes": 39492,
+      "sha256": "57f1e3d2b0e601910ddc145132128a26fe5cf9096e623b032224d20a5ed12192"
+    },
+    {
+      "name": "documents.ndjson",
+      "table": "documents",
+      "rows": 94,
+      "bytes": 111018,
+      "sha256": "ab34b7a8edf70bc41a9b107f481ef0c6ebbb58832facb07fdf87c801445d8326"
+    },
+    {
+      "name": "ingestion_runs.ndjson",
+      "table": "ingestion_runs",
+      "rows": 15,
+      "bytes": 9929,
+      "sha256": "cfcb5874d68ef43296ed7d610de07642efbd5a157d574a56b2cbd557b8cb90dc"
+    },
+    {
+      "name": "raw_objects.ndjson",
+      "table": "raw_objects",
+      "rows": 7,
+      "bytes": 4272,
+      "sha256": "bb93a9c95283d3cd00500c30cf9cdfd7271a88daa8cc9a4aab23038bca325aca"
+    },
+    {
+      "name": "ingestion_run_events.ndjson",
+      "table": "ingestion_run_events",
+      "rows": 28,
+      "bytes": 39187,
+      "sha256": "26739ebaf251e24227cbc8a293a380937a96fc8b877c0b4afb160bb06a049ab5"
+    },
+    {
+      "name": "companies.ndjson",
+      "table": "companies",
+      "rows": 111,
+      "bytes": 124705,
+      "sha256": "0e15449d5aea26158aad1fa4faf4e131c705f67c65e97ccebadcc5d3cd762e41"
+    },
+    {
+      "name": "brands.ndjson",
+      "table": "brands",
+      "rows": 82,
+      "bytes": 65894,
+      "sha256": "5e81aaa93293508ed0e3840f9052ba778c43454eda24858b7e0d14c3aba96fd8"
+    },
+    {
+      "name": "products.ndjson",
+      "table": "products",
+      "rows": 98,
+      "bytes": 111364,
+      "sha256": "d0c2233c4598d8d6ba25063adef075d7915c6f5c26b8c6cf444704cce76efe98"
+    },
+    {
+      "name": "banners.ndjson",
+      "table": "banners",
+      "rows": 7,
+      "bytes": 3959,
+      "sha256": "c15ae90c2dfe74a56a64d4e011b8ae39c42895a8d39941af2971b89b410eef47"
+    },
+    {
+      "name": "stores.ndjson",
+      "table": "stores",
+      "rows": 12,
+      "bytes": 8806,
+      "sha256": "3500a08f988b70399d7329083d9b0734917a81110d8b700e673fead9247bc7e6"
+    },
+    {
+      "name": "company_ownership.ndjson",
+      "table": "company_ownership",
+      "rows": 112,
+      "bytes": 82243,
+      "sha256": "09369f0e7cc3b635f2de65ab4b33dd90130c394149c33a837a95cb4d65a726f4"
+    },
+    {
+      "name": "brand_ownership.ndjson",
+      "table": "brand_ownership",
+      "rows": 63,
+      "bytes": 45945,
+      "sha256": "77e93e02db2343bab5ae7de34dec75daf7d8a9c4abb6a1fd29da645483996650"
+    },
+    {
+      "name": "category_mappings.ndjson",
+      "table": "category_mappings",
+      "rows": 5,
+      "bytes": 3088,
+      "sha256": "72d41265714dd32fe8fb3ba0a6a57cabbdf9c08506e9e2892e547dc0fde9a848"
+    },
+    {
+      "name": "company_sources.ndjson",
+      "table": "company_sources",
+      "rows": 110,
+      "bytes": 72061,
+      "sha256": "cdb65e679122976bd92f00fc0bfecb76a877a0c5a74ec4f592012de746447c8a"
+    },
+    {
+      "name": "certifications.ndjson",
+      "table": "certifications",
+      "rows": 1,
+      "bytes": 696,
+      "sha256": "a9b940a79af747fc3995c19b269ec0558a84c93cdbe5a8b9508b2473080e6b32"
+    },
+    {
+      "name": "company_events.ndjson",
+      "table": "company_events",
+      "rows": 6,
+      "bytes": 4372,
+      "sha256": "0b2c89407251a5417679dc62ff1abf0038052f0ddb3231aae5b3097abb176eee"
+    },
+    {
+      "name": "company_scores.ndjson",
+      "table": "company_scores",
+      "rows": 36,
+      "bytes": 26946,
+      "sha256": "54488ababd3d63510fd9d5c5fb4d2eedeb29f8abae558709e5bdea646b5d61a0"
+    },
+    {
+      "name": "stories.ndjson",
+      "table": "stories",
+      "rows": 3,
+      "bytes": 2038,
+      "sha256": "d31d0a6f513e703c88c34514a02c35787bcda6d7f45f86555dc29540bf0c384c"
+    },
+    {
+      "name": "match_candidates.ndjson",
+      "table": "match_candidates",
+      "rows": 50,
+      "bytes": 31029,
+      "sha256": "33dc8abca82e22d092f2fcb234205f53be3eedf0169874a3b83e41df6b48be15"
+    },
+    {
+      "name": "review_queue.ndjson",
+      "table": "review_queue",
+      "rows": 70,
+      "bytes": 25712,
+      "sha256": "a955f0e19aa729ab78680c4ee230d20fb58a2ab275e1eb52926d5b132451cf27"
+    },
+    {
+      "name": "reference_prices.ndjson",
+      "table": "reference_prices",
+      "rows": 10,
+      "bytes": 5807,
+      "sha256": "5cd0f8c96d77cc6cec0cad10d1f44217a50a1ddbfc83edc3a5bc9fed703ef526"
+    }
+  ]
+}

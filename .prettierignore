@@ -17,3 +17,4 @@ packages/core/src/db/database.types.ts
 # Saved real responses, kept byte for byte (P3.16).
 pipeline/src/sources/sec-edgar/fixtures/
 .e2e-dist/
+supabase/seed/

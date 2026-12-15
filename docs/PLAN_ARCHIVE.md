@@ -3042,3 +3042,18 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** `pipeline/src/env.ts` and its test, `pipeline/src/db/devdb-setup.ts`, the pipeline vitest configs, `pipeline/test/e2e/**`, `scripts/**`, `.github/workflows/*.yml`, `pipeline/test/workflow-*.test.ts`, `.env.example`, `supabase/README.md`, `docs/COMMANDS.md`, `CLAUDE.md`, `docs/DECISIONS.md`.
 - **Verification:** unit tests for every target and URL pair; on the local stack the pipeline e2e and the four write checks pass, with their times; each refuses `PIPELINE_TARGET=dev`; on dev the count of `fixture` runs is the same before and after (4 on 2026-12-14); a green CI run with the new job and its minutes; one `Pipeline OFF` dispatch still completes.
 - **Done (2026-12-15, D-165):** required `PIPELINE_TARGET` (`local`/`dev`, per-target variables, URL must match); write checks renamed `*.localdb.ts`, run through `scripts/local-stack.mjs` and refuse any other target; CI `local-stack` job; hosted workflows set `PIPELINE_TARGET: dev`.
+
+### P6.13 A seeded catalog for the local stack
+- **Slice:** test-infra.
+- **Goal:** the local stack holds a small real catalog that the app screens and the admin pages can be tested on.
+- **Deps:** P6.12.
+- **In:**
+  - List what the specs read from dev: every slug, id, GTIN and search term in `e2e/*.spec.ts` (`kellanova`, `loblaw-companies`, `h-j-heinz-company`, `dr-pepper-snapple-group`, product `53a91862-…`, GTIN `010000005998` and its UPC-E, the Nutella code), and what the admin specs read without writing (a legacy product, runs with events and raw files, sources, the queue, the quality numbers).
+  - `npm run pipeline -- export seed`: those rows with everything they point at (brand, the owner chain, edges and their `edge_sources`, the category path, sources, a few runs, queue rows, candidates and legacy facts), plus a few hundred products around them so search has something to rank. Same ids as dev. Reuse the backup's writer and the `restore backup` loader (P6.4).
+  - Committed under `supabase/seed/` as NDJSON, under 1 MB, in a stable order so a rebuild gives a readable diff. No `profiles`, no `auth` rows, no admin ids.
+  - A README in the folder with the attributions (OFF under ODbL, Wikipedia text under CC BY-SA), as the ODbL export has.
+  - `npm run seed:local` loads it after `supabase db reset --local`. Say whether the SQL tests run before the seed or pass with it loaded, and which `[dev-data]` checks can now run locally.
+- **Out:** moving the specs (P6.14).
+- **Files:** `pipeline/src/exports/**`, `pipeline/src/cli.ts`, their tests, `supabase/seed/**`, `scripts/**`, `package.json`, `.github/workflows/ci.yml`, `supabase/README.md`, `docs/COMMANDS.md`.
+- **Verification:** two exports give identical files; loaded into a freshly reset local stack, every table reports exported = present = equal; as `anon` on the local stack, `get_product`, `get_company` and `search_products` return the same JSON as dev for each listed case; the folder's bytes; `npm run test:sql` passes in the order chosen.
+- **Done (2026-12-15, D-166):** `export seed` writes 22 tables (967 kB) to `supabase/seed/`; `restore seed` / `npm run seed:local` loads them (replacing `sources`, `categories`, `price_sanity_bounds` by dev's ids; moves sequences). Exports identical twice; every table exported = present = equal; `get_product`, `get_company`, `find_product_by_gtin` equal to dev for every spec case, `search_products` rows equal to dev's rows; `test:sql` 800/800 before and after the seed (CI `db` job runs both passes).

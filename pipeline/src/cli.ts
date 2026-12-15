@@ -77,6 +77,7 @@ import {
   readManifest,
   restoreToLocal,
 } from './exports/restore.ts';
+import { exportSeed, readSeedDir } from './exports/seed.ts';
 import { cleanupRaw, describePlan, kb } from './raw/cleanup.ts';
 import { budgetCheck, describeBudget } from './budget/check.ts';
 import { describeStale, staleCheck } from './budget/stale.ts';
@@ -98,6 +99,8 @@ export const USAGE = `Usage: npm run pipeline -- run <source> [--sample N] [--dr
        npm run pipeline -- export odbl
        npm run pipeline -- export backup [--out <dir>]
        npm run pipeline -- restore backup [<dir>]
+       npm run pipeline -- export seed [--out <dir>]
+       npm run pipeline -- restore seed [<dir>]
        npm run pipeline -- raw cleanup [--dry-run]
        npm run pipeline -- rows cleanup [--dry-run]
        npm run pipeline -- budget check [--out <alarms.json>] [--dry-run] [--scale <n>]
@@ -164,7 +167,9 @@ export type CliCommand =
   | { command: 'help' }
   | { command: 'export'; target: 'odbl' }
   | { command: 'export-backup'; outDir: string | null }
+  | { command: 'export-seed'; outDir: string | null }
   | { command: 'restore-backup'; dir: string | null }
+  | { command: 'restore-seed'; dir: string | null }
   | { command: 'raw-cleanup'; dryRun: boolean }
   | { command: 'rows-cleanup'; dryRun: boolean }
   | { command: 'budget-check'; dryRun: boolean; out: string | null; scale: number | null }
@@ -243,6 +248,12 @@ ${USAGE}`);
     };
   }
   if (values.scale !== undefined) throw new ConfigurationError('--scale is for budget check only.');
+  if (command === 'export' && sourceKey === 'seed') {
+    if (extra.length > 0) throw new ConfigurationError(`Unexpected arguments: ${extra.join(' ')}`);
+    const { out, ...rest } = values;
+    if (Object.keys(rest).length > 0) throw new ConfigurationError('export seed takes --out only.');
+    return { command: 'export-seed', outDir: out ?? null };
+  }
   if (command === 'export' && sourceKey === 'backup') {
     if (extra.length > 0) throw new ConfigurationError(`Unexpected arguments: ${extra.join(' ')}`);
     const { out, ...rest } = values;
@@ -250,21 +261,27 @@ ${USAGE}`);
       throw new ConfigurationError('export backup takes --out only.');
     return { command: 'export-backup', outDir: out ?? null };
   }
-  if (values.out !== undefined) throw new ConfigurationError('--out is for export backup only.');
+  if (values.out !== undefined)
+    throw new ConfigurationError('--out is for export backup and export seed only.');
   if (command === 'restore') {
-    if (sourceKey !== 'backup') {
-      throw new ConfigurationError(`Unknown restore: ${sourceKey ?? '(none)'}. Restores: backup.`);
+    if (sourceKey !== 'backup' && sourceKey !== 'seed') {
+      throw new ConfigurationError(
+        `Unknown restore: ${sourceKey ?? '(none)'}. Restores: backup, seed.`,
+      );
     }
     if (extra.length > 1)
       throw new ConfigurationError(`Unexpected arguments: ${extra.slice(1).join(' ')}`);
     if (Object.keys(values).length > 0)
-      throw new ConfigurationError('restore backup takes no options.');
-    return { command: 'restore-backup', dir: extra[0] ?? null };
+      throw new ConfigurationError(`restore ${sourceKey} takes no options.`);
+    return {
+      command: sourceKey === 'seed' ? 'restore-seed' : 'restore-backup',
+      dir: extra[0] ?? null,
+    };
   }
   if (command === 'export') {
     if (sourceKey !== 'odbl') {
       throw new ConfigurationError(
-        `Unknown export: ${sourceKey ?? '(none)'}. Exports: odbl, backup.`,
+        `Unknown export: ${sourceKey ?? '(none)'}. Exports: odbl, backup, seed.`,
       );
     }
     if (extra.length > 0) throw new ConfigurationError(`Unexpected arguments: ${extra.join(' ')}`);
@@ -534,6 +551,57 @@ export async function main(argv: string[], log: Logger = rootLogger): Promise<nu
     } catch (err) {
       const c = classifyError(err);
       log.error('backup export failed', { errorType: c.type, err });
+      return 1;
+    }
+  }
+
+  if (cmd.command === 'export-seed') {
+    try {
+      const outDir = resolve(userCwd(), cmd.outDir ?? 'supabase/seed');
+      const manifest = await exportSeed(getServiceClient(), { outDir, log });
+      const total = manifest.files.reduce((n, f) => n + f.bytes, 0);
+      process.stdout.write(
+        [
+          '',
+          `export seed: ${outDir}, ${total} B`,
+          ...manifest.files.map(
+            (f) =>
+              `  ${f.table.padEnd(26)} ${String(f.rows).padStart(6)} rows ${String(f.bytes).padStart(9)} B`,
+          ),
+          '',
+        ].join('\n'),
+      );
+      return 0;
+    } catch (err) {
+      const c = classifyError(err);
+      log.error('seed export failed', { errorType: c.type, err });
+      return 1;
+    }
+  }
+
+  if (cmd.command === 'restore-seed') {
+    try {
+      const dir = resolve(userCwd(), cmd.dir ?? 'supabase/seed');
+      const { manifest, tables } = readSeedDir(dir);
+      const started = Date.now();
+      const checks = restoreToLocal(tables, undefined, manifest.replaceAll);
+      const bad = checks.filter((c) => c.exported !== c.present || c.present !== c.equal);
+      process.stdout.write(
+        [
+          '',
+          `restore seed ${dir} into the local stack: ${bad.length === 0 ? 'ok' : 'MISMATCH'} in ${((Date.now() - started) / 1000).toFixed(1)} s`,
+          '  table                        exported  present    equal',
+          ...checks.map(
+            (c) =>
+              `  ${c.table.padEnd(26)} ${String(c.exported).padStart(10)} ${String(c.present).padStart(8)} ${String(c.equal).padStart(8)}`,
+          ),
+          '',
+        ].join('\n'),
+      );
+      return bad.length === 0 ? 0 : 1;
+    } catch (err) {
+      const c = classifyError(err);
+      log.error('seed restore failed', { errorType: c.type, err });
       return 1;
     }
   }
