@@ -4,10 +4,18 @@
 import { z } from 'zod';
 
 import { callAi } from './call.ts';
+import { checkSpend } from './guard.ts';
 import { mockTransport, type MockReply } from './mock.ts';
+import { pricesFor } from './prices.ts';
 import type { AiCallResult } from './types.ts';
 
-type MockReplyCase = { name: string; reply: MockReply; blocked?: boolean };
+type MockReplyCase = {
+  name: string;
+  reply: MockReply | MockReply[];
+  blocked?: boolean;
+  /** Runs the spend guard's rule with this run budget (P7.2). */
+  runBudgetUsd?: number;
+};
 
 /** A small reply shape with the features later schemas use: enums, numbers in a range, nested arrays. */
 export const selfTestSchema = z.object({
@@ -47,6 +55,20 @@ export const SELF_TEST_CASES: MockReplyCase[] = [
     },
   },
   { name: 'budget_blocked', reply: '{}', blocked: true },
+  // P7.2: a 429 with Retry-After, then a valid reply on the second attempt.
+  {
+    name: 'retry_then_ok',
+    reply: [
+      { status: 429, bodyText: '{"error":{"code":429,"message":"Rate limited"}}', retryAfter: '2' },
+      JSON.stringify({
+        rating: 'Good',
+        confidence: 0.6,
+        citations: [{ documentId: 'doc-1', quote: 'recalled 12 products in 2024' }],
+      }),
+    ],
+  },
+  // P7.2: the guard's own rule, with the default model's prices: a run budget below the worst case.
+  { name: 'run_budget_blocked', reply: '{}', runBudgetUsd: 0.00001 },
 ];
 
 /** What both runtimes print: the result without its latency, which differs run to run. */
@@ -55,16 +77,21 @@ export type SelfTestRow = Omit<AiCallResult<unknown>, 'latencyMs'> & {
   sentRequests: number;
   /** The body the module would have sent (it holds the JSON schema made by `z.toJSONSchema`). */
   sentBody: unknown;
+  /** The waits the module asked for between attempts, in ms. */
+  sleeps: number[];
 };
 
 export async function runSelfTest(): Promise<SelfTestRow[]> {
   const rows: SelfTestRow[] = [];
   for (const testCase of SELF_TEST_CASES) {
     const transport = mockTransport(testCase.reply);
+    const sleeps: number[] = [];
+    const runBudgetUsd = testCase.runBudgetUsd;
     const result = await callAi({
       transport,
       apiKey: 'sk-or-selftest-not-a-key',
       model: 'mock/model',
+      prices: runBudgetUsd === undefined ? undefined : pricesFor('anthropic/claude-haiku-5.5'),
       purpose: 'score_company',
       promptVersion: 'selftest@1',
       messages: [
@@ -75,7 +102,16 @@ export async function runSelfTest(): Promise<SelfTestRow[]> {
       schemaName: 'selftest_rating',
       maxTokens: 200,
       temperature: 0,
-      allowSend: testCase.blocked ? () => false : undefined,
+      allowSend: testCase.blocked
+        ? () => false
+        : runBudgetUsd !== undefined
+          ? ({ worstCaseUsd }) =>
+              checkSpend({ capUsd: 10, monthSpentUsd: 0, worstCaseUsd, mock: true, runBudgetUsd })
+          : undefined,
+      retry: { maxAttempts: 2, baseDelayMs: 1, maxDelayMs: 5_000 },
+      sleep: async (ms) => {
+        sleeps.push(ms);
+      },
     });
     const { latencyMs: _latency, ...rest } = result;
     rows.push({
@@ -83,6 +119,7 @@ export async function runSelfTest(): Promise<SelfTestRow[]> {
       ...rest,
       sentRequests: transport.requests.length,
       sentBody: transport.requests[0]?.body ?? null,
+      sleeps,
     });
   }
   return rows;

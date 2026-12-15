@@ -3,7 +3,7 @@
 import type { AiHttpRequest, AiHttpResponse, AiTransport } from './types.ts';
 
 /** A canned reply: the model's message content, or a whole HTTP response. */
-export type MockReply = string | { status: number; bodyText: string };
+export type MockReply = string | AiHttpResponse;
 
 export type MockTransport = AiTransport & {
   readonly requests: { url: string; body: unknown }[];
