@@ -57,7 +57,7 @@ In **Key fields**, the fields marked **(key)** are the ones the P0.11 data model
 | S21 | Corporations Canada (federal corporations) | Ownership (identity check) | **use** (low priority) |
 | S22 | OpenCorporates API | Ownership | **avoid** (licence and limits; revisit with D1) |
 | S23 | GDELT DOC 2.0 API | Articles | **use** |
-| S24 | Publisher RSS feeds | Articles | **use** (provisional feed list, D4; terms checked per feed) |
+| S24 | Publisher RSS feeds | Articles | **avoid** (all six provisional feeds dropped, P7.4, D-174; allow-list of three domains for GDELT links) |
 | S25 | Google News RSS | Articles | **avoid** |
 | S26 | NewsAPI (free tier) | Articles | **avoid** |
 | S27 | B Corp directory (B Lab) | Ratings evidence | **manual only** (cite per company, D6) |
@@ -511,29 +511,43 @@ Under CLAUDE.md ("Ask me before using a source whose terms prohibit automated ac
 | robots.txt | `www.gdeltproject.org` disallows `/data/` only. `api.gdeltproject.org/robots.txt` returns 404, so there are no restrictions. |
 | Access method | REST API (`api.gdeltproject.org/api/v2/doc/doc?query=…&mode=ArtList&format=json`). |
 | Auth | None. |
-| Rate limits | Unknown: none stated in the DOC 2.0 announcement. Use about 1/s and cache. |
+| Rate limits | No number is stated. The blog says "Our APIs are rate limited to protect the underlying ElasticSearch clusters" and points heavy users to the Web NGrams 3.0 dataset (https://blog.gdeltproject.org/ukraine-api-rate-limiting-web-ngrams-3-0/, read 2026-12-15). **Sarvis uses at most 1 request per 5 seconds**, backs off on 429 and caches. |
 | Ontario coverage | Global news including Canadian outlets (`sourcecountry:` filter). |
 | Freshness | Updated continuously. Searches cover a rolling **3 months** (https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/), so a scheduled job must collect regularly or miss items. |
 | Key fields | **article URL (key)**, **title (key)**, **seendate (key)**, domain/source (key), language, sourcecountry. |
+| Re-read 2026-12-15 | **Attribution:** "any use or redistribution of the data must include a citation to the GDELT Project and a link to this website (https://www.gdeltproject.org/)" (https://www.gdeltproject.org/about.html). No exact wording is set: the app shows "News links: GDELT Project" with that link on the articles section and the method page. **Limits** (https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/, dated 2017, so confirm on the first run): `maxrecords` up to 250 (default 75) in ArtList mode; `timespan` or start/end within the last 3 months, minimum 15 minutes; `sourcecountry` takes a name or FIPS code; `sourcelang` takes a language name. |
 | Est. rows / size | Matched articles only: about 10–50 per company per quarter × a few thousand companies. Tens of MB at most; a retention cap is needed (P0.11). |
 | Verdict | **use**: the main article discovery feed (Phase 7), with relevance and good/bad tagging into the review queue. |
 
 ### S24 Publisher RSS feeds (e.g. CBC, Globe and Mail, trade press)
 
-| Field | Value |
-|---|---|
-| Provides | Headlines, links, dates and short summaries from chosen outlets. |
-| Licence | Varies by publisher. Unknown for the example checked: https://www.cbc.ca/rss/ returned 403 to a non-browser fetch (checked 2026-10-26). |
-| Terms on automated access | Varies by publisher (RSS is meant for automated reading, but reuse terms differ). Unknown for CBC (as above). |
-| robots.txt | Varies by publisher (not fetched per feed: no feed list chosen yet). |
-| Access method | RSS/Atom. |
-| Auth | None. |
-| Rate limits | Per publisher. Poll at most hourly. |
-| Ontario coverage | Good for Canadian outlets. |
-| Freshness | Live. |
-| Key fields | item link (key), title (key), pubDate (key), feed/source (key). |
-| Est. rows / size | Small (store only matched items: headline, link, date). |
-| Verdict | **use** with a provisional feed list (D4, owner to narrow it later): CBC News Business, The Globe and Mail (Report on Business), Financial Post, Canadian Grocer (trade), Food in Canada (trade), The Narwhal (environment). Before any feed is added in Phase 7, check its terms and robots.txt and record them here. Store only headline, link and date, never full text. |
+Checked 2026-12-15 with our own User-Agent (`Sarvis-research/0.1`). Every feed URL answered; none passes both terms and robots.txt. **Verdict for the whole source: avoid. The owner dropped all six feeds on 2026-12-15 (D-174).** Headline-and-link items reach the app through GDELT (S23) instead, and the allow-list below decides which of those show without review.
+
+| Feed | Feed URL and how it answered | robots.txt | Terms (quoted) | Items | Verdict |
+|---|---|---|---|---|---|
+| S24a CBC News Business | `https://www.cbc.ca/webfeed/rss/rss-business` redirects to `rss.cbc.ca/lineup/business.xml`: HTTP 200 to our User-Agent (the 403 of 2026-10-26 no longer happens), `Cache-Control: max-age=120`. The channel says "FOR PERSONAL USE ONLY". | `Disallow` list has no feed path (`/cp/`, `/search/`, sports includes…). Allowed. | https://cbc.radio-canada.ca/en/vision/governance/terms-of-use-digital-services (the old termsofuse.html redirects there): "These terms also apply to the use of CBC/Radio-Canada news feeds. Any use other than for private purposes must be subject to an agreement with CBC/Radio-Canada". "You may not use any CBC/Radio-Canada digital services for business or commercial purposes without prior written permission." "You may place links to CBC/Radio-Canada digital pages on your own web pages or sites". https://www.cbc.ca/rss/commercial/ is a request form. | title, link, pubDate, description (HTML teaser) | **drop** (a link is allowed, the feed is private use only) |
+| S24b Globe and Mail, Report on Business | `https://www.theglobeandmail.com/arc/outboundfeeds/rss/category/business/`: HTTP 200, ETag and Last-Modified, `ttl` 1, hourly. | `/feeds/` is disallowed; the `arc/outboundfeeds` path is not. Allowed. | https://www.theglobeandmail.com/privacy-terms/terms-and-conditions/ s.8: "You may not... create a database, create a media monitoring service, aggregate, deep link, republish... by caching, scraping, harvesting, framing or similar means, without the prior written consent of The Globe and Mail". s.9 bars "any spider, robot, other automatic device or manual process to monitor, harvest or copy the Content". https://www.theglobeandmail.com/privacy-terms/licensing-and-permissions/: "permission to reprint the article headline and then link back to the full text of the article, on our website... for individual articles on a non-commercial basis". | title, link, description (one line), pubDate | **drop** (a headline with a link, one article at a time, is allowed; a feed reader is not) |
+| S24c Financial Post (Postmedia) | `https://financialpost.com/feed` answers 301 to the home page: **no feed**. | `Disallow: /feed$` and `/*/feed/$` for every agent. | Postmedia terms page not readable (the tool and `postmedia.com/terms-of-use/` 404). The RSL licence (https://common-assets.gprod.postmedia.digital/assets/postmedia-network-license.xml, robots.txt `X-RSL`): `republication` = `deny`; `ai-retrieval` and `ai-training` = `license-required`, `paid`. | none | **drop** |
+| S24d Canadian Grocer (EnsembleIQ) | `https://canadiangrocer.com/rss.xml` (also `/rss`): HTTP 200 `application/rss+xml`, 34 KB, no ETag. The `www.` host redirects to the bare domain. | `Disallow: /search`, `/secure-file/`. Allowed. | https://ensembleiq.com/terms (effective 2026-12-07) s.6: "The Services and the Content are for your personal use. You may not reproduce, duplicate, copy... publicly display... without the prior written consent of the owner." s.7: "We welcome links to the homepage of an EnsembleIQ Website... We do not permit framing or inline linking". Nothing on RSS, robots or scraping. | title, link, pubDate, description (image plus one line) | **drop** (terms are silent on feeds and restrictive on reuse; the owner chose not to ask) |
+| S24e Food in Canada (Annex) | `https://www.foodincanada.com/feed/`: HTTP 200, ETag, `max-age=3600`. | `Disallow: /feed/`, `/*feed/*`, `/*rss/*` for every agent. | Annex publishes only a privacy statement (https://www.annexbusinessmedia.com/privacy-policy/): no terms on content reuse found. | title, link, pubDate, one-line description | **drop** (robots.txt disallows the feed) |
+| S24f The Narwhal | `https://thenarwhal.ca/feed/`: HTTP 200, `max-age=7200`. A page invites readers to subscribe (https://thenarwhal.ca/rss-feeds/). | `Disallow: /wp-admin/` only. Allowed. | https://thenarwhal.ca/privacy-terms/: "You agree not to use any robot, spider, device, artificial intelligence software or mechanism or any manual process to monitor, search or copy the website or the content thereon." "...you agree that you will not employ 'screen scraping', 'database scraping' or any artificial intelligence technologies... to search, collect, store, re-organize, summarize or manipulate any content... without the express written consent of The Narwhal." Links are welcome if "not for a commercial purpose". | title, link, pubDate, description, full content | **drop** (the terms bar automated and AI reading; the feed is for human readers) |
+
+### S24g The article allow-list (owner, 2026-12-15, D-174)
+
+The allow-list names the domains whose **untagged** (`neutral`) GDELT links show without review (P7.26). We never fetch these sites for it: GDELT gives the URL, title and date, and the app shows the headline with a link out.
+
+| Domain | Terms on a headline with a link | Verdict |
+|---|---|---|
+| `cbc.ca` | "You may place links to CBC/Radio-Canada digital pages on your own web pages or sites" (s.2c) | **allow-list** |
+| `theglobeandmail.com` | "permission to reprint the article headline and then link back to the full text of the article, on our website... for individual articles on a non-commercial basis" (Licensing and permissions). Non-commercial only: revisit if D-015 changes. | **allow-list** |
+| `thenarwhal.ca` | Links welcome "provided... the link is not for a commercial purpose" (privacy-terms). Non-commercial only. | **allow-list** |
+| `canadiangrocer.com` | Terms silent on article links, restrictive on reuse | not listed |
+| `ctvnews.ca` (Bell Media) | s.4 bars making Content available "by caching, framing or similar means"; links are not addressed. robots.txt allows articles. | not listed |
+| `bloomberg.com` | Terms bar a database of any part of the Service; the linking section was read only through a summary | not listed (avoid) |
+| `globalnews.ca` (Corus) | Terms page is a script-only page, not read. robots.txt allows articles. | not listed (unread) |
+| `thestar.com`, `nationalpost.com`, `reuters.com`, `apnews.com`, `thecanadianpress.com` | Terms not read (the fetch tool blocked the hosts, or the page has none) | not listed (unread) |
+
+Links from any other domain go to review whatever their stance. Add a domain only after its terms are read and quoted here. Both listed non-commercial terms depend on D-015 (Sarvis is non-commercial for now).
 
 ### S25 Google News RSS
 

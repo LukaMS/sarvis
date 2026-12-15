@@ -317,19 +317,6 @@ Planned in P7.0 (D-170).
 - The Phase 4 rules (idempotent, decisions don't get overwritten, gold sets are real data split into tune and test halves), the Phase 5 rules (admin writes go through audited RPCs; the admin look; tests never decide real rows) and the Phase 6 rules for workflows and purges (in `docs/PLAN_ARCHIVE.md` once Phase 6 closes) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P7.4 🟡 Research: the publisher feed list
-- **Slice:** articles.
-- **Goal:** a short list of publisher feeds whose terms allow what we do with them, approved by the owner.
-- **Deps:** P7.0.
-- **In:**
-  - The provisional list (SOURCES S24, D-013 D4): CBC News Business, The Globe and Mail Report on Business, Financial Post, Canadian Grocer, Food in Canada, The Narwhal. For each: the feed URL, the terms on RSS use and on linking with a headline (quoted, URL, date), robots.txt for the feed path, how often it may be polled, and whether items carry a description. CBC answered 403 to a non-browser fetch on 2026-10-26: try with our User-Agent and say what happens.
-  - Re-read GDELT's terms (S23): whether the DOC API now states a rate limit, and what attribution the app must show.
-  - The allow-list is by domain: the publishers whose untagged links may show without review (owner, 2026-12-15). Start from the approved feeds, and propose the other outlets GDELT is likely to return for our companies (the main Canadian dailies and the wire services), each with the same terms check on linking with a headline.
-  - 🟡 The owner narrows and approves the feed list and the allow-list. A feed whose terms prohibit automated reading or headline reuse is dropped.
-- **Out:** reading feeds on a schedule (P7.24, P7.29).
-- **Files:** `docs/catalog/SOURCES.md` (S23, S24 with one sub-entry per feed), `docs/DECISIONS.md`.
-- **Verification:** each feed has quoted terms, a robots.txt result and a verdict with the check date; the approved feeds and allow-listed domains are in SOURCES with the owner's approval date.
-
 ### [ ] P7.5 The scoring list
 - **Slice:** scoring.
 - **Goal:** one ordered list of the companies to score, by products covered, with each one's identity checked.
@@ -593,6 +580,7 @@ Planned in P7.0 (D-170).
 - **Verification:** unit tests on recorded responses; on the local stack two runs, the second writing 0 rows; on the hosted project `run gdelt --sample 10 --dry-run`, then the sample: articles per company, 5 example records, the domains seen with counts (for the allow-list), validation failures; table bytes.
 
 ### [ ] P7.24 Publisher feeds
+- **⏸ No feed is approved (D-174, 2026-12-15): skip this task unless the owner approves a feed later.** P7.29 and P7.31 treat it as not applicable.
 - **Slice:** articles.
 - **Goal:** items from the approved feeds that name a catalog company or brand are in `documents`.
 - **Deps:** P7.23, P6.16.
@@ -1084,3 +1072,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P7.1 Spike: one AI module, two runtimes
 - [x] P7.2 AI module: real calls, the cost log and the spend guard
 - [x] P7.3 Research: evidence sources for the five rubric categories
+- [x] P7.4 Research: the publisher feed list

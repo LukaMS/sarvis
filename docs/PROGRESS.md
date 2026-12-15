@@ -10,6 +10,20 @@ Newest entry first.
 
 ---
 
+## 2026-12-15 — P7.4 Research: the publisher feed list (done)
+
+**What changed** (docs only, D-174): SOURCES S24 rewritten as six feed cards (S24a to S24f, terms quoted with URL and date, robots.txt, how the feed answered) and the allow-list table (S24g); S23 (GDELT) re-read.
+- **Feeds:** all six answered to our User-Agent (CBC's old 403 is gone) but none passes terms plus robots. CBC: private use only. Globe: no caching or aggregating. Financial Post: no feed, republication denied. Food in Canada: robots disallows the feed. Narwhal: bans bots and AI. Canadian Grocer: terms restrictive, silent on feeds. **You dropped all six.**
+- **Allow-list (yours):** `cbc.ca`, `theglobeandmail.com`, `thenarwhal.ca`. The Globe and Narwhal permissions are non-commercial only (D-015). Star, National Post, Global, Reuters, AP: terms unreadable by the tool, so not listed.
+- **GDELT:** no numeric limit published; we use at most 1 request per 5 s. Credit "News links: GDELT Project" with a link. `maxrecords` 250, 3-month window (2017 post: confirm on the first run).
+- **Plan:** P7.24 (publisher feeds) now has a ⏸ line: skipped unless a feed is approved later.
+
+**Verified:** each feed has quoted terms, a robots result and a verdict dated 2026-12-15; the approved list and your answer are in SOURCES and DECISIONS. About 45 requests, all one-off. No code, no test.
+
+**Next:** P7.5 (the scoring list).
+
+---
+
 ## 2026-12-15 — P7.3 Research: evidence sources for the five rubric categories (done)
 
 **What changed** (docs only): `docs/catalog/SOURCES.md` section 8, S31 to S60: 30 cards (terms quoted with URL and date, robots.txt, access, join key, verdict), the 10-company lookup tables per category, the least evidence per category and the build order.
