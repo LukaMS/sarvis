@@ -1521,3 +1521,16 @@ The independent review (`docs/REVIEW.md`) ended with eight questions. The owner 
 - **Retries:** 3 attempts, on HTTP 429 and 5xx only, waiting `Retry-After` (at most 30 s) or 1 s then 2 s. One `ai_calls` row per call, not per attempt, with `latency_ms` covering all attempts. Timeouts (60 s per attempt) and connection failures are not retried.
 - **Node reads its AI environment in `pipeline/src/ai/env.ts`, not `pipeline/src/env.ts`,** because of the freeze until P6.16. It reuses `parseMonthlyCapUsd`. P7.29 may fold it in.
 - **Hosted project:** the `openrouter` source row and `ai_month_spend_usd()` are migration `20261215171833_ai_module`. The local seed's `sources.ndjson` got the row by hand, with dev's id, because `seed:local` replaces `sources` wholesale.
+
+## D-173 Evidence sources with limited terms — Accepted (owner, 2026-12-15)
+
+The six questions P7.3 left (SOURCES §8.9), read against D-015's commercial status: Sarvis is non-commercial for now, and a non-commercial-only source is flagged and kept separable so it can be dropped if that changes.
+- **Avoid CDP (S34), Elections Ontario (S53), OpenSecrets (S55) and FEC (S56).** Their terms ban scraping, commercial use or AI use. Their categories are covered elsewhere (environment: WBA, GHGRP, NPRI; politics: US LDA, the Registry of Lobbyists).
+- **BBFAW (S39): use it now, by hand, with a citation and a link,** flagged non-commercial-only. One PDF a year, about 150 companies, so manual entry costs little. The owner emails the BBFAW Secretariat for written authorisation, which covers a later commercial Sarvis. Tier 6 reads "not disclosed", never "poor" (S39).
+- **SBTi (S33): automated.** The weekly XLSX is downloaded by a pipeline source (P7.17), joined on LEI or ISIN, and shown with the credit "Science Based Targets initiative". Flagged non-commercial-only. Asking SBTi is optional.
+- **canada.ca pages (Competition Bureau S54, S-211 pages): a headline, its date, the URL and Sarvis's own one-line summary are within the terms.** The page's full text is never republished. The S-211 dataset itself is under the Open Government Licence - Canada, which allows commercial use; only the canada.ca pages carry the non-commercial wording.
+- **Registry of Lobbyists (S51): manual, once the owner has read its licence in a browser.** If it is a standard open-data licence, a monthly download by hand is accepted. Its rows go into our tables and the scorer reads them as evidence at run time, which is not model training (the robots file says `ai-train=no`). No script fetches it (robots disallows ClaudeBot and Cloudflare blocks scripts). Until the licence is read it isn't used.
+- **Tax-haven list for the Exhibit 21 count (P7.6): start from the US GAO's 2008 list (GAO-08-778),** a US government work built for counting Exhibit 21 subsidiaries. P7.6 checks its contents and terms, drafts the list, and the owner reviews it with the rubric. The haven count is context, never a negative on its own: many subsidiaries in such places (Ireland, for example) are real operations.
+- **Unchanged:** BHRRC and KnowTheChain (S46, S47) stay cite-by-hand only, because their terms couldn't be read.
+
+**Why:** owner answers to P7.3's list, 2026-12-15, following the recommendations given.
