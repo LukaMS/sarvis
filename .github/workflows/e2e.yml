@@ -1,7 +1,7 @@
 # The Playwright web e2e (P6.14, D-167) on a local Supabase stack with the seed catalog (P6.13), on
 # every push and pull request. No secrets: scripts/e2e.mjs reads the stack's demo keys from
 # `supabase status`, builds the web app against it, creates the test users in its auth service and
-# refuses to run if the export names the dev project. Its own workflow, not a job in ci.yml, so a
+# refuses to run if the export names the hosted project. Its own workflow, not a job in ci.yml, so a
 # session watches the quick CI run and nobody waits for this one: a red run on main opens a
 # `pipeline-failure` issue, which the next session reads first (D-143).
 name: E2E
@@ -83,8 +83,8 @@ jobs:
       - name: Playwright e2e
         run: npm run e2e
 
-  # A red run on main opens one `pipeline-failure` issue (or comments on the open one), as the Dev DB
-  # checks did while they ran the e2e (D-143). Its own job, so the only token that can write issues
+  # A red run on main opens one `pipeline-failure` issue (or comments on the open one), as every
+  # workflow nobody watches does (D-143). Its own job, so the only token that can write issues
   # never meets the code the tests run. The body holds links only.
   report:
     needs: e2e

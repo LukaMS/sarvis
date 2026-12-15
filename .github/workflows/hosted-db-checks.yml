@@ -1,0 +1,92 @@
+# Read-only checks of the hosted project (P6.15, D-168; it was `Dev DB checks`): the SQL GTIN helpers,
+# the taxonomy seed and its coverage, the size parser on every stored quantity, and the legacy
+# takeover. They read the real catalog, so they run after the daily OFF run (and its derived chain),
+# not on every push. Nothing here writes: the checks that write and the Playwright e2e run on the
+# local stack (ci.yml, e2e.yml), with no secrets.
+#
+# `workflow_run` fires when a `Pipeline OFF` run on main completes; only a scheduled one starts the
+# checks (the Sunday cleanups run there too, so the checks may run more than once that day). By hand:
+# `gh workflow run hosted-db-checks.yml`. Never on push or pull_request. The logs are public (D-003):
+# the pipeline logger redacts keys, Actions masks every secret, and the checks print counts, not row data.
+name: Hosted DB checks
+
+on:
+  workflow_run:
+    workflows: [Pipeline OFF]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# The pipeline needs an explicit target (P6.12, D-165): `dev` is the hosted project until the
+# Phase 10 lock-down renames it, so the URL secret must be its URL or the checks refuse to start.
+env:
+  PIPELINE_TARGET: dev
+
+# Shared with every workflow that writes to the hosted project, so a check never reads mid-import.
+concurrency:
+  group: dev-db
+  queue: max
+
+jobs:
+  checks:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      # Fail at once, naming the missing secret, before a check fails on it less clearly.
+      - name: Check the secrets are set
+        run: |
+          missing=""
+          [ -n "$EXPO_PUBLIC_SUPABASE_URL" ] || missing="$missing SUPABASE_URL"
+          [ -n "$EXPO_PUBLIC_SUPABASE_ANON_KEY" ] || missing="$missing SUPABASE_ANON_KEY"
+          [ -n "$SUPABASE_SERVICE_ROLE_KEY" ] || missing="$missing SUPABASE_SERVICE_ROLE_KEY"
+          if [ -n "$missing" ]; then
+            echo "Missing Actions secrets:$missing"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      # Each check runs even when one before it failed, so one red run shows every failure.
+      - name: check:gtin
+        run: npm run check:gtin --workspace @sarvis/pipeline
+      - name: check:taxonomy
+        if: ${{ !cancelled() }}
+        run: npm run check:taxonomy --workspace @sarvis/pipeline
+      - name: check:units
+        if: ${{ !cancelled() }}
+        run: npm run check:units --workspace @sarvis/pipeline
+      - name: check:takeover
+        if: ${{ !cancelled() }}
+        run: npm run check:takeover --workspace @sarvis/pipeline
+
+  # A red run opens one issue (or comments on the open one); the next session reads the open issues
+  # first (D-143). Its own job, so the token that can write issues never meets the hosted secrets or
+  # the code the checks run. The body holds links only.
+  report:
+    needs: checks
+    # Not `failure()` alone: a checks job that hits its timeout ends cancelled.
+    if: ${{ always() && (needs.checks.result == 'failure' || needs.checks.result == 'cancelled') && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Open or update the failure issue
+        uses: ./.github/actions/failure-issue
+        with:
+          title: Hosted DB checks failed

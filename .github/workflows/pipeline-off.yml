@@ -128,8 +128,8 @@ jobs:
 
       - name: Run OFF
         env:
-          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_DEV_URL }}
-          SUPABASE_DEV_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_DEV_SERVICE_ROLE_KEY }}
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           PIPELINE_CONTACT_EMAIL: ${{ secrets.PIPELINE_CONTACT_EMAIL }}
           MODE: ${{ inputs.mode || 'auto' }}
         # Exit 2 (completed with errors) fails the job too, so it opens an issue.
@@ -175,8 +175,8 @@ jobs:
       # One run row per job; the chain stops at the first job that doesn't complete cleanly.
       - name: Run the derived chain
         env:
-          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_DEV_URL }}
-          SUPABASE_DEV_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_DEV_SERVICE_ROLE_KEY }}
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: npm run pipeline -- chain derived
 
       - name: Open or update the failure issue
@@ -200,8 +200,8 @@ jobs:
       # Prints one line per run and reason, then reads one file of every protected run back.
       - name: Raw-retention cleanup
         env:
-          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_DEV_URL }}
-          SUPABASE_DEV_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_DEV_SERVICE_ROLE_KEY }}
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           DRY_RUN: ${{ inputs.task == 'raw-cleanup-dry-run' && '--dry-run' || '' }}
         run: npm run pipeline -- raw cleanup $DRY_RUN
 
@@ -231,8 +231,8 @@ jobs:
       # Prints counts per rule and the reasons rows were kept: no row contents.
       - name: Row-retention cleanup
         env:
-          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_DEV_URL }}
-          SUPABASE_DEV_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_DEV_SERVICE_ROLE_KEY }}
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           DRY_RUN: ${{ inputs.task == 'rows-cleanup-dry-run' && '--dry-run' || '' }}
         run: npm run pipeline -- rows cleanup $DRY_RUN
 
@@ -262,8 +262,8 @@ jobs:
       # OpenRouter line is skipped while it is empty.
       - name: Budget check
         env:
-          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_DEV_URL }}
-          SUPABASE_DEV_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_DEV_SERVICE_ROLE_KEY }}
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           OPENROUTER_MONTHLY_CAP_USD: ${{ vars.OPENROUTER_MONTHLY_CAP_USD }}
           SCALE: ${{ inputs.budget_scale }}
         run: npm run pipeline -- budget check --out "$RUNNER_TEMP/budget-alarms.json" ${SCALE:+--scale "$SCALE"}
@@ -295,8 +295,8 @@ jobs:
       # Prints one line per file: rows and bytes, never the rows themselves.
       - name: Export the backup to the backups bucket
         env:
-          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_DEV_URL }}
-          SUPABASE_DEV_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_DEV_SERVICE_ROLE_KEY }}
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: npm run pipeline -- export backup --out "$RUNNER_TEMP/backup"
 
       # A deploy key with write access to that repository only (secret BACKUP_REPO_DEPLOY_KEY).
@@ -345,8 +345,8 @@ jobs:
 
       - name: Stale check
         env:
-          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_DEV_URL }}
-          SUPABASE_DEV_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_DEV_SERVICE_ROLE_KEY }}
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           SCALE: ${{ inputs.stale_scale }}
         run: npm run pipeline -- budget stale --out "$RUNNER_TEMP/stale-alarms.json" ${SCALE:+--scale "$SCALE"}
 

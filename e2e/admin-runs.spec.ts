@@ -8,13 +8,13 @@ import { randomUUID } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 
-import { devAdminEnv } from '../scripts/dev-create-test-user';
+import { localAdminEnv } from '../scripts/dev-create-test-user';
 import { collectConsoleErrors, tap } from './helpers';
 import { ADMIN_STORAGE_STATE, SHELL_USER, passwordFor } from './users';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
-const { url, key } = devAdminEnv();
+const { url, key } = localAdminEnv();
 const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 
 const tag = randomUUID().slice(0, 8);

@@ -1,5 +1,6 @@
-// Prints a password-reset link for a user on the DEV Supabase project, without sending an email (P1.15).
-// Uses SUPABASE_DEV_SERVICE_ROLE_KEY, so it is Node-only, never bundled, and refuses any project but dev.
+// Prints a password-reset link for a user on the local Supabase stack, without sending an email (P1.15).
+// Uses the stack's service-role key, so it is Node-only and never bundled; any target but the local
+// stack is refused (P6.15, D-168).
 //
 // Since P1.18 the app only accepts PKCE links, which only the device that asked for the reset can
 // redeem. This admin link is an implicit-flow link (tokens in the fragment), so the app refuses it with
@@ -8,14 +9,14 @@
 //
 //   npm run dev:recovery-link -- --email you+test@example.com [--redirect exp://127.0.0.1:8081/--/]
 //
-// --redirect defaults to the web dev server. It must be in the dev project's allowed redirect URLs, or
+// --redirect defaults to the web dev server. It must be in the local stack's allowed redirect URLs (supabase/config.toml), or
 // Supabase falls back to the Site URL. The link signs its holder in once, within an hour: treat it like
-// a password and only use it for dev test users.
+// a password and only use it for local test users.
 import { createClient } from '@supabase/supabase-js';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
-import { devAdminEnv } from './dev-create-test-user.ts';
+import { localAdminEnv } from './dev-create-test-user.ts';
 
 export const DEFAULT_REDIRECT = 'http://localhost:8081/';
 
@@ -23,7 +24,7 @@ export async function generateRecoveryLink(
   email: string,
   redirectTo: string = DEFAULT_REDIRECT,
 ): Promise<string> {
-  const { url, key } = devAdminEnv();
+  const { url, key } = localAdminEnv();
   const client = createClient(url, key, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
@@ -41,7 +42,7 @@ export async function generateRecoveryLink(
  * recovery token server-side, so it signs nobody in anywhere else. e2e only.
  */
 export async function recoverySessionJson(email: string): Promise<string> {
-  const { url, key } = devAdminEnv();
+  const { url, key } = localAdminEnv();
   const client = createClient(url, key, {
     auth: { autoRefreshToken: false, persistSession: false },
   });

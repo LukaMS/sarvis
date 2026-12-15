@@ -1,6 +1,8 @@
-// Creates (or resets) a confirmed email/password user on the PIPELINE_TARGET's Supabase project (dev,
-// or the local stack), for e2e tests and manual checks (D-015 option a). Uses the target's
-// service-role key, so it is Node-only, never bundled, and refuses any other project (P6.12).
+// Creates (or resets) a confirmed email/password user on the local Supabase stack, for the e2e suite
+// and manual checks (D-015 option a). Local stack only (P6.15, D-168): the npm script runs through
+// scripts/local-stack.mjs, and `localAdminEnv` refuses any other PIPELINE_TARGET, so no test user is
+// ever made on the hosted project. To make a real person an admin there, use `npm run admin:set-role`.
+// Uses the stack's service-role key, so it is Node-only and never bundled.
 //
 //   npm run dev:test-user -- --email you+test@example.com --password '<8+ chars>' [--name 'Test User'] [--role admin]
 //
@@ -10,7 +12,7 @@ import { createClient } from '@supabase/supabase-js';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
-import { parseEnv } from '../pipeline/src/env.ts';
+import { parseEnv, requireTarget } from '../pipeline/src/env.ts';
 
 export interface TestUserOptions {
   email: string;
@@ -23,13 +25,14 @@ export interface TestUserOptions {
 export type TestUserRole = 'user' | 'admin';
 
 /**
- * The URL and service-role key of the PIPELINE_TARGET's project (P6.12, D-165): the pipeline's
- * env module decides, so `dev` must be the dev project and `local` the local stack, and anything
- * else (the legacy project included) is refused by variable name.
+ * The local stack's URL and service-role key (P6.15, D-168). The pipeline's env module checks the
+ * URL against the target, and any target but `local` is refused: test users and the e2e's admin
+ * client never reach the hosted project.
  */
-export function devAdminEnv(env: NodeJS.ProcessEnv = process.env): { url: string; key: string } {
-  const { supabaseUrl, serviceRoleKey } = parseEnv(env);
-  return { url: supabaseUrl, key: serviceRoleKey };
+export function localAdminEnv(env: NodeJS.ProcessEnv = process.env): { url: string; key: string } {
+  const parsed = parseEnv(env);
+  requireTarget(parsed, 'local', 'Making test users');
+  return { url: parsed.supabaseUrl, key: parsed.serviceRoleKey };
 }
 
 /** Creates the user, or resets an existing one. Returns the user's id. */
@@ -40,7 +43,7 @@ export async function ensureTestUser({
   role,
 }: TestUserOptions): Promise<string> {
   if (password.length < 8) throw new Error('The password needs at least 8 characters.');
-  const { url, key } = devAdminEnv();
+  const { url, key } = localAdminEnv();
   const client = createClient(url, key, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
@@ -53,7 +56,7 @@ export async function ensureTestUser({
   return id;
 }
 
-type Admin = ReturnType<typeof createClient>['auth']['admin'];
+export type Admin = ReturnType<typeof createClient>['auth']['admin'];
 
 async function upsertAuthUser(
   admin: Admin,
@@ -85,7 +88,7 @@ async function upsertAuthUser(
   return data.user.id;
 }
 
-async function findUserByEmail(admin: Admin, email: string): Promise<string | null> {
+export async function findUserByEmail(admin: Admin, email: string): Promise<string | null> {
   const perPage = 200;
   for (let page = 1; ; page++) {
     const { data, error } = await admin.listUsers({ page, perPage });
@@ -120,7 +123,7 @@ async function main() {
   });
   // The id, email and role only; never the password or key.
   console.log(
-    `Test user ready on the dev project: ${values.email.trim().toLowerCase()} (${id})${role ? `, role ${role}` : ''}`,
+    `Test user ready on the local stack: ${values.email.trim().toLowerCase()} (${id})${role ? `, role ${role}` : ''}`,
   );
 }
 

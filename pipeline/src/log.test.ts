@@ -26,7 +26,7 @@ describe('log', () => {
       service_role_key: 'sr-secret-1',
       headers: { Authorization: 'Bearer sr-secret-2', 'set-cookie': 'sid=sr-secret-3' },
       attempts: [{ password: 'sr-secret-4' }],
-      SUPABASE_DEV_SERVICE_ROLE_KEY: 'sr-secret-5',
+      SUPABASE_SERVICE_ROLE_KEY: 'sr-secret-5',
     });
     const line = lines[0]!.line;
     expect(line).not.toMatch(/sr-secret/);
@@ -35,7 +35,7 @@ describe('log', () => {
     expect(out.headers.Authorization).toBe(REDACTED);
     expect(out.headers['set-cookie']).toBe(REDACTED);
     expect(out.attempts[0].password).toBe(REDACTED);
-    expect(out.SUPABASE_DEV_SERVICE_ROLE_KEY).toBe(REDACTED);
+    expect(out.SUPABASE_SERVICE_ROLE_KEY).toBe(REDACTED);
   });
 
   it('redacts the contact email and the User-Agent that carries it (D-015)', () => {

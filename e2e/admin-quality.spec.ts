@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 
-import { devAdminEnv } from '../scripts/dev-create-test-user';
+import { localAdminEnv } from '../scripts/dev-create-test-user';
 import { collectConsoleErrors, tap } from './helpers';
 import { ADMIN_STORAGE_STATE } from './users';
 
@@ -11,7 +11,7 @@ test.use({ viewport: { width: 1280, height: 800 } });
 
 const toNumber = (t: string | null) => Number((t ?? '').replace(/[^0-9.]/g, ''));
 
-const { url, key } = devAdminEnv();
+const { url, key } = localAdminEnv();
 const service = createClient(url, key, {
   auth: { persistSession: false, autoRefreshToken: false },
 });

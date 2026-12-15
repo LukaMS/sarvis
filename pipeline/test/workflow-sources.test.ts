@@ -124,7 +124,7 @@ describe('pipeline-sources workflow', () => {
     const secrets = [...text.matchAll(/\$\{\{\s*secrets\.(\w+)\s*\}\}/g)].map((m) => m[1]);
     expect(secrets.filter((s) => s === 'PIPELINE_CONTACT_EMAIL')).toHaveLength(1);
     expect(job('sec-edgar')).toContain('secrets.PIPELINE_CONTACT_EMAIL');
-    expect(text).toMatch(/EXPO_PUBLIC_SUPABASE_URL: \$\{\{ secrets\.SUPABASE_DEV_URL \}\}/);
+    expect(text).toMatch(/EXPO_PUBLIC_SUPABASE_URL: \$\{\{ secrets\.SUPABASE_URL \}\}/);
     expect(text).not.toMatch(/echo[^\n]*secrets\./);
   });
 

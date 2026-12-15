@@ -7,13 +7,13 @@ import { createClient } from '@supabase/supabase-js';
 import { randomBytes } from 'node:crypto';
 
 import { parseTarget, urlMatchesTarget } from '../pipeline/src/env';
-import { devAdminEnv, ensureTestUser } from '../scripts/dev-create-test-user';
+import { localAdminEnv, ensureTestUser } from '../scripts/dev-create-test-user';
 import { sweepStaleFixtures } from './sweep-stale-fixtures';
 import { ADMIN_STORAGE_STATE, ADMIN_USER, AUTH_USER, SHELL_USER, STORAGE_STATE } from './users';
 
 /**
  * The suite runs on the local stack only (P6.14, D-167): the pipeline target, the service-role client's
- * URL and the URL the app was built with must all be local, and the dev service-role key absent.
+ * URL and the URL the app was built with must all be local, and the hosted service-role key absent.
  */
 export function assertLocalStack(env: NodeJS.ProcessEnv = process.env): void {
   const refuse = (why: string) => {
@@ -34,12 +34,13 @@ export function assertLocalStack(env: NodeJS.ProcessEnv = process.env): void {
   if (env.EXPO_PUBLIC_SUPABASE_URL !== env.SUPABASE_LOCAL_URL) {
     refuse("the app is not built with the local stack's URL");
   }
-  if (env.SUPABASE_DEV_SERVICE_ROLE_KEY) refuse('the dev service-role key is in the environment');
+  if (env.SUPABASE_SERVICE_ROLE_KEY)
+    refuse("the hosted project's service-role key is in the environment");
 }
 
 export default async function globalSetup(config: FullConfig) {
   assertLocalStack();
-  const { url, key } = devAdminEnv();
+  const { url, key } = localAdminEnv();
   await sweepStaleFixtures(
     createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }),
   );
