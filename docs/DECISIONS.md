@@ -1498,3 +1498,26 @@ The independent review (`docs/REVIEW.md`) ended with eight questions. The owner 
 - **`ai-selftest` stays** as a local self-test (`index.ts` for the edge runtime, `check.ts` for plain Deno). It is never deployed: `fn:deploy` names `off-lookup` only.
 - **The Deno check for CI (P7.29): `npx deno@2`.** It downloads ~40 MB and needs no stack. `supabase functions serve` needs the local stack and the 1.1 GB edge-runtime image. `edge_runtime` stays off in `config.toml` (`functions serve` starts the runtime itself), so CI's stack start is unchanged.
 - **Rejected:** a copy or build step (not needed); `deno.land/x/zod` (a second zod source, and Node couldn't use it).
+
+## D-172 The AI module's money rules: default model, cost source, spend guard, cost log — Accepted (P7.2)
+
+- **Default model `anthropic/claude-haiku-5.5`** (`OPENROUTER_MODEL` overrides it). From the 375 models that support structured output (`GET /api/v1/models?supported_parameters=structured_outputs`, 2026-12-15), it has US$0.10 per million input tokens and US$0.50 per million output, the same on all 3 endpoints that support structured output, so its cost is predictable. Above 100k prompt tokens the price is 5x. A company at five calls of ~8k in and ~1k out costs about US$0.0065; the 38 companies of the 80% list cost about US$0.25.
+  - **Rejected: `openai/gpt-6-luna`.** It is cheaper at its best endpoint (0.05 / 0.25) but costs up to 0.20 / 1.00 at others, so its worst case is twice Haiku's. It stays in `prices.ts` as an alternative.
+  - **Not chosen as the first default:** the very cheapest models (Solar Mini, Mistral Nemo, Gemma 3), which are small models with no track record here on a nested schema with quotes. Nothing was measured. The scorer is measured in P7.19, and a cheaper model can be tried there.
+  - **Neither model lists `temperature`.** Prompts for them leave it out (README).
+- **Cost source:** `usage.cost` from the response, which is OpenRouter's charge. Without it, the tokens at the price table (`costSource: prices`). A delivered reply with no usage at all counts its worst case, so spend is never under-counted. The first real call matched the price table to the digit.
+- **Price table in code (`prices.ts`), not fetched at run time.** It holds the highest price among a model's structured-output endpoints, with its prompt-size tiers, and the date it was checked. A model that isn't in the table can't make a real call (`createAiClient` throws), because the guard couldn't bound it. **Rejected:** reading `/models/<id>/endpoints` before each run. That adds a network dependency to the guard, and a price change would silently change the bound.
+- **The spend guard** (`checkSpend`, shared, so Phase 8's Deno side uses the same rule):
+  - Before every call, this UTC month's `ai_month_spend_usd()` plus the call's worst case must stay under 95% of `OPENROUTER_MONTHLY_CAP_USD`. The month's spend is read from the database before each call, so two jobs running at once both see it.
+  - The worst case is the request body at 3 characters a token, plus `maxTokens` of output, at the table's highest tier that applies.
+  - A per-run budget (`runBudgetUsd`) counts the run's own spend.
+  - With no cap set, every real call is refused. A mock needs no cap, but the run-budget and cap rules still apply to it (that is how the local check makes a blocked row).
+  - A refusal is a `budget_blocked` row with the reason in the result. `client.blocked` turns true, and the job stops its batch.
+  - The key's own credit limit on OpenRouter is the hard stop behind the guard. `GET /api/v1/key` is not read.
+- **The cost log** (`pipeline/src/ai/log.ts`, the module's `log` callback):
+  - The `ai_calls` row is written first, then the response, so spend is counted even if storing fails. A log failure throws, so a call that cost money never goes unrecorded.
+  - The response is stored under the new `openrouter` source (13 months, `retention.ts`). In a run, the file's seq is the `ai_calls.id`, so names never collide; outside a run it goes to `openrouter/adhoc/`. The request is never stored, because its headers hold the key.
+  - `cost_usd` is `numeric(10,6)`, so a call's cost is rounded to the micro-dollar (0.0000307 is stored as 0.000031). That is at most US$0.0000005 a call, well under the guard's margin.
+- **Retries:** 3 attempts, on HTTP 429 and 5xx only, waiting `Retry-After` (at most 30 s) or 1 s then 2 s. One `ai_calls` row per call, not per attempt, with `latency_ms` covering all attempts. Timeouts (60 s per attempt) and connection failures are not retried.
+- **Node reads its AI environment in `pipeline/src/ai/env.ts`, not `pipeline/src/env.ts`,** because of the freeze until P6.16. It reuses `parseMonthlyCapUsd`. P7.29 may fold it in.
+- **Hosted project:** the `openrouter` source row and `ai_month_spend_usd()` are migration `20261215171833_ai_module`. The local seed's `sources.ndjson` got the row by hand, with dev's id, because `seed:local` replaces `sources` wholesale.

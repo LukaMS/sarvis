@@ -31,6 +31,8 @@ const baseInput = {
   schema: selfTestSchema,
   schemaName: 'unit_rating',
   maxTokens: 100,
+  // P7.2 retries 429 and 5xx; the tests don't wait.
+  sleep: async () => undefined,
 };
 
 describe('shared AI module under Node', () => {
@@ -44,7 +46,12 @@ describe('shared AI module under Node', () => {
     const reply = { rating: 'Good', confidence: 0.9, citations: [{ documentId: 'd', quote: 'q' }] };
     const result = await callAi({ ...baseInput, transport: mockTransport(JSON.stringify(reply)) });
     expect(result).toMatchObject({ ok: true, status: 'ok', data: reply, mock: true });
-    expect(result.usage).toEqual({ inputTokens: 42, outputTokens: 17, costUsd: 0 });
+    expect(result.usage).toEqual({
+      inputTokens: 42,
+      outputTokens: 17,
+      costUsd: 0,
+      costSource: 'mock',
+    });
   });
 
   it('gives schema_error for a reply that breaks the schema', async () => {
@@ -105,7 +112,12 @@ describe('shared AI module under Node', () => {
     const transport = mockTransport('{}');
     const result = await callAi({ ...baseInput, transport, allowSend: async () => false });
     expect(result).toMatchObject({ status: 'budget_blocked', latencyMs: null, httpStatus: null });
-    expect(result.usage).toEqual({ inputTokens: 0, outputTokens: 0, costUsd: 0 });
+    expect(result.usage).toEqual({
+      inputTokens: 0,
+      outputTokens: 0,
+      costUsd: 0,
+      costSource: 'none',
+    });
     expect(transport.requests).toHaveLength(0);
   });
 

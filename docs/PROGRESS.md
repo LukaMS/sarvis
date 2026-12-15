@@ -3,6 +3,26 @@
 
 Newest entry first.
 
+## 2026-12-15 — P7.2 AI module: real calls, the cost log and the spend guard (done)
+
+**What changed** (D-172):
+- **Shared module** (`supabase/functions/_shared/ai/`): `prices.ts` (default `anthropic/claude-haiku-5.5` at US$0.10 / 0.50 per million tokens, plus `openai/gpt-6-luna`; highest endpoint price, prompt-size tiers, dated); `guard.ts` (`checkSpend`: 95% of the cap, run budget, no cap means no real call); `callAi` now retries 429/5xx (3 attempts, `Retry-After`), has a 60 s timeout, takes the cost from `usage.cost` (else the price table), and calls a `log` hook. The self-test has 8 cases (a retry, a run budget); Deno 2.9.9 `MATCH`.
+- **Node** (`pipeline/src/ai/`, new files only): `client.ts` (`createAiClient`; `blocked` stops a batch), `log.ts` (one `ai_calls` row, then the response through `raw_objects`), `env.ts` (`OPENROUTER_API_KEY`, `OPENROUTER_MODEL`), `smoke.ts`.
+- **Migration** `20261215171833_ai_module`, applied to the hosted project: the `openrouter` source and `ai_month_spend_usd()` (service role only). The row was also added to the seed by hand, with dev's id. New `supabase/tests/ai_spend.sql`.
+- `.env.example`, COMMANDS (smoke commands), the module README.
+
+**Verified:**
+- **Unit tests:** `pipeline/src/ai` 25/25 (schema error, invalid JSON, HTTP error, 429 then success, 5xx gives up after 3, no retry on a timeout, guard under and over the line and exactly at it, no cap, run budget, the key in no row, stored response, result, error or console line). `npm test` 1,829 pass; typecheck clean; eslint clean outside `.cache`.
+- **SQL:** `ai_spend.sql` 7/7, `ai_audit.sql` 30/30, `budget_stats.sql` 14/14, all after reset plus seed.
+- **Local stack:** `node scripts/local-stack.mjs node --experimental-strip-types --no-warnings=ExperimentalWarning pipeline/src/ai/smoke.ts --mock` wrote `ai_calls` 1 (ok, mock, cost 0) and `raw/openrouter/adhoc/<uuid>.json.gz` (306 B, expires in 13 months). Adding `--run-budget 0` wrote `ai_calls` 2 (`budget_blocked`, exit 2).
+- **The real call on the hosted project** (expected under US$0.0001): `ai_calls` 25, `smoke@1`, Haiku 5.5, 257 in + 10 out tokens, **US$0.0000307** from `usage.cost` (stored 0.000031), 1,779 ms, 1 attempt; month spend 0 → 0.000031. No raw file there (freeze). **Total real spend this task: US$0.000031.**
+
+**For you:** nothing. The key and the US$10 cap in `.env` work. If your OpenRouter key has no credit limit yet, add one: it is the hard stop behind the guard.
+
+**Next:** P7.3 (research: evidence sources for the five rubric categories).
+
+---
+
 ## 2026-12-15 — P7.1 Spike: one AI module, two runtimes (done)
 
 **What changed** (D-171): `supabase/functions/_shared/ai/`:

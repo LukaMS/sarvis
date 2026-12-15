@@ -4777,6 +4777,7 @@ export type Database = {
         Args: { p_field: string; p_id: string; p_note?: string }
         Returns: Json
       }
+      ai_month_spend_usd: { Args: Record<PropertyKey, never>; Returns: number }
       brand_company_subjects: {
         Args: { after_id: string; max_rows: number }
         Returns: {

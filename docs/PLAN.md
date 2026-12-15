@@ -317,23 +317,6 @@ Planned in P7.0 (D-170).
 - The Phase 4 rules (idempotent, decisions don't get overwritten, gold sets are real data split into tune and test halves), the Phase 5 rules (admin writes go through audited RPCs; the admin look; tests never decide real rows) and the Phase 6 rules for workflows and purges (in `docs/PLAN_ARCHIVE.md` once Phase 6 closes) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P7.2 🟡 AI module: real calls, the cost log and the spend guard
-- **Slice:** ai-module.
-- **Goal:** every AI call is logged with its cost, and no batch can spend past the cap.
-- **Deps:** P7.1.
-- **🟡 Owner action:** create an OpenRouter API key **with a credit limit** on OpenRouter's site (the limit is the hard stop if our guard fails; US$10 matches the monthly cap), and put it in `.env` as `OPENROUTER_API_KEY`, with `OPENROUTER_MONTHLY_CAP_USD=10`. If the key isn't there yet, build everything against the mock, leave the task unticked with a pause line (the marker in **How this file works**), and take the next one.
-- **In:**
-  - The module, complete: a configurable model with a cheap default (pick it from OpenRouter's current price list among the models that support structured output; name it and its prices in DECISIONS), a per-call `max_tokens`, a timeout, retries with backoff on 429 and 5xx only, the structured-output request, zod validation of the reply, and the cost taken from the response's usage (or computed from a price table if the response has none; say which).
-  - The caller passes a `log` function. The Node side (`pipeline/src/ai/`, new files) writes one `ai_calls` row per call (purpose, model, `prompt_version`, `rubric_version`, tokens, `cost_usd`, `latency_ms`, status, `mock`, `run_id`), stores the full response with `storeRaw` and links `response_raw_object_id`. A failed call is logged too.
-  - Spend guard: before a call, this month's `sum(cost_usd)` from `ai_calls` plus the call's worst case (`max_tokens` at the model's prices) must stay under 95% of `OPENROUTER_MONTHLY_CAP_USD` (`parseMonthlyCapUsd` in `pipeline/src/env.ts` reads it already; the budget monitor's critical line is the same 95%, BUDGET §6). Over it: no request, a `budget_blocked` row, and the caller stops its batch. With no cap configured, real calls are refused. A per-run budget argument stops a run earlier.
-  - Mock mode: `mock = true` rows cost 0 (the table checks it). It is the only mode in unit tests, e2e and CI.
-  - The key never appears in a log line, an error message, an `ai_calls` row or a raw file (request headers aren't stored). A test looks for it.
-  - One real call with the owner's key: a trivial structured prompt (`purpose = 'score_company'`, `prompt_version = 'smoke@1'`, no catalog write, its `ai_calls` row only: response storage is proven on the local stack, so the hosted `raw` bucket gets nothing new before P6.16). Report tokens, cost and latency.
-  - `.env.example`: `OPENROUTER_API_KEY` and `OPENROUTER_MODEL`.
-- **Out:** the GitHub secret, the repository variable and the CI step (P7.29). The key in the edge function secrets (Phase 8). Prompts (P7.7, P7.25, P7.27).
-- **Files:** `supabase/functions/_shared/ai/**`, `pipeline/src/ai/**` (new files only), `supabase/tests/ai_audit.sql` if a case is missing, `.env.example`, `docs/COMMANDS.md`, `docs/DECISIONS.md`.
-- **Verification:** unit tests (schema error, invalid JSON, HTTP error, a 429 then success, the guard under and over the line, no cap, the per-run budget, the key never logged); on the local stack a mock call writes one `ai_calls` row and one raw object, and a blocked call writes a `budget_blocked` row (the full command in PROGRESS; P7.29 makes it an npm script); the real call's `ai_calls` row on the hosted project, with its cost.
-
 ### [ ] P7.3 Research: evidence sources for the five rubric categories
 - **Slice:** evidence.
 - **Goal:** know, per category, where citable evidence about a company comes from and whether we may fetch it automatically, before any prompt is written.
@@ -1115,3 +1098,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 
 - [x] P7.0 Refine Phase 7
 - [x] P7.1 Spike: one AI module, two runtimes
+- [x] P7.2 AI module: real calls, the cost log and the spend guard

@@ -1,5 +1,7 @@
 [
   {
+    "attempts": 1,
+    "callId": null,
     "data": {
       "citations": [
         {
@@ -18,6 +20,7 @@
     "promptVersion": "selftest@1",
     "purpose": "score_company",
     "responseText": "{\"id\":\"gen-mock\",\"model\":\"mock/model\",\"choices\":[{\"finish_reason\":\"stop\",\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"rating\\\":\\\"Mixed\\\",\\\"confidence\\\":0.7,\\\"citations\\\":[{\\\"documentId\\\":\\\"doc-1\\\",\\\"quote\\\":\\\"recalled 12 products in 2024\\\"}]}\"}}],\"usage\":{\"prompt_tokens\":42,\"completion_tokens\":17,\"total_tokens\":59,\"cost\":0}}",
+    "rubricVersion": null,
     "sentBody": {
       "max_tokens": 200,
       "messages": [
@@ -80,14 +83,18 @@
       "temperature": 0
     },
     "sentRequests": 1,
+    "sleeps": [],
     "status": "ok",
     "usage": {
+      "costSource": "mock",
       "costUsd": 0,
       "inputTokens": 42,
       "outputTokens": 17
     }
   },
   {
+    "attempts": 1,
+    "callId": null,
     "error": "the reply does not match the schema",
     "httpStatus": 200,
     "issues": [
@@ -111,6 +118,7 @@
     "promptVersion": "selftest@1",
     "purpose": "score_company",
     "responseText": "{\"id\":\"gen-mock\",\"model\":\"mock/model\",\"choices\":[{\"finish_reason\":\"stop\",\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"rating\\\":\\\"Great\\\",\\\"confidence\\\":1.5,\\\"citations\\\":[]}\"}}],\"usage\":{\"prompt_tokens\":42,\"completion_tokens\":17,\"total_tokens\":59,\"cost\":0}}",
+    "rubricVersion": null,
     "sentBody": {
       "max_tokens": 200,
       "messages": [
@@ -173,14 +181,18 @@
       "temperature": 0
     },
     "sentRequests": 1,
+    "sleeps": [],
     "status": "schema_error",
     "usage": {
+      "costSource": "mock",
       "costUsd": 0,
       "inputTokens": 42,
       "outputTokens": 17
     }
   },
   {
+    "attempts": 1,
+    "callId": null,
     "error": "the reply is not JSON",
     "httpStatus": 200,
     "mock": true,
@@ -190,6 +202,7 @@
     "promptVersion": "selftest@1",
     "purpose": "score_company",
     "responseText": "{\"id\":\"gen-mock\",\"model\":\"mock/model\",\"choices\":[{\"finish_reason\":\"stop\",\"message\":{\"role\":\"assistant\",\"content\":\"Sure! Here is the rating: Mixed\"}}],\"usage\":{\"prompt_tokens\":42,\"completion_tokens\":17,\"total_tokens\":59,\"cost\":0}}",
+    "rubricVersion": null,
     "sentBody": {
       "max_tokens": 200,
       "messages": [
@@ -252,14 +265,18 @@
       "temperature": 0
     },
     "sentRequests": 1,
+    "sleeps": [],
     "status": "invalid_json",
     "usage": {
+      "costSource": "mock",
       "costUsd": 0,
       "inputTokens": 42,
       "outputTokens": 17
     }
   },
   {
+    "attempts": 2,
+    "callId": null,
     "error": "HTTP 429: Rate limited",
     "httpStatus": 429,
     "mock": true,
@@ -269,6 +286,7 @@
     "promptVersion": "selftest@1",
     "purpose": "score_company",
     "responseText": "{\"error\":{\"code\":429,\"message\":\"Rate limited\"}}",
+    "rubricVersion": null,
     "sentBody": {
       "max_tokens": 200,
       "messages": [
@@ -330,15 +348,19 @@
       },
       "temperature": 0
     },
-    "sentRequests": 1,
+    "sentRequests": 2,
+    "sleeps": [1],
     "status": "http_error",
     "usage": {
+      "costSource": "mock",
       "costUsd": 0,
       "inputTokens": 0,
       "outputTokens": 0
     }
   },
   {
+    "attempts": 1,
+    "callId": null,
     "error": "provider error: Provider down",
     "httpStatus": 200,
     "mock": true,
@@ -348,6 +370,7 @@
     "promptVersion": "selftest@1",
     "purpose": "score_company",
     "responseText": "{\"error\":{\"code\":502,\"message\":\"Provider down\"}}",
+    "rubricVersion": null,
     "sentBody": {
       "max_tokens": 200,
       "messages": [
@@ -410,14 +433,18 @@
       "temperature": 0
     },
     "sentRequests": 1,
+    "sleeps": [],
     "status": "http_error",
     "usage": {
+      "costSource": "mock",
       "costUsd": 0,
       "inputTokens": 0,
       "outputTokens": 0
     }
   },
   {
+    "attempts": 0,
+    "callId": null,
     "error": "the spend guard refused the call",
     "httpStatus": null,
     "mock": true,
@@ -427,10 +454,130 @@
     "promptVersion": "selftest@1",
     "purpose": "score_company",
     "responseText": null,
+    "rubricVersion": null,
     "sentBody": null,
     "sentRequests": 0,
+    "sleeps": [],
     "status": "budget_blocked",
     "usage": {
+      "costSource": "none",
+      "costUsd": 0,
+      "inputTokens": 0,
+      "outputTokens": 0
+    }
+  },
+  {
+    "attempts": 2,
+    "callId": null,
+    "data": {
+      "citations": [
+        {
+          "documentId": "doc-1",
+          "quote": "recalled 12 products in 2024"
+        }
+      ],
+      "confidence": 0.6,
+      "rating": "Good"
+    },
+    "httpStatus": 200,
+    "mock": true,
+    "model": "mock/model",
+    "name": "retry_then_ok",
+    "ok": true,
+    "promptVersion": "selftest@1",
+    "purpose": "score_company",
+    "responseText": "{\"id\":\"gen-mock\",\"model\":\"mock/model\",\"choices\":[{\"finish_reason\":\"stop\",\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"rating\\\":\\\"Good\\\",\\\"confidence\\\":0.6,\\\"citations\\\":[{\\\"documentId\\\":\\\"doc-1\\\",\\\"quote\\\":\\\"recalled 12 products in 2024\\\"}]}\"}}],\"usage\":{\"prompt_tokens\":42,\"completion_tokens\":17,\"total_tokens\":59,\"cost\":0}}",
+    "rubricVersion": null,
+    "sentBody": {
+      "max_tokens": 200,
+      "messages": [
+        {
+          "content": "Rate the company. Reply with JSON only.",
+          "role": "system"
+        },
+        {
+          "content": "<document id=\"doc-1\">recalled 12 products in 2024</document>",
+          "role": "user"
+        }
+      ],
+      "model": "mock/model",
+      "provider": {
+        "require_parameters": true
+      },
+      "response_format": {
+        "json_schema": {
+          "name": "selftest_rating",
+          "schema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "additionalProperties": false,
+            "properties": {
+              "citations": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "documentId": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "quote": {
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": ["documentId", "quote"],
+                  "type": "object"
+                },
+                "minItems": 1,
+                "type": "array"
+              },
+              "confidence": {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "rating": {
+                "enum": ["Good", "Mixed", "Poor"],
+                "type": "string"
+              }
+            },
+            "required": ["rating", "confidence", "citations"],
+            "type": "object"
+          },
+          "strict": true
+        },
+        "type": "json_schema"
+      },
+      "temperature": 0
+    },
+    "sentRequests": 2,
+    "sleeps": [2000],
+    "status": "ok",
+    "usage": {
+      "costSource": "mock",
+      "costUsd": 0,
+      "inputTokens": 42,
+      "outputTokens": 17
+    }
+  },
+  {
+    "attempts": 0,
+    "callId": null,
+    "error": "the spend guard refused the call: the run's spend US$0.00 plus the call's worst case US$0.00013 would pass its US$0.00001 budget",
+    "httpStatus": null,
+    "mock": true,
+    "model": "mock/model",
+    "name": "run_budget_blocked",
+    "ok": false,
+    "promptVersion": "selftest@1",
+    "purpose": "score_company",
+    "responseText": null,
+    "rubricVersion": null,
+    "sentBody": null,
+    "sentRequests": 0,
+    "sleeps": [],
+    "status": "budget_blocked",
+    "usage": {
+      "costSource": "none",
       "costUsd": 0,
       "inputTokens": 0,
       "outputTokens": 0
