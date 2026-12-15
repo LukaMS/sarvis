@@ -50,7 +50,7 @@ import {
   recordsOf,
   usableBrand,
 } from './map.ts';
-import { WD_ENDPOINT, classQuery, entitiesQuery, matchQuery } from './sparql.ts';
+import { WD_ENDPOINT, WD_ENDPOINT_V1, classQuery, entitiesQuery, matchQuery } from './sparql.ts';
 
 export { WD_JOB, WD_KEY, WD_VERSION } from './map.ts';
 
@@ -153,6 +153,10 @@ export function createWikidataSource(
     robotsExemptions: [
       {
         prefix: WD_ENDPOINT,
+        docs: 'https://www.wikidata.org/wiki/Wikidata:SPARQL_query_service/API',
+      },
+      {
+        prefix: WD_ENDPOINT_V1,
         docs: 'https://www.mediawiki.org/wiki/Wikidata_Query_Service/User_Manual',
       },
     ],

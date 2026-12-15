@@ -3,6 +3,17 @@
 
 Newest entry first.
 
+## 2026-12-15 — P6.17 Wikidata queries on WDQS v2 (done)
+
+**What changed** (D-163): `wikidata@1.9.0` queries `https://query-next.wikidata.org/sparql` (QLever); v1 stays exported as `WD_ENDPOINT_V1` and has its own robots exemption. Read the v2 notes: limits (about 240 requests a minute, 60 s timeout), no `hint:`/`bd:` effect, `mwapi` dropped; none of it touches our queries.
+**Compared on v1 and v2** (14 brand names, then 16 items): match 99 rows each, class 19 each, entities identical after the fix; the only differences were fresher data on v2 (Kellogg's renamed Kellanova). **Found:** the entities query took 13.5 s on v2 against 0.3 s on v1 (it would have made a full run 5+ hours); repeating `VALUES ?item` in each UNION branch gives 0.7 s with the same rows on both.
+**Verified:** `run wikidata --sample 100 --dry-run` on v2: 512 fetched, 512 valid, 0 invalid, 1.2 min (v1: 512, 1.5 min). Wikidata and raw unit tests pass (80), `typecheck` passes.
+**Note:** no full run was made; the next scheduled full run (2nd of the month, 10:07 UTC) is the first on v2. Its version bump to 1.9.0 may rewrite provenance only.
+
+**Next:** P6.19.
+
+---
+
 ## 2026-12-15 — P6.11 A schedule that can't stop silently (done)
 
 **What changed** (D-162): `npm run pipeline -- budget stale [--out] [--scale]` (`pipeline/src/budget/stale.ts`): the Phase 6 "Refresh intervals" table as one typed list (16 rows: OFF, six derived jobs, the weekly and monthly sources, the budget check by its snapshot, the backup by its bucket folder) against the newest completed run triggered by `schedule`; a new schedule counts its age from a `since` day. Daily `stale` job in `Pipeline OFF` opens `Stale: <job>` issues (label `pipeline-failure`, through `budget-alarm`, now with a `label` input). Weekly `keep-enabled` job (the only `actions: write`) runs `gh workflow enable` for both scheduled workflows. Quality page: a line with the age of the newest scheduled run, a red banner past 48 hours. `docs/RUNBOOK.md` (stale job, disabled workflows, paused project, failed run, budget alarm, restore, monthly checklist). Rules re-read 2026-12-14 and recorded in D-162: GitHub's 60-day rule doesn't say what counts as activity or that enabling resets it; Supabase pauses after 7 days of low activity, restore up to a year.

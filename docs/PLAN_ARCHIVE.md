@@ -3002,3 +3002,16 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Verification:** unit tests for the stale table (fresh, stale, never run); a dispatch shows the enable call succeeding for each scheduled workflow; a dispatch with the ages scaled down opens a "Stale" issue; `npm run e2e -- e2e/admin-quality.spec.ts e2e/admin-gate.spec.ts`; screenshots of the Quality page at 1280 × 800 with and without the banner (the stale state from a mocked response, not from real rows), 0 console errors.
 - **Done (2026-12-15, D-162):** `budget stale` (`pipeline/src/budget/stale.ts`) and its daily `stale` job; `keep-enabled` (weekly, `actions: write` on that job only); Quality page banner (`quality-schedule-stale`) past 48 hours; `docs/RUNBOOK.md`. Dispatch run 49424707987 enabled both scheduled workflows; run 49424712313 (limits scaled 0.01) opened ten `Stale:` issues (#13 to #22, closed as tests).
 
+### P6.17 Wikidata queries on WDQS v2
+- **Slice:** pipeline-runs.
+- **Origin:** found in P6.8 (terms re-check, 2026-12-14).
+- **Goal:** the monthly Wikidata run keeps working when the old query service degrades.
+- **Deps:** P6.8.
+- **In:**
+  - The WDQS User Manual (checked 2026-12-14) says v2 is live and v1 is kept "through June 2027" but may degrade "starting in February 2027"; some Blazegraph-only features don't work on v2. Read the v2 notes: its endpoint URL, its limits, and what it drops.
+  - Our match, class and entities queries use no `hint:` or `bd:` and no label service, so they may already work. Run the three against v2 on a sample and compare the records with v1's for the same items.
+  - If v2 needs a different endpoint, switch `WD_ENDPOINT` (and the D-065 robots exemption prefix) with a version bump; if it differs in results, record how in DECISIONS.
+- **Out:** changing the match rules (D-054, D-067).
+- **Files:** `pipeline/src/sources/wikidata/**`, `docs/catalog/SOURCES.md`, `docs/DECISIONS.md`.
+- **Verification:** `npm run pipeline -- run wikidata --sample 100 --dry-run` against v2: same record counts as v1 (or the difference explained); the Wikidata unit tests pass.
+- **Done (2026-12-15, D-163):** `WD_ENDPOINT` is `https://query-next.wikidata.org/sparql` (v1 kept as `WD_ENDPOINT_V1` and a second robots exemption); `entitiesQuery` repeats its `VALUES ?item` in every branch (v2 took ~13 s a query, now 0.7 s; same rows on v1); `wikidata@1.9.0`.

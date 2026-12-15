@@ -228,19 +228,6 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - The Phase 4 rules (provenance, idempotent, decisions don't get overwritten) and the Phase 5 rule (tests never decide real rows) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P6.17 Wikidata queries on WDQS v2
-- **Slice:** pipeline-runs.
-- **Origin:** found in P6.8 (terms re-check, 2026-12-14).
-- **Goal:** the monthly Wikidata run keeps working when the old query service degrades.
-- **Deps:** P6.8.
-- **In:**
-  - The WDQS User Manual (checked 2026-12-14) says v2 is live and v1 is kept "through June 2027" but may degrade "starting in February 2027"; some Blazegraph-only features don't work on v2. Read the v2 notes: its endpoint URL, its limits, and what it drops.
-  - Our match, class and entities queries use no `hint:` or `bd:` and no label service, so they may already work. Run the three against v2 on a sample and compare the records with v1's for the same items.
-  - If v2 needs a different endpoint, switch `WD_ENDPOINT` (and the D-065 robots exemption prefix) with a version bump; if it differs in results, record how in DECISIONS.
-- **Out:** changing the match rules (D-054, D-067).
-- **Files:** `pipeline/src/sources/wikidata/**`, `docs/catalog/SOURCES.md`, `docs/DECISIONS.md`.
-- **Verification:** `npm run pipeline -- run wikidata --sample 100 --dry-run` against v2: same record counts as v1 (or the difference explained); the Wikidata unit tests pass.
-
 ### [ ] P6.19 Raw uploads retry a dropped connection
 - **Slice:** pipeline-runs.
 - **Origin:** found in P6.18 (Wikidata dispatch 49406971336, 2026-12-14: the run failed at its 96th raw file on one Storage upload `fetch failed`, after 21 minutes; the re-dispatch went through).
@@ -713,6 +700,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P6.7 Schedules: Open Prices, StatCan, SEC EDGAR and Corporations Canada
 - [x] P6.8 Schedules: Wikidata and Wikipedia (Wikipedia scheduled; Wikidata by dispatch until P6.18)
 - [x] P6.18 Wikidata: fix what the first full run got wrong, then switch its schedule on
+- [x] P6.17 Wikidata queries on WDQS v2
 - [x] P6.9 Row-retention purges
 - [x] P6.10 Budget monitor
 - [x] P6.11 A schedule that can't stop silently

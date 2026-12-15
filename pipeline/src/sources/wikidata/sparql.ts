@@ -13,7 +13,9 @@
 // Deprecated statements are left out in the query. Every value is a plain row (`?p` says which
 // fact it is), so one query covers all facets without a cross product.
 
-export const WD_ENDPOINT = 'https://query.wikidata.org/sparql';
+/** WDQS v2 (QLever); v1 (`WD_ENDPOINT_V1`, Blazegraph) degrades from February 2027 (P6.17, D-163). */
+export const WD_ENDPOINT = 'https://query-next.wikidata.org/sparql';
+export const WD_ENDPOINT_V1 = 'https://query.wikidata.org/sparql';
 export const WD_ENTITY = 'http://www.wikidata.org/entity/';
 
 /** brand, trademark. */
@@ -197,9 +199,14 @@ const statementTail = `?st wikibase:rank ?rank .
     OPTIONAL { ?st pq:P580 ?start } OPTIONAL { ?st pq:P582 ?end } OPTIONAL { ?st pq:P1107 ?share }`;
 
 export function entitiesQuery(items: readonly string[], children: readonly string[]): string {
+  // The item list is repeated inside every branch: WDQS v2 (QLever) evaluates a UNION's branches
+  // before joining a shared VALUES, which took 10 to 14 s a query against 0.7 s with the list in
+  // each branch (P6.17, D-163). Blazegraph gives the same rows either way.
+  const values = `VALUES ?item { ${items.map(wd).join(' ')} }`;
   const owners = ['P127', 'P749']
     .map(
       (p) => `{
+    ${values}
     ?item p:${p} ?st . ?st ps:${p} ?v . FILTER(isIRI(?v)) BIND("${p}" AS ?p)
     ${statementTail}
   }`,
@@ -212,6 +219,7 @@ export function entitiesQuery(items: readonly string[], children: readonly strin
         ['P127', 'P749']
           .map(
             (p) => `{
+    ${values}
     VALUES ?v { ${children.map(wd).join(' ')} }
     ?v p:${p} ?st . ?st ps:${p} ?item . BIND("in${p}" AS ?p)
     ${statementTail}
@@ -219,16 +227,15 @@ export function entitiesQuery(items: readonly string[], children: readonly strin
           )
           .join(' UNION ');
   return `SELECT ?item ?p ?v ?st ?rank ?start ?end ?share WHERE {
-  VALUES ?item { ${items.map(wd).join(' ')} }
-  { ?item rdfs:label ?v . FILTER(LANG(?v) IN (${langList(NAME_LANGS)})) BIND("label" AS ?p) }
-  UNION { ?item skos:altLabel ?v . FILTER(LANG(?v) IN (${langList(MATCH_LANGS)})) BIND("alias" AS ?p) }
-  UNION { ?item wdt:P31 ?v . BIND("P31" AS ?p) }
-  UNION { ?item wdt:P17/wdt:P297 ?v . BIND("country" AS ?p) }
-  UNION { ?item wdt:P856 ?v . BIND("website" AS ?p) }
-  UNION { ?article schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> ; schema:name ?v . BIND("enwiki" AS ?p) }
-  UNION { ?item wdt:P5531 ?v . BIND("P5531" AS ?p) }
-  UNION { ?item wdt:P1320 ?v . BIND("P1320" AS ?p) }
-  UNION { ?item wdt:P576 ?v . BIND("P576" AS ?p) }
+  { ${values} ?item rdfs:label ?v . FILTER(LANG(?v) IN (${langList(NAME_LANGS)})) BIND("label" AS ?p) }
+  UNION { ${values} ?item skos:altLabel ?v . FILTER(LANG(?v) IN (${langList(MATCH_LANGS)})) BIND("alias" AS ?p) }
+  UNION { ${values} ?item wdt:P31 ?v . BIND("P31" AS ?p) }
+  UNION { ${values} ?item wdt:P17/wdt:P297 ?v . BIND("country" AS ?p) }
+  UNION { ${values} ?item wdt:P856 ?v . BIND("website" AS ?p) }
+  UNION { ${values} ?article schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> ; schema:name ?v . BIND("enwiki" AS ?p) }
+  UNION { ${values} ?item wdt:P5531 ?v . BIND("P5531" AS ?p) }
+  UNION { ${values} ?item wdt:P1320 ?v . BIND("P1320" AS ?p) }
+  UNION { ${values} ?item wdt:P576 ?v . BIND("P576" AS ?p) }
   UNION ${owners}${inbound}
 }`;
 }
