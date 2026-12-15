@@ -3,6 +3,16 @@
 
 Newest entry first.
 
+## 2026-12-15 — P6.11 A schedule that can't stop silently (done)
+
+**What changed** (D-162): `npm run pipeline -- budget stale [--out] [--scale]` (`pipeline/src/budget/stale.ts`): the Phase 6 "Refresh intervals" table as one typed list (16 rows: OFF, six derived jobs, the weekly and monthly sources, the budget check by its snapshot, the backup by its bucket folder) against the newest completed run triggered by `schedule`; a new schedule counts its age from a `since` day. Daily `stale` job in `Pipeline OFF` opens `Stale: <job>` issues (label `pipeline-failure`, through `budget-alarm`, now with a `label` input). Weekly `keep-enabled` job (the only `actions: write`) runs `gh workflow enable` for both scheduled workflows. Quality page: a line with the age of the newest scheduled run, a red banner past 48 hours. `docs/RUNBOOK.md` (stale job, disabled workflows, paused project, failed run, budget alarm, restore, monthly checklist). Rules re-read 2026-12-14 and recorded in D-162: GitHub's 60-day rule doesn't say what counts as activity or that enabling resets it; Supabase pauses after 7 days of low activity, restore up to a year.
+**Verified:** dispatches: `keep-enabled` (run 49424707987) enabled both workflows; `stale-check` with scale 0.01 (49424712313) opened ten issues (#13 to #22, closed as tests; text has names and ages only). Real run on dev: nothing stale. Unit tests (stale table: fresh, stale, never run, scale; CLI; workflow guards, `actions: write` once); `typecheck`, eslint on my files, `npm test` (1,756 pass); `e2e/admin-quality.spec.ts` and `admin-gate.spec.ts` 7/7 (screenshots `.screenshots/p611-quality-{fresh,stale}.png`, mocked response, 0 console errors).
+**Notes:** outside ping judged not worth a task (D-162). The derived jobs show "none (counted from 2026-12-15)" until their first scheduled run after OFF's next 09:17 run. The `keep-enabled` log's state print was empty (`gh workflow view --json` isn't supported); now `gh api`.
+
+**Next:** P6.17.
+
+---
+
 ## 2026-12-14 — P6.10 Budget monitor (done)
 
 **What changed** (D-161): `npm run pipeline -- budget check [--out] [--dry-run] [--scale n]` (`pipeline/src/budget/`). Migration `20261214233055_budget_monitor`: `public.budget_stats()` (service role only: whole DB, catalog tables, each table, each bucket, this month's `ai_calls` cost, in bytes) and `budget_snapshots` (RLS, admins read, one row per day and metric). The BUDGET §6 lines are one typed table (`lines.ts`; DB 330/400/450, catalog 320/350, Storage 700/800, table +20 MB in a week, OpenRouter 80/95%). A new `budget-snapshots` rule in `rows cleanup` keeps a year. Weekly `budget` job in `Pipeline OFF` after `rows cleanup`; composite action `budget-alarm` opens or comments on one `Budget alarm: <metric>` issue per metric (sizes and table names only). A crossed line is exit 0; a run that can't measure fails with `Budget check failed`. BUDGET §2, §6 and an actuals note rewritten; `OPENROUTER_MONTHLY_CAP_USD` (repo variable) is the cap, skipped with a log line while unset (the spend-guard task sets it).
