@@ -52,30 +52,30 @@
     {
       "name": "ingestion_run_events.ndjson",
       "table": "ingestion_run_events",
-      "rows": 28,
-      "bytes": 39187,
-      "sha256": "26739ebaf251e24227cbc8a293a380937a96fc8b877c0b4afb160bb06a049ab5"
+      "rows": 14,
+      "bytes": 22103,
+      "sha256": "7a467ff6ef38c9af166ca1c064deb6465b74cb03565e25cf0e70aed50eb7d5a5"
     },
     {
       "name": "companies.ndjson",
       "table": "companies",
-      "rows": 111,
-      "bytes": 124705,
-      "sha256": "0e15449d5aea26158aad1fa4faf4e131c705f67c65e97ccebadcc5d3cd762e41"
+      "rows": 113,
+      "bytes": 127026,
+      "sha256": "6d7001f1c4441f5ea8e8ce5048ea12380dcd9942caf445c496a9eb073eb9309d"
     },
     {
       "name": "brands.ndjson",
       "table": "brands",
-      "rows": 82,
-      "bytes": 65894,
-      "sha256": "5e81aaa93293508ed0e3840f9052ba778c43454eda24858b7e0d14c3aba96fd8"
+      "rows": 97,
+      "bytes": 77447,
+      "sha256": "c532d085affbe98595a39b8c2c3c2f200facf74ddeae53ebc61bd4e661454bd0"
     },
     {
       "name": "products.ndjson",
       "table": "products",
-      "rows": 98,
-      "bytes": 111364,
-      "sha256": "d0c2233c4598d8d6ba25063adef075d7915c6f5c26b8c6cf444704cce76efe98"
+      "rows": 101,
+      "bytes": 115127,
+      "sha256": "0ecdcd6ecb21cf01e2d3fcc11ee91933ec9a0880c706ae3861fbed0445a6034a"
     },
     {
       "name": "banners.ndjson",
@@ -101,16 +101,37 @@
     {
       "name": "brand_ownership.ndjson",
       "table": "brand_ownership",
-      "rows": 63,
-      "bytes": 45945,
-      "sha256": "77e93e02db2343bab5ae7de34dec75daf7d8a9c4abb6a1fd29da645483996650"
+      "rows": 65,
+      "bytes": 47275,
+      "sha256": "b0c08a533d2b41a39edd573e3dbf170010a4173c268b5ef22290aae90211b81d"
+    },
+    {
+      "name": "product_sources.ndjson",
+      "table": "product_sources",
+      "rows": 1,
+      "bytes": 513,
+      "sha256": "1b42d946ab2a4e1a0463067d210e24dd445f6ca2df2c3018a687791cd7c1d22c"
+    },
+    {
+      "name": "product_features.ndjson",
+      "table": "product_features",
+      "rows": 11,
+      "bytes": 7083,
+      "sha256": "9b19611ae991de5bfa8a47921d1f3e3de2561f8752793ac6f6f6fb984a31f98d"
+    },
+    {
+      "name": "transparency_steps.ndjson",
+      "table": "transparency_steps",
+      "rows": 8,
+      "bytes": 5261,
+      "sha256": "ea6edd68e3a564b86e61c914cc330bb6f848384c7f36ca81c0bdf3bf8c54892a"
     },
     {
       "name": "category_mappings.ndjson",
       "table": "category_mappings",
       "rows": 5,
-      "bytes": 3088,
-      "sha256": "72d41265714dd32fe8fb3ba0a6a57cabbdf9c08506e9e2892e547dc0fde9a848"
+      "bytes": 3089,
+      "sha256": "f7df5416baabb9507103c6a771e90e37c8d452f97c684b693f231b0a24015fea"
     },
     {
       "name": "company_sources.ndjson",
@@ -122,9 +143,9 @@
     {
       "name": "certifications.ndjson",
       "table": "certifications",
-      "rows": 1,
-      "bytes": 696,
-      "sha256": "a9b940a79af747fc3995c19b269ec0558a84c93cdbe5a8b9508b2473080e6b32"
+      "rows": 5,
+      "bytes": 3452,
+      "sha256": "104e90aebd87622fd5d0898886e5d94264d713df63870c97cfc07beba3d4494f"
     },
     {
       "name": "company_events.ndjson",
@@ -136,30 +157,30 @@
     {
       "name": "company_scores.ndjson",
       "table": "company_scores",
-      "rows": 36,
-      "bytes": 26946,
-      "sha256": "54488ababd3d63510fd9d5c5fb4d2eedeb29f8abae558709e5bdea646b5d61a0"
+      "rows": 48,
+      "bytes": 36103,
+      "sha256": "2ad54df1fa9e85e3c73b8607276a63cef44d7a614329330e95fafe9ad9357fbc"
     },
     {
       "name": "stories.ndjson",
       "table": "stories",
-      "rows": 3,
-      "bytes": 2038,
-      "sha256": "d31d0a6f513e703c88c34514a02c35787bcda6d7f45f86555dc29540bf0c384c"
+      "rows": 4,
+      "bytes": 2740,
+      "sha256": "8970dfe07e3c37b6b3a28b03d84eee3c616204502be9e8ab35149f6f837812c0"
     },
     {
       "name": "match_candidates.ndjson",
       "table": "match_candidates",
-      "rows": 50,
-      "bytes": 31029,
-      "sha256": "33dc8abca82e22d092f2fcb234205f53be3eedf0169874a3b83e41df6b48be15"
+      "rows": 40,
+      "bytes": 24827,
+      "sha256": "267ac993e629ef17e9a32766db9c78d35008d60b2e9e781cccdbb4a84e086c91"
     },
     {
       "name": "review_queue.ndjson",
       "table": "review_queue",
-      "rows": 70,
-      "bytes": 25712,
-      "sha256": "a955f0e19aa729ab78680c4ee230d20fb58a2ab275e1eb52926d5b132451cf27"
+      "rows": 90,
+      "bytes": 35136,
+      "sha256": "814a13fad00625997875e59050ed088c8d0b4a5250aab2d2479403ab19f1b670"
     },
     {
       "name": "reference_prices.ndjson",

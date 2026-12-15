@@ -45,11 +45,18 @@ test.describe('admin sources', () => {
     const consoleErrors = collectConsoleErrors(page);
     const count = await db.from('sources').select('id', { count: 'exact', head: true });
     expect(count.error).toBeNull();
-    const total = await db.from('products').select('id', { count: 'exact', head: true });
-    const off = await db
-      .from('products')
-      .select('id, sources!inner(key)', { count: 'exact', head: true })
-      .eq('sources.key', 'off');
+    // The products and OFF's share of them, read before and after the page loads: specs running beside
+    // this one add and remove fixture products, which moves the share on the small seed catalog (P6.14).
+    const productCounts = async () => {
+      const total = await db.from('products').select('id', { count: 'exact', head: true });
+      const off = await db
+        .from('products')
+        .select('id, sources!inner(key)', { count: 'exact', head: true })
+        .eq('sources.key', 'off');
+      expect(total.error ?? off.error).toBeNull();
+      return { total: total.count ?? 0, off: off.count ?? 0 };
+    };
+    const before = await productCounts();
 
     await page.goto('/', { waitUntil: 'networkidle' });
     await expect(page.getByTestId('screen-impact')).toBeVisible();
@@ -61,8 +68,23 @@ test.describe('admin sources', () => {
     await expect(page.getByTestId('sources-key-off')).toBeVisible();
     await expect(page.getByTestId('sources-verdict-off')).toContainText('approved');
     await expect(page.getByTestId('sources-verdict-walmart-ca')).toContainText('rejected');
-    const share = Math.round(((off.count ?? 0) / (total.count ?? 1)) * 100);
-    await expect(page.getByTestId('sources-share-off')).toContainText(`(${share}%)`);
+    const shown = page.getByTestId('sources-share-off');
+    await expect(shown).toContainText(/^\d+ \(\d+%\)$/);
+    const after = await productCounts();
+    const [n, pct] = ((await shown.textContent()) ?? '').match(/\d+/g)!.map(Number);
+    // The OFF count shown is one the table held during the load, and the share is that count over a
+    // total the table held during the load.
+    expect(n).toBeGreaterThanOrEqual(Math.min(before.off, after.off));
+    expect(n).toBeLessThanOrEqual(Math.max(before.off, after.off));
+    const totals: number[] = [];
+    for (
+      let t = Math.min(before.total, after.total);
+      t <= Math.max(before.total, after.total);
+      t++
+    ) {
+      totals.push(t);
+    }
+    expect(totals.map((t) => Math.round((n! / t) * 100))).toContain(pct);
     await page.screenshot({ path: '.screenshots/p59-sources.png', fullPage: true });
 
     await tap(page.getByTestId('sources-run-fixture-sample'));

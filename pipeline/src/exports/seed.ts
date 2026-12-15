@@ -68,11 +68,28 @@ const FILLER_PRODUCTS = 10;
 const SUBSIDIARIES_PER_COMPANY = 25;
 /** Brands kept per root company. */
 const BRANDS_PER_COMPANY = 20;
-const QUEUE_OPEN = 60;
+const QUEUE_OPEN = 200;
+/**
+ * Open queue rows kept of each kind (`item_type:item_table`), with their subjects, so the queue specs
+ * find every filter, legacy table chip and review screen, and more than one page of subjects (P6.14).
+ * Only the kinds the rest of the seed doesn't reach, and few of each: every head drags in its
+ * subject's chain, scores and sources, and the seed stays under 1 MB (D-166). Rows about companies,
+ * edges and match candidates come in through the open rows about the seed's own rows (step 8).
+ * New brands to review are cheap (most have no owner yet), so they fill the second page.
+ */
+const QUEUE_HEADS: Readonly<Record<string, number>> = {
+  'brand:brands': 12,
+  'legacy_fact:products': 1,
+  'legacy_fact:product_features': 1,
+  'legacy_fact:transparency_steps': 1,
+  'legacy_fact:certifications': 1,
+  'legacy_fact:company_events': 1,
+  'legacy_fact:stories': 1,
+};
 const QUEUE_CLOSED = 10;
-const CANDIDATES = 50;
+const CANDIDATES = 40;
 const EXTRA_RUNS = 3;
-const EVENTS_PER_RUN = 2;
+const EVENTS_PER_RUN = 1;
 const RAW_PER_RUN = 1;
 const STORES = 12;
 const REFERENCE_PRICES = 10;
@@ -174,6 +191,72 @@ async function productsByTerm(db: ServiceClient, term: string): Promise<AnyRow[]
   );
 }
 
+/** The first open queue rows of each kind in QUEUE_HEADS, in id order. */
+async function queueHeads(db: ServiceClient): Promise<AnyRow[]> {
+  const open = await firstRows(db, 'review_queue', 5000, (q) => q.eq('status', 'open'));
+  const per = new Map<string, number>();
+  return open.filter((r) => {
+    const kind = `${String(r.item_type)}:${String(r.item_table)}`;
+    const n = per.get(kind) ?? 0;
+    per.set(kind, n + 1);
+    return n < (QUEUE_HEADS[kind] ?? 0);
+  });
+}
+
+const FACT_TABLES = [
+  'product_features',
+  'transparency_steps',
+  'certifications',
+  'company_events',
+  'stories',
+] as const;
+type FactTable = (typeof FACT_TABLES)[number];
+
+/** The products, brands and companies the queue heads are about, and the fact rows they name. */
+async function queueSubjects(db: ServiceClient, queue: readonly AnyRow[]) {
+  const itemIds = (table: string) =>
+    queue.filter((r) => r.item_table === table).map((r) => String(r.item_id));
+  const sel = (table: TableName, values: readonly string[]) =>
+    selectIn(db, table, '*', 'id', values);
+  const products = itemIds('products');
+  const brands = itemIds('brands');
+  const companies = itemIds('companies');
+  const brandEdges = await sel('brand_ownership', itemIds('brand_ownership'));
+  brands.push(...ids(brandEdges, 'brand_id'));
+  companies.push(...ids(brandEdges, 'company_id'));
+  const companyEdges = await sel('company_ownership', itemIds('company_ownership'));
+  companies.push(
+    ...ids(companyEdges, 'child_company_id'),
+    ...ids(companyEdges, 'parent_company_id'),
+  );
+  const facts = {} as Record<FactTable, AnyRow[]>;
+  for (const table of FACT_TABLES) {
+    facts[table] = await sel(table, itemIds(table));
+    products.push(...ids(facts[table], 'product_id'));
+    companies.push(...ids(facts[table], 'company_id'));
+  }
+  const candidates = await sel('match_candidates', itemIds('match_candidates'));
+  for (const c of candidates) {
+    for (const [type, id] of [
+      [c.subject_type, c.subject_id],
+      [c.candidate_type, c.candidate_id],
+    ]) {
+      // subject_type and candidate_type name the table (`brands`, `companies`, `products`).
+      if (type === 'products') products.push(String(id));
+      else if (type === 'brands') brands.push(String(id));
+      else if (type === 'companies') companies.push(String(id));
+    }
+  }
+  const uniq = (v: string[]) => [...new Set(v)].sort();
+  return {
+    products: uniq(products),
+    brands: uniq(brands),
+    companies: uniq(companies),
+    candidates,
+    facts,
+  };
+}
+
 /** Reads the seed rows from the project `db` points at (dev). */
 export async function readSeedTables(db: ServiceClient, log?: Logger): Promise<Rows> {
   const t: Rows = new Map();
@@ -185,9 +268,13 @@ export async function readSeedTables(db: ServiceClient, log?: Logger): Promise<R
     t.set(table, (await firstRows(db, table as TableName, 5000)).sort(byId));
   }
 
+  // 0. The head of each kind of open queue row, and the rows it is about (P6.14).
+  const queueRoots = await queueHeads(db);
+  const rootIds = await queueSubjects(db, queueRoots);
+
   // 1. Roots: products.
   const productRows: AnyRow[] = [
-    ...(await get('products', 'id', SEED_PRODUCT_IDS)),
+    ...(await get('products', 'id', [...SEED_PRODUCT_IDS, ...rootIds.products])),
     ...(await get('products', 'gtin', SEED_GTINS)),
   ];
   for (const term of SEED_SEARCH_TERMS) productRows.push(...(await productsByTerm(db, term)));
@@ -195,7 +282,10 @@ export async function readSeedTables(db: ServiceClient, log?: Logger): Promise<R
   mergeInto(t, 'products', productRows);
 
   // 2. Companies: the roots, then everyone with an editorial or legacy fact.
-  const companies: AnyRow[] = await get('companies', 'slug', SEED_COMPANY_SLUGS);
+  const companies: AnyRow[] = [
+    ...(await get('companies', 'slug', SEED_COMPANY_SLUGS)),
+    ...(await get('companies', 'id', rootIds.companies)),
+  ];
   const factCompanies = new Set<string>();
   for (const table of [
     'certifications',
@@ -218,7 +308,9 @@ export async function readSeedTables(db: ServiceClient, log?: Logger): Promise<R
     if (n < BRANDS_PER_COMPANY) rootBrandIds.push(String(e.brand_id));
     perCompany.set(String(e.company_id), n + 1);
   }
-  const brandIds = [...new Set([...ids(t.get('products'), 'brand_id'), ...rootBrandIds])];
+  const brandIds = [
+    ...new Set([...ids(t.get('products'), 'brand_id'), ...rootBrandIds, ...rootIds.brands]),
+  ];
   mergeInto(t, 'brands', await get('brands', 'id', brandIds));
   // A brand's merge target must be there too.
   mergeInto(t, 'brands', await get('brands', 'id', ids(t.get('brands'), 'merged_into_id')));
@@ -325,14 +417,8 @@ export async function readSeedTables(db: ServiceClient, log?: Logger): Promise<R
   );
   mergeInto(t, 'reference_prices', await firstRows(db, 'reference_prices', REFERENCE_PRICES));
 
-  // 8. The review queue: open rows about the seed's rows first, then the head of the rest.
-  const seedIds = new Set([...productIds, ...brandIds, ...companyIds]);
-  const open = await firstRows(db, 'review_queue', 2000, (q) => q.eq('status', 'open'));
-  const closed = await firstRows(db, 'review_queue', QUEUE_CLOSED, (q) => q.neq('status', 'open'));
-  const about = open.filter((r) => seedIds.has(String(r.item_id)));
-  const rest = open.filter((r) => !seedIds.has(String(r.item_id)));
-  mergeInto(t, 'review_queue', [...about, ...rest].slice(0, QUEUE_OPEN));
-  mergeInto(t, 'review_queue', closed);
+  // 8. The review queue and the match candidates.
+  // The match candidates about the seed's rows, and the heads' own (P6.14).
   const known = new Set(ids(t.get('products')).concat(ids(t.get('brands')), [...companyIds]));
   const cands = [
     ...(await get('match_candidates', 'subject_id', [...known])),
@@ -341,6 +427,32 @@ export async function readSeedTables(db: ServiceClient, log?: Logger): Promise<R
     .sort(byId)
     .slice(0, CANDIDATES);
   mergeInto(t, 'match_candidates', cands);
+  mergeInto(
+    t,
+    'match_candidates',
+    rootIds.candidates.filter(
+      (c) => known.has(String(c.subject_id)) && known.has(String(c.candidate_id)),
+    ),
+  );
+  mergeInto(t, 'product_features', rootIds.facts.product_features);
+  mergeInto(t, 'transparency_steps', rootIds.facts.transparency_steps);
+  for (const table of ['certifications', 'company_events', 'stories'] as const) {
+    mergeInto(
+      t,
+      table,
+      rootIds.facts[table].filter((r) => companyIds.has(String(r.company_id))),
+    );
+  }
+  // Open rows about a row in the seed (any table: a candidate, an edge, a fact; P6.14), up to
+  // QUEUE_OPEN, and the kinds' heads. An open row whose subject isn't in the seed never goes in: it
+  // would point at nothing, and its review screen would fail.
+  const open = await firstRows(db, 'review_queue', 5000, (q) => q.eq('status', 'open'));
+  const closed = await firstRows(db, 'review_queue', QUEUE_CLOSED, (q) => q.neq('status', 'open'));
+  const present = (r: AnyRow) =>
+    (t.get(String(r.item_table)) ?? []).some((row) => String(row.id) === String(r.item_id));
+  mergeInto(t, 'review_queue', open.filter(present).slice(0, QUEUE_OPEN));
+  mergeInto(t, 'review_queue', queueRoots.filter(present));
+  mergeInto(t, 'review_queue', closed);
 
   // 9. Runs: the latest few of each kind, with events and raw_objects rows, and the sources' runs
   // that kept rows name are dropped (links are nulled below).

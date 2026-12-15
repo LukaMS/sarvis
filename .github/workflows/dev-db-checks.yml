@@ -1,6 +1,6 @@
-# The checks that need the dev Supabase project (PLAN P6.2, D-091): the SQL GTIN helpers and the
-# Playwright web e2e (until P6.14 moves it to the local stack). The checks that write (the writers,
-# the pipeline e2e and the rest) run on the local stack in ci.yml since P6.12, with no secrets.
+# The check that needs the dev Supabase project (PLAN P6.2, D-091): the SQL GTIN helpers. The checks
+# that write (the writers, the pipeline e2e and the rest, P6.12) and the Playwright web e2e (P6.14) run
+# on the local stack in ci.yml, with no secrets.
 #
 # Pushes to main only, plus by hand on any branch (`gh workflow run dev-db-checks.yml --ref <branch>`).
 # Never on pull_request: forks can't reach the secrets. The logs are public (D-003): the pipeline
@@ -39,12 +39,11 @@ concurrency:
 jobs:
   checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 15
     env:
       EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_DEV_URL }}
       EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_DEV_ANON_KEY }}
       SUPABASE_DEV_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_DEV_SERVICE_ROLE_KEY }}
-      EXPO_NO_TELEMETRY: '1'
     steps:
       # Fail at once, naming the missing secret, before a check fails on it less clearly.
       - name: Check the secrets are set
@@ -65,39 +64,8 @@ jobs:
           cache: npm
       - run: npm ci
 
-      # Each check runs even when an earlier one failed, so one red run shows every failure.
       - name: check:gtin
         run: npm run check:gtin --workspace @sarvis/pipeline
-
-      # The browser download is cached by Playwright version (P5B.2); the system libraries are not part
-      # of the cache, so `install-deps` runs every time and is quick.
-      - name: Playwright version
-        id: playwright
-        if: ${{ !cancelled() }}
-        run: echo "version=$(npx playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
-
-      - name: Cache Chromium
-        id: chromium-cache
-        if: ${{ !cancelled() }}
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-
-      - name: Install Chromium
-        if: ${{ !cancelled() && steps.chromium-cache.outputs.cache-hit != 'true' }}
-        run: npx playwright install --with-deps chromium
-
-      - name: Install Chromium system libraries
-        if: ${{ !cancelled() && steps.chromium-cache.outputs.cache-hit == 'true' }}
-        run: npx playwright install-deps chromium
-
-      # CI=true (set by Actions): the script exports the web app, Playwright serves it, retries twice
-      # and uses the github reporter (the `dev` project starts Expo's own server). No report or trace artifact: traces hold request headers with the dev
-      # URL and the test users' sessions, and artifacts on a public repo are public.
-      - name: Playwright e2e
-        if: ${{ !cancelled() }}
-        run: npm run e2e
 
   # A red run on main opens one issue (or comments on the open one), so a session doesn't have to
   # sit and watch this workflow: the next session reads the open issues first (2026-12-12 review,

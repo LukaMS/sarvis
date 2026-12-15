@@ -3057,3 +3057,18 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** `pipeline/src/exports/**`, `pipeline/src/cli.ts`, their tests, `supabase/seed/**`, `scripts/**`, `package.json`, `.github/workflows/ci.yml`, `supabase/README.md`, `docs/COMMANDS.md`.
 - **Verification:** two exports give identical files; loaded into a freshly reset local stack, every table reports exported = present = equal; as `anon` on the local stack, `get_product`, `get_company` and `search_products` return the same JSON as dev for each listed case; the folder's bytes; `npm run test:sql` passes in the order chosen.
 - **Done (2026-12-15, D-166):** `export seed` writes 22 tables (967 kB) to `supabase/seed/`; `restore seed` / `npm run seed:local` loads them (replacing `sources`, `categories`, `price_sanity_bounds` by dev's ids; moves sequences). Exports identical twice; every table exported = present = equal; `get_product`, `get_company`, `find_product_by_gtin` equal to dev for every spec case, `search_products` rows equal to dev's rows; `test:sql` 800/800 before and after the seed (CI `db` job runs both passes).
+
+### P6.14 Playwright e2e on the local stack
+- **Slice:** test-infra.
+- **Goal:** the whole e2e suite runs against the local stack, here and in CI, and no test signs in to or writes to the dev project.
+- **Deps:** P6.13.
+- **In:**
+  - `scripts/e2e.mjs` exports the web app with the local URL and anon key, global setup creates its users in the local auth service, and every service-role client in `e2e/**` uses the P6.12 target. The suite refuses to start against a URL that isn't local.
+  - Local auth: redirect URLs for :8081 and :8082, PKCE and the recovery links the auth specs make. No mail is sent (the specs use admin-made links). `scan.spec` already mocks the `off-lookup` function; confirm nothing else needs the edge runtime.
+  - Specs that read real dev rows read the seed. Where a spec needs a row the seed lacks, add it through `export seed`; don't weaken the assertion.
+  - Measure the admin project with 1, 2 and 4 workers (D-145 kept 1 because of RPC time on dev) and keep the fastest that passes three times.
+  - CI: a job that starts the stack, loads the seed and runs `npm run e2e` on every push and pull request, with no secrets. A red run on `main` still opens a `pipeline-failure` issue. `Dev DB checks` drops Playwright.
+  - The rule against running the e2e locally while CI runs (shared dev users) no longer applies: update `CLAUDE.md`, COMMANDS, the "Verification budget" wording and the session memory note.
+- **Out:** deleting the dev e2e users and renaming variables (P6.15).
+- **Files:** `scripts/e2e.mjs`, `playwright.config.ts`, `e2e/**`, `scripts/dev-create-test-user.ts`, `supabase/config.toml`, `.github/workflows/*.yml`, `CLAUDE.md`, `docs/COMMANDS.md`, `docs/PLAN.md`, `docs/DECISIONS.md`.
+- **Verification:** the full `npm run e2e` locally (this task changes the e2e setup): tests passed, time per project and the worker counts tried; the suite passes with the dev keys absent from the environment; on dev, `last_sign_in_at` of the `e2e-*` users and the `audit_log` count are unchanged by a run; two green CI runs in a row, with minutes.

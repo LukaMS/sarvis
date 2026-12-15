@@ -24,7 +24,7 @@ The single source of truth for what comes next. One task per session: `/next` st
 - **Models:** every task needs a model for the Control Center dashboard: `opus` for refinement (`Px.0`), core matching and linking design, calibration, exit checks, security and auth, and new architecture; `sonnet` for well-specified builds, UI screens, research and labelling; `haiku` for small mechanical runs. The dashboard keeps it, not this file (the full policy is in the project memory `task-model-policy`). A refinement that adds tasks sets each one's model, using `PATCH http://127.0.0.1:4317/api/tasks/<id>` with `{"model": "<name>"}`, and records that in PROGRESS.
 - **Verification budget** (2026-12-12 review, D-143): a task's checks should cost minutes, not tens of minutes.
   - Locally: `typecheck`, `lint`, `test`, the SQL test files the task touched, and only the e2e specs it touched or could break (`npm run e2e -- <spec files>`; add `admin-gate.spec.ts` when an admin RPC is added). Screenshots as the task says.
-  - The full e2e suite runs once per task, in the `Dev DB checks` workflow after the push. Nobody waits for it: a red run opens a `pipeline-failure` issue, and the next session fixes it before starting its task.
+  - The full e2e suite runs once per task, in the `E2E` workflow after the push (on the local stack since P6.14, so a local run beside it is fine). Nobody waits for it: a red run opens a `pipeline-failure` issue, and the next session fixes it before starting its task.
   - Run the full suite locally only for an exit check, or when the task changes auth, navigation, the e2e setup or a shared component.
   - When a refinement writes a task's **Verification**, it names the specs and SQL files to run. "`npm run e2e` passes" belongs only in exit checks.
 - **Headings:** `##` is for phases and the closing sections, and `###` only for tasks and the phase lists under **Done**. Inside a phase, use bold text rather than more headings. The dashboard takes a task's phase from the `##` heading above it.
@@ -227,21 +227,6 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - **Sources' terms.** Before a source is scheduled, re-read its terms and robots.txt and update `terms_checked_at` in SOURCES.md. Ask the owner if anything now prohibits automated access.
 - The Phase 4 rules (provenance, idempotent, decisions don't get overwritten) and the Phase 5 rule (tests never decide real rows) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
-
-### [ ] P6.14 Playwright e2e on the local stack
-- **Slice:** test-infra.
-- **Goal:** the whole e2e suite runs against the local stack, here and in CI, and no test signs in to or writes to the dev project.
-- **Deps:** P6.13.
-- **In:**
-  - `scripts/e2e.mjs` exports the web app with the local URL and anon key, global setup creates its users in the local auth service, and every service-role client in `e2e/**` uses the P6.12 target. The suite refuses to start against a URL that isn't local.
-  - Local auth: redirect URLs for :8081 and :8082, PKCE and the recovery links the auth specs make. No mail is sent (the specs use admin-made links). `scan.spec` already mocks the `off-lookup` function; confirm nothing else needs the edge runtime.
-  - Specs that read real dev rows read the seed. Where a spec needs a row the seed lacks, add it through `export seed`; don't weaken the assertion.
-  - Measure the admin project with 1, 2 and 4 workers (D-145 kept 1 because of RPC time on dev) and keep the fastest that passes three times.
-  - CI: a job that starts the stack, loads the seed and runs `npm run e2e` on every push and pull request, with no secrets. A red run on `main` still opens a `pipeline-failure` issue. `Dev DB checks` drops Playwright.
-  - The rule against running the e2e locally while CI runs (shared dev users) no longer applies: update `CLAUDE.md`, COMMANDS, the "Verification budget" wording and the session memory note.
-- **Out:** deleting the dev e2e users and renaming variables (P6.15).
-- **Files:** `scripts/e2e.mjs`, `playwright.config.ts`, `e2e/**`, `scripts/dev-create-test-user.ts`, `supabase/config.toml`, `.github/workflows/*.yml`, `CLAUDE.md`, `docs/COMMANDS.md`, `docs/PLAN.md`, `docs/DECISIONS.md`.
-- **Verification:** the full `npm run e2e` locally (this task changes the e2e setup): tests passed, time per project and the worker counts tried; the suite passes with the dev keys absent from the environment; on dev, `last_sign_in_at` of the `e2e-*` users and the `audit_log` count are unchanged by a run; two green CI runs in a row, with minutes.
 
 ### [ ] P6.15 Tests leave the dev project: users and fixtures removed, neutral names
 - **Slice:** test-infra.
@@ -665,6 +650,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P6.17 Wikidata queries on WDQS v2
 - [x] P6.12 The pipeline names its target, and its tests run on the local stack
 - [x] P6.13 A seeded catalog for the local stack
+- [x] P6.14 Playwright e2e on the local stack
 - [x] P6.9 Row-retention purges
 - [x] P6.10 Budget monitor
 - [x] P6.11 A schedule that can't stop silently

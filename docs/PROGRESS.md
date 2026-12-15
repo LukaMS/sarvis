@@ -3,6 +3,18 @@
 
 Newest entry first.
 
+## 2026-12-15 — P6.14 Playwright e2e on the local stack (done)
+
+**What changed** (D-167): `npm run e2e` runs on the local stack only. `scripts/e2e.mjs` takes the stack's keys from `supabase status` (new `scripts/local-stack-env.mjs`, shared with `local-stack.mjs`), reads no `.env`, exports the app with the local URL, and refuses an empty catalog or an export holding the dev ref; global setup refuses any non-local environment. The `dev` project's Metro starts on :8083 with that environment. `app/metro.config.js` keys Metro's cache on the Supabase URL and key: the first local export reused a dev-built `supabase.ts`, and the guard caught it. Local auth: redirect URLs :8081 to :8083, rate limits raised. New `E2E` workflow (`e2e.yml`: stack, seed, suite; failure issue `E2E failed` on main). `Dev DB checks` keeps only `check:gtin`. `next.md`/`auto-next.md` now check `E2E` as well; the memory note about not running the e2e during CI is retired.
+**Seed:** the queue now holds the open rows about any seed row, plus the first of each legacy fact table and 12 new brands (`QUEUE_HEADS`): every filter has rows and there is a second page. 997 kB (candidates 50 → 40, events per run 2 → 1). **Specs:** `admin-quality` compares the product tile with the catalog's count (was `> 1000`); it and `admin-sources` read counts before and after the page loads (other specs add fixture products, which moves a share on ~100 products).
+**Admin workers:** 1 → 128 s, 2 → 75 s, 4 → 80 s (and one race, fixed); kept 2.
+**Verified:** full `npm run e2e`, three runs in a row with the final code: 97/97 each (mobile-web 48 to 56 s, admin 76 to 80 s, dev 42 to 44 s); no dev variable in the environment (`.env` not read). On dev, after seven full local runs: the `e2e-*` users' `last_sign_in_at` unchanged (newest 14:57:24 UTC, from the P6.13 CI run) and `audit_log` 613 before and after. `npm run test:sql` 800 passed with the new seed; `npm test` 1,804 pass; typecheck, eslint and prettier on my files clean. CI runs: see the commit's checks.
+**For P6.15:** nothing in the e2e uses the dev project now; its users and fixtures can go.
+
+**Next:** P6.15.
+
+---
+
 ## 2026-12-15 — P6.13 A seeded catalog for the local stack (done)
 
 **What changed** (D-166): `export seed` (`pipeline/src/exports/seed.ts`) and `restore seed` / `npm run seed:local`. `supabase/seed/`: 22 NDJSON files (one per table) + manifest + README with attributions, 967 kB (limit 1 MB), no `profiles`, auth rows or emails (grepped). Loaded with `restore.ts` (now `replaceAll` for `sources`, `categories`, `price_sanity_bounds`, whose migration ids differ from dev's, and a step that moves id sequences past loaded rows; the first seeded `test:sql` failed on `review_queue_pkey` without it). Links to runs, raw objects, AI calls and people the seed lacks are null. CI `db` job: `npm ci`, `seed:local`, SQL tests a second time. `scripts/seed-compare.mjs` added.

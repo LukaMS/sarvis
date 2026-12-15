@@ -1,5 +1,6 @@
 // Guards on CI (ci.yml) since P6.12: the checks that write run on a local Supabase stack on every
-// push and pull request, with no secrets and no target but `local`. Plain text checks, as in
+// push and pull request, with no secrets and no target but `local`. The e2e has its own workflow
+// (workflow-e2e.test.ts). Plain text checks, as in
 // workflow-off.test.ts.
 import { readFileSync } from 'node:fs';
 
@@ -34,6 +35,11 @@ describe('CI workflow', () => {
     expect(text).toMatch(/^ {2}pull_request:$/m);
     expect(text).not.toMatch(/\$\{\{\s*secrets\./);
     expect(text).not.toMatch(/PIPELINE_TARGET: dev/);
+  });
+
+  it('leaves the Playwright e2e to e2e.yml, so the run stays quick to watch (P6.14)', () => {
+    expect(text).not.toMatch(/npm run e2e$/m);
+    expect(text).not.toMatch(/playwright/);
   });
 
   it('runs every check that writes on the local stack, each even after an earlier one failed', () => {
