@@ -3172,3 +3172,18 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Verification:** every category has at least two sources that aren't the company itself, or the gap is stated; each new SOURCES entry has quoted terms with a URL and the check date; the 10-company lookup table is in SOURCES.
 
 **Done 2026-12-15.** Result: SOURCES S31 to S60 (section 8): 30 cards, the 10-company tables, the minimum-evidence rules and the build order. No code changed.
+
+### P7.4 🟡 Research: the publisher feed list
+- **Slice:** articles.
+- **Goal:** a short list of publisher feeds whose terms allow what we do with them, approved by the owner.
+- **Deps:** P7.0.
+- **In:**
+  - The provisional list (SOURCES S24, D-013 D4): CBC News Business, The Globe and Mail Report on Business, Financial Post, Canadian Grocer, Food in Canada, The Narwhal. For each: the feed URL, the terms on RSS use and on linking with a headline (quoted, URL, date), robots.txt for the feed path, how often it may be polled, and whether items carry a description. CBC answered 403 to a non-browser fetch on 2026-10-26: try with our User-Agent and say what happens.
+  - Re-read GDELT's terms (S23): whether the DOC API now states a rate limit, and what attribution the app must show.
+  - The allow-list is by domain: the publishers whose untagged links may show without review (owner, 2026-12-15). Start from the approved feeds, and propose the other outlets GDELT is likely to return for our companies (the main Canadian dailies and the wire services), each with the same terms check on linking with a headline.
+  - 🟡 The owner narrows and approves the feed list and the allow-list. A feed whose terms prohibit automated reading or headline reuse is dropped.
+- **Out:** reading feeds on a schedule (P7.24, P7.29).
+- **Files:** `docs/catalog/SOURCES.md` (S23, S24 with one sub-entry per feed), `docs/DECISIONS.md`.
+- **Verification:** each feed has quoted terms, a robots.txt result and a verdict with the check date; the approved feeds and allow-listed domains are in SOURCES with the owner's approval date.
+
+**Done 2026-12-15.** Result (D-174): all six feeds dropped after checks with our User-Agent (SOURCES S24a to S24f); allow-list `cbc.ca`, `theglobeandmail.com`, `thenarwhal.ca` (S24g); GDELT re-read (S23). No code changed.

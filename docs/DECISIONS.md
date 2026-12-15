@@ -1539,3 +1539,13 @@ The six questions P7.3 left (SOURCES §8.9), read against D-015's commercial sta
 - **Unchanged:** BHRRC and KnowTheChain (S46, S47) stay cite-by-hand only, because their terms couldn't be read.
 
 **Why:** owner answers to P7.3's list, 2026-12-15, following the recommendations given.
+
+## D-174 No publisher RSS feeds; GDELT is the only article source; a three-domain allow-list — Accepted (owner, 2026-12-15, P7.4)
+
+All six provisional feeds (S24) were checked with our User-Agent and the owner dropped them (SOURCES S24a to S24f): CBC's terms limit its feeds to private use, the Globe's terms bar caching and aggregating, Financial Post has no feed and denies republication, Food in Canada's robots.txt disallows its feed, and the Narwhal's and Canadian Grocer's terms bar or restrict automated reuse. The owner chose not to ask any publisher for permission.
+- **GDELT (S23) is the only automated article source.** It gives the URL, title and date; we never fetch a publisher's page. Poll it at most once per 5 seconds (no limit is published, the API is rate limited). Show the credit "News links: GDELT Project" with a link to gdeltproject.org.
+- **Allow-list: `cbc.ca`, `theglobeandmail.com`, `thenarwhal.ca`.** An untagged (`neutral`) link from these shows without review (P7.26); anything else goes to review. The Globe and Narwhal permissions are non-commercial only (D-015): revisit when Sarvis turns commercial. A domain is added only after its terms are read and quoted in SOURCES S24g.
+- **P7.24 (publisher feeds) has no feeds to read** and is skipped unless a feed is approved later; P7.23 (GDELT) carries the article section.
+
+**Why:** the CLAUDE.md rule on sources whose terms prohibit automated access, and the owner's answer of 2026-12-15.
+
