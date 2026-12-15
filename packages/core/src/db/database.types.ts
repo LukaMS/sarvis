@@ -4764,6 +4764,24 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_scoring_targets: {
+        Args: { p_limit?: number }
+        Returns: {
+          brands: number
+          company_id: string
+          country: string
+          kind: string
+          name: string
+          products: number
+          rank: number
+          running_share: number
+          score_date: string
+          score_state: string
+          share: number
+          slug: string
+          subsidiaries: number
+        }[]
+      }
       admin_unlock_field: {
         Args: {
           p_field: string

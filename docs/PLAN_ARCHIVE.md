@@ -3187,3 +3187,18 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Verification:** each feed has quoted terms, a robots.txt result and a verdict with the check date; the approved feeds and allow-listed domains are in SOURCES with the owner's approval date.
 
 **Done 2026-12-15.** Result (D-174): all six feeds dropped after checks with our User-Agent (SOURCES S24a to S24f); allow-list `cbc.ca`, `theglobeandmail.com`, `thenarwhal.ca` (S24g); GDELT re-read (S23). No code changed.
+
+### P7.5 The scoring list
+- **Slice:** scoring.
+- **Goal:** one ordered list of the companies to score, by products covered, with each one's identity checked.
+- **Deps:** P7.0.
+- **In:**
+  - `admin_scoring_targets()` (an admin RPC, also callable by the service role for the job): each top parent (`company_ultimate_parent`, D-097) with the active products under it, its share and running share of products with a known owner, its subsidiaries and brands counted, and its score state (none, pending, published with the date). A hidden or `defunct` company is never a target.
+  - Check the first 40 by hand (they cover just over 80% today) and write `docs/catalog/SCORING_LIST.md`: is this the real top parent (a source URL), the right legal entity and country, and what to fix. Start from the gaps in "Measured" above, and add: Federated Co-operatives has no Wikipedia page; holding companies whose rating would cover unrelated businesses (Jim Pattison Group, Fairfax Financial): say whether the score should sit on the grocery arm instead.
+  - Grocers lead the list because of their own brands. Under the owner's rule a private-label product inherits its grocer's score: confirm that reads right for each, and flag any that doesn't.
+  - Mark each of the 40 `ready` or `needs fix`. The fixes are a list for P7.15; nothing is changed here.
+  - Pick the 10 for the gold set and the first batch (P7.19, P7.20): `ready`, spread over grocers, multinationals and Canadian manufacturers.
+- **Out:** applying the corrections (P7.15). Scoring.
+- **Files:** a new migration, `supabase/tests/admin_scoring_targets.sql`, `packages/core/src/db/database.types.ts`, `e2e/admin-gate.spec.ts`, `docs/catalog/SCORING_LIST.md`.
+- **Verification:** the SQL test (the order, the shares, a hidden company left out, `anon` and a non-admin refused); `npm run e2e -- e2e/admin-gate.spec.ts`; on the hosted project the function gives 6 parents at 50% and 38 at 80%, within the day's drift; the 40 rows in SCORING_LIST, each with a source.
+
