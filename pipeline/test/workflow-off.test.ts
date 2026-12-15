@@ -70,29 +70,29 @@ describe('pipeline-off workflow', () => {
   it('passes the secrets to the OFF, cleanup and backup steps only, as the env names the pipeline reads', () => {
     const secrets = [...text.matchAll(/\$\{\{\s*secrets\.(\w+)\s*\}\}/g)].map((m) => m[1]);
     expect(secrets).toEqual([
-      'SUPABASE_DEV_URL',
-      'SUPABASE_DEV_SERVICE_ROLE_KEY',
+      'SUPABASE_URL',
+      'SUPABASE_SERVICE_ROLE_KEY',
       'PIPELINE_CONTACT_EMAIL',
       // The derived chain reads our own tables only: no contact email.
-      'SUPABASE_DEV_URL',
-      'SUPABASE_DEV_SERVICE_ROLE_KEY',
+      'SUPABASE_URL',
+      'SUPABASE_SERVICE_ROLE_KEY',
       // The cleanups send nothing to an outside host, so they don't get the contact email.
-      'SUPABASE_DEV_URL',
-      'SUPABASE_DEV_SERVICE_ROLE_KEY',
-      'SUPABASE_DEV_URL',
-      'SUPABASE_DEV_SERVICE_ROLE_KEY',
+      'SUPABASE_URL',
+      'SUPABASE_SERVICE_ROLE_KEY',
+      'SUPABASE_URL',
+      'SUPABASE_SERVICE_ROLE_KEY',
       // The budget check: sizes only; the OpenRouter cap is a repository variable, not a secret.
-      'SUPABASE_DEV_URL',
-      'SUPABASE_DEV_SERVICE_ROLE_KEY',
+      'SUPABASE_URL',
+      'SUPABASE_SERVICE_ROLE_KEY',
       // The backup: the export, then the deploy key that can write the backup repository only.
-      'SUPABASE_DEV_URL',
-      'SUPABASE_DEV_SERVICE_ROLE_KEY',
+      'SUPABASE_URL',
+      'SUPABASE_SERVICE_ROLE_KEY',
       'BACKUP_REPO_DEPLOY_KEY',
       // The stale check reads run dates and the backup listing; sends nothing out.
-      'SUPABASE_DEV_URL',
-      'SUPABASE_DEV_SERVICE_ROLE_KEY',
+      'SUPABASE_URL',
+      'SUPABASE_SERVICE_ROLE_KEY',
     ]);
-    expect(text).toMatch(/EXPO_PUBLIC_SUPABASE_URL: \$\{\{ secrets\.SUPABASE_DEV_URL \}\}/);
+    expect(text).toMatch(/EXPO_PUBLIC_SUPABASE_URL: \$\{\{ secrets\.SUPABASE_URL \}\}/);
     expect(text).not.toMatch(/echo[^\n]*secrets\./);
   });
 

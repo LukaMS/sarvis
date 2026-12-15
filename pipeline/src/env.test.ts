@@ -24,7 +24,7 @@ const ANON = 'test-anon-key-0123456789-abcdef';
 const devEnv = {
   PIPELINE_TARGET: 'dev',
   EXPO_PUBLIC_SUPABASE_URL: DEV_URL,
-  SUPABASE_DEV_SERVICE_ROLE_KEY: KEY,
+  SUPABASE_SERVICE_ROLE_KEY: KEY,
 };
 const localEnv = {
   PIPELINE_TARGET: 'local',
@@ -167,8 +167,8 @@ describe('parseEnv', () => {
 
   it('never puts a value in the error message', () => {
     const secret = 'short-secret';
-    const message = messageOf(() => parseEnv({ ...devEnv, SUPABASE_DEV_SERVICE_ROLE_KEY: secret }));
-    expect(message).toMatch(/SUPABASE_DEV_SERVICE_ROLE_KEY: looks too short/);
+    const message = messageOf(() => parseEnv({ ...devEnv, SUPABASE_SERVICE_ROLE_KEY: secret }));
+    expect(message).toMatch(/SUPABASE_SERVICE_ROLE_KEY: looks too short/);
     expect(message).not.toContain(secret);
   });
 });

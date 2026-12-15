@@ -29,7 +29,7 @@ export const TARGET_VARS = {
   dev: {
     url: 'EXPO_PUBLIC_SUPABASE_URL',
     anonKey: 'EXPO_PUBLIC_SUPABASE_ANON_KEY',
-    serviceRoleKey: 'SUPABASE_DEV_SERVICE_ROLE_KEY',
+    serviceRoleKey: 'SUPABASE_SERVICE_ROLE_KEY',
   },
 } as const satisfies Record<
   PipelineTarget,

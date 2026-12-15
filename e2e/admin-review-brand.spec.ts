@@ -4,13 +4,13 @@ import { createClient } from '@supabase/supabase-js';
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
-import { devAdminEnv } from '../scripts/dev-create-test-user';
+import { localAdminEnv } from '../scripts/dev-create-test-user';
 import { collectConsoleErrors, tap } from './helpers';
 import { ADMIN_STORAGE_STATE } from './users';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
-const { url, key } = devAdminEnv();
+const { url, key } = localAdminEnv();
 const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 const anon = createClient(url, process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '', {
   auth: { persistSession: false, autoRefreshToken: false },

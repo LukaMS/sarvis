@@ -8,11 +8,11 @@ import { join } from 'node:path';
 
 export const ROOT = join(import.meta.dirname, '..');
 
-/** The dev project's variables. None of them reaches a command run on the local stack (P6.15 renames them). */
+/** The hosted project's variables. None of them reaches a command run on the local stack. */
 export const DEV_VARS = [
   'EXPO_PUBLIC_SUPABASE_URL',
   'EXPO_PUBLIC_SUPABASE_ANON_KEY',
-  'SUPABASE_DEV_SERVICE_ROLE_KEY',
+  'SUPABASE_SERVICE_ROLE_KEY',
 ];
 
 /** Thrown with a message meant for the person running the command; the caller prints it and exits 1. */

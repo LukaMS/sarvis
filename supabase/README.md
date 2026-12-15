@@ -11,7 +11,7 @@ Database migrations for the **dev** Supabase project (`smqovgawfjmxernqlxjd`).
 - Regenerate the TypeScript types after every schema change (see below).
 - **Admins don't write catalog tables directly** (D-125). Catalog writes go through the audited `admin_*` RPCs or the service role. Bookkeeping tables (`audit_log`, `sources`, `ingestion_runs`, `ingestion_run_events`, `raw_objects`, `validation_failures`, `ai_calls`, `price_sanity_bounds`) are read-only to `authenticated` too (P5B.6).
 - **Nothing is open by default** (P5B.6, `20261213173005_close_default_grants`). Default privileges for `postgres` grant `anon` and `authenticated` nothing on new tables, sequences or functions in `public`, and new functions in any schema no longer get `EXECUTE` for `PUBLIC`. So a migration grants every table privilege and every RPC `EXECUTE` a role needs, explicitly; a forgotten grant fails closed (permission denied), not open.
-- The dev MCP (`execute_sql`, `apply_migration`) asks for an interactive confirmation before any SQL containing `DROP` or `DELETE`, so run those (including the test files that contain them) from an interactive session.
+- The dev MCP (`execute_sql`, `apply_migration`) asks for an interactive confirmation before any SQL containing `DROP` or `DELETE`, so run those from an interactive session (an unattended session's request is cancelled).
 
 ## Naming
 
@@ -34,7 +34,7 @@ Database migrations for the **dev** Supabase project (`smqovgawfjmxernqlxjd`).
 
 `tests/<domain>.sql` holds the RLS and constraint checks for each catalog domain. `npm run test:sql` runs them all on the local stack (or name files: `npm run test:sql -- search.sql`). Each runs in one transaction that ends in `rollback`, so it leaves nothing behind. The last `select` lists every check as `(n, check_name, ok, detail)`, and each row must have `ok = true`. The scripts create two throwaway `auth.users` rows (an admin and a plain user) inside the transaction, and switch role with `set local role` and `request.jwt.claims`.
 
-A check that needs dev's data (a timing on the real catalog, a count of real rows) has `[dev-data]` in its name: the runner skips it locally, and it still runs when the file is pasted into `execute_sql` on the `supabase-dev` MCP.
+A check that needs dev's data (a timing on the real catalog, a count of real rows) has `[dev-data]` in its name: the runner skips it locally. The tests run on the local stack only (P6.15, D-168): the hosted project holds real data, and its read-only checks (`check:gtin`, `check:taxonomy`, `check:units`, `check:takeover`) run after the daily OFF run in the `Hosted DB checks` workflow. Test users are made on the local stack (`npm run dev:test-user`); a real admin on the hosted project with `npm run admin:set-role`.
 
 ## The `+review` columns
 

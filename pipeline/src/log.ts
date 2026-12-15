@@ -13,7 +13,7 @@ export const USER_DATA = '[user-data]';
 /** Exact key names (lower case, `-` read as `_`) that hold a secret. */
 const SECRET_KEYS: ReadonlySet<string> = new Set(['token', 'key', 'apikey', 'jwt', 'bearer']);
 
-/** Key fragments that mark a secret wherever they appear, e.g. `SUPABASE_DEV_SERVICE_ROLE_KEY`. */
+/** Key fragments that mark a secret wherever they appear, e.g. `SUPABASE_SERVICE_ROLE_KEY`. */
 const SECRET_FRAGMENTS = [
   'authorization',
   'cookie',

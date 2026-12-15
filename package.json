@@ -24,8 +24,9 @@
     "db:types": "node scripts/db-types.mjs",
     "seed:local": "npm run pipeline --silent --workspace @sarvis/pipeline -- restore seed",
     "fn:deploy": "supabase functions deploy off-lookup --no-verify-jwt --use-api",
-    "dev:test-user": "node --experimental-strip-types --no-warnings=ExperimentalWarning --env-file-if-exists=.env scripts/dev-create-test-user.ts",
-    "dev:recovery-link": "node --experimental-strip-types --no-warnings=ExperimentalWarning --env-file-if-exists=.env scripts/dev-recovery-link.ts",
+    "dev:test-user": "node scripts/local-stack.mjs node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/dev-create-test-user.ts",
+    "admin:set-role": "node --experimental-strip-types --no-warnings=ExperimentalWarning --env-file-if-exists=.env scripts/admin-set-role.ts",
+    "dev:recovery-link": "node scripts/local-stack.mjs node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/dev-recovery-link.ts",
     "clean": "rimraf --glob \"**/node_modules\" \"**/dist\" \"**/coverage\" \"**/*.tsbuildinfo\"",
     "test:sql": "node scripts/test-sql.mjs"
   },
