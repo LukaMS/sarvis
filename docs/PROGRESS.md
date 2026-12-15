@@ -7,7 +7,6 @@ Newest entry first.
 
 **From D-173 (P7.3's source terms, decided 2026-12-15):**
 - **BBFAW:** email the Secretariat asking for written authorisation to use the benchmark in Sarvis (it's used by hand with a citation meanwhile).
-- **Registry of Lobbyists:** open its licence in a browser and tell me whether it's a standard open-data licence. It isn't used until then.
 
 ---
 
