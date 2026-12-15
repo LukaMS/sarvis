@@ -9,6 +9,7 @@ import { z } from 'zod';
 
 import type { ServiceClient } from '../db/client.ts';
 import { DatabaseError, NotFoundError, SchemaValidationError } from '../errors.ts';
+import { withRetry } from '../http/retry.ts';
 import { redactBody, redactHeaders, redactUrl } from './redact.ts';
 import { expiresAt, retentionFor } from './retention.ts';
 
@@ -111,6 +112,28 @@ export interface RawStoreContext {
   runId: string | null;
   /** OFF daily delta files keep a different retention from full extracts. */
   delta?: boolean;
+  /** Called before each retry (the driver records a warn event). */
+  onRetry?: (info: { path: string; attempt: number; delayMs: number; error: string }) => void;
+  /** Attempts per upload and per insert (default 4). Tests set the delay to 0. */
+  retry?: { maxAttempts?: number; baseDelayMs?: number };
+}
+
+/** A Storage or PostgREST error worth another try: no HTTP status (a dropped connection), 5xx or 429. */
+export function isTransientStorageError(err: unknown): boolean {
+  const e = err as { status?: unknown; statusCode?: unknown; code?: unknown } | null;
+  const raw = e?.status ?? e?.statusCode;
+  const status = typeof raw === 'string' ? Number(raw) : raw;
+  if (typeof status === 'number' && Number.isFinite(status)) return status >= 500 || status === 429;
+  // PostgREST errors from a database constraint carry a SQLSTATE `code`; a network failure has none.
+  return !(typeof e?.code === 'string' && e.code !== '');
+}
+
+class RetryableFailure extends Error {
+  readonly original: unknown;
+  constructor(original: unknown) {
+    super('retryable');
+    this.original = original;
+  }
 }
 
 export interface StoredRaw {
@@ -148,16 +171,40 @@ export async function storeRaw(
   );
 
   const bucket = ctx.db.storage.from(RAW_BUCKET);
-  const upload = await bucket.upload(key, encoded.gz, {
-    contentType: GZIP_CONTENT_TYPE,
-    upsert: false,
+  const retry = {
+    maxAttempts: ctx.retry?.maxAttempts ?? 4,
+    baseDelayMs: ctx.retry?.baseDelayMs ?? 500,
+    isRetryable: (e: unknown) => e instanceof RetryableFailure,
+    onRetry: (attempt: number, e: unknown, delayMs: number) =>
+      ctx.onRetry?.({
+        path: storagePath,
+        attempt,
+        delayMs,
+        error: (e instanceof RetryableFailure ? (e.original as Error)?.message : String(e)) ?? '',
+      }),
+  };
+
+  // A retried upload may have landed the first time (D-164): from the second attempt on it
+  // overwrites, which is safe because the key is this run's seq and the bytes are the same.
+  await withRetry(async (attempt) => {
+    const upload = await bucket.upload(key, encoded.gz, {
+      contentType: GZIP_CONTENT_TYPE,
+      upsert: attempt > 1,
+    });
+    if (upload.error) {
+      if (isTransientStorageError(upload.error)) throw new RetryableFailure(upload.error);
+      throw new DatabaseError(
+        `Uploading ${storagePath} failed: ${upload.error.message}`,
+        upload.error,
+      );
+    }
+  }, retry).catch((err: unknown) => {
+    if (err instanceof RetryableFailure) {
+      const original = err.original as Error;
+      throw new DatabaseError(`Uploading ${storagePath} failed: ${original.message}`, original);
+    }
+    throw err;
   });
-  if (upload.error) {
-    throw new DatabaseError(
-      `Uploading ${storagePath} failed: ${upload.error.message}`,
-      upload.error,
-    );
-  }
 
   const row = {
     id,
@@ -172,10 +219,23 @@ export async function storeRaw(
     fetched_at: encoded.envelope.fetched_at,
     expires_at: expires?.toISOString() ?? null,
   };
-  const { error } = await ctx.db.from('raw_objects').insert(row);
-  if (error) {
-    await bucket.remove([key]);
-    throw new DatabaseError(`Recording ${storagePath} failed: ${error.message}`, error);
+  try {
+    await withRetry(async (attempt) => {
+      const { error } = await ctx.db.from('raw_objects').insert(row);
+      // A retried insert that landed the first time hits the primary key: the row is there.
+      if (error && attempt > 1 && error.code === '23505') return;
+      if (error) {
+        if (isTransientStorageError(error)) throw new RetryableFailure(error);
+        throw new DatabaseError(`Recording ${storagePath} failed: ${error.message}`, error);
+      }
+    }, retry);
+  } catch (err) {
+    await bucket.remove([key]).catch(() => undefined);
+    if (err instanceof RetryableFailure) {
+      const original = err.original as Error;
+      throw new DatabaseError(`Recording ${storagePath} failed: ${original.message}`, original);
+    }
+    throw err;
   }
   return {
     id,

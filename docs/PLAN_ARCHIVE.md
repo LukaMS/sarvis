@@ -3015,3 +3015,17 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** `pipeline/src/sources/wikidata/**`, `docs/catalog/SOURCES.md`, `docs/DECISIONS.md`.
 - **Verification:** `npm run pipeline -- run wikidata --sample 100 --dry-run` against v2: same record counts as v1 (or the difference explained); the Wikidata unit tests pass.
 - **Done (2026-12-15, D-163):** `WD_ENDPOINT` is `https://query-next.wikidata.org/sparql` (v1 kept as `WD_ENDPOINT_V1` and a second robots exemption); `entitiesQuery` repeats its `VALUES ?item` in every branch (v2 took ~13 s a query, now 0.7 s; same rows on v1); `wikidata@1.9.0`.
+
+### P6.19 Raw uploads retry a dropped connection
+- **Slice:** pipeline-runs.
+- **Origin:** found in P6.18 (Wikidata dispatch 49406971336, 2026-12-14: the run failed at its 96th raw file on one Storage upload `fetch failed`, after 21 minutes; the re-dispatch went through).
+- **Goal:** one dropped connection to Storage doesn't fail a 2.5-hour unattended run.
+- **Deps:** P6.18.
+- **In:**
+  - `storeRaw` (`pipeline/src/raw/store.ts`) retries the upload and the `raw_objects` insert on a network error or a 5xx/429 from Storage: a few attempts with backoff (the polite client's numbers), never on a 4xx such as an existing key. The file key is the run's seq, so a retried upload that landed the first time needs `upsert` or a "same sha-256 already there" check; decide which and say why in DECISIONS.
+  - Log each retry as a warn event with the attempt number; the error after the last attempt stays a `database_error` that fails the run.
+- **Out:** retries for the catalog writers (their own task if a run shows the need).
+- **Files:** `pipeline/src/raw/store.ts`, `pipeline/src/raw/store.test.ts`, `docs/DECISIONS.md`.
+- **Verification:** unit tests (a network error then success stores one file and one row; a 4xx isn't retried; the last failure still throws); `npm run check:raw`.
+- **Done (2026-12-15, D-164):** `storeRaw` retries the upload and the insert (4 attempts, `withRetry` numbers) on a network error, 5xx or 429; each retry is a `raw_store_retry` warn event. 4xx not retried; last failure still a `database_error`.
+

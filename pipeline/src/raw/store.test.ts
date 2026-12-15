@@ -6,7 +6,16 @@ import { describe, expect, it } from 'vitest';
 
 import { SchemaValidationError } from '../errors.ts';
 import { REDACTED } from '../log.ts';
-import { RAW_FORMAT, decodeRaw, encodeRaw, rawObjectKey, sha256Hex } from './store.ts';
+import type { ServiceClient } from '../db/client.ts';
+import {
+  RAW_FORMAT,
+  decodeRaw,
+  encodeRaw,
+  isTransientStorageError,
+  rawObjectKey,
+  sha256Hex,
+  storeRaw,
+} from './store.ts';
 
 const body = JSON.stringify({ products: [{ code: '1' }, { code: '2' }, { code: '3' }] });
 
@@ -87,5 +96,85 @@ describe('rawObjectKey', () => {
 
   it('puts files outside a run under adhoc/', () => {
     expect(rawObjectKey('openrouter', null, 'abc')).toBe('openrouter/adhoc/abc.json.gz');
+  });
+});
+
+describe('storeRaw retries (P6.19)', () => {
+  const input = { body: '{"a":1}', fetchedAt: '2026-10-29T12:00:00.000Z' };
+
+  function fakeDb(opts: {
+    uploads: ({ message: string; status?: number } | null)[];
+    inserts?: ({ message: string; code?: string } | null)[];
+  }) {
+    const calls = { upload: [] as boolean[], insert: 0, remove: 0 };
+    const db = {
+      storage: {
+        from: () => ({
+          upload: async (_k: string, _b: unknown, o: { upsert: boolean }) => {
+            calls.upload.push(o.upsert);
+            return { error: opts.uploads[calls.upload.length - 1] ?? null };
+          },
+          remove: async () => {
+            calls.remove++;
+            return { error: null };
+          },
+        }),
+      },
+      from: () => ({
+        insert: async () => ({ error: (opts.inserts ?? [])[calls.insert++] ?? null }),
+      }),
+    };
+    return { db: db as unknown as ServiceClient, calls };
+  }
+  const ctx = (db: ServiceClient, onRetry?: () => void) => ({
+    db,
+    sourceId: 's',
+    sourceKey: 'fixture',
+    runId: 'r',
+    onRetry,
+    retry: { baseDelayMs: 0 },
+  });
+
+  it('retries a dropped connection and stores one file and one row', async () => {
+    const { db, calls } = fakeDb({ uploads: [{ message: 'fetch failed' }, null] });
+    const seen: number[] = [];
+    const out = await storeRaw(ctx(db, () => seen.push(1)) as never, 1, input);
+    expect(out.storagePath).toBe('raw/fixture/r/000001.json.gz');
+    expect(calls.upload).toEqual([false, true]);
+    expect(calls.insert).toBe(1);
+    expect(seen).toHaveLength(1);
+  });
+
+  it('retries a 5xx on the insert, and treats a duplicate key on a retry as stored', async () => {
+    const { db, calls } = fakeDb({
+      uploads: [null],
+      inserts: [
+        { message: 'bad gateway', code: '' },
+        { message: 'dup', code: '23505' },
+      ],
+    });
+    await storeRaw(ctx(db) as never, 1, input);
+    expect(calls.insert).toBe(2);
+    expect(calls.remove).toBe(0);
+  });
+
+  it('does not retry a 4xx', async () => {
+    const { db, calls } = fakeDb({ uploads: [{ message: 'Duplicate', status: 409 }] });
+    await expect(storeRaw(ctx(db) as never, 1, input)).rejects.toThrow(/Uploading/);
+    expect(calls.upload).toHaveLength(1);
+  });
+
+  it('still throws after the last attempt', async () => {
+    const { db, calls } = fakeDb({ uploads: Array(4).fill({ message: 'fetch failed' }) });
+    await expect(storeRaw(ctx(db) as never, 1, input)).rejects.toThrow(/fetch failed/);
+    expect(calls.upload).toHaveLength(4);
+  });
+
+  it('classifies errors', () => {
+    expect(isTransientStorageError({ message: 'x' })).toBe(true);
+    expect(isTransientStorageError({ status: 503 })).toBe(true);
+    expect(isTransientStorageError({ statusCode: '429' })).toBe(true);
+    expect(isTransientStorageError({ status: 400 })).toBe(false);
+    expect(isTransientStorageError({ code: '23505' })).toBe(false);
   });
 });

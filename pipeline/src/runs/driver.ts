@@ -60,15 +60,19 @@ export const DEFAULT_POLITENESS_DELAY_MS = 500;
 
 /** Stores one raw response for the run. The default writes to Storage with storeRaw(). */
 export interface RawWriter {
-  store(seq: number, input: RawInput): Promise<{ id: string }>;
+  store(
+    seq: number,
+    input: RawInput,
+    onRetry?: (info: { path: string; attempt: number; delayMs: number; error: string }) => void,
+  ): Promise<{ id: string }>;
 }
 
 /** The default raw writer factory: gzip to the raw bucket plus a raw_objects row (P2.14). */
 export function storageRawWriter(db: ServiceClient): RunDeps<RecordKind>['raw'] {
   return ({ runId, source, mode }) => ({
-    store: (seq, input) =>
+    store: (seq, input, onRetry) =>
       storeRaw(
-        { db, sourceId: source.id, sourceKey: source.key, runId, delta: mode === 'delta' },
+        { db, sourceId: source.id, sourceKey: source.key, runId, delta: mode === 'delta', onRetry },
         seq,
         input,
       ),
@@ -341,8 +345,21 @@ export async function runSource<K extends RecordKind>(
       }
 
       const envelope = envelopeOf(fetched.response);
-      const rawObjectId =
-        raw && !fetched.skipRaw ? (await raw.store(seq, fetched.response)).id : null;
+      const retries: { path: string; attempt: number; delayMs: number; error: string }[] = [];
+      let rawObjectId: string | null = null;
+      try {
+        rawObjectId =
+          raw && !fetched.skipRaw
+            ? (await raw.store(seq, fetched.response, (info) => retries.push(info))).id
+            : null;
+      } finally {
+        for (const r of retries) {
+          await event('warn', 'raw_store_retry', `Raw upload retry ${r.attempt}: ${r.error}`, {
+            seq,
+            ...r,
+          });
+        }
+      }
       const payload: RawPayload = {
         rawObjectId,
         body: envelope.body,
