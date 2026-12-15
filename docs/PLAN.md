@@ -228,18 +228,6 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - The Phase 4 rules (provenance, idempotent, decisions don't get overwritten) and the Phase 5 rule (tests never decide real rows) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P6.19 Raw uploads retry a dropped connection
-- **Slice:** pipeline-runs.
-- **Origin:** found in P6.18 (Wikidata dispatch 49406971336, 2026-12-14: the run failed at its 96th raw file on one Storage upload `fetch failed`, after 21 minutes; the re-dispatch went through).
-- **Goal:** one dropped connection to Storage doesn't fail a 2.5-hour unattended run.
-- **Deps:** P6.18.
-- **In:**
-  - `storeRaw` (`pipeline/src/raw/store.ts`) retries the upload and the `raw_objects` insert on a network error or a 5xx/429 from Storage: a few attempts with backoff (the polite client's numbers), never on a 4xx such as an existing key. The file key is the run's seq, so a retried upload that landed the first time needs `upsert` or a "same sha-256 already there" check; decide which and say why in DECISIONS.
-  - Log each retry as a warn event with the attempt number; the error after the last attempt stays a `database_error` that fails the run.
-- **Out:** retries for the catalog writers (their own task if a run shows the need).
-- **Files:** `pipeline/src/raw/store.ts`, `pipeline/src/raw/store.test.ts`, `docs/DECISIONS.md`.
-- **Verification:** unit tests (a network error then success stores one file and one row; a 4xx isn't retried; the last failure still throws); `npm run check:raw`.
-
 ### [ ] P6.12 The pipeline names its target, and its tests run on the local stack
 - **Slice:** test-infra.
 - **Goal:** the pipeline, its e2e and the write checks run against the local stack, and nothing writes to a hosted project unless the target says so.
@@ -700,6 +688,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P6.7 Schedules: Open Prices, StatCan, SEC EDGAR and Corporations Canada
 - [x] P6.8 Schedules: Wikidata and Wikipedia (Wikipedia scheduled; Wikidata by dispatch until P6.18)
 - [x] P6.18 Wikidata: fix what the first full run got wrong, then switch its schedule on
+- [x] P6.19 Raw uploads retry a dropped connection
 - [x] P6.17 Wikidata queries on WDQS v2
 - [x] P6.9 Row-retention purges
 - [x] P6.10 Budget monitor

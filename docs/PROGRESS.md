@@ -3,6 +3,15 @@
 
 Newest entry first.
 
+## 2026-12-15 — P6.19 Raw uploads retry a dropped connection (done)
+
+**What changed** (D-164): `storeRaw` retries the upload and the `raw_objects` insert (4 attempts, backoff from `withRetry`) on a network error, 5xx or 429; never on a 4xx. Retried uploads use `upsert`; a duplicate key on a retried insert counts as stored. The driver records each retry as a `raw_store_retry` warn event. The final failure still throws `database_error`.
+**Verified:** 5 new unit tests (network error then success: one file, one row; 5xx and duplicate-key insert; 4xx not retried; last failure throws; error classifier). Pipeline suite 857 pass, `typecheck` and eslint clean, `check:raw` passes on dev.
+
+**Next:** P6.12.
+
+---
+
 ## 2026-12-15 — P6.17 Wikidata queries on WDQS v2 (done)
 
 **What changed** (D-163): `wikidata@1.9.0` queries `https://query-next.wikidata.org/sparql` (QLever); v1 stays exported as `WD_ENDPOINT_V1` and has its own robots exemption. Read the v2 notes: limits (about 240 requests a minute, 60 s timeout), no `hint:`/`bd:` effect, `mwapi` dropped; none of it touches our queries.

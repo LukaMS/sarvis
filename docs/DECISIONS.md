@@ -1410,3 +1410,9 @@ The independent review (`docs/REVIEW.md`) ended with eight questions. The owner 
 - **One change: `VALUES ?item` is repeated inside every branch of the entities UNION.** With one shared VALUES, v2 took 10 to 14 s a query (v1 0.3 s), which would have made a full run 5 hours or more. With the list in each branch: 0.7 s, and identical rows on v1 and v2 (330 rows, 16 items, 8 children). Blazegraph gives the same rows either way.
 - **Data differences are freshness, not logic.** v2 had Kellogg's renamed to Kellanova (v1 still had the old label) and a newer owner statement; 2 to 7 rows differ in the first sample, all from edits.
 - **Rejected:** staying on v1 until it degrades (a run would start failing in the middle of the schedule); splitting the entities query into one request per property (10x the requests at 1 per second).
+
+## D-164 Raw uploads retry, and a retry overwrites — Accepted (P6.19)
+
+- **Retried:** upload and `raw_objects` insert, on a network error (no HTTP status), 5xx or 429; 4 attempts with the polite client's backoff. A 4xx (e.g. an existing key) fails at once. The last failure is still a `database_error`.
+- **Upsert on retries only.** The first attempt keeps `upsert: false`; later ones use `upsert: true`, because the key is the run's seq and the bytes are the same, so a first try that landed is harmlessly replaced. A retried insert that hits the primary key (23505) counts as stored.
+- **Rejected:** a sha-256 "already there" check (an extra round trip on a path that is already failing).
