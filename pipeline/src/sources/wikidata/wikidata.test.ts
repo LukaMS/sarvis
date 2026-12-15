@@ -522,7 +522,7 @@ describe('Entities', () => {
       source_url: 'https://www.wikidata.org/wiki/Q1145669',
       source_key: 'wikidata',
       method: 'api',
-      method_version: 'wikidata@1.8.0',
+      method_version: 'wikidata@1.9.0',
       fetched_at: FETCHED_AT,
     });
     expect(r.brandEdges).toEqual([
