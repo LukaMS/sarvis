@@ -6,6 +6,8 @@ The single source of truth for what comes next. One task per session: `/next` st
 
 **Ground rules for every task** (from `CLAUDE.md`): never edit the legacy folder or write to the legacy Supabase project; migrations go only to `supabase-dev`; RLS on every table; provenance on every fact; free tiers only; a `testID` on every interactive element; screenshots go to `.screenshots/`.
 
+**Frozen until P6.16 is done** (owner, 2026-12-15, D-169): P6.16 needs 7 days of scheduled runs with no dispatch, re-run or fix, and Phase 7 work goes on meanwhile. Until P6.16 is ticked, no task may: change, add or remove a file in `.github/workflows/`; change code a scheduled job runs (the sources, the derived jobs, `rows cleanup`, raw cleanup, the backup, the budget monitor, and the shared modules they load; a new file that no scheduled command loads is fine); apply a migration that alters or drops a table, column or function a scheduled job uses (new tables, columns and functions are fine); or dispatch or re-run a scheduled workflow. A task that needs any of these takes `P6.16` in its **Deps**. If a scheduled run fails, its fix comes first, and the date in P6.16's ⏸ line moves to 7 days after the fix. P6.16 deletes this paragraph when it is ticked.
+
 ## How this file works
 
 `/next`, `/auto-next` and the Claude Control Center dashboard all read this file, so keep to this format.
@@ -16,11 +18,11 @@ The single source of truth for what comes next. One task per session: `/next` st
 - **Markers:**
   - `[ ]` open, `[x]` done. A task is done only when its verification passed.
   - 🟡 in the title: one step needs the owner's answer or approval. The task can start, and it stops at that step.
-  - A line starting with ⏸ in the body: the task is paused, waiting on the owner, and is skipped until the line is removed. Give the date, what's waiting, and what's left to do. Once the owner answers, record the answer (PROGRESS, and DECISIONS if it settles a choice), delete the ⏸ line, and the task becomes next.
+  - A line starting with ⏸ in the body: the task is paused, waiting on the owner, and is skipped until the line is removed. Give the date, what's waiting, and what's left to do. Once the owner answers, record the answer (PROGRESS, and DECISIONS if it settles a choice), delete the ⏸ line, and the task becomes next. A ⏸ line that waits on a date, not on the owner, says so: on or after that date, delete the line and the task is next.
   - `(skipped, D-xxx)` in the title: parked on purpose, and skipped.
 - **Task IDs** never change, because commits, PROGRESS and DECISIONS refer to them. When a task runs is set by where it sits in this file, not by its ID (P1.18 to P1.20 run in Phase 4B). A new task takes the next free number in its phase, goes where it should run, and gets an **Origin** line (for example "found in P4.27").
 - **Ticking a task:** change `[ ]` to `[x]`. Then move the task's full text to the end of its phase in `docs/PLAN_ARCHIVE.md` (drop the checkbox from the heading), and add `- [x] <ID> <title>` to its phase under **Done**. If you find a ticked `### [x]` task still in this file, archive it the same way.
-- **Outline phases:** a phase marked "(outline)" has one task, `P<n>.0 Refine Phase <n>`, whose body is the outline. It depends on the previous phase's exit check (or its `.0` task while that phase is still an outline). Refining replaces the outline with tasks.
+- **Outline phases:** a phase marked "(outline)" has one task, `P<n>.0 Refine Phase <n>`, whose body is the outline. It depends on the previous phase's exit check (or its `.0` task while that phase is still an outline; P7.0 runs before P6.16, D-169). Refining replaces the outline with tasks.
 - **Models:** every task needs a model for the Control Center dashboard: `opus` for refinement (`Px.0`), core matching and linking design, calibration, exit checks, security and auth, and new architecture; `sonnet` for well-specified builds, UI screens, research and labelling; `haiku` for small mechanical runs. The dashboard keeps it, not this file (the full policy is in the project memory `task-model-policy`). A refinement that adds tasks sets each one's model, using `PATCH http://127.0.0.1:4317/api/tasks/<id>` with `{"model": "<name>"}`, and records that in PROGRESS.
 - **Verification budget** (2026-12-12 review, D-143): a task's checks should cost minutes, not tens of minutes.
   - Locally: `typecheck`, `lint`, `test`, the SQL test files the task touched, and only the e2e specs it touched or could break (`npm run e2e -- <spec files>`; add `admin-gate.spec.ts` when an admin RPC is added). Screenshots as the task says.
@@ -233,6 +235,7 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - **Slice:** release-check.
 - **Goal:** prove the phase's exit lines, or list what is missing as tasks.
 - **Deps:** P6.5 to P6.15, P6.17, P6.18, P6.19.
+⏸ 2026-12-15: waiting on a date, not on the owner. The last workflow change and the last dispatches were on 2026-12-15 (P6.15), so the 7 days are 2026-12-16 to 2026-12-22. On or after 2026-12-22, once that day's scheduled runs have finished, delete this line and run the task. Nothing is done yet.
 - **In:**
   - **A week of runs:** 7 days in a row in which every job in the "Refresh intervals" table that was due ran on its schedule and completed, with no dispatch, re-run or fix in between (`ingestion_runs` with `triggered_by = 'schedule'`, and `gh run list` per workflow). If the last workflow change is less than 7 days old, pause the task (the pause marker in **How this file works**) with the first date the check can run, and stop.
   - **Fresh every day:** for each of the 7 days, the products that day's delta added, and how many had a brand and a category by the end of the day.
@@ -242,7 +245,7 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
   - **Tests are off dev:** the P6.15 queries again.
   - **Budget:** DB, Storage and the largest tables against BUDGET, run rows written per week, and Actions minutes per week.
   - No open `pipeline-failure` or `budget-alarm` issue; `get_advisors` shows nothing new; the full `npm run e2e` locally.
-  - Then move the phase's rules to `docs/PLAN_ARCHIVE.md` with a milestone coverage table, as the earlier phases have.
+  - Then move the phase's rules to `docs/PLAN_ARCHIVE.md` with a milestone coverage table, as the earlier phases have, and delete the **Frozen until P6.16 is done** paragraph at the top of this file.
 - **Out:** fixing what it finds (each gap becomes a task).
 - **Files:** `docs/PROGRESS.md`, `docs/PLAN.md`, `docs/PLAN_ARCHIVE.md`, `docs/catalog/BUDGET.md`, `docs/RUNBOOK.md`.
 - **Verification:** every line above has a result in PROGRESS, with run URLs and queries; a line that fails is a new task, and the phase stays open until it is done.
@@ -254,7 +257,8 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 ### [ ] P7.0 Refine Phase 7 into session-sized tasks
 - **Goal:** turn this outline into session-sized tasks in the Phase 4 format, ending with an exit-check task, and point the next phase's `.0` Deps at that exit check.
 - **Models:** give every task you create a model (`opus`, `sonnet` or `haiku`) under the rule in **How this file works**, set it on the dashboard with the PATCH call there, and list the models in PROGRESS. This refinement task is `opus`.
-- **Deps:** P6.16.
+- **Deps:** P6.15.
+- **Runs before the Phase 6 exit check (owner, 2026-12-15, D-169):** P6.16 is paused until 2026-12-22, and this task only edits docs. Every task this refinement creates that needs something in the **Frozen until P6.16 is done** paragraph at the top of this file (the GDELT and RSS schedules, a new rule in `rows cleanup`, any change to a scheduled job) gets `P6.16` in its Deps and goes after the tasks that don't. The phase's exit-check task depends on P6.16 too.
 - **Inputs from the review (D-080, review H-4):**
   - **Evidence first.** Before any prompt is written, research evidence sources for each of the five rubric categories, with terms checked as in SOURCES.md. Include Canadian public registers (for example the federal supply-chain reports and the lobbying registry). A score built on a Wikipedia summary alone isn't publishable.
   - **Score in order of products covered, with a target.** On 2026-11-10, 10 top parent companies covered 50% of products with a known owner, and 69 covered 80%. The first target is those 69.

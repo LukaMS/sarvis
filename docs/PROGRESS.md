@@ -3,6 +3,15 @@
 
 Newest entry first.
 
+## 2026-12-15 — Plan change: Phase 7 starts while P6.16 waits for its week (owner, D-169)
+
+**What changed** (docs only): P6.16 has a ⏸ line that waits on a date (the 7 days are 2026-12-16 to 2026-12-22; on or after 2026-12-22, once that day's scheduled runs have finished, delete the line and run it). P7.0's Deps are now `P6.15`, so it is next. PLAN.md has a **Frozen until P6.16 is done** paragraph at the top: no change in `.github/workflows/`, no change to code a scheduled job runs, no migration that alters or drops what a scheduled job uses, no dispatch or re-run. A task that needs one of these takes `P6.16` in its Deps. "How this file works" now covers a ⏸ line that waits on a date.
+**Not run:** no task was done and no check was needed; nothing but `docs/` changed.
+
+**Next:** P7.0 (refine Phase 7). P6.16 on or after 2026-12-22.
+
+---
+
 ## 2026-12-15 — P6.15 Tests leave the dev project (done)
 
 **Cleaned on dev** (after `export backup` 2026-12-15, 28 files, 2.0 MB): 6 `e2e-*@example.com` users and their 6 profiles; the `fixture` source's 4 runs (cascade: 6 events, 9 validation failures, 12 `raw_objects` rows) and its 4 raw files; 0 `e2e-%` / `p5b15-check` catalog rows were left to remove. The 66 legacy score rejections of 2026-12-12 (your Control Center decision) were recorded under `e2e-admin`; their `reviewed_by`, `resolved_by` and `audit_log.actor_id` now name your profile, so they still read as a person's decision (D-168). Deletes ran through the service-role client: the dev MCP's DELETE confirmation is cancelled in unattended sessions.
