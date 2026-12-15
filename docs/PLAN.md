@@ -317,22 +317,6 @@ Planned in P7.0 (D-170).
 - The Phase 4 rules (idempotent, decisions don't get overwritten, gold sets are real data split into tune and test halves), the Phase 5 rules (admin writes go through audited RPCs; the admin look; tests never decide real rows) and the Phase 6 rules for workflows and purges (in `docs/PLAN_ARCHIVE.md` once Phase 6 closes) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P7.3 Research: evidence sources for the five rubric categories
-- **Slice:** evidence.
-- **Goal:** know, per category, where citable evidence about a company comes from and whether we may fetch it automatically, before any prompt is written.
-- **Deps:** P7.0.
-- **In:**
-  - For each category (environment, labour, animal welfare, politics and tax, human rights), list candidate sources and check each as SOURCES.md does: what it provides, licence, terms on automated access (quoted, with URL and date), robots.txt, access method, the key that joins it to our companies (registry number, CIK, Wikidata id, exact legal name), freshness, and a verdict: **automated**, **manual only** (an admin cites it by hand, D-013 D6) or **avoid**.
-  - Candidates to check, none of them a verdict yet: Canadian public registers (the annual reports under the Fighting Against Forced Labour and Child Labour in Supply Chains Act, the federal Registry of Lobbyists, the National Pollutant Release Inventory, the Greenhouse Gas Reporting Program, CFIA recalls, Competition Bureau decisions); American ones (EPA ECHO, OSHA enforcement, FDA recalls, sections of 10-K filings through the EDGAR access we have); benchmarks (World Benchmarking Alliance, KnowTheChain, BBFAW, Science Based Targets, CDP), each under its own terms; a company's own sustainability and modern-slavery reports, which count as the company's claim and not as independent evidence; and what the catalog holds already (Wikipedia summaries, 80 SEC filings, the legacy certifications and events once approved).
-  - Coverage: look up 10 of the first 40 scoring-list companies by hand in each promising source, and table what was found.
-  - Say what a category can't be scored from: a Wikipedia summary alone, or the company's own report alone, isn't publishable (review H-4).
-  - Per category: the least evidence that supports a rating, and what "no evidence" produces (no rating for that category, never a default `Mixed`). The rubric (P7.6) takes these.
-  - A build order for P7.16 and P7.17: the automated sources, by companies covered for the work they need.
-  - A source that would matter but whose terms prohibit automated access is listed for the owner at the top of PROGRESS (the CLAUDE.md rule), and isn't used meanwhile.
-- **Out:** fetching anything beyond the pages needed to read terms and try the 10 lookups. Article feeds (P7.4).
-- **Files:** `docs/catalog/SOURCES.md` (new entries from S31), `docs/DECISIONS.md` if a source choice needs a record.
-- **Verification:** every category has at least two sources that aren't the company itself, or the gap is stated; each new SOURCES entry has quoted terms with a URL and the check date; the 10-company lookup table is in SOURCES.
-
 ### [ ] P7.4 🟡 Research: the publisher feed list
 - **Slice:** articles.
 - **Goal:** a short list of publisher feeds whose terms allow what we do with them, approved by the owner.
@@ -1099,3 +1083,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P7.0 Refine Phase 7
 - [x] P7.1 Spike: one AI module, two runtimes
 - [x] P7.2 AI module: real calls, the cost log and the spend guard
+- [x] P7.3 Research: evidence sources for the five rubric categories

@@ -3,6 +3,35 @@
 
 Newest entry first.
 
+## Waiting on Luka
+
+**P7.3 sources with limited terms (none used meanwhile; detail in SOURCES section 8.9):**
+- **Avoid:** CDP, Elections Ontario, OpenSecrets, FEC (terms ban scraping or commercial or AI use).
+- **BBFAW:** commercial use needs written authorisation. Ask, or cite with a link only?
+- **SBTi:** reuse is "non-commercial" with credit. Ask, or cite by hand only?
+- **canada.ca (Competition Bureau, S-211 records):** non-commercial reproduction only. Is a cited headline and link inside that?
+- **Registry of Lobbyists:** read its licence in a browser (script access is blocked); its robots file says `ai-train=no`. Is a monthly manual download acceptable?
+- Needed by P7.4 and P7.6: a reviewed list of tax-haven jurisdictions.
+
+---
+
+## 2026-12-15 — P7.3 Research: evidence sources for the five rubric categories (done)
+
+**What changed** (docs only): `docs/catalog/SOURCES.md` section 8, S31 to S60: 30 cards (terms quoted with URL and date, robots.txt, access, join key, verdict), the 10-company lookup tables per category, the least evidence per category and the build order.
+- **Automated candidates:** WBA benchmark pages (CC BY 4.0, three categories), GHGRP and NPRI, SEC XBRL tax facts and 10-K proceedings, S-211 reports (company claims), US LDA, Competition Bureau feed, Ontario OHS orders (weak evidence), UK modern slavery, CFIA and openFDA recalls (food safety only).
+- **Manual only:** BBFAW, SBTi (pending your call), Mercy For Animals, KnowTheChain, OSHA site, Registry of Lobbyists (Cloudflare), certifications. **Avoid:** CDP, BHRRC (automation), Elections Ontario, OpenSecrets, FEC.
+- **Coverage of 10 companies:** environment evidence exists for 8 to 9 of 10; animal welfare for 8 of 10 (PepsiCo not assessed by BBFAW, George Weston only through Loblaw); tax data only for the 4 US filers. Canadian-only companies get no tax rating.
+- **Findings P7.5/P7.6 need:** Canada Bread (Weston's former unit) was fined $50 million for bread price-fixing; Sobeys, Metro, Walmart and Giant Tiger have no outcome, so no negative rating. BBFAW Tier 6 means "not disclosed". KnowTheChain and CHRB disagree for Nestlé (26 vs 79), so never blend benchmarks.
+- **Gaps:** OSHA and Australia lookups, CDP, BHRRC pages, WBA download terms, the Registry licence text.
+
+**Verified:** every category has two or more non-company sources, or the gap is stated (animal welfare: two sources, both manual; tax for Canadian-only companies: none); each new card has quoted terms with URL and date or says what was unreadable; the lookup table is in SOURCES 8.6. Research ran by three agents (about 60 to 75 requests each, bulk files fetched once). No code, no test.
+
+**For you:** the list at the top of this file.
+
+**Next:** P7.4 (the publisher feed list; needs your approval), or P7.5.
+
+---
+
 ## 2026-12-15 — P7.2 AI module: real calls, the cost log and the spend guard (done)
 
 **What changed** (D-172):

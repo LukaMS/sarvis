@@ -22,6 +22,7 @@ The CLAUDE.md scraper rules apply to every source used: robots.txt, about 1 requ
 5. [Ownership](#5-ownership)
 6. [Ratings evidence and articles](#6-ratings-evidence-and-articles)
 7. [Decisions for owner](#7-decisions-for-owner)
+8. [Evidence for the five rubric categories](#8-evidence-for-the-five-rubric-categories-p73)
 
 Each source card has the same fields: **Provides · Licence · Terms on automated access · robots.txt · Access method · Auth · Rate limits · Ontario coverage · Freshness · Key fields · Est. rows / size · Verdict**.
 
@@ -679,3 +680,178 @@ Answer these before any P3 retailer task (PLAN P0.10 🟡). Each item names its 
   - KnowTheChain's data is behind a sign-up.
   - *Recommendation:* cite their public pages manually per company with a URL, and ask B Lab for consent if you want B Corp status at scale.
 - **D7. Receipt prices (existing D-002 follow-up, Phase 8).** With retailers avoided, users' receipts are the main source of real store prices. Confirm that this remains the plan, and whether consenting users' prices may also be contributed back to Open Prices (ties to D1).
+
+---
+
+## 8. Evidence for the five rubric categories (P7.3)
+
+Checked **2026-12-15** (P7.3). Same method as above: terms, robots.txt and API docs read; one bulk file or a handful of lookups per source; no scraping. Quotes are verbatim. A card with "unread" or "not verified" says what was out of reach. Verdicts: **automated**, **manual only** (an admin cites it by hand, D-013 D6), **avoid**. Join keys are the field that links a record to one of our companies; most are an exact legal name, so every match goes to review.
+
+**Independence.** A company's own report (sustainability report, S-211 report, modern-slavery statement, CDP response, certification page) is the company's claim, not independent evidence. Government records, benchmark bodies, courts and news are independent.
+
+### 8.1 Environment
+
+| ID | Source | What and join key | Terms (quoted, URL, 2026-12-15) | Access and robots | Verdict |
+|---|---|---|---|---|---|
+| S31 | **NPRI** (Environment Canada) | Facility releases and disposals by substance. Key: company name (free text), NPRI ID. 2024 file: 60,575 rows, 39.4 MB; the 2025 CSV is listed but 404. | "Open Government Licence - Canada" (https://open.canada.ca/data/en/dataset/348504f1-43a6-4e0c-aee5-fc470b1dc888). No anti-automation text. | CKAN `package_show` lists the CSV on `data-donnees.az.ec.gc.ca` (`Allow: /`); `open.canada.ca` has `Crawl-delay: 20`. Follow redirects (the first URL gave an empty 302). Annual. | **automated** (facility facts; name-only join, so review queue) |
+| S32 | **GHGRP** (Environment Canada) | Facility GHG emissions, 2004 to 2024. Key: **Business Number, legal name, trade name**, NPRI ID. 20,685 rows, 11.3 MB. | "Open Government Licence - Canada" (https://open.canada.ca/data/en/dataset/a8ba14b7-7f23-462a-bdbb-83b0ef629823). "Facilities that emit 10 kilotonnes or more of GHGs … per year must report", so most food and retail sites are absent. | Same hosts and rules as S31. Annual. | **automated** (best join key of the three; thin coverage) |
+| S33 | **SBTi** target dashboard | Company target status (validated, committed, removed, expired), 1.5 °C class, years. Key: **LEI, ISIN**. 16,242 rows, 2.4 MB XLSX, updated weekly. | Site terms allow "other non-commercial use" and require "you credit the 'Science Based Targets initiative' as the source"; "If you wish to use data from our site in any way not expressly permitted" contact SBTi (https://sciencebasedtargets.org/about-us/website-terms-of-use). | `files.sciencebasedtargets.org/production/files/companies-excel.xlsx`; robots disallows only `/cpresources/`. | **manual only until the owner decides** (non-commercial wording; public data, good keys). "Commitment Removed" is a negative signal and must show |
+| S34 | **CDP** | A to F scores. | s.15.1: "You shall not conduct, facilitate, authorise or permit any text or data mining or web scraping in relation to our site" (https://www.cdp.net/en/info/terms-and-conditions); data is "internal, non-commercial use". | HTML; paid licences. Not looked up, to avoid scraping. | **avoid.** A company's posted CDP response (for example Walmart's archive) is its own claim |
+| S35 | **World Benchmarking Alliance**: Food and Agriculture, Corporate Human Rights (CHRB), Social benchmarks | Scores per company, 0 to 100 (Food and Agriculture 2026: 350 companies). Key: company name and slug (slugs aren't predictable). Serves **environment, labour and human rights**. | "Our work is licensed under the Creative Commons Attribution 4.0 International License" (https://www.worldbenchmarkingalliance.org/disclaimer). ToS: "We reserve the right to impose reasonable technical limits (including rate limits)". | Static HTML company pages (`/company/<slug>`); main site robots disallows admin, search and user paths; `data.worldbenchmarkingalliance.org` has no robots file. The data explorer and API need sign-in (not tried). | **automated, conditional**: the only open-licence benchmark. Confirm the download and API terms after sign-in before building |
+| S36 | **EPA ECHO** | US facility compliance, penalties. No Canadian sites. Key: facility name (a name search for "Walmart" gave 6,575 facilities). | Licence not found (`echo.epa.gov/about/data-and-disclaimers` is 404). API: "If your requests exceed 300 per hour or 1,500 per day, we will throttle your request"; points to bulk downloads. | `echodata.epa.gov/robots.txt` is `Disallow: *`, which conflicts with the API. We were throttled after about 8 calls. | **manual only**; if built, bulk files only, after the licence is read |
+| S37 | **CFIA / Health Canada recalls** | Recall notices. **Food safety, not environment or animal welfare.** Key: none (brand only inside the title). 34,534 rows, 10.8 MB, latest row 2026-12-12. | "Open Government Licence - Canada" (https://open.canada.ca/data/en/dataset/d38de914-c94c-429b-8ab1-8776c31643e3). | Bulk CSV/JSON on `recalls-rappels.canada.ca`; robots allows `*`. | **automated** as a product or brand safety event, never as a category rating |
+| S38 | **openFDA food enforcement** | US recalls, `recalling_firm` free text. Food safety. | "public domain and made available with a Creative Commons CC0 1.0 Universal dedication" (https://open.fda.gov/terms/); "Third party copy rights may apply". Without a key 240 requests a minute and 1,000 a day. | REST JSON; `api.fda.gov` has no robots file. Updated 2026-12-09. | **automated**, same use as S37 |
+
+### 8.2 Animal welfare
+
+| ID | Source | What and join key | Terms | Access and robots | Verdict |
+|---|---|---|---|---|---|
+| S39 | **BBFAW** (Business Benchmark on Farm Animal Welfare) | Tier 1 to 6 and A to F rating for about 150 large food companies, 2025 edition. Key: company name. Measures **disclosure and management, not conditions**. Tier 6 means "limited if any evidence" of recognising the issue, so show it as "not disclosed", never "poor". | "Commercial use of any material is prohibited without prior authorisation from the BBFAW Secretariat" (https://www.bbfaw.com/terms-conditions/). | A PDF (`/media/2209/bbfaw-benchmark-2025.pdf`); robots.txt opens with a content-signals reservation of rights (values not captured: re-read before any fetch). | **manual only, owner to decide** whether to seek written authorisation. Cite with a link until then |
+| S40 | **Mercy For Animals, Canada Animal Welfare Scorecard 2026** | 46 Canadian companies on cage-free eggs and the Better Chicken Commitment. Advocacy group: cite the facts (a percentage, "no policy") with the page and date, not its ranking. | "© 2026 Mercy For Animals, Inc. All Rights Reserved." No reuse licence (https://mercyforanimals.org/?p=107571). Terms page unread. | PDF and canadascorecard.ca. | **manual only** |
+| S41 | Open Wing Alliance tracker; Humane League | JavaScript site, nothing readable; no Humane League tracker found. | Not found. | No robots file (`openwingalliance.org` returns the app shell). | **not verified**: don't rely on it |
+
+CCAC covers research animals, not food companies (my background knowledge, not fetched): out of scope. NFACC codes weren't checked.
+
+### 8.3 Labour and human rights
+
+| ID | Source | What and join key | Terms | Access and robots | Verdict |
+|---|---|---|---|---|---|
+| S42 | **Supply Chains Act (S-211) reports**, Public Safety Canada | About 5,200 annual reports a year (2025 CSV: 5,232 rows, 3.8 MB), each a PDF **written by the company**. Key: exact legal name of the filing entity (often a subsidiary: "Wal-Mart Canada Corp.", "Nestlé Canada Inc."); no registry number. | "Open Government Licence - Canada" on the collections (https://open.canada.ca/data/en/dataset/c97954e2-0146-4cdd-afc5-f91250e126fd). Catalogue: "Public Safety Canada is not responsible for the contents of reports". Canada.ca terms: see S54. | Open-data CSV with the PDF URL per row; the catalogue author search (`rslts-en.aspx?a="<name>"`) works. `publicsafety.gc.ca/robots.txt` is 404; `open.canada.ca` `Crawl-delay: 20`. Annual, due 31 May. | **automated** (metadata and PDF), then AI extraction to the review queue. A filed report shows the company reports, not that its chain is clean |
+| S43 | **Ontario OHS field visits and orders** (Ministry of Labour) | Visits, workplaces, contraveners and orders. Key: contravener or workplace name and address; no registry number. 2023 CSV 34 MB. | "Open Government Licence - Ontario". Caveats PDF: "The information does not reflect any qualitative assessment of a regulated person's compliance/non-compliance with the OHSA"; "this data should not be used to measure current compliance status"; "Employer names appearing under the Workplace name may not necessarily be the contravener" (https://files.ontario.ca/mol-ohs-dataset-terms-of-use-notes-caveats-en-2019-08-14.pdf). | Bulk CSV/XLSX under `/dataset/…/download/`; `data.ontario.ca` robots disallows `/api/` and has `Crawl-Delay: 10`, so use the file paths only. Updated 2026-12-11. | **automated, strong limits**: counts follow store count, an order is not a conviction. Never a raw count score |
+| S44 | **US DOL enforcement data** (OSHA, Wage and Hour) via the DOL Data Portal | US establishments only; no parent field. | Licence not stated; `www.dol.gov` answered 403, so its terms are unread. API needs a free key. | `apiprod.dol.gov/v4` answered 502 unauthenticated; `data.dol.gov` robots disallows `/static/`. Endpoint and filters unverified. | **automated, conditional** on a key, the licence and an endpoint check. Matters only for Walmart, PepsiCo, Kraft Heinz, Mondelez |
+| S45 | OSHA Establishment Search (website) | Same data as S44. | Page serves "Let's confirm you are human" (405) and 403 to curl; robots.txt 403. Not bypassed. | HTML form. | **manual only** |
+| S46 | **KnowTheChain 2026 Food and Beverage** (BHRRC) | Forced-labour score for 45 companies: public Key findings PDF (15 MB). Update to S29. Measures disclosed policy and process, not whether forced labour occurred. | No licence text readable; the site is behind a Cloudflare challenge and its robots.txt is 403. A snippet of "Using Our Data" says BHRRC reserves the right to disallow uses it judges to harm human rights (page unread). | PDF at `media.business-humanrights.org/media/documents/KTC_2026_FB_Key_findings_report_EN_pAoYOPL.pdf`. | **manual only** (as S29) |
+| S47 | **BHRRC company profiles and allegations** | Allegations, company responses and lawsuit profiles (seen only through search summaries). | Unread: Cloudflare blocked curl, WebFetch and a headless browser. | HTML only. | **avoid for automation**; an admin may cite one article. An allegation or a non-response is a claim, not a finding |
+| S48 | **UK Modern Slavery Statement Registry** | 34,427 organisations, 24,174 statements, **written by the companies**. Key: organisation name. | "All content is available under the Open Government Licence v3.0, except where otherwise stated"; "You can also download statement data as CSV files" (https://modern-slavery-statement-registry.service.gov.uk). | CSV per year at `/download`; no robots file. | **automated**, low value for Ontario scoring (UK subsidiaries only) |
+| S49 | Australia Modern Slavery Statements Register | About 17,900 statements. | Terms unread; the page asks users to re-register. | Search parameter not found; robots disallows `/admin/`, `/statements/file/`, `/compliance/`. | **manual only** until checked |
+| S50 | Fairtrade, Rainforest Alliance, Fair Labor Association; US DOL ILAB List of Goods | Certification of **products or farm groups**, never a company (FLA accredits apparel, so it doesn't apply). The ILAB list is goods by country (cocoa from Côte d'Ivoire), with no company names. | FLA: users must not "disable, or otherwise interfere with security-related features of the Site or features that prevent or restrict use or copying of any content" (https://www.fairlabor.org/home/terms-of-use/). Fairtrade and Rainforest Alliance terms unreadable; `dol.gov` is 403. | HTML. | **manual only**; positive evidence for a named product line, or a flag on a risky ingredient. Not a company rating |
+| S58 | **SEC 10-K text** (extends S20) | Item 3 Legal Proceedings and Item 1A name labour, human-rights, tax and political proceedings. Only US filers (Walmart, PepsiCo, Kraft Heinz, Mondelez); Nestlé and the Canadian companies don't file 10-Ks. | As S20 (declared User-Agent; Fair Access policy). Not re-fetched this session. | `data.sec.gov` and `/Archives/`. | **automated** (existing access) as text for the AI to quote. Policy language in Item 1 is the company's claim; Item 3 is the useful part |
+
+### 8.4 Politics and tax
+
+| ID | Source | What and join key | Terms | Access and robots | Verdict |
+|---|---|---|---|---|---|
+| S51 | **Registry of Lobbyists** (federal) | Every registration since 1996, weekly. Key: client or corporation name (free text), registration number. | Dataset: "Open Data Licence Agreement - Office of the Commissioner of Lobbying" (https://open.canada.ca/data/en/dataset/70ef2117-1095-4d77-80eb-b87f2bada2a4). **Licence text unread** (`lobbycanada.gc.ca` answered 403). | The zip answered 403 with a Cloudflare challenge to every script. robots.txt carries `Content-Signal: search=yes,ai-train=no,use=reference` and disallows ClaudeBot. | **manual only** until the licence is read and a monthly browser download is accepted. Registration alone is routine and not a negative |
+| S52 | Elections Canada contributions | 118 MB zip, individuals almost entirely (corporate donations are banned federally; from my knowledge, the statute wasn't fetched). | "Open Government Licence - Canada" (https://open.canada.ca/data/en/dataset/ef1e3528-b570-4a42-92ef-18a9749af8f2). | `elections.ca/fin/oda/od_cntrbtn_audt_e.zip`; robots allows it. | **avoid** for company ratings (wrong unit) |
+| S53 | Elections Ontario finance data | Party and candidate contributions. | "use software, devices, scripts, robots or any other means or processes (including crawlers, browser plugins and add-ons or any other technology) to scrape the sites or services or otherwise copy data from the sites or services" (https://www.elections.on.ca/en/terms-of-use.html). | HTML search only; robots permissive, terms override. | **avoid** |
+| S54 | **Competition Bureau** news and consent agreements | The strongest legal-finding evidence on Canadian grocers. Key: release URL, free-text parties. | Canada.ca: "you may reproduce the materials in whole or in part for non-commercial purposes … without charge or further permission"; "you may not reproduce materials on this site … for the purposes of commercial redistribution without prior written permission" (https://www.canada.ca/en/transparency/terms.html). | The news JSON feed `api.io.canada.ca/io-server/gc/news/en/v2?dept=competitionbureau&format=json` answered 200 without a key. `canada.ca` robots disallows only search, menu and CRA paths. | **automated discovery**, classified into the review queue (finding, investigation or allegation). **Owner decides** whether a cited headline and link is "non-commercial" |
+| S55 | OpenSecrets | US money in politics. | "licensed under a Creative Commons Attribution-Noncommercial-Share Alike 3.0 United States License"; "Commercial republishing of OpenSecrets' data may involve a fee" (https://www.opensecrets.org/open-data/bulk-data). | Bulk needs a login; robots has the `ai-train=no` signal. | **avoid** |
+| S56 | FEC / openFEC (US) | Committees and receipts; corporate PACs. | Acceptable use policy forbids use "for commercial purposes including, but not limited to training data for large language models, machine learning models or artificial intelligence models" (https://github.com/fecgov/FEC/blob/master/ACCEPTABLE-USE-POLICY.md). | `api.open.fec.gov` robots: `Disallow: /v1/*`. | **avoid** (manual citation of one committee page only if the owner allows) |
+| S57 | **US Senate LDA** (`lda.gov`) | Federal lobbying filings: client, registrant, expenses, issues. Key: client name (fuzzy: "Metro Inc" matched "Metropolitan Opera Association"). | "Data accessed through LDA.gov do not, and should not, include controls over its end use" (paraphrased by the fetch tool, not verbatim; https://lda.gov/api/tos/, modified 2019-08-22). Anonymous 15 requests a minute, 120 with a free key. | REST JSON at `lda.gov/api/v1/filings/`; robots: `Allow: /api/v1/` with `Crawl-delay: 4`. Quarterly. | **automated**: exact-name join plus a review queue |
+| S59 | **SEC XBRL tax facts** (extends S20) | `EffectiveIncomeTaxRateContinuingOperations` and `IncomeTaxExpenseBenefit` per CIK and year; Exhibit 21 jurisdictions. | As S20. Tested with a declared User-Agent: 200 for Walmart, PepsiCo, Kraft Heinz, Mondelez. | `data.sec.gov/api/xbrl/companyconcept/CIK##########/us-gaap/<tag>.json`. | **automated**. One year is not evidence (Kraft Heinz: -2.205 FY2024, -0.074 FY2025). Haven counts need an owner-approved jurisdiction list |
+| S60 | Fair Tax Mark, ITEP, Tax Justice Network, EU public country-by-country reports, CRA | Fair Tax Mark certifies 275 mostly UK businesses (none of ours in the static list). ITEP reports US effective rates (`/terms-of-use` is 404; robots blocks named scrapers). TJN scores countries, not companies. EU CbC has no central register. CRA publishes no company data. | Unread or none. | HTML or PDF. | **manual only** (ITEP, Fair Tax Mark, EU reports); **avoid** TJN for company scoring |
+
+### 8.5 What the catalog already holds
+
+- **Wikipedia summaries** (S19): context only. They support no rating in any category and almost nothing for politics or tax.
+- **About 80 SEC filings** (S20): subsidiary names and jurisdictions, half of a tax-haven signal, usable once the owner approves the haven list.
+- **Legacy certifications and events:** untrusted until the owner approves them in the portal (not read here).
+
+### 8.6 Coverage: 10 of the first 40 scoring-list companies, looked up by hand
+
+Companies by products covered on 2026-12-15: Empire, George Weston (Loblaw), Metro, Walmart, PepsiCo, Nestlé, Kraft Heinz, Mondelez, Maple Leaf Foods, Saputo. "Not found" is a miss in the method named, not proof of a clean record. `n/a` = the source can't cover that company.
+
+**Environment**
+
+| Company | NPRI 2024 | GHGRP | SBTi | WBA Food and Agriculture | openFDA |
+|---|---|---|---|---|---|
+| Empire | none | none | found: validated near-term, 1.5 °C, 2030; long-term status "Commitment Removed", "Expired commitment" | Sobey's: 16.0 | n/a |
+| George Weston | none ("Weston Bakeries" is a name hit only) | none | Loblaw found (validated, 1.5 °C, 2030, updated 2024-04); George Weston not in the file | Loblaw: 15.9 | n/a |
+| Metro | "Metro Richelieu Inc." name hit, unconfirmed | none | no match for Metro Inc (a row "METRO" is "Commitment Removed", unidentified) | no page found | n/a |
+| Walmart | Walmart Canada Logistics ULC, 3 sites | none | found: 1.5 °C, FY2031; net-zero "Commitment Removed" | 17.8 | 4 recalls |
+| PepsiCo | found (Cambridge ON, Peterborough ON) | found (PepsiCo Canada ULC) | found: validated, net-zero 2050 | 24.6 | 24 |
+| Nestlé | found (Nestle Canada Inc.) | none | found: validated, net-zero 2050 | 53.2 (4th) | 80 |
+| Kraft Heinz | none ("Kraft Foods Inc." is a legacy name) | none | found: validated, net-zero 2050 | 22.1 | 35 |
+| Mondelez | found (Mondelez Canada Inc) | found | found: validated, net-zero 2050 | 38.2 | 45 |
+| Maple Leaf | found (7 facilities) | found | found: validated, well-below 2 °C, 2030 | no page found | none |
+| Saputo | found (14 facilities) | found | found: validated, 1.5 °C | 18.0 | 24 |
+
+ECHO name searches found US facilities for Walmart, Nestlé, Kraft Heinz and Mondelez, but a name hit is not corporate ownership. CDP was not looked up (S34).
+
+**Animal welfare** (BBFAW tiers are read from PDF column positions and cross-checked against the report's tier sizes: verify against the PDF before display)
+
+| Company | BBFAW 2025 | MFA Canada Scorecard 2026 |
+|---|---|---|
+| Empire | Tier 6 (F) | Sobeys cage-free 17.5% (2025), "No policy" on the Better Chicken Commitment, "No reporting", "No roadmaps" |
+| George Weston | **not assessed**; Loblaw Companies: Tier 6 (F) | Loblaws cage-free 18% (2025), "No policy", "84% private label fresh chicken CAS" |
+| Metro | Tier 5 (F) | cage-free 14% of sales (2026), "No policy" |
+| Walmart | Tier 6 (F) | Walmart Canada 9% (2025), "No policy", "No reporting" |
+| PepsiCo | **not assessed** | not found |
+| Nestlé | Tier 5 (F) | 39% (2025), "No policy" |
+| Kraft Heinz | Tier 5 (F) | 67% (2025), "No policy", "No reporting" |
+| Mondelez | Tier 6 (F) | not found |
+| Maple Leaf | Tier 4 (E), **inferred from a garbled table: verify** | reports progress on the Better Chicken Commitment; "fully transitioned to controlled-atmosphere stunning"; no total score found |
+| Saputo | Tier 5 (F) | not found (a dairy company; the scorecard covers eggs and chicken) |
+
+**Labour and human rights** (S-211 and KnowTheChain from the report PDF; Ontario counts from the 2023 CSV, as rows, not incidents)
+
+| Company | S-211 report (company's own) | Ontario OHS 2023 rows / workplaces / rows with an order | KnowTheChain 2026 (0 to 100) | WBA Social / CHRB | UK MSA |
+|---|---|---|---|---|---|
+| Empire | found (2024, 2025) | 247 / 76 / 166 | 7 | Social 21.8 | none |
+| George Weston | joint report with Loblaw (2024) | Loblaw group: 663 / 217 / 396 | not benchmarked; Loblaw 12 | no page (404 on 4 guesses); Loblaw Social 29.6 | none |
+| Metro | found (2024 to 2026) | 145 / 67 / 70 | 7 | no page (`metro-ag` is a different company) | none |
+| Walmart | Wal-Mart Canada Corp. (2025 only) | 171 / 75 / 59 | 25 | Social 21.3 | none |
+| PepsiCo | PepsiCo Canada (2024, 2025) | 47 / 10 / 18 | **not in the 45** | CHRB 42.9; Social 26.4 | Walkers Snack Foods (ownership link assumed from the name) |
+| Nestlé | Nestlé Canada Inc. (2024, 2025) | 14 / 4 / 0 | 26 | CHRB 79.0; Social 73.2 | Nestlé UK Ltd 2020 to 2026 |
+| Kraft Heinz | Kraft Heinz Canada ULC | 7 / 1 / 7, **unreliable** (name pattern) | 8 | Social 42.1 | none |
+| Mondelez | Mondelez Canada Inc. | 20 / 7 / 10 | 30 | CHRB 54.6; Social 51.4 | none |
+| Maple Leaf | found (2024 to 2026) | 42 / 12 / 18 | **not in the 45** | no page (404) | none |
+| Saputo | Saputo Inc. | 12 / 3 / 2 | 3 | Social 7.4 | Saputo Dairy UK Ltd 2022 |
+
+OSHA and WHD (S44, S45) and the Australian register (S49) were not looked up for any company: a gap, not a no-hit. BHRRC (S47) shows allegations for Nestlé, PepsiCo, Mondelez and Walmart in search summaries only. Nestlé scores 79.0 on CHRB and 26 on KnowTheChain: the two measure different things, so the app must not blend benchmarks into one number.
+
+**Politics and tax**
+
+| Company | Registry of Lobbyists | Competition Bureau | US LDA, 2025 filings | FEC committee | SEC effective tax rate |
+|---|---|---|---|---|---|
+| Empire | not verified (blocked) | consent agreement on grocery property controls, 2026-09-22 (a different matter from bread) | 0 | none | not a filer |
+| George Weston | Loblaw seen on a third-party mirror, not official | **Canada Bread (its former unit) pleaded guilty to four counts of price-fixing, fined $50 million, 2023-06-21**; "Weston, Loblaw and GWL received immunity from prosecution" (not a conviction); a class-action settlement of about $500M in 2025 is reported by secondary sources only | 0 | none | not a filer |
+| Metro | not verified | bread: search warrants, "continues to investigate", no outcome | false hit only | not searched | F-6 ADR only |
+| Walmart | not verified | bread: search warrants, no outcome | 53 filings | C00093054 | 0.244 (FY2026), 0.234 |
+| PepsiCo | not verified | none found | 25 | C00039321 | 0.194 (FY2024), 0.19 |
+| Nestlé | not verified | none found | 12 (Nestle USA) | inactive committees | not a filer |
+| Kraft Heinz | not verified | none found | 22 | C00077701 | -2.205 (FY2024), -0.074 (FY2025) |
+| Mondelez | not verified | none found | 26 | C00529073 | 0.235, 0.259 |
+| Maple Leaf | mirror shows an active registration (not official) | none found | 0 | none | not a filer |
+| Saputo | official listing shows an in-house entry (2024-05-29) | none found | 0 | none | F-6 ADR only |
+
+Sources: the bread release is https://www.canada.ca/en/competition-bureau/news/2023/06/canada-bread-sentenced-to-50-million-fine-after-pleading-guilty-to-fixing-wholesale-bread-prices.html; the Empire agreement is https://www.canada.ca/en/competition-bureau/news/2026/09/competition-bureau-reaches-agreement-with-sobeys-parent-company-empire-to-address-grocery-property-controls.html. Sobeys, Metro, Walmart Canada and Giant Tiger must **not** be rated negatively on bread: the Bureau has found no outcome for them. A search with no Bureau hit for the other six is a miss, not a clean record.
+
+### 8.7 Least evidence that supports a rating, and what "no evidence" produces
+
+These feed the rubric (P7.6, owner approval). They are recommendations.
+
+**For every category:** no evidence means **no rating for that category**, shown as "not enough evidence". It is never a default `Mixed` and never a positive. Absence from a regulator's file is not a clean record. A rating needs at least one **independent** document from the source types below, with a date, plus any claim from the company marked as the company's.
+
+| Category | Least evidence for a rating | Can't be scored from this alone |
+|---|---|---|
+| **Environment** | One regulator or benchmark fact matched on a stable key: GHGRP or NPRI record (Business Number or legal name), an SBTi record (LEI) or a WBA score. | A Wikipedia summary; the company's sustainability report or CDP response; a target alone (SBTi shows Empire's and Walmart's long-term commitments lapsed). GHGRP covers only sites at 10 kt or more, so a retailer with no record has no evidence either way. |
+| **Animal welfare** | One independent benchmark (BBFAW tier or the MFA scorecard) **plus** the company's own policy and its reported progress. | The company's own cage-free percentage (its claim). BBFAW measures disclosure: Tier 6 is "not disclosed". Nothing here shows farm conditions or whether a pledge was met. George Weston has no BBFAW tier of its own: Loblaw's can't be copied across without the owner's parent-score rule. |
+| **Labour** | One independent finding or benchmark (KnowTheChain, WBA, a regulator order matched to the parent with the match checked), with its context (window, count per establishment, order type). | An S-211 report or UK statement (the company's claim). A raw Ontario order count (store count drives it; an order is not a conviction). An allegation or "did not respond" on BHRRC. |
+| **Human rights** | One independent benchmark (CHRB, KnowTheChain, WBA Social) or a court or regulator finding. | A certification (one product line, not the company). Policy language in a 10-K's Item 1. The ILAB goods list (commodities, not companies). |
+| **Politics and tax** | Two independent primary facts: a quantified lobbying record (LDA, Registry) plus a legal finding or a disclosure benchmark; for tax, three years of effective rate from filings plus a reviewed Exhibit 21 haven count. | A lobbying registration or a PAC (routine for every large company). One year's tax rate. An investigation or search warrant (context only). The Canadian-only companies have no public tax data from any automated source, so they get no tax rating. |
+
+Where a category falls short of two sources that aren't the company itself, the gap is stated: **animal welfare** has BBFAW and MFA (both manual only); **tax** for Canadian-only companies has none.
+
+### 8.8 Build order for P7.16 and P7.17 (automated sources, by companies covered per unit of work)
+
+1. **WBA company pages** (S35): found for 8 of the 10 looked up, static HTML, CC BY 4.0, serves three categories. Confirm the download terms first.
+2. **SEC XBRL tax facts and 10-K Legal Proceedings** (S59, S58): reuses the S20 client and host; covers the US filers (4 of 10).
+3. **GHGRP and NPRI** (S32, S31): bulk CSVs, 7 of 10 found; match by Business Number or legal name, then review.
+4. **S-211 reports** (S42): all 10 found; the PDFs are the company's claim, so it adds context and disclosure, not a rating.
+5. **US LDA** (S57): 5 of 10; exact-name join and a review queue.
+6. **Competition Bureau feed** (S54): all Canadian grocers, few findings; needs the owner's terms decision.
+7. **Ontario OHS** (S43): all 10 found, but the weakest evidence per row; only with the context rules above.
+8. **UK modern slavery** (S48), **CFIA and openFDA recalls** (S37, S38): low value; product-level safety events rather than category evidence.
+9. **Later, once decided:** SBTi (S33) after the owner's call on its terms; DOL (S44) after a key and licence check.
+
+### 8.9 For the owner (also at the top of PROGRESS)
+
+Sources that matter and whose terms limit or prohibit automated use. None is used meanwhile.
+- **CDP (S34), Elections Ontario (S53), OpenSecrets (S55), FEC (S56): avoid.** Their terms prohibit scraping or commercial or AI use.
+- **BBFAW (S39):** commercial use needs written authorisation. Ask, or cite with a link only?
+- **SBTi (S33):** reuse is "non-commercial" with credit. Ask, or cite by hand only?
+- **canada.ca (S54, S42):** reproduction is non-commercial without permission. Is a cited headline and link inside that?
+- **Registry of Lobbyists (S51):** read the licence in a browser; its robots file says `ai-train=no`. Is a monthly manual download of the zip acceptable, and is feeding it to the scorer?
+- **BHRRC and KnowTheChain (S46, S47):** terms unreadable behind Cloudflare; cite by hand only.
+- A reviewed list of tax-haven jurisdictions for the Exhibit 21 signal (P7.6).

@@ -3154,3 +3154,21 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Files:** `supabase/functions/_shared/ai/**`, `pipeline/src/ai/**` (new files only), `supabase/tests/ai_audit.sql` if a case is missing, `.env.example`, `docs/COMMANDS.md`, `docs/DECISIONS.md`.
 - **Verification:** unit tests (schema error, invalid JSON, HTTP error, a 429 then success, the guard under and over the line, no cap, the per-run budget, the key never logged); on the local stack a mock call writes one `ai_calls` row and one raw object, and a blocked call writes a `budget_blocked` row (the full command in PROGRESS; P7.29 makes it an npm script); the real call's `ai_calls` row on the hosted project, with its cost.
 - ✅ 2026-12-15: default model `anthropic/claude-haiku-5.5` (D-172); `prices.ts`, `guard.ts`, retries and the `log` hook in the shared module; `pipeline/src/ai/` client, log, env and `smoke.ts`; migration `20261215171833_ai_module` (`openrouter` source, `ai_month_spend_usd()`), `supabase/tests/ai_spend.sql`. Unit tests 25 in `pipeline/src/ai`; local mock and blocked rows; the real smoke call is `ai_calls` 25 on the hosted project, US$0.0000307 (257 + 10 tokens, 1.8 s).
+
+### P7.3 Research: evidence sources for the five rubric categories
+- **Slice:** evidence.
+- **Goal:** know, per category, where citable evidence about a company comes from and whether we may fetch it automatically, before any prompt is written.
+- **Deps:** P7.0.
+- **In:**
+  - For each category (environment, labour, animal welfare, politics and tax, human rights), list candidate sources and check each as SOURCES.md does: what it provides, licence, terms on automated access (quoted, with URL and date), robots.txt, access method, the key that joins it to our companies (registry number, CIK, Wikidata id, exact legal name), freshness, and a verdict: **automated**, **manual only** (an admin cites it by hand, D-013 D6) or **avoid**.
+  - Candidates to check, none of them a verdict yet: Canadian public registers (the annual reports under the Fighting Against Forced Labour and Child Labour in Supply Chains Act, the federal Registry of Lobbyists, the National Pollutant Release Inventory, the Greenhouse Gas Reporting Program, CFIA recalls, Competition Bureau decisions); American ones (EPA ECHO, OSHA enforcement, FDA recalls, sections of 10-K filings through the EDGAR access we have); benchmarks (World Benchmarking Alliance, KnowTheChain, BBFAW, Science Based Targets, CDP), each under its own terms; a company's own sustainability and modern-slavery reports, which count as the company's claim and not as independent evidence; and what the catalog holds already (Wikipedia summaries, 80 SEC filings, the legacy certifications and events once approved).
+  - Coverage: look up 10 of the first 40 scoring-list companies by hand in each promising source, and table what was found.
+  - Say what a category can't be scored from: a Wikipedia summary alone, or the company's own report alone, isn't publishable (review H-4).
+  - Per category: the least evidence that supports a rating, and what "no evidence" produces (no rating for that category, never a default `Mixed`). The rubric (P7.6) takes these.
+  - A build order for P7.16 and P7.17: the automated sources, by companies covered for the work they need.
+  - A source that would matter but whose terms prohibit automated access is listed for the owner at the top of PROGRESS (the CLAUDE.md rule), and isn't used meanwhile.
+- **Out:** fetching anything beyond the pages needed to read terms and try the 10 lookups. Article feeds (P7.4).
+- **Files:** `docs/catalog/SOURCES.md` (new entries from S31), `docs/DECISIONS.md` if a source choice needs a record.
+- **Verification:** every category has at least two sources that aren't the company itself, or the gap is stated; each new SOURCES entry has quoted terms with a URL and the check date; the 10-company lookup table is in SOURCES.
+
+**Done 2026-12-15.** Result: SOURCES S31 to S60 (section 8): 30 cards, the 10-company tables, the minimum-evidence rules and the build order. No code changed.
