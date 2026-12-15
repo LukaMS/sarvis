@@ -1,4 +1,4 @@
-// End-to-end: the CLI's `run fixture` against the dev project, twice (PLAN P2.17, the Phase 2 exit).
+// End-to-end: the CLI's `run fixture` on the local stack, twice (PLAN P2.17, the Phase 2 exit).
 // Run 1 inserts the fixture's 17 valid products; run 2 sees the same data and inserts nothing. The
 // test checks provenance on every row, one raw_objects row per page whose stored file re-parses to
 // the same records, and the 3 invalid records in validation_failures. It deletes every fixture row
@@ -6,7 +6,7 @@
 //
 //   npm run e2e --workspace @sarvis/pipeline
 //
-// Skipped when SUPABASE_DEV_SERVICE_ROLE_KEY is unset, so `npm test` in CI needs no secrets (D-019).
+// Not part of `npm test`: it runs on the local stack only (vitest.local.config.ts, P6.12, D-165).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { parseCliArgs, runCommand, runTrigger } from '../../src/cli.ts';
@@ -26,15 +26,14 @@ import {
   createFixtureSource,
 } from '../../src/sources/fixture/index.ts';
 
-const enabled = !!process.env.SUPABASE_DEV_SERVICE_ROLE_KEY;
 const CODES = [...new Set(fixtureProducts().map((p) => p.code))];
 const PAGES = 4;
 const quiet = createLogger({}, (level, line) => {
   if (level === 'error') process.stderr.write(line + '\n');
 });
 
-describe.skipIf(!enabled)('e2e: fixture source run twice against dev', () => {
-  const db = enabled ? getServiceClient() : (undefined as never);
+describe('e2e: fixture source run twice on the local stack', () => {
+  const db = getServiceClient();
   const runIds: string[] = [];
   let sourceId = '';
 

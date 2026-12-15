@@ -1,6 +1,7 @@
 // Guards on the dev-DB checks workflow (P6.2): the secrets stay out of reach of forks, the run
 // shares the dev-database queue with the OFF refresh, a missing secret fails instead of skipping,
-// and all four checks stay in it. Plain text checks, as in workflow-off.test.ts.
+// and its checks stay in it. The checks that write moved to the local stack (ci.yml, P6.12). Plain
+// text checks, as in workflow-off.test.ts.
 import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
@@ -36,6 +37,12 @@ describe('dev-db-checks workflow', () => {
     // `queue: max` keeps up to 100 runs waiting; the default cancelled the older pending one.
     expect(text).toMatch(/^ {2}queue: max$/m);
     expect(text).not.toMatch(/cancel-in-progress: true/);
+  });
+
+  it('names its target: the dev project, for every step (P6.12)', () => {
+    expect(childKeys('env')).toEqual(['PIPELINE_TARGET']);
+    expect(text).toMatch(/^ {2}PIPELINE_TARGET: dev$/m);
+    expect(text.match(/PIPELINE_TARGET:/g)).toHaveLength(1);
   });
 
   it('asks only for read access to the code', () => {
@@ -84,11 +91,9 @@ describe('dev-db-checks workflow', () => {
     expect(text).toMatch(/exit 1/);
   });
 
-  it('runs all four checks, each even after an earlier one failed', () => {
+  it('runs check:gtin and the Playwright e2e, each even after an earlier one failed', () => {
     const commands = [
       'npm run check:gtin --workspace @sarvis/pipeline',
-      'npm run check:writers --workspace @sarvis/pipeline',
-      'npm run e2e --workspace @sarvis/pipeline',
       'npx playwright install --with-deps chromium',
       'npm run e2e',
     ];
@@ -106,6 +111,18 @@ describe('dev-db-checks workflow', () => {
     for (const step of later) {
       expect(step, step.split('\n')[0]).toMatch(/\n\s+if: \$\{\{ !cancelled\(\)( \}\}| &&)/);
     }
+  });
+
+  it('runs none of the checks that write: they run on the local stack (P6.12)', () => {
+    for (const check of [
+      'check:writers',
+      'check:raw',
+      'check:admin-decisions',
+      'check:off-lookup',
+    ]) {
+      expect(text).not.toContain(check);
+    }
+    expect(text).not.toContain('npm run e2e --workspace @sarvis/pipeline');
   });
 
   it('uploads no artifact (traces would hold the dev URL and sessions)', () => {

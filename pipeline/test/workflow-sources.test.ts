@@ -44,6 +44,12 @@ describe('pipeline-sources workflow', () => {
     expect(text).not.toMatch(/cancel-in-progress: true/);
   });
 
+  it('names its target: the dev project, for every step (P6.12)', () => {
+    expect(childKeys('env')).toEqual(['PIPELINE_TARGET']);
+    expect(text).toMatch(/^ {2}PIPELINE_TARGET: dev$/m);
+    expect(text.match(/PIPELINE_TARGET:/g)).toHaveLength(1);
+  });
+
   it('asks only for read access to the code and write access to issues', () => {
     expect(childKeys('permissions')).toEqual(['contents', 'issues']);
     expect(text).toMatch(/^ {2}contents: read$/m);

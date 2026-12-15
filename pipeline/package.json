@@ -6,18 +6,18 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "smoke:db": "node --experimental-strip-types --no-warnings=ExperimentalWarning --env-file-if-exists=../.env src/db/smoke.ts",
-    "check:raw": "node --experimental-strip-types --no-warnings=ExperimentalWarning --env-file-if-exists=../.env src/raw/check.ts",
+    "check:raw": "node ../scripts/local-stack.mjs node --experimental-strip-types --no-warnings=ExperimentalWarning src/raw/check.ts",
     "check:gtin": "node --env-file-if-exists=../.env ../node_modules/vitest/vitest.mjs run --config vitest.devdb.config.ts src/db/gtin.devdb.ts",
-    "check:writers": "node --env-file-if-exists=../.env ../node_modules/vitest/vitest.mjs run --config vitest.devdb.config.ts src/db/writers.devdb.ts",
+    "check:writers": "node ../scripts/local-stack.mjs node ../node_modules/vitest/vitest.mjs run --config vitest.local.config.ts src/db/writers.localdb.ts",
     "check:takeover": "node --env-file-if-exists=../.env ../node_modules/vitest/vitest.mjs run --config vitest.devdb.config.ts src/db/takeover.devdb.ts",
-    "check:admin-decisions": "node --env-file-if-exists=../.env ../node_modules/vitest/vitest.mjs run --config vitest.devdb.config.ts src/jobs/admin-decisions.devdb.ts",
+    "check:admin-decisions": "node ../scripts/local-stack.mjs node ../node_modules/vitest/vitest.mjs run --config vitest.local.config.ts src/jobs/admin-decisions.localdb.ts",
     "check:off-delta": "node --env-file-if-exists=../.env ../node_modules/vitest/vitest.mjs run --config vitest.devdb.config.ts src/sources/off/delta-replay.devdb.ts",
     "check:taxonomy": "node --env-file-if-exists=../.env ../node_modules/vitest/vitest.mjs run --config vitest.devdb.config.ts src/taxonomy/taxonomy.devdb.ts --silent=false",
     "check:units": "node --env-file-if-exists=../.env ../node_modules/vitest/vitest.mjs run --config vitest.devdb.config.ts src/db/units.devdb.ts --silent=false",
     "taxonomy:sql": "node --experimental-strip-types --no-warnings=ExperimentalWarning src/taxonomy/sql.ts",
     "pipeline": "node --experimental-strip-types --no-warnings=ExperimentalWarning --env-file-if-exists=../.env src/cli.ts",
-    "e2e": "node --env-file-if-exists=../.env ../node_modules/vitest/vitest.mjs run test/e2e",
-    "check:off-lookup": "node --env-file-if-exists=../.env ../node_modules/vitest/vitest.mjs run --config vitest.devdb.config.ts src/sources/off/api.devdb.ts"
+    "e2e": "node ../scripts/local-stack.mjs node ../node_modules/vitest/vitest.mjs run --config vitest.local.config.ts test/e2e",
+    "check:off-lookup": "node ../scripts/local-stack.mjs node ../node_modules/vitest/vitest.mjs run --config vitest.local.config.ts src/sources/off/api.localdb.ts"
   },
   "dependencies": {
     "@sarvis/core": "*",

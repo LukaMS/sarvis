@@ -11,16 +11,15 @@ import { createClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
 
 import { getServiceClient } from './client.ts';
-
-const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
-const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
-const enabled = !!process.env.SUPABASE_DEV_SERVICE_ROLE_KEY && !!url && !!anonKey;
+import { loadEnv } from '../env.ts';
 
 /** Kashi Bars, Green Goodness and Scoobi Doo Pasta: the legacy products OFF also has (D-077). */
 const TAKEN = ['00018627102557', '00071464316549', '00067800005093'];
 
-describe.skipIf(!enabled)('legacy takeover (P4.4)', () => {
-  const anon = createClient(url ?? '', anonKey ?? '', { auth: { persistSession: false } });
+describe('legacy takeover (P4.4)', () => {
+  const anon = createClient(loadEnv().supabaseUrl, loadEnv().anonKey ?? '', {
+    auth: { persistSession: false },
+  });
   const db = getServiceClient();
 
   const sourceId = async (key: string) => {

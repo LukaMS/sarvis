@@ -56,6 +56,11 @@ permissions:
   contents: read
   issues: write
 
+# The pipeline needs an explicit target (P6.12, D-165): every step here reads and writes the dev
+# project, so the URL secret must be dev's or the pipeline refuses to start.
+env:
+  PIPELINE_TARGET: dev
+
 # Shared with every workflow that writes to the dev project, so they queue, not overlap.
 concurrency:
   group: dev-db

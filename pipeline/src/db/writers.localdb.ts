@@ -1,4 +1,4 @@
-// Dev-project check for the writers (P2.16). Under the `fixture` source and one throwaway run, it
+// Local-stack check for the writers (P2.16; P6.12: it writes, so PIPELINE_TARGET=local only). Under the `fixture` source and one throwaway run, it
 // writes 2 brands, 5 products, 1 store and 3 prices twice, then once more with a changed price,
 // an equal later price, a locked name and a changed product. P3.4 adds reference prices, documents
 // and a company enrichment, written twice. P3.6 discontinues an unseen product and revives it.
@@ -19,6 +19,7 @@ import { createClient } from '@supabase/supabase-js';
 import { RECORD_SCHEMAS } from '@sarvis/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { loadEnv } from '../env.ts';
 import { logger } from '../log.ts';
 import type { WriteContext } from '../runs/driver.ts';
 import { createSupabaseRunStore } from '../runs/store.ts';
@@ -29,7 +30,6 @@ import { writerFor } from './writers/index.ts';
 import { deactivateUnseenProducts } from './writers/products.ts';
 import { OWNER_BLOCKED_REASON } from './writers/review.ts';
 
-const enabled = !!process.env.SUPABASE_DEV_SERVICE_ROLE_KEY;
 const TAG = 'p216-check';
 const BANNER = `${TAG}-banner`;
 const STORE = `${TAG}-store`;
@@ -110,8 +110,8 @@ const prices = (day: string, amounts: number[]) =>
 
 const counts = ({ rejected, ...c }: WriteResult) => ({ ...c, rejected: rejected.length });
 
-describe.skipIf(!enabled)('writers against the dev project', () => {
-  const db = enabled ? getServiceClient() : (undefined as never);
+describe('writers on the local stack', () => {
+  const db = getServiceClient();
   let ctx: WriteContext & { runId: string };
 
   async function write<K extends RecordKind>(kind: K, records: RecordOf<K>[]) {
@@ -122,16 +122,14 @@ describe.skipIf(!enabled)('writers against the dev project', () => {
 
   /**
    * edge_sources through PostgREST as anon, a plain user and an admin (P4.10). The two users are
-   * throwaway dev accounts, deleted afterwards. supabase/tests/edge_sources.sql has the same
+   * throwaway accounts, deleted afterwards. supabase/tests/edge_sources.sql has the same
    * checks in SQL, plus the constraints.
    */
   async function edgeSourcesRls(edgeId: string) {
     const client = () =>
-      createClient<Database>(
-        process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
-        process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '',
-        { auth: { persistSession: false, autoRefreshToken: false } },
-      );
+      createClient<Database>(loadEnv().supabaseUrl, loadEnv().anonKey ?? '', {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
     const password = `p410-${randomUUID()}`;
     const ids: string[] = [];
     const signedIn = async (role: 'user' | 'admin') => {

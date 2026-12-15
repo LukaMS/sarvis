@@ -1,4 +1,4 @@
-// End-to-end: the CLI's `job fixture` against the dev project (PLAN P4.7). The test seeds 12
+// End-to-end: the CLI's `job fixture` on the local stack (PLAN P4.7). The test seeds 12
 // `fixture` source products whose size is `unparsed` (10 the size parser reads, 2 it can't), then
 // runs `job fixture --sample 4`, the full job, and the full job again. The full run picks up after
 // the sample, and the second full run updates nothing. Every row and run it made is deleted at the
@@ -6,7 +6,7 @@
 //
 //   npm run e2e --workspace @sarvis/pipeline
 //
-// Skipped when SUPABASE_DEV_SERVICE_ROLE_KEY is unset, so `npm test` in CI needs no secrets (D-019).
+// Not part of `npm test`: it runs on the local stack only (vitest.local.config.ts, P6.12, D-165).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { jobCommand, parseCliArgs, runTrigger } from '../../src/cli.ts';
@@ -16,7 +16,6 @@ import { JOB_SOURCE_KEY } from '../../src/jobs/runner.ts';
 import { createLogger, logger } from '../../src/log.ts';
 import { FIXTURE_KEY } from '../../src/sources/fixture/index.ts';
 
-const enabled = !!process.env.SUPABASE_DEV_SERVICE_ROLE_KEY;
 const TEXTS = [
   '1 kg',
   '900 g',
@@ -37,8 +36,8 @@ const quiet = createLogger({}, (level, line) => {
   if (level === 'error') process.stderr.write(line + '\n');
 });
 
-describe.skipIf(!enabled)('e2e: fixture job run twice against dev', () => {
-  const db = enabled ? getServiceClient() : (undefined as never);
+describe('e2e: fixture job run twice on the local stack', () => {
+  const db = getServiceClient();
   const runIds: string[] = [];
   let fixtureSourceId = '';
   let jobSourceId = '';
@@ -207,6 +206,6 @@ describe.skipIf(!enabled)('e2e: fixture job run twice against dev', () => {
       .select('run_id, event_type')
       .in('run_id', runIds);
     expect(events.data?.filter((e) => e.event_type === 'run_finished')).toHaveLength(4);
-    // Four job runs against dev; the 5 s default timed out from GitHub Actions (P6.2).
+    // Four job runs against the database; the 5 s default timed out from GitHub Actions (P6.2).
   }, 180_000);
 });

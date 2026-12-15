@@ -13,6 +13,7 @@ import { createClient } from '@supabase/supabase-js';
 import { afterAll, describe, expect, it } from 'vitest';
 
 import { getServiceClient } from '../db/client.ts';
+import { loadEnv } from '../env.ts';
 import { readRaw } from '../raw/store.ts';
 import { parseExtract } from '../sources/off/csv.ts';
 import { OFF_JOB, OFF_KEY } from '../sources/off/index.ts';
@@ -24,17 +25,16 @@ import {
   statcanMappings,
 } from './tree.ts';
 
-const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
-const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
-const enabled = !!process.env.SUPABASE_DEV_SERVICE_ROLE_KEY && !!url && !!anonKey;
 const PAGE = 1000;
 const STATCAN_KEY = 'statcan-18100245';
 
 const pct = (n: number, d: number) => `${((100 * n) / d).toFixed(2)}%`;
 
-describe.skipIf(!enabled)('taxonomy seed on dev (P4.8)', () => {
+describe('taxonomy seed on dev (P4.8)', () => {
   const db = getServiceClient();
-  const anon = createClient(url ?? '', anonKey ?? '', { auth: { persistSession: false } });
+  const anon = createClient(loadEnv().supabaseUrl, loadEnv().anonKey ?? '', {
+    auth: { persistSession: false },
+  });
   const report: string[] = [];
   afterAll(() => console.log(report.join('\n')));
 
