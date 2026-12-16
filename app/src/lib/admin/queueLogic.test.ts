@@ -4,6 +4,7 @@ import {
   ageLabel,
   legacyTables,
   parseQueuePage,
+  queueRowHref,
   splitTypeKey,
   subjectHref,
   typeCountLabel,
@@ -75,5 +76,23 @@ describe('parseQueuePage', () => {
     expect(page.rows[0]).toMatchObject({ kind: 'brand', products: 62, openRows: 2 });
     expect(page.rows[1]).toMatchObject({ kind: 'other', name: '', products: 0 });
     expect(parseQueuePage(null)).toEqual({ total: 0, openRows: 0, byType: {}, rows: [] });
+  });
+});
+
+describe('queueRowHref', () => {
+  it('opens the score screen for a company with an open score event', () => {
+    expect(
+      queueRowHref({
+        kind: 'company',
+        id: 'c1',
+        types: { company_score: 1, company_ownership: 2 },
+      }),
+    ).toBe('/admin/review/score/c1');
+  });
+  it('keeps the subject screen otherwise', () => {
+    expect(queueRowHref({ kind: 'company', id: 'c1', types: { company_ownership: 2 } })).toBe(
+      '/admin/review/company/c1',
+    );
+    expect(queueRowHref({ kind: 'brand', id: 'b1', types: {} })).toBe('/admin/review/brand/b1');
   });
 });

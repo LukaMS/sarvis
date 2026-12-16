@@ -3271,3 +3271,16 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Out:** the screen (P7.11). Auto-publish (P7.30). Editing evidence documents.
 - **Files:** a new migration, `supabase/tests/admin_score_review.sql`, `packages/core/src/db/database.types.ts`, `e2e/admin-gate.spec.ts`.
 - **Verification:** the SQL test (each decision with its audit row; `anon` and a non-admin refused; the overall recomputed; the earlier version superseded and no longer published; approval refused under the citation minimum; a second approve changes nothing); `npm run test:sql` for the new file, `scoring_evidence.sql` and `admin_review_queue.sql`; `npm run e2e -- e2e/admin-gate.spec.ts e2e/admin-review.spec.ts`.
+
+### P7.11 Admin: review one company's scores on one screen
+- **Slice:** score-review.
+- **Goal:** the owner can judge a company's five categories side by side with their evidence, and decide in one place.
+- **Deps:** P7.10.
+- **In:**
+  - `/admin/review/score/<company>`, opened from the queue: the company header (products covered, the subsidiaries that will inherit), the five categories side by side with rating, confidence, rationale and each citation's quote, stance, publisher, date and link; the overall score and grade; the model, prompt and rubric versions and the cost of the event. A published version, when there is one, sits beside the new one with the differences marked.
+  - Actions: approve all, reject with a note, edit a rating or rationale, remove a citation. The confirm step names how many products the rating will show on. Toasts and errors as on the other review pages.
+  - The queue page lists `company_score` rows by company, with their filter chip.
+  - Look: the Phase 5 admin rules (THEME.md "Admin portal look"; web only, in the lazy admin chunk, at 1280 × 800).
+- **Out:** the article review (P7.13).
+- **Files:** `app/src/app/(admin)/admin/review/**`, `app/src/components/admin/review/**`, `app/src/lib/admin/**`, `e2e/admin-review-score.spec.ts`, `e2e/helpers.ts`.
+- **Verification:** `npm run e2e -- e2e/admin-review-score.spec.ts e2e/admin-review.spec.ts e2e/admin-gate.spec.ts` (rows the spec makes and removes: approve, reject, edit, remove a citation, and the public company page showing the result after approval); screenshots at 1280 × 800 with and without a published version, 0 console errors; unit tests for the page's logic module.

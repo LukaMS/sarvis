@@ -10,6 +10,21 @@ Newest entry first.
 
 ---
 
+## 2026-12-16 — P7.11 Admin: review one company's scores on one screen (done)
+
+**What changed** (app only, no migration):
+- `/admin/review/score/<company id>` (`ScoreReviewPage.tsx`, lazy admin chunk): header with products covered and the subsidiaries that will inherit (approved edges, stopping at a subsidiary with its own published rating); one line with rubric, prompt version, model and cost; the five categories side by side with rating, confidence, rationale and each citation (quote, stance, publisher, month, link); the overall (stored row, else the roll-up preview from `@sarvis/core` by path); the published version under each category with New / Changed / Unchanged marks.
+- Actions through the P7.10 RPCs, each behind a confirm step: approve all (names the product count), reject (note required), edit rating or rationale (dialog), remove a citation. A decided event shows "that decision stands" and no actions.
+- Queue: new "Scores" chip; a company with an open score event opens this screen (`queueRowHref`), others keep their review screen. Files: `lib/admin/scoreReview.ts`, `scoreReviewLogic.ts` (+ test).
+
+**Verified:** `npm run e2e -- e2e/admin-review-score.spec.ts e2e/admin-review.spec.ts e2e/admin-gate.spec.ts` 8/8 (queue chip and row open the screen; remove a source, edit labour Mixed to Poor, approve with "2 products" in the confirm; DB overall 50 C; the public company page shows grade C; a newer event shows Changed / Unchanged against the published rows; reject needs a note and keeps 5 rejected rows). Screenshots at 1280 × 800 with and without a published version (`.screenshots/p711-*.png`), 0 console errors. `npm test` 1,937 pass; typecheck and eslint clean on the touched files.
+
+**Note:** the E2E issue #23 (run on the P7.10 commit) was already fixed by later commits; closed it. Docker had to be started and the local stack reset and seeded for the e2e.
+
+**Next:** P7.12 needs the owner (contact address, wording); the first task without a ⏸ or 🟡 is in PLAN.
+
+---
+
 ## 2026-12-16 — P7.8 and P7.10 migrations applied to the hosted project (interactive)
 
 **What changed:** applied `ratings_read` (P7.8) and `admin_score_review` (P7.10) to the hosted project with the dev MCP, after the owner confirmed the `DROP FUNCTION` statements. Renamed the files to the recorded versions: `20261216163506_ratings_read`, `20261216163658_admin_score_review`. Also renamed `20261215190000_admin_scoring_targets` to `20261215190226`, the version hosted recorded at P7.5. The order is unchanged. The DECISIONS reference for D-177 was updated.
