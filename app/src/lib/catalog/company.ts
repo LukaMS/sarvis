@@ -1,5 +1,6 @@
 // One company for the company page (P4B.4): the get_company RPC (D-120), mapped to plain fields.
 import { supabase } from '../supabase';
+import { parseRating, type PublishedRating } from './rating';
 
 export interface CompanyLink {
   slug: string;
@@ -36,6 +37,8 @@ export interface CompanyDetail {
   brands: CompanyBrand[];
   brandCount: number;
   subsidiaries: CompanyLink[];
+  /** The published rating, own or inherited (P7.8); null when none applies. */
+  rating: PublishedRating | null;
 }
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -89,5 +92,6 @@ export async function getCompany(slug: string): Promise<CompanyDetail | null> {
     ),
     brandCount: r.brand_count ?? 0,
     subsidiaries: list(r.subsidiaries, link),
+    rating: parseRating(r.rating),
   };
 }

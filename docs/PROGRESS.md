@@ -8,6 +8,23 @@ Newest entry first.
 **From D-173 (P7.3's source terms, decided 2026-12-15):**
 - **BBFAW:** email the Secretariat asking for written authorisation to use the benchmark in Sarvis (it's used by hand with a citation meanwhile).
 
+**From P7.8 (2026-12-15):**
+- **Apply migration `ratings_read` to the hosted project** from an interactive session: the dev MCP asks to confirm the `DROP FUNCTION` statements, and this session's request was cancelled automatically. Run `apply_migration(name: "ratings_read", query: <supabase/migrations/20261215230000_ratings_read.sql>)`, then rename the file to the version `list_migrations` records. Nothing breaks meanwhile: the app reads a missing `rating` as "no rating", and P7.9 tests on the local stack. P7.20 needs it on hosted.
+
+---
+
+## 2026-12-15 — P7.8 Read model: published ratings, own or inherited (done)
+
+**What changed:** migration `20261215230000_ratings_read` (local stack; **not yet on the hosted project**, see Waiting on Luka), D-177.
+- `get_company` and `get_product` gain a `rating` jsonb column (every existing column unchanged): `rated_as`, `inherited`, `overall` (score, grade, confidence, rationale), `categories` in rubric order (rating, rationale, confidence, rubric version, citations with title, publisher, url, archive url, dates, quote and stance), `rubric_version`, `scored_at`, `reviewed_at`, `stale` (24 months after review). The product's block is its owner company's; there is no product grade.
+- One helper, `public.company_rating(path)` (security definer): the nearest shown company on the public owner path with a published row; a hidden company ends the path. `published_company_scores` now also excludes legacy and superseded rows.
+- App: `app/src/lib/catalog/rating.ts` (`parseRating`); `CompanyDetail.rating` and `ProductDetail.rating`. No UI yet (P7.9).
+
+**Verified:** `supabase/tests/ratings_read.sql` 22/22 (an own score, inherited from the parent and the grandparent, the nearer one winning, a pending company in the path ending it for the company and the product, pending, rejected, superseded and an approved legacy row never returned, no unreviewed citation, stale at 25 months, an admin getting exactly anon's 14 answers, `parents` unchanged); `scoring_evidence.sql` 55/55. `npm run e2e -- e2e/company.spec.ts e2e/product.spec.ts` 11/11. Typecheck clean, `npm test` 1,904 pass (2 new), lint and format clean on the changed files. Types regenerated (3 lines).
+- **Cost:** on the seeded local stack, as anon, warm: `get_company` 5 to 6 ms before, 6 to 8 ms after; `get_product` 4.5 ms before and after. With `enable_seqscan = off` the helper's plan uses only indexes (`company_scores_one_approved`, `score_citations_key`, the primary keys); the one seq scan is the existing `company_ultimate_parent` walk that `get_company` already did. Hosted before: `get_company('loblaw-companies')` 17 ms warm.
+
+**Next:** P7.9 (the rating block on the company and product pages).
+
 ---
 
 ## 2026-12-15 — P7.7 Score logic: output schema, roll-up and the citation check (done)

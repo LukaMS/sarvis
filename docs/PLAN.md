@@ -317,20 +317,6 @@ Planned in P7.0 (D-170).
 - The Phase 4 rules (idempotent, decisions don't get overwritten, gold sets are real data split into tune and test halves), the Phase 5 rules (admin writes go through audited RPCs; the admin look; tests never decide real rows) and the Phase 6 rules for workflows and purges (in `docs/PLAN_ARCHIVE.md` once Phase 6 closes) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P7.8 Read model: published ratings, own or inherited
-- **Slice:** rating-ui.
-- **Goal:** the public readers return a company's published rating, or the one it inherits, and never anything unreviewed.
-- **Deps:** P7.0.
-- **In:**
-  - `get_company` gains `rating`: the overall score and grade, the five category ratings with rationale and confidence, each one's citations (document title, publisher, URL, date, quote, stance), the rubric version, and the dates scored and reviewed. It comes from the company itself when it has a published score; otherwise from the nearest company up its owner path that has one (the owner's rule), with `rated_as` naming that company. The path is the public one and ends at a hidden company (D-144).
-  - `get_product` gains the same block for the product's owner company (own or inherited), marked as the company's rating. No product grade.
-  - Only `approved` rows that aren't superseded, through `published_company_scores`. A `pending`, `rejected` or legacy row never appears, even when an admin calls the public RPC. A `stale` flag by age; the wording is the app's (P7.9, with P7.6's rule when it is approved).
-  - Additive only: existing fields keep their names and shapes.
-  - Cost: `get_company` and `get_product` timings before and after on the seeded local stack, and no new sequential scan in the plans.
-- **Out:** the UI (P7.9). Ratings in search results (Phase 8). Articles (P7.14).
-- **Files:** a new migration, `supabase/tests/ratings_read.sql`, `packages/core/src/db/database.types.ts`, `app/src/lib/catalog/company.ts`, `app/src/lib/catalog/product.ts`.
-- **Verification:** the SQL test as `anon`: an own score; one inherited from the parent and from the grandparent; the nearer score winning; a hidden company in the path ending the inheritance; pending, rejected, superseded and legacy rows never returned; `npm run test:sql` for the new file and `scoring_evidence.sql`; `npm run e2e -- e2e/company.spec.ts e2e/product.spec.ts` (nothing existing breaks); `typecheck` and `test`.
-
 ### [ ] P7.9 App: the rating block on the company and product pages
 - **Slice:** rating-ui.
 - **Goal:** a published rating shows on the two Phase 4B pages with its sources and date, on web and Android.
@@ -1034,3 +1020,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P7.5 The scoring list
 - [x] P7.6 🟡 Rubric v1 and the staleness rule
 - [x] P7.7 Score logic: output schema, roll-up and the citation check
+- [x] P7.8 Read model: published ratings, own or inherited

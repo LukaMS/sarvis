@@ -1576,3 +1576,15 @@ All six provisional feeds (S24) were checked with our User-Agent and the owner d
 - **The prompt carries RUBRIC.md's text verbatim** (terms, rule, bands, the category up to its worked examples, rationale wording); a test fails if the two drift. The worked examples are left out so the model can't copy a real company's rating. Evidence text is escaped (runs of 2+ angle brackets, full-width and small forms too, become guillemets), so it can't open or close a block.
 
 **Why:** RUBRIC §6 makes code, not the model, responsible for the rating, the stance and the confidence; these are the places a later session could put the model's answer back in charge.
+
+## D-177 The rating read model: one definer helper over the public owner path — Accepted (P7.8)
+
+Migration `20261215230000_ratings_read`.
+- **`public.company_rating(p_path uuid[])`** builds the `rating` block for both `get_company` and `get_product`. It is security definer, so an admin calling the public readers gets exactly what anon gets (the `company_scores` RLS would otherwise show an admin pending rows). It lives in `public`, not `private`, because `get_company` is security invoker and `anon` has no usage on `private`. Anyone may call it: it only ever returns published rows.
+- **The path is the one the page shows:** `company_ultimate_parent.path` (the company first), cut before the first company `private.company_shown` rejects (D-144). The helper does the cut itself, so an admin's wider view of the path doesn't change the answer. No path row (an `individual`) means the company alone.
+- **"Has a rating" = any row in `published_company_scores`.** The nearest company on the path with one wins, and its whole block is returned; `inherited` is true when that company isn't the first on the path. Categories never mix companies.
+- **`published_company_scores` now leaves out legacy and superseded rows** as well as unapproved ones (same columns). It is the only source of a user-visible rating; a new reader must read it, not `company_scores`.
+- **Dates and staleness:** `scored_at` = the oldest `fetched_at` and `reviewed_at` = the oldest `reviewed_at` among the published rows; `stale` = that review is over 24 months old (RUBRIC §8). The top-level `rubric_version` is the overall row's, else the most recently reviewed category's; each category also carries its own.
+- **Rejected:** a recursive walk inside the helper (it could choose a different path than the `parents` list shows when a company has two controlling parents); duplicating the block's SQL in both readers.
+
+**Why:** P7.9 shows this block and P7.10 publishes into it. A later reader that reads `company_scores` directly, or walks the path its own way, could show an admin an unreviewed score or a rating inherited across a hidden company.
