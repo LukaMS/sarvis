@@ -10,7 +10,7 @@ import {
   QUEUE_TYPES,
   ageLabel,
   legacyTables,
-  subjectHref,
+  queueRowHref,
   typeCountLabel,
   type QueuePage as QueueData,
   type QueueSubject,
@@ -185,7 +185,7 @@ export default function QueuePage() {
           onPageChange={setPage}
           pageSize={QUEUE_PAGE_SIZE}
           rowKey={(r) => `${r.kind}-${r.id}`}
-          onRowPress={(r) => router.push(subjectHref(r.kind, r.id) as never)}
+          onRowPress={(r) => router.push(queueRowHref(r) as never)}
           emptyTitle="Nothing in the queue"
           emptyMessage="No open rows match this filter."
         />

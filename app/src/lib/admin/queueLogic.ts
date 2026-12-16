@@ -39,6 +39,7 @@ export const QUEUE_TYPES: { key: string; label: string }[] = [
   { key: 'match_candidate', label: 'Candidates' },
   { key: 'brand_ownership', label: 'Brand owners' },
   { key: 'company_ownership', label: 'Parent companies' },
+  { key: 'company_score', label: 'Scores' },
   { key: 'legacy_fact', label: 'Legacy facts' },
 ];
 
@@ -143,4 +144,11 @@ export function parseQueuePage(data: unknown): QueuePage {
       };
     }),
   };
+}
+
+/** A company with an open score event opens the score screen; every other subject its own review screen. */
+export function queueRowHref(r: Pick<QueueSubject, 'kind' | 'id' | 'types'>): string {
+  return r.kind === 'company' && (r.types.company_score ?? 0) > 0
+    ? `/admin/review/score/${encodeURIComponent(r.id)}`
+    : subjectHref(r.kind, r.id);
 }

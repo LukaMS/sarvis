@@ -317,19 +317,6 @@ Planned in P7.0 (D-170).
 - The Phase 4 rules (idempotent, decisions don't get overwritten, gold sets are real data split into tune and test halves), the Phase 5 rules (admin writes go through audited RPCs; the admin look; tests never decide real rows) and the Phase 6 rules for workflows and purges (in `docs/PLAN_ARCHIVE.md` once Phase 6 closes) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P7.11 Admin: review one company's scores on one screen
-- **Slice:** score-review.
-- **Goal:** the owner can judge a company's five categories side by side with their evidence, and decide in one place.
-- **Deps:** P7.10.
-- **In:**
-  - `/admin/review/score/<company>`, opened from the queue: the company header (products covered, the subsidiaries that will inherit), the five categories side by side with rating, confidence, rationale and each citation's quote, stance, publisher, date and link; the overall score and grade; the model, prompt and rubric versions and the cost of the event. A published version, when there is one, sits beside the new one with the differences marked.
-  - Actions: approve all, reject with a note, edit a rating or rationale, remove a citation. The confirm step names how many products the rating will show on. Toasts and errors as on the other review pages.
-  - The queue page lists `company_score` rows by company, with their filter chip.
-  - Look: the Phase 5 admin rules (THEME.md "Admin portal look"; web only, in the lazy admin chunk, at 1280 × 800).
-- **Out:** the article review (P7.13).
-- **Files:** `app/src/app/(admin)/admin/review/**`, `app/src/components/admin/review/**`, `app/src/lib/admin/**`, `e2e/admin-review-score.spec.ts`, `e2e/helpers.ts`.
-- **Verification:** `npm run e2e -- e2e/admin-review-score.spec.ts e2e/admin-review.spec.ts e2e/admin-gate.spec.ts` (rows the spec makes and removes: approve, reject, edit, remove a citation, and the public company page showing the result after approval); screenshots at 1280 × 800 with and without a published version, 0 console errors; unit tests for the page's logic module.
-
 ### [ ] P7.12 🟡 Method page, rating wording and the dispute route
 - **Slice:** trust.
 - **Goal:** anyone can read how a rating is made and how to challenge one, before the first rating is public.
@@ -995,3 +982,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P7.8 Read model: published ratings, own or inherited
 - [x] P7.9 App: the rating block on the company and product pages
 - [x] P7.10 Score review: the decision RPCs
+- [x] P7.11 Admin: review one company's scores on one screen
