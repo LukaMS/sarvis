@@ -11,6 +11,25 @@ Newest entry first.
 **From P7.8 (2026-12-15):**
 - **Apply migration `ratings_read` to the hosted project** from an interactive session: the dev MCP asks to confirm the `DROP FUNCTION` statements, and this session's request was cancelled automatically. Run `apply_migration(name: "ratings_read", query: <supabase/migrations/20261215230000_ratings_read.sql>)`, then rename the file to the version `list_migrations` records. Nothing breaks meanwhile: the app reads a missing `rating` as "no rating", and P7.9 tests on the local stack. P7.20 needs it on hosted.
 
+**From P7.10 (2026-12-16):**
+- **Apply migration `admin_score_review` to the hosted project** the same way (this session's `apply_migration` was cancelled automatically, nothing ran): `apply_migration(name: "admin_score_review", query: <supabase/migrations/20261216120000_admin_score_review.sql>)`, then rename the file to the recorded version. It drops nothing and doesn't depend on `ratings_read`, so the two can go in either order. P7.11 tests on the local stack; P7.18 needs it on hosted.
+
+---
+
+## 2026-12-16 — P7.10 Score review: the decision RPCs (done)
+
+**What changed:** migration `20261216120000_admin_score_review` (local stack; **not yet on the hosted project**, see Waiting on Luka), D-178.
+- New table `score_events` (one per scorer run per company) and `company_scores.event_id`, with one pending row per event and category. The queue row is per event (`company_score`, `item_table = 'score_events'`); `admin_review_queue` groups it under the company.
+- RPCs (P5.2 pattern, audited): `admin_company_scores(company)` (the newest event with rows, citations, documents, prompt and rubric version, cost and queue id, plus the published version), `admin_approve_score_event`, `admin_reject_score_event` (note required), `admin_edit_score_category` (a `manual` row replaces the AI row, which is kept as superseded), `admin_remove_score_citation`.
+- Approval recomputes the overall in SQL (`private.score_rollup`), supersedes every earlier published row of the company and any older pending event, and is refused under 2 documents per category, or for an event older than the published one.
+- The shared roll-up cases (19) sit in the SQL test; `packages/core/src/scoring/rollup-cases.test.ts` (new) runs them through `rollUp`.
+
+**Verified:** `supabase/tests/admin_score_review.sql` 61/61 (anon and a non-admin refused with no change; direct writes refused even for an admin; each decision with its audit row; overall 99 A+ → 50 C, then 77 B → 38 D+ after an edit; E1 superseded and no longer published, `get_company` showing the new version; refused under the minimum; second approve and second reject change nothing). Full `npm run test:sql` 905 checks pass (31 files). `npm run e2e -- e2e/admin-gate.spec.ts e2e/admin-review.spec.ts` 6/6. `npm test` 1,924 pass; typecheck clean; lint clean outside the gitignored `.cache/`. Types regenerated (+84 lines).
+
+**For P7.18:** write the event row first and set `event_id` on every row; the queue row goes on the event (noted in its **In**).
+
+**Next:** P7.11 (admin: review one company's scores on one screen).
+
 ---
 
 ## 2026-12-16 — P7.9 App: the rating block on the company and product pages (done)

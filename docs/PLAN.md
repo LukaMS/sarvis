@@ -317,20 +317,6 @@ Planned in P7.0 (D-170).
 - The Phase 4 rules (idempotent, decisions don't get overwritten, gold sets are real data split into tune and test halves), the Phase 5 rules (admin writes go through audited RPCs; the admin look; tests never decide real rows) and the Phase 6 rules for workflows and purges (in `docs/PLAN_ARCHIVE.md` once Phase 6 closes) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P7.10 Score review: the decision RPCs
-- **Slice:** score-review.
-- **Goal:** an admin can approve, reject or correct a company's scores through audited RPCs, and nothing else can publish one.
-- **Deps:** P7.6.
-- **In:**
-  - Read: `admin_company_scores(company)` returns the newest scoring event for one company (the five categories and the overall row, each with rationale, confidence, model, prompt and rubric version, and its citations with their documents) and, beside it, the published version if there is one.
-  - Decide, in the P5.2 pattern (`security definer`, `is_admin()` first, `reviewed_by = auth.uid()`, an `audit_log` row with `[old, new]` and a note): approve the event; reject it with a note; change one category's rating or rationale before approving (that category is stored as a `manual` row by the admin, and the AI's row is kept as superseded); remove a citation.
-  - Approving recomputes the overall score and grade in SQL from the approved categories with the P7.6 roll-up, so the published number always matches the published categories. The roll-up then exists in SQL and in TypeScript (P7.7): one shared table of cases tests both.
-  - Approving supersedes the company's previous published rows (`superseded_by_id`) in the same transaction, and is refused for a category under the rubric's minimum citations (beyond the existing one-citation trigger).
-  - The queue: one open `review_queue` row per company and scoring event (`item_type = 'company_score'`), resolved by the decision; `admin_review_queue` shows them by company.
-- **Out:** the screen (P7.11). Auto-publish (P7.30). Editing evidence documents.
-- **Files:** a new migration, `supabase/tests/admin_score_review.sql`, `packages/core/src/db/database.types.ts`, `e2e/admin-gate.spec.ts`.
-- **Verification:** the SQL test (each decision with its audit row; `anon` and a non-admin refused; the overall recomputed; the earlier version superseded and no longer published; approval refused under the citation minimum; a second approve changes nothing); `npm run test:sql` for the new file, `scoring_evidence.sql` and `admin_review_queue.sql`; `npm run e2e -- e2e/admin-gate.spec.ts e2e/admin-review.spec.ts`.
-
 ### [ ] P7.11 Admin: review one company's scores on one screen
 - **Slice:** score-review.
 - **Goal:** the owner can judge a company's five categories side by side with their evidence, and decide in one place.
@@ -430,7 +416,7 @@ Planned in P7.0 (D-170).
   - A derived job (the P4.7 runner). It takes the next companies from `admin_scoring_targets` that have evidence and no pending or current score for this rubric version and evidence set (a hash of the documents offered, kept in the score rows' provenance), or `--company <slug>`. `--sample N`; `--dry-run` calls the model and writes no catalog row; `--mock` calls nothing; `--out <dir>` saves the answers for the gold runs.
   - A `sources` row for facts the AI module makes (none exists), added by migration; re-export the local seed afterwards (`sources` is replaced whole by the seed loader, D-166).
   - Per category: pick the passages (the company's and its subsidiaries', the most independent and newest first, inside a token budget), build the prompt (P7.7), call the module (P7.2), validate, run the citation check and compute the confidence. A category with too little evidence makes no call.
-  - One transaction per company: the `company_scores` rows (`pending`, `method = ai`, the model, the prompt version, the rubric, `ai_call_id`, confidence), their `score_citations`, the overall row from the roll-up, and one `review_queue` row. Nothing is approved here (D-006).
+  - One transaction per company: the `company_scores` rows (`pending`, `method = ai`, the model, the prompt version, the rubric, `ai_call_id`, confidence), their `score_citations`, the overall row from the roll-up, and one `review_queue` row. Per D-178 (P7.10): the `score_events` row first, `event_id` on every score row, and the queue row on the event (`item_table = 'score_events'`); the pipeline's queue writer (`review.ts`) maps only `company_scores` today. Nothing is approved here (D-006).
   - Decisions stand: a company whose last event an admin rejected isn't scored again until its evidence set changes, and a published score is never touched (a new event is a new pending version).
   - No partial company: the event is written only when every category either scored or was skipped for evidence. A `budget_blocked` call stops the batch with exit code 2.
   - The first real runs: 3 `ready` companies, with tokens, dollars and seconds per company, and the projected cost of 40 and of 97. This is the exit line "cost per company is logged".
@@ -1008,3 +994,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P7.7 Score logic: output schema, roll-up and the citation check
 - [x] P7.8 Read model: published ratings, own or inherited
 - [x] P7.9 App: the rating block on the company and product pages
+- [x] P7.10 Score review: the decision RPCs

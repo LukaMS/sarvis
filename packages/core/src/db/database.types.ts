@@ -1376,6 +1376,7 @@ export type Database = {
           confidence: number | null
           created_at: string
           decision_method: string | null
+          event_id: string | null
           fetched_at: string
           grade: string | null
           id: string
@@ -1404,6 +1405,7 @@ export type Database = {
           confidence?: number | null
           created_at?: string
           decision_method?: string | null
+          event_id?: string | null
           fetched_at: string
           grade?: string | null
           id?: string
@@ -1431,6 +1433,7 @@ export type Database = {
           confidence?: number | null
           created_at?: string
           decision_method?: string | null
+          event_id?: string | null
           fetched_at?: string
           grade?: string | null
           id?: string
@@ -1479,6 +1482,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "product_ownership_chain"
             referencedColumns: ["owner_company_id"]
+          },
+          {
+            foreignKeyName: "company_scores_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "score_events"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "company_scores_ingestion_run_id_fkey"
@@ -3629,6 +3639,57 @@ export type Database = {
           },
         ]
       }
+      score_events: {
+        Row: {
+          company_id: string
+          created_at: string
+          id: string
+          rubric_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          created_at?: string
+          id?: string
+          rubric_id: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          id?: string
+          rubric_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "score_events_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "brand_current_owner"
+            referencedColumns: ["company_id"]
+          },
+          {
+            foreignKeyName: "score_events_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "score_events_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "product_ownership_chain"
+            referencedColumns: ["owner_company_id"]
+          },
+          {
+            foreignKeyName: "score_events_rubric_id_fkey"
+            columns: ["rubric_id"]
+            isOneToOne: false
+            referencedRelation: "rubrics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sources: {
         Row: {
           access_method: string
@@ -4586,6 +4647,10 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_approve_score_event: {
+        Args: { p_event_id: string; p_note?: string }
+        Returns: Json
+      }
       admin_brand_merge_preview: {
         Args: { p_from: string; p_into: string }
         Returns: Json
@@ -4602,6 +4667,7 @@ export type Database = {
       }
       admin_company_facts: { Args: { p_company_id: string }; Returns: Json }
       admin_company_review: { Args: { p_company_id: string }; Returns: Json }
+      admin_company_scores: { Args: { p_company_id: string }; Returns: Json }
       admin_dismiss_legacy_scores: {
         Args: { p_company_id: string; p_note: string }
         Returns: Json
@@ -4633,6 +4699,16 @@ export type Database = {
           p_note?: string
           p_source_url?: string
           p_value: Json
+        }
+        Returns: Json
+      }
+      admin_edit_score_category: {
+        Args: {
+          p_category: string
+          p_event_id: string
+          p_note?: string
+          p_rating?: string
+          p_rationale?: string
         }
         Returns: Json
       }
@@ -4682,6 +4758,14 @@ export type Database = {
       }
       admin_reject_candidate: {
         Args: { p_candidate_id: number; p_note?: string }
+        Returns: Json
+      }
+      admin_reject_score_event: {
+        Args: { p_event_id: string; p_note: string }
+        Returns: Json
+      }
+      admin_remove_score_citation: {
+        Args: { p_citation_id: number; p_note?: string }
         Returns: Json
       }
       admin_resolve_queue_row: {

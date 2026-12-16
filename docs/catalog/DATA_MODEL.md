@@ -138,6 +138,7 @@ erDiagram
   companies ||--o{ company_scores : "scored"
   ai_calls |o--o{ company_scores : "produced"
   company_scores ||--o{ score_citations : "cites"
+  score_events ||--o{ company_scores : "groups"
   documents ||--o{ score_citations : "cited in"
   documents ||--o{ document_entities : "mentions"
   companies |o--o{ document_entities : ""
@@ -401,6 +402,8 @@ The decision itself is written to the item's own `review_status` (§1.5); the qu
 `id` uuid · `version` text unique (`v1`) · `categories` jsonb (the 5 D-004 categories with definitions) · `grade_thresholds` jsonb (legacy `scoreToGrade`) · `evidence_rules` text · `doc_url` (`docs/catalog/RUBRIC.md` at a commit) · `approved_by_owner_at` date null · `published_at`.
 
 **`company_scores`**: one row per company × category × scoring event. RLS **public** for `approved` rows that aren't superseded (the `published_company_scores` view).
+
+**`score_events`** (P7.10, D-178): one row per scoring event (one scorer run for one company): `id` uuid · `company_id` · `rubric_id` · `created_at`. `company_scores.event_id` names a row's event (null for legacy rows); at most one `pending` row per event and category. The review queue holds one row per event (`item_type = 'company_score'`, `item_table = 'score_events'`). Admin read only; the scoring job writes it, and only the `admin_*_score_*` RPCs decide.
 
 | Column | Type | Notes |
 |---|---|---|

@@ -131,6 +131,15 @@ const ADMIN_RPCS: [string, Record<string, unknown>][] = [
   ['admin_recent_entries', {}],
   // P7.5 scoring list.
   ['admin_scoring_targets', { p_limit: 5 }],
+  // P7.10 score review.
+  ['admin_company_scores', { p_company_id: NO_ID }],
+  ['admin_approve_score_event', { p_event_id: NO_ID, p_note: 'e2e' }],
+  ['admin_reject_score_event', { p_event_id: NO_ID, p_note: 'e2e' }],
+  [
+    'admin_edit_score_category',
+    { p_event_id: NO_ID, p_category: 'labour', p_rating: 'Good', p_note: 'e2e' },
+  ],
+  ['admin_remove_score_citation', { p_citation_id: 0, p_note: 'e2e' }],
 ];
 
 /** Every review RPC is refused with 42501 and returns no data. */
@@ -207,6 +216,11 @@ test.describe('admin', () => {
     // An admin gets past the check: the read RPC answers "no such brand" for a random id.
     const review = await callRpc(page, 'admin_brand_review', { p_brand_id: NO_ID });
     expect(review.body).toMatchObject({ code: 'P0002' });
+    // The score review RPCs too (P7.10): no such company, no such event.
+    const scores = await callRpc(page, 'admin_company_scores', { p_company_id: NO_ID });
+    expect(scores.body).toMatchObject({ code: 'P0002' });
+    const approve = await callRpc(page, 'admin_approve_score_event', { p_event_id: NO_ID });
+    expect(approve.body).toMatchObject({ code: 'P0002' });
     expect(consoleErrors).toEqual([]);
   });
 });

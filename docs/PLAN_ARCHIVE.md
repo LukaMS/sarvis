@@ -3257,3 +3257,17 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Out:** the full legacy layout and polish (Phase 8). Articles (P7.14). Search results.
 - **Files:** `app/src/app/company/[id].tsx`, `app/src/app/product/[id].tsx`, `app/src/components/company/**`, `app/src/components/product/**`, `app/src/app/dev/gallery.tsx`, `e2e/company.spec.ts`, `e2e/product.spec.ts`, `e2e/gallery.spec.ts`, `e2e/helpers.ts`.
 - **Verification:** `npm run e2e -- e2e/company.spec.ts e2e/product.spec.ts e2e/gallery.spec.ts` (rated, inherited, stale, unrated); web screenshots at 390 × 844 beside the baseline, 0 console errors; on the Android emulator the four states in the dev gallery, with screenshots (the hosted project has no published score until P7.20, which screenshots a real one).
+
+### P7.10 Score review: the decision RPCs
+- **Slice:** score-review.
+- **Goal:** an admin can approve, reject or correct a company's scores through audited RPCs, and nothing else can publish one.
+- **Deps:** P7.6.
+- **In:**
+  - Read: `admin_company_scores(company)` returns the newest scoring event for one company (the five categories and the overall row, each with rationale, confidence, model, prompt and rubric version, and its citations with their documents) and, beside it, the published version if there is one.
+  - Decide, in the P5.2 pattern (`security definer`, `is_admin()` first, `reviewed_by = auth.uid()`, an `audit_log` row with `[old, new]` and a note): approve the event; reject it with a note; change one category's rating or rationale before approving (that category is stored as a `manual` row by the admin, and the AI's row is kept as superseded); remove a citation.
+  - Approving recomputes the overall score and grade in SQL from the approved categories with the P7.6 roll-up, so the published number always matches the published categories. The roll-up then exists in SQL and in TypeScript (P7.7): one shared table of cases tests both.
+  - Approving supersedes the company's previous published rows (`superseded_by_id`) in the same transaction, and is refused for a category under the rubric's minimum citations (beyond the existing one-citation trigger).
+  - The queue: one open `review_queue` row per company and scoring event (`item_type = 'company_score'`), resolved by the decision; `admin_review_queue` shows them by company.
+- **Out:** the screen (P7.11). Auto-publish (P7.30). Editing evidence documents.
+- **Files:** a new migration, `supabase/tests/admin_score_review.sql`, `packages/core/src/db/database.types.ts`, `e2e/admin-gate.spec.ts`.
+- **Verification:** the SQL test (each decision with its audit row; `anon` and a non-admin refused; the overall recomputed; the earlier version superseded and no longer published; approval refused under the citation minimum; a second approve changes nothing); `npm run test:sql` for the new file, `scoring_evidence.sql` and `admin_review_queue.sql`; `npm run e2e -- e2e/admin-gate.spec.ts e2e/admin-review.spec.ts`.
