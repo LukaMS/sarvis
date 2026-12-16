@@ -4845,6 +4845,7 @@ export type Database = {
         }[]
       }
       budget_stats: { Args: Record<PropertyKey, never>; Returns: Json }
+      company_rating: { Args: { p_path: string[] }; Returns: Json }
       defunct_owner_edges: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4879,6 +4880,7 @@ export type Database = {
           name: string
           ownership_type: string
           parents: Json
+          rating: Json
           slug: string
           status: string
           stock_ticker: string
@@ -4902,6 +4904,7 @@ export type Database = {
           owner_relation: string
           product_id: string
           quantity_text: string
+          rating: Json
           source_attribution: string
           source_licence: string
           source_name: string

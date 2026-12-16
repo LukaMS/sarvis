@@ -1,5 +1,6 @@
 // One product for the product page (P4B.2): the get_product RPC (D-118), mapped to plain fields.
 import { supabase } from '../supabase';
+import { parseRating, type PublishedRating } from './rating';
 import { offImageUrl } from './search';
 
 export interface ChainCompany {
@@ -24,6 +25,8 @@ export interface ProductDetail {
   sourceUrl: string | null;
   sourceLicence: string | null;
   sourceAttribution: string | null;
+  /** The owner company's published rating, own or inherited (P7.8): the company's, not a product grade. */
+  rating: PublishedRating | null;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -64,5 +67,6 @@ export async function getProduct(id: string): Promise<ProductDetail | null> {
     sourceUrl: row.source_url ?? null,
     sourceLicence: row.source_licence ?? null,
     sourceAttribution: row.source_attribution ?? null,
+    rating: parseRating(row.rating),
   };
 }

@@ -3229,3 +3229,17 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Out:** collecting evidence (P7.16). Calling the model and writing rows (P7.18).
 - **Files:** `packages/core/src/scoring/**` with its tests (new files only).
 - **Verification:** unit tests for the schema, the roll-up (five, three and two rated categories; every grade boundary against the legacy thresholds), the citation check (exact, re-wrapped, curly quotes, a near miss that must fail, a quote that is in another document) and the three injection cases; `npm run typecheck`, `lint` and `test` pass.
+
+### P7.8 Read model: published ratings, own or inherited
+- **Slice:** rating-ui.
+- **Goal:** the public readers return a company's published rating, or the one it inherits, and never anything unreviewed.
+- **Deps:** P7.0.
+- **In:**
+  - `get_company` gains `rating`: the overall score and grade, the five category ratings with rationale and confidence, each one's citations (document title, publisher, URL, date, quote, stance), the rubric version, and the dates scored and reviewed. It comes from the company itself when it has a published score; otherwise from the nearest company up its owner path that has one (the owner's rule), with `rated_as` naming that company. The path is the public one and ends at a hidden company (D-144).
+  - `get_product` gains the same block for the product's owner company (own or inherited), marked as the company's rating. No product grade.
+  - Only `approved` rows that aren't superseded, through `published_company_scores`. A `pending`, `rejected` or legacy row never appears, even when an admin calls the public RPC. A `stale` flag by age; the wording is the app's (P7.9, with P7.6's rule when it is approved).
+  - Additive only: existing fields keep their names and shapes.
+  - Cost: `get_company` and `get_product` timings before and after on the seeded local stack, and no new sequential scan in the plans.
+- **Out:** the UI (P7.9). Ratings in search results (Phase 8). Articles (P7.14).
+- **Files:** a new migration, `supabase/tests/ratings_read.sql`, `packages/core/src/db/database.types.ts`, `app/src/lib/catalog/company.ts`, `app/src/lib/catalog/product.ts`.
+- **Verification:** the SQL test as `anon`: an own score; one inherited from the parent and from the grandparent; the nearer score winning; a hidden company in the path ending the inheritance; pending, rejected, superseded and legacy rows never returned; `npm run test:sql` for the new file and `scoring_evidence.sql`; `npm run e2e -- e2e/company.spec.ts e2e/product.spec.ts` (nothing existing breaks); `typecheck` and `test`.
