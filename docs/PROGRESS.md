@@ -8,11 +8,13 @@ Newest entry first.
 **From D-173 (P7.3's source terms, decided 2026-12-15):**
 - **BBFAW:** email the Secretariat asking for written authorisation to use the benchmark in Sarvis (it's used by hand with a citation meanwhile).
 
-**From P7.8 (2026-12-15):**
-- **Apply migration `ratings_read` to the hosted project** from an interactive session: the dev MCP asks to confirm the `DROP FUNCTION` statements, and this session's request was cancelled automatically. Run `apply_migration(name: "ratings_read", query: <supabase/migrations/20261215230000_ratings_read.sql>)`, then rename the file to the version `list_migrations` records. Nothing breaks meanwhile: the app reads a missing `rating` as "no rating", and P7.9 tests on the local stack. P7.20 needs it on hosted.
+---
 
-**From P7.10 (2026-12-16):**
-- **Apply migration `admin_score_review` to the hosted project** the same way (this session's `apply_migration` was cancelled automatically, nothing ran): `apply_migration(name: "admin_score_review", query: <supabase/migrations/20261216120000_admin_score_review.sql>)`, then rename the file to the recorded version. It drops nothing and doesn't depend on `ratings_read`, so the two can go in either order. P7.11 tests on the local stack; P7.18 needs it on hosted.
+## 2026-12-16 — P7.8 and P7.10 migrations applied to the hosted project (interactive)
+
+**What changed:** applied `ratings_read` (P7.8) and `admin_score_review` (P7.10) to the hosted project with the dev MCP, after the owner confirmed the `DROP FUNCTION` statements. Renamed the files to the recorded versions: `20261216163506_ratings_read`, `20261216163658_admin_score_review`. Also renamed `20261215190000_admin_scoring_targets` to `20261215190226`, the version hosted recorded at P7.5. The order is unchanged. The DECISIONS reference for D-177 was updated.
+
+**Verified:** `list_migrations` on hosted now matches the local files, except the three `brand_link_*` entries (older, folded into one file locally). On hosted as anon, `get_company('loblaw-companies')` returns its row with `rating` null, because no non-legacy score is published yet. anon can run `get_product` and `company_rating` but not `admin_company_scores`. `score_events` has RLS on and 0 rows. Security advisors: the only new finding is `company_rating`, a definer function callable by anon, which is intended (D-177: it returns published rows only). Local: `supabase db reset --local`, then `npm run test:sql`: 905 checks pass (31 files).
 
 ---
 
