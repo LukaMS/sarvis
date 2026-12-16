@@ -16,11 +16,11 @@ type Case = {
 };
 
 function sharedCases(): Case[] {
-  const block = /-- rollup-cases:begin\s*\n([\s\S]*?)-- rollup-cases:end/.exec(sqlTest);
-  if (!block) throw new Error('No rollup-cases block in admin_score_review.sql');
-  const json = /\$cases\$([\s\S]*?)\$cases\$/.exec(block[1]);
-  if (!json) throw new Error('No $cases$ literal in the rollup-cases block');
-  return JSON.parse(json[1]) as Case[];
+  const block = /-- rollup-cases:begin\s*\n([\s\S]*?)-- rollup-cases:end/.exec(sqlTest)?.[1];
+  if (block === undefined) throw new Error('No rollup-cases block in admin_score_review.sql');
+  const json = /\$cases\$([\s\S]*?)\$cases\$/.exec(block)?.[1];
+  if (json === undefined) throw new Error('No $cases$ literal in the rollup-cases block');
+  return JSON.parse(json) as Case[];
 }
 
 const cases = sharedCases();

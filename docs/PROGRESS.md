@@ -26,6 +26,8 @@ Newest entry first.
 
 **Verified:** `supabase/tests/admin_score_review.sql` 61/61 (anon and a non-admin refused with no change; direct writes refused even for an admin; each decision with its audit row; overall 99 A+ → 50 C, then 77 B → 38 D+ after an edit; E1 superseded and no longer published, `get_company` showing the new version; refused under the minimum; second approve and second reject change nothing). Full `npm run test:sql` 905 checks pass (31 files). `npm run e2e -- e2e/admin-gate.spec.ts e2e/admin-review.spec.ts` 6/6. `npm test` 1,924 pass; typecheck clean; lint clean outside the gitignored `.cache/`. Types regenerated (+84 lines).
 
+**Seed:** `supabase/seed/company_scores.ndjson` gained `"event_id": null` on its 48 legacy rows (manifest hash updated), because the seed loader compares every column; the first push failed CI on this and on a missing `*.sql?raw` declaration (fixed in a follow-up commit, `raw-sql.d.ts`).
+
 **For P7.18:** write the event row first and set `event_id` on every row; the queue row goes on the event (noted in its **In**).
 
 **Next:** P7.11 (admin: review one company's scores on one screen).
