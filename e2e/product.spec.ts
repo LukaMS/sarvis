@@ -1,7 +1,8 @@
 // P4B.2 Product page against the real dev catalog, as a guest.
 import { expect, test } from '@playwright/test';
 
-import { collectConsoleErrors } from './helpers';
+import { collectConsoleErrors, tap } from './helpers';
+import { createRatingFixture, type RatingFixture } from './rating-fixture';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -73,4 +74,36 @@ test('a failed request shows an error with retry', async ({ page }) => {
   await page.unroute('**/rest/v1/rpc/get_product');
   await page.getByTestId('product-error-retry').click();
   await expect(page.getByTestId('product-name')).toBeVisible();
+});
+
+// P7.9: the compact rating on a product whose owner company is rated (fixture rows, local stack).
+test.describe('rating block', () => {
+  let fx: RatingFixture;
+  test.beforeAll(async () => {
+    fx = await createRatingFixture();
+  });
+  test.afterAll(async () => {
+    await fx?.remove();
+  });
+
+  test('a product shows its owner company’s rating and links to the company', async ({ page }) => {
+    const errors = collectConsoleErrors(page);
+    await page.goto(`/product/${fx.productId}`, { waitUntil: 'networkidle' });
+    await expect(page.getByTestId('product-name')).toHaveText(fx.productName);
+    await expect(page.getByTestId('product-rating-grade')).toHaveText('C+');
+    await expect(page.getByTestId('product-rating-company')).toHaveText(
+      `${fx.parent.name}'s rating`,
+    );
+    await expect(page.getByTestId('product-unrated')).toHaveCount(0);
+    await page.screenshot({ path: '.screenshots/p79-web-product-rated.png', fullPage: true });
+    await tap(page.getByTestId('product-rating'));
+    await expect(page).toHaveURL(new RegExp(`/company/${fx.parent.slug}$`));
+    expect(errors).toEqual([]);
+  });
+
+  test('a product with no rated owner keeps "Not yet rated"', async ({ page }) => {
+    await page.goto(`/product/${FULL_CHAIN}`, { waitUntil: 'networkidle' });
+    await expect(page.getByTestId('product-unrated')).toBeVisible();
+    await expect(page.getByTestId('product-rating')).toHaveCount(0);
+  });
 });

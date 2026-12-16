@@ -3243,3 +3243,17 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Out:** the UI (P7.9). Ratings in search results (Phase 8). Articles (P7.14).
 - **Files:** a new migration, `supabase/tests/ratings_read.sql`, `packages/core/src/db/database.types.ts`, `app/src/lib/catalog/company.ts`, `app/src/lib/catalog/product.ts`.
 - **Verification:** the SQL test as `anon`: an own score; one inherited from the parent and from the grandparent; the nearer score winning; a hidden company in the path ending the inheritance; pending, rejected, superseded and legacy rows never returned; `npm run test:sql` for the new file and `scoring_evidence.sql`; `npm run e2e -- e2e/company.spec.ts e2e/product.spec.ts` (nothing existing breaks); `typecheck` and `test`.
+
+### P7.9 App: the rating block on the company and product pages
+- **Slice:** rating-ui.
+- **Goal:** a published rating shows on the two Phase 4B pages with its sources and date, on web and Android.
+- **Deps:** P7.8.
+- **In:**
+  - Company page: the grade and the 0–100 ring, the five category pills, and under each its rationale and its citations as links (title, publisher, date). "Rated <month year>", the rubric version (linked to the method page once P7.12 adds it), and "Rated as part of <company>" with a link when the rating is inherited. A stale rating shows the stale wording. With no rating, "Not yet rated" stays (`company-unrated`).
+  - Product page: a compact block with the grade, "<Company>'s rating" and a link to the company page.
+  - The wording keeps fact and judgment apart: citations are "Sources", the rating is "Sarvis rating".
+  - Reuse `GradeBadge`, `RatingPill` and `ScoreRing` (P1.7) and the legacy look (the company and product detail screens in `docs/baseline/`, THEME.md). A `testID` on every link and pill. The four states (rated, inherited, stale, unrated) go in the dev gallery.
+  - The specs make their own rows on the local stack (a rubric, scores, citations and documents for a seed company and one of its subsidiaries, under the `fixture` source) and remove them.
+- **Out:** the full legacy layout and polish (Phase 8). Articles (P7.14). Search results.
+- **Files:** `app/src/app/company/[id].tsx`, `app/src/app/product/[id].tsx`, `app/src/components/company/**`, `app/src/components/product/**`, `app/src/app/dev/gallery.tsx`, `e2e/company.spec.ts`, `e2e/product.spec.ts`, `e2e/gallery.spec.ts`, `e2e/helpers.ts`.
+- **Verification:** `npm run e2e -- e2e/company.spec.ts e2e/product.spec.ts e2e/gallery.spec.ts` (rated, inherited, stale, unrated); web screenshots at 390 × 844 beside the baseline, 0 console errors; on the Android emulator the four states in the dev gallery, with screenshots (the hosted project has no published score until P7.20, which screenshots a real one).

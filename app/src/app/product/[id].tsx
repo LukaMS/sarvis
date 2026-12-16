@@ -13,6 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { OwnershipChain } from '../../components/product/OwnershipChain';
+import { ProductRating } from '../../components/product/ProductRating';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
@@ -93,13 +94,17 @@ export default function ProductScreen() {
               {subtitle}
             </Text>
           ) : null}
-          <View style={styles.unrated} accessible accessibilityLabel="Not yet rated">
-            <Text style={styles.unratedText} testID="product-unrated">
-              Not yet rated
-            </Text>
-          </View>
+          {product.rating ? null : (
+            <View style={styles.unrated} accessible accessibilityLabel="Not yet rated">
+              <Text style={styles.unratedText} testID="product-unrated">
+                Not yet rated
+              </Text>
+            </View>
+          )}
         </View>
       </View>
+
+      {product.rating ? <ProductRating rating={product.rating} /> : null}
 
       <Text style={styles.section}>Who owns it</Text>
       <OwnershipChain brandName={product.brandName} chain={product.chain} />

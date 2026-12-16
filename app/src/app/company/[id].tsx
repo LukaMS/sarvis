@@ -6,6 +6,7 @@ import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View } from '
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChainRow } from '../../components/company/ChainRow';
+import { RatingBlock } from '../../components/company/RatingBlock';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
@@ -125,13 +126,17 @@ export default function CompanyScreen() {
               </Text>
             </View>
           ) : null}
-          <View style={styles.unrated} accessible accessibilityLabel="Not yet rated">
-            <Text style={styles.unratedText} testID="company-unrated">
-              Not yet rated
-            </Text>
-          </View>
+          {company.rating ? null : (
+            <View style={styles.unrated} accessible accessibilityLabel="Not yet rated">
+              <Text style={styles.unratedText} testID="company-unrated">
+                Not yet rated
+              </Text>
+            </View>
+          )}
         </View>
       </View>
+
+      {company.rating ? <RatingBlock rating={company.rating} /> : null}
 
       {facts.length > 0 ? (
         <View style={styles.facts} testID="company-facts">
