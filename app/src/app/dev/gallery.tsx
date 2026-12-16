@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { RatingBlock } from '../../components/company/RatingBlock';
+import { ProductRating } from '../../components/product/ProductRating';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -26,7 +28,52 @@ import {
   scoreToGrade,
 } from '../../theme';
 
+import type { PublishedRating } from '../../lib/catalog/rating';
+
 const BADGE_SIZES: GradeBadgeSize[] = ['sm', 'md', 'lg'];
+
+const SAMPLE_CITATION = {
+  title: 'Sustainability report 2025',
+  publisher: 'Example Foods',
+  url: 'https://example.org/report',
+  archiveUrl: null,
+  publishedAt: '2026-01-15T00:00:00Z',
+  fetchedAt: '2026-02-01T00:00:00Z',
+  quote: null,
+  stance: 'supports_good' as const,
+};
+const SAMPLE_RATING: PublishedRating = {
+  ratedAs: { slug: 'example-foods', name: 'Example Foods', kind: 'company' },
+  inherited: false,
+  overall: { score: 63, grade: 'C+', confidence: 0.7, rationale: 'Mixed record overall.' },
+  categories: (
+    ['environment', 'animal_welfare', 'labour', 'human_rights', 'politics_tax'] as const
+  ).map((category, i) => ({
+    category,
+    rating: (['Good', 'Mixed', 'Poor', 'Mixed', 'Good'] as const)[i] as 'Good' | 'Mixed' | 'Poor',
+    rationale: `Why ${category.replace('_', ' ')} is rated this way.`,
+    confidence: 0.7,
+    rubricVersion: 'v1',
+    citations: [SAMPLE_CITATION],
+  })),
+  rubricVersion: 'v1',
+  scoredAt: '2026-03-01T00:00:00Z',
+  reviewedAt: '2026-03-10T00:00:00Z',
+  stale: false,
+};
+const RATING_STATES: { key: string; rating: PublishedRating | null }[] = [
+  { key: 'rated', rating: SAMPLE_RATING },
+  {
+    key: 'inherited',
+    rating: {
+      ...SAMPLE_RATING,
+      inherited: true,
+      ratedAs: { ...SAMPLE_RATING.ratedAs, name: 'Parent Group', slug: 'parent-group' },
+    },
+  },
+  { key: 'stale', rating: { ...SAMPLE_RATING, stale: true, reviewedAt: '2024-05-10T00:00:00Z' } },
+  { key: 'unrated', rating: null },
+];
 
 /** Ring sizes legacy uses (THEME.md › ScoreRing), plus the 64 / 5 default. */
 const RING_SIZES = [
@@ -300,6 +347,23 @@ function GalleryContent() {
             Retried {retries} times
           </Text>
         </View>
+
+        <SectionHeader title="Rating block" testID="gallery-section-rating-block" />
+        {RATING_STATES.map(({ key, rating }) => (
+          <View key={key} style={styles.gutter} testID={`gallery-rating-${key}`}>
+            <Text style={styles.caption}>{key}</Text>
+            {rating ? (
+              <>
+                <RatingBlock rating={rating} />
+                <ProductRating rating={rating} />
+              </>
+            ) : (
+              <Text style={styles.caption} testID="gallery-rating-unrated-text">
+                Not yet rated (no block shown)
+              </Text>
+            )}
+          </View>
+        ))}
 
         <SectionHeader title="RouteErrorBoundary" testID="gallery-section-route-error-boundary" />
         <View style={styles.card}>

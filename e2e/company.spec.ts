@@ -2,6 +2,7 @@
 import { expect, test } from '@playwright/test';
 
 import { collectConsoleErrors, tap } from './helpers';
+import { createRatingFixture, type RatingFixture } from './rating-fixture';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -82,4 +83,66 @@ test('a failed request shows an error with retry', async ({ page }) => {
   await page.unroute('**/rest/v1/rpc/get_company');
   await tap(page.getByTestId('company-error-retry'));
   await expect(page.getByTestId('company-name')).toBeVisible();
+});
+
+// P7.9: the rating block, on fixture companies made on the local stack (rated, inherited, stale).
+test.describe('rating block', () => {
+  let fx: RatingFixture;
+  test.beforeAll(async () => {
+    fx = await createRatingFixture();
+  });
+  test.afterAll(async () => {
+    await fx?.remove();
+  });
+
+  test('a rated company shows grade, ring, five categories and their sources', async ({ page }) => {
+    const errors = collectConsoleErrors(page);
+    await page.goto(`/company/${fx.parent.slug}`, { waitUntil: 'networkidle' });
+    await expect(page.getByTestId('company-rating')).toBeVisible();
+    await expect(page.getByTestId('company-rating-grade')).toHaveText('C+');
+    await expect(page.getByTestId('company-rating-ring')).toHaveText('63');
+    await expect(page.getByTestId('company-rating-date')).toContainText('Rated ');
+    await expect(page.getByTestId('company-rating-rubric')).toContainText('Rubric v9');
+    await expect(page.getByTestId('company-rating-inherited')).toHaveCount(0);
+    await expect(page.getByTestId('company-unrated')).toHaveCount(0);
+    for (const c of ['environment', 'animal_welfare', 'labour', 'human_rights', 'politics_tax']) {
+      await expect(page.getByTestId(`company-rating-${c}-pill`)).toBeVisible();
+    }
+    await expect(page.getByTestId('company-rating-environment-pill')).toHaveText('Good');
+    await expect(page.getByTestId('company-rating-labour-pill')).toHaveText('Poor');
+    const source = page.getByTestId('company-rating-environment-sources-0');
+    await expect(source).toContainText(fx.environmentSourceTitle);
+    await expect(source).toContainText('Example Org');
+    await expect(source).toContainText('January 2026');
+    await page.screenshot({ path: '.screenshots/p79-web-company-rated.png', fullPage: true });
+    expect(errors).toEqual([]);
+  });
+
+  test('a subsidiary shows the parent’s rating and links to it', async ({ page }) => {
+    const errors = collectConsoleErrors(page);
+    await page.goto(`/company/${fx.child.slug}`, { waitUntil: 'networkidle' });
+    await expect(page.getByTestId('company-rating-grade')).toHaveText('C+');
+    const link = page.getByTestId('company-rating-inherited');
+    await expect(link).toContainText(`Rated as part of ${fx.parent.name}`);
+    await page.screenshot({ path: '.screenshots/p79-web-company-inherited.png', fullPage: true });
+    await tap(link);
+    await expect(page).toHaveURL(new RegExp(`/company/${fx.parent.slug}$`));
+    await expect(page.getByTestId('company-name').last()).toHaveText(fx.parent.name);
+    expect(errors).toEqual([]);
+  });
+
+  test('a rating reviewed 25 months ago says it is being reviewed', async ({ page }) => {
+    await page.goto(`/company/${fx.stale.slug}`, { waitUntil: 'networkidle' });
+    await expect(page.getByTestId('company-rating-grade')).toHaveText('D+');
+    await expect(page.getByTestId('company-rating-stale')).toContainText(
+      /^Rated in \d{4}, being reviewed$/,
+    );
+    await page.screenshot({ path: '.screenshots/p79-web-company-stale.png', fullPage: true });
+  });
+
+  test('a company with no rating keeps "Not yet rated"', async ({ page }) => {
+    await page.goto(`/company/${WITH_PARENT}`, { waitUntil: 'networkidle' });
+    await expect(page.getByTestId('company-unrated')).toBeVisible();
+    await expect(page.getByTestId('company-rating')).toHaveCount(0);
+  });
 });

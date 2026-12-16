@@ -140,3 +140,20 @@ test('a render error inside a route shows RouteErrorBoundary', async ({ page }) 
 
   expect(unexpectedErrors).toEqual([]);
 });
+
+test('the rating block renders its four states', async ({ page }) => {
+  await page.goto('/dev/gallery', { waitUntil: 'networkidle' });
+  const rated = page.getByTestId('gallery-rating-rated');
+  await expect(rated.getByTestId('company-rating-grade')).toHaveText('C+');
+  await expect(rated.getByTestId('company-rating-inherited')).toHaveCount(0);
+  const inherited = page.getByTestId('gallery-rating-inherited');
+  await expect(inherited.getByTestId('company-rating-inherited')).toContainText(
+    'Rated as part of Parent Group',
+  );
+  const stale = page.getByTestId('gallery-rating-stale');
+  await expect(stale.getByTestId('company-rating-stale')).toHaveText(
+    'Rated in 2024, being reviewed',
+  );
+  await expect(page.getByTestId('gallery-rating-unrated-text')).toBeVisible();
+  await expect(rated.getByTestId('product-rating-company')).toHaveText("Example Foods's rating");
+});

@@ -13,6 +13,21 @@ Newest entry first.
 
 ---
 
+## 2026-12-16 — P7.9 App: the rating block on the company and product pages (done)
+
+**What changed** (app only, no migration):
+- `components/company/RatingBlock.tsx`: "Sarvis rating" card with the 80 px ring, grade badge, "Rated <month year>", "Rubric v1" (plain text until P7.12 adds the method page), "Rated as part of <company>" (link) when inherited, then the five categories in rubric order, each with its pill, rationale and "Sources" as links (title, publisher, month). A stale rating (24+ months) reads "Rated in <year>, being reviewed" (RUBRIC §8). `ProductRating.tsx`: compact grade plus "<Company>'s rating", linking to the company page. The "Not yet rated" tag shows only when there is no rating (`company-unrated`, `product-unrated` unchanged).
+- Dev gallery section "Rating block": rated, inherited, stale and unrated.
+- `e2e/rating-fixture.ts` (new, not on the plan's file list): makes a rubric, rated parent, inheriting child, a company rated 25 months ago, documents and a product on the local stack under the `fixture` source (slugs `e2e-rt-`, swept by the stale sweep) and removes them.
+
+**Verified:** `npm run e2e -- e2e/company.spec.ts e2e/product.spec.ts e2e/gallery.spec.ts` 21/21 (rated, inherited with link, stale, unrated on both pages; the gallery's four states). Web screenshots at 390 px in `.screenshots/p79-web-*.png`, 0 console errors. Android emulator (Pixel 8 API 35, Expo Go): the gallery's rating block rendered with categories, sources, the stale line and the unrated state (`p79-android-2.png`). typecheck, eslint, prettier clean; `npm test` 1,904 pass.
+
+**Note:** a rating with a grade but no `overall` row (fewer than 3 categories rated) shows the "Not rated" badge and an empty ring beside the categories. Real data (P7.20) will show whether that needs its own wording.
+
+**Next:** P7.10 (score review: the decision RPCs).
+
+---
+
 ## 2026-12-15 — P7.8 Read model: published ratings, own or inherited (done)
 
 **What changed:** migration `20261215230000_ratings_read` (local stack; **not yet on the hosted project**, see Waiting on Luka), D-177.

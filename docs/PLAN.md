@@ -317,20 +317,6 @@ Planned in P7.0 (D-170).
 - The Phase 4 rules (idempotent, decisions don't get overwritten, gold sets are real data split into tune and test halves), the Phase 5 rules (admin writes go through audited RPCs; the admin look; tests never decide real rows) and the Phase 6 rules for workflows and purges (in `docs/PLAN_ARCHIVE.md` once Phase 6 closes) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P7.9 App: the rating block on the company and product pages
-- **Slice:** rating-ui.
-- **Goal:** a published rating shows on the two Phase 4B pages with its sources and date, on web and Android.
-- **Deps:** P7.8.
-- **In:**
-  - Company page: the grade and the 0–100 ring, the five category pills, and under each its rationale and its citations as links (title, publisher, date). "Rated <month year>", the rubric version (linked to the method page once P7.12 adds it), and "Rated as part of <company>" with a link when the rating is inherited. A stale rating shows the stale wording. With no rating, "Not yet rated" stays (`company-unrated`).
-  - Product page: a compact block with the grade, "<Company>'s rating" and a link to the company page.
-  - The wording keeps fact and judgment apart: citations are "Sources", the rating is "Sarvis rating".
-  - Reuse `GradeBadge`, `RatingPill` and `ScoreRing` (P1.7) and the legacy look (the company and product detail screens in `docs/baseline/`, THEME.md). A `testID` on every link and pill. The four states (rated, inherited, stale, unrated) go in the dev gallery.
-  - The specs make their own rows on the local stack (a rubric, scores, citations and documents for a seed company and one of its subsidiaries, under the `fixture` source) and remove them.
-- **Out:** the full legacy layout and polish (Phase 8). Articles (P7.14). Search results.
-- **Files:** `app/src/app/company/[id].tsx`, `app/src/app/product/[id].tsx`, `app/src/components/company/**`, `app/src/components/product/**`, `app/src/app/dev/gallery.tsx`, `e2e/company.spec.ts`, `e2e/product.spec.ts`, `e2e/gallery.spec.ts`, `e2e/helpers.ts`.
-- **Verification:** `npm run e2e -- e2e/company.spec.ts e2e/product.spec.ts e2e/gallery.spec.ts` (rated, inherited, stale, unrated); web screenshots at 390 × 844 beside the baseline, 0 console errors; on the Android emulator the four states in the dev gallery, with screenshots (the hosted project has no published score until P7.20, which screenshots a real one).
-
 ### [ ] P7.10 Score review: the decision RPCs
 - **Slice:** score-review.
 - **Goal:** an admin can approve, reject or correct a company's scores through audited RPCs, and nothing else can publish one.
@@ -1021,3 +1007,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P7.6 🟡 Rubric v1 and the staleness rule
 - [x] P7.7 Score logic: output schema, roll-up and the citation check
 - [x] P7.8 Read model: published ratings, own or inherited
+- [x] P7.9 App: the rating block on the company and product pages
