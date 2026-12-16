@@ -158,8 +158,8 @@
       "name": "company_scores.ndjson",
       "table": "company_scores",
       "rows": 48,
-      "bytes": 36103,
-      "sha256": "2ad54df1fa9e85e3c73b8607276a63cef44d7a614329330e95fafe9ad9357fbc"
+      "bytes": 36871,
+      "sha256": "1ae4f3c8b89e5a3a54afddf5a1c669231da6d612b44da6de9c7ed814e5b42aed"
     },
     {
       "name": "stories.ndjson",
