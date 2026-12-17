@@ -1601,3 +1601,13 @@ Migration `admin_score_review`; checks in `supabase/tests/admin_score_review.sql
 - **Decisions are per event, not per category:** approve all or reject all (a note is required to reject). A category the admin disagrees with is edited, not dropped.
 
 **Why:** P7.11 builds the screen on these calls and P7.18 writes the rows they read; a job that skips `event_id` or queues per score row would leave its scores undecidable.
+
+## D-179 The method page, the opinion wording and the dispute route — Accepted (owner, 2026-12-17, P7.12)
+
+- **Contact address: `sarvishelp@gmail.com`** (owner), shown publicly on `/method`, on Help, and as "Report a correction" in every rating block (subject "Rating correction: <company>"). One constant, `app/src/lib/contact.ts`. Disputes are email only: no form, no table, no inbox screen (PLAN "Not in Phase 7").
+- **Wording approved as written** (owner, 2026-12-17). The text lives in `app/src/components/company/methodContent.ts`, a plain-words version of RUBRIC v1. A change to what a rule says changes RUBRIC first (a new version, §9) and this file after it; a wording fix needs no new rubric version but goes to the owner, because the page is public.
+- **Fact and opinion:** the rating block ends with "This rating is Sarvis's opinion, based on the sources listed above."; the page's "Fact and opinion" section says the sources report facts and the rating is Sarvis's opinion. Any new place that shows a rating (search results, Phase 8) keeps this line or a link to `/method`.
+- **No reply time is promised.** The page says a person reads every message and replies with the outcome or the reason. A time goes on the launch checklist with who answers (P10.0).
+- **Credits on the page:** WBA (CC BY 4.0), BBFAW, SBTi, OGL – Canada, OGL – Ontario, the Office of the Commissioner of Lobbying's licence line, UK OGL v3, "News links: GDELT Project", Wikipedia (CC BY-SA 4.0). A new evidence or article source whose terms ask for a credit adds its line to `METHOD_CREDITS`.
+
+**Why:** the page is the public promise of how ratings are made and challenged; a later session that changes a rule without the page, or shows a rating without the opinion line, breaks it.

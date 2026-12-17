@@ -1,7 +1,7 @@
 // Root stack (SPEC › Navigation map). Tab screens draw their own hero; detail and secondary screens get
 // the native header (THEME.md › Navigation chrome › Stack headers).
 // AuthGate (SPEC F1): Stack.Protected guards. Signed out, the catalog routes (tabs, product, company,
-// about, help, privacy) are open and every other app route sends you to /auth (P1.20); signed in,
+// about, help, privacy, method) are open and every other app route sends you to /auth (P1.20); signed in,
 // /auth sends you to the tabs. Signed in from a password-reset link, only /reset-password is open
 // (D-028). Started offline with a stored session, it shows an offline screen with "Try again" instead
 // of /auth (P1.18). The dev-only routes stay outside every guard. A deep link to a guarded route still lands on
@@ -57,6 +57,7 @@ const PUBLIC_HEADER_TITLES: Record<string, string> = {
   privacy: 'Privacy',
   help: 'Help & Support',
   about: 'About',
+  method: 'How we rate',
 };
 
 // Root error boundary (review L-5): a render crash anywhere above a route's own boundary lands here.
