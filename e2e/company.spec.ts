@@ -140,6 +140,36 @@ test.describe('rating block', () => {
     await page.screenshot({ path: '.screenshots/p79-web-company-stale.png', fullPage: true });
   });
 
+  // P7.12: the rating is labelled as Sarvis's opinion, links to the method page and to a correction email.
+  test('the rating block says it is an opinion and links to the method and a correction', async ({
+    page,
+  }) => {
+    const errors = collectConsoleErrors(page);
+    await page.addInitScript(() => {
+      const w = window as unknown as { __opened: string[] };
+      w.__opened = [];
+      window.open = ((url?: string | URL) => {
+        w.__opened.push(String(url));
+        return null;
+      }) as typeof window.open;
+    });
+    await page.goto(`/company/${fx.parent.slug}`, { waitUntil: 'networkidle' });
+    await expect(page.getByTestId('company-rating-opinion')).toHaveText(
+      'This rating is Sarvis’s opinion, based on the sources listed above.',
+    );
+    await tap(page.getByTestId('company-rating-correction'));
+    const opened = await page.evaluate(
+      () => (window as unknown as { __opened: string[] }).__opened,
+    );
+    expect(opened).toEqual([
+      `mailto:sarvishelp@gmail.com?subject=${encodeURIComponent(`Rating correction: ${fx.parent.name}`)}`,
+    ]);
+    await tap(page.getByTestId('company-rating-method'));
+    await expect(page).toHaveURL(/\/method$/);
+    await expect(page.getByTestId('screen-method')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
   test('a company with no rating keeps "Not yet rated"', async ({ page }) => {
     await page.goto(`/company/${WITH_PARENT}`, { waitUntil: 'networkidle' });
     await expect(page.getByTestId('company-unrated')).toBeVisible();

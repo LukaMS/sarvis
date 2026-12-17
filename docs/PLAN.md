@@ -317,21 +317,6 @@ Planned in P7.0 (D-170).
 - The Phase 4 rules (idempotent, decisions don't get overwritten, gold sets are real data split into tune and test halves), the Phase 5 rules (admin writes go through audited RPCs; the admin look; tests never decide real rows) and the Phase 6 rules for workflows and purges (in `docs/PLAN_ARCHIVE.md` once Phase 6 closes) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P7.12 🟡 Method page, rating wording and the dispute route
-- **Slice:** trust.
-- **Goal:** anyone can read how a rating is made and how to challenge one, before the first rating is public.
-- **Deps:** P7.6, P7.9.
-- **🟡 Owner action:** the contact address a company or a reader writes to (a mailbox the owner reads; it is shown publicly), and approval of the page's wording.
-- **In:**
-  - A public route (`/method`, open to signed-out visitors, linked from About, Help and every rating block): what Sarvis rates and what it doesn't; the five categories and what Good, Mixed and Poor mean, from RUBRIC v1 in plain words; where evidence comes from, and that every rating lists its sources and its date; that an AI model drafts a rating from cited documents and a person reviews it before it is shown; that a company can carry its parent's rating; when ratings are redone; the limits (evidence gaps, no rating without evidence).
-  - Wording that separates cited fact from Sarvis's opinion, on the page and in the rating block: the rating is Sarvis's opinion based on the listed sources.
-  - Disputes: how to send a correction with a source, what happens next (a person looks, the rating changes or the reason is given), and the address, as an email link. No form and no new table.
-  - Attribution lines for the evidence and article sources that require one (P7.3, P7.4).
-  - This isn't legal advice. List in PROGRESS the points a lawyer should see before launch; P10.0 already carries the input.
-- **Out:** a dispute inbox in the admin portal. The privacy policy (Phase 10).
-- **Files:** `app/src/app/method.tsx`, `app/src/app/about.tsx`, `app/src/app/help.tsx`, `app/src/components/company/**`, `e2e/method.spec.ts`, `e2e/company.spec.ts`, `docs/DECISIONS.md`.
-- **Verification:** `npm run e2e -- e2e/method.spec.ts e2e/company.spec.ts e2e/navigation.spec.ts` (the page opens signed out; the rating block links to it); web and Android screenshots, 0 console errors; the owner's approval of the text and the address in DECISIONS.
-
 ### [ ] P7.13 Article review: RPCs and the admin screen
 - **Slice:** article-review.
 - **Goal:** an admin can approve, retag, reject or hide an article link, and the queue shows the tagged ones.
@@ -983,3 +968,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P7.9 App: the rating block on the company and product pages
 - [x] P7.10 Score review: the decision RPCs
 - [x] P7.11 Admin: review one company's scores on one screen
+- [x] P7.12 Method page, rating wording and the dispute route

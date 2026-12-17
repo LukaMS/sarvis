@@ -10,6 +10,29 @@ Newest entry first.
 
 ---
 
+## 2026-12-17 — P7.12 Method page, rating wording and the dispute route (done)
+
+**What changed** (app only, no migration), D-179:
+- `/method` ("How we rate", open to guests): what we rate and don't, the five categories, Good / Mixed / Poor and "not enough evidence", the overall score, where evidence comes from (claims never raise a rating), how a rating is made (AI drafts, code checks quotes, a person reviews every rating), parent ratings, when ratings are redone, the limits, fact and opinion, corrections, and the source credits. Text in `components/company/methodContent.ts`.
+- Rating block footer: "This rating is Sarvis's opinion, based on the sources listed above.", plus "How we rate" (to `/method`) and "Report a correction" (a mailto with the subject "Rating correction: <company>").
+- About and Help (still placeholders) link to `/method`; Help shows the address. `lib/contact.ts` holds `sarvishelp@gmail.com`.
+- **Owner:** the address was given and the wording approved as written (2026-12-17). No reply time is promised.
+
+**Verified:** `npm run e2e -- e2e/method.spec.ts e2e/company.spec.ts e2e/navigation.spec.ts` 28/28 (the page opens signed out with every section and credit; the email and credit links open the right URLs; About and Help reach the page; the rating block shows the opinion line, opens the correction mailto and goes to `/method`). Web 390 px, 0 console errors (`.screenshots/p712-web-*.png`). Android (Pixel 8 API 35, Expo Go): the page renders, the email opens Gmail, and the gallery's rating-block footer opens `/method` (`p712-android-*.png`). Typecheck, eslint, prettier clean; `npm test` 1,937 pass.
+
+**For a lawyer before launch (P10.0; this isn't legal advice):**
+1. Defamation exposure of a published "Poor" or F about a named company (Canada, Ontario, the US), and whether "Sarvis's opinion, based on the sources listed" plus the cited sources is enough to make the rating fair comment.
+2. The "serious finding" rule: Loblaw and George Weston are Poor on bread price-fixing through an immunity admission, not a conviction. Is the wording on the page and in the rationale safe?
+3. Inherited ratings: a subsidiary shows its parent's rating ("Rated as part of"). Can that be read as a statement about the subsidiary itself?
+4. The dispute route: is email with "a person reads every message" enough, or does it need a stated reply time, a retraction or correction policy, and a record of each dispute?
+5. AI drafting: whether to disclose the model, and the duty of care in human review.
+6. Source licences: the non-commercial-only sources (BBFAW, SBTi, the Globe and the Narwhal links, canada.ca pages) if Sarvis earns money; the WBA CC BY credit; the Office of the Commissioner of Lobbying's no-endorsement condition.
+7. Company names and their marks in ratings, search and the store listing.
+
+**Next:** see PLAN (P7.13 Article review: RPCs and the admin screen).
+
+---
+
 ## 2026-12-16 — P7.11 Admin: review one company's scores on one screen (done)
 
 **What changed** (app only, no migration):

@@ -1,6 +1,7 @@
 // The Sarvis rating on a company page (P7.9): grade and ring, five category pills, each with its
 // rationale and its sources as links. Fact and judgment stay apart: the rating is "Sarvis rating",
-// the citations are "Sources". Rendered only for a published rating (P7.8); no rating shows nothing here.
+// the citations are "Sources", and the footer says the rating is Sarvis's opinion, with links to the
+// method page and a correction email (P7.12). Rendered only for a published rating (P7.8); no rating shows nothing here.
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
@@ -9,6 +10,7 @@ import {
   type RatedCategory,
   type RatingCitation,
 } from '../../lib/catalog/rating';
+import { contactMailto, correctionSubject } from '../../lib/contact';
 import { FontWeight, M3Colors, Radius, Typography } from '../../theme';
 import { GradeBadge } from '../ui/GradeBadge';
 import { RatingPill } from '../ui/RatingPill';
@@ -143,6 +145,31 @@ export function RatingBlock({ rating }: { rating: PublishedRating }) {
           <Sources citations={c.citations} testID={`company-rating-${c.category}-sources`} />
         </View>
       ))}
+      <View style={styles.footer}>
+        <Text style={styles.opinion} testID="company-rating-opinion">
+          This rating is Sarvis’s opinion, based on the sources listed above.
+        </Text>
+        <View style={styles.footerLinks}>
+          <Pressable
+            onPress={() => router.push('/method')}
+            accessibilityRole="link"
+            hitSlop={8}
+            testID="company-rating-method"
+          >
+            <Text style={styles.footerLink}>How we rate</Text>
+          </Pressable>
+          <Pressable
+            onPress={() =>
+              void Linking.openURL(contactMailto(correctionSubject(rating.ratedAs.name)))
+            }
+            accessibilityRole="link"
+            hitSlop={8}
+            testID="company-rating-correction"
+          >
+            <Text style={styles.footerLink}>Report a correction</Text>
+          </Pressable>
+        </View>
+      </View>
     </View>
   );
 }
@@ -176,4 +203,13 @@ const styles = StyleSheet.create({
   source: { paddingVertical: 4 },
   sourceTitle: { fontSize: 13, fontWeight: FontWeight.semibold, color: M3Colors.primary },
   sourceMeta: { ...Typography.meta, color: M3Colors.outline },
+  footer: {
+    gap: 8,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: M3Colors.surfaceContainerHigh,
+  },
+  opinion: { ...Typography.secondary, color: M3Colors.onSurfaceVariant },
+  footerLinks: { flexDirection: 'row', flexWrap: 'wrap', gap: 20 },
+  footerLink: { fontSize: 13, fontWeight: FontWeight.bold, color: M3Colors.primary },
 });

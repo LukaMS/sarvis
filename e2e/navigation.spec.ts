@@ -22,6 +22,7 @@ const STACK_ROUTES: { name: string; path: string; header: string | null }[] = [
   { name: 'privacy', path: '/privacy', header: 'Privacy' },
   { name: 'help', path: '/help', header: 'Help & Support' },
   { name: 'about', path: '/about', header: 'About' },
+  { name: 'method', path: '/method', header: 'How we rate' },
 ];
 
 function collectConsoleErrors(page: Page) {
