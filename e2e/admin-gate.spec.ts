@@ -140,6 +140,10 @@ const ADMIN_RPCS: [string, Record<string, unknown>][] = [
     { p_event_id: NO_ID, p_category: 'labour', p_rating: 'Good', p_note: 'e2e' },
   ],
   ['admin_remove_score_citation', { p_citation_id: 0, p_note: 'e2e' }],
+  // P7.13 article review.
+  ['admin_article_links', {}],
+  ['admin_review_articles', { p_ids: [0], p_decision: 'approve', p_note: 'e2e' }],
+  ['admin_retag_article', { p_id: 0, p_stance: 'bad', p_note: 'e2e' }],
 ];
 
 /** Every review RPC is refused with 42501 and returns no data. */
@@ -221,6 +225,9 @@ test.describe('admin', () => {
     expect(scores.body).toMatchObject({ code: 'P0002' });
     const approve = await callRpc(page, 'admin_approve_score_event', { p_event_id: NO_ID });
     expect(approve.body).toMatchObject({ code: 'P0002' });
+    // And the article review RPCs (P7.13): no such link.
+    const link = await callRpc(page, 'admin_review_articles', { p_ids: [0], p_decision: 'hide' });
+    expect(link.body).toMatchObject({ code: 'P0002' });
     expect(consoleErrors).toEqual([]);
   });
 });

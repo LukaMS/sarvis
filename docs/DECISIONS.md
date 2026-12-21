@@ -1624,3 +1624,17 @@ Migration `admin_score_review`; checks in `supabase/tests/admin_score_review.sql
 - **Committing, pushing and merging are automatic** (owner, 2026-12-21): merge tasks and tasks that run alone merge into `main` and push without asking, although `CONTROL_CENTER.md` says the owner merges. The rule is in `CLAUDE.md`.
 - **Models are in the plan's Model field.** P7.13 to P7.15, P7.17, P7.23 and P7.29 moved from sonnet to opus.
 - **Rejected:** marking every task that uses the stack `high memory` (they would all wait for each other, and Phase 8 would gain nothing); letting a task in a work folder merge itself into `main` (`CONTROL_CENTER.md` keeps it out of the main folder).
+
+## D-181 Article review: a retag approves, a hidden link is a rejected one, and a batch is all or nothing — Accepted (P7.13)
+
+Migration `admin_article_review`; checks in `supabase/tests/admin_article_review.sql`; screen `/admin/review/articles`.
+- **A link is one `document_entities` row**, decided in place. There is no superseded copy as for scores: the key `(document_id, company_id, brand_id)` allows one row per link.
+- **What P7.25 and P7.26 may touch:** rows with `review_status = 'pending'`, and rows with `decision_method = 'auto'` for the cap. `decision_method = 'admin'` marks a person's decision, whatever the status. The job writes a link with `on conflict (document_id, company_id, brand_id) do nothing` (or updates only `pending` rows); no trigger enforces this.
+- **Queue rows:** `item_type = 'document_entity'`, `item_table = 'document_entities'`, `item_id` = the link's id. The queue groups them under the link's company or brand. If the cap deletes a link, its open queue row goes too (a leftover is listed as "other").
+- **Retag approves in the same decision.** `document_entities_review_decided` forbids a reviewer on a `pending` row, so a retagged link left pending would look like the job's own, and the job or the rule could overwrite it. Changed tags set `method = 'manual'`, `method_version = 'admin-article-review@1.0.0'`; `model` and `ai_call_id` stay, as who proposed the link. An eval of the model's stance (P7.26) must read the old tags from `audit_log`, or leave `method = 'manual'` rows out.
+- **Reject is for pending links, hide for shown ones** (by the rule or by an admin). Both end as `rejected` by the admin and stand: no approve, retag or undo afterwards. Approving a link the rule showed turns it into the admin's decision, which the cap can't remove.
+- **"To review" doesn't depend on queue rows alone:** pending links tagged good or bad, plus any pending link with an open queue row. Neutral links nobody queued (P7.26: a publisher off the allow-list) are under "Neutral, not shown".
+- **A batch (up to 100) is all or nothing.** One link already decided the other way refuses the whole batch and names the link.
+- **A brand's link is grouped under the brand's current owner** in the article list, and under the brand in the queue.
+
+**Why:** the tagging job, the cap and the show rule are written later against these rows; each needs to know which rows are a person's.
