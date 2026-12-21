@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('../supabase', () => ({ supabase: {} }));
-
 import { articleDate, groupArticles, toArticle, type ArticleRow } from './articles';
+
+vi.mock('../supabase', () => ({ supabase: {} }));
 
 const row: ArticleRow = {
   headline: 'Workers walk out',
