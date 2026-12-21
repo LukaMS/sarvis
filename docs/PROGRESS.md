@@ -10,6 +10,20 @@ Newest entry first.
 
 ---
 
+## 2026-12-21 — Plan: tasks that can run at the same time (plan only, no code)
+
+**What changed** (D-180), after the owner added `CONTROL_CENTER.md`:
+- Every open task has a **Model**, and **Files** or **Parallel: no**; heavy ones have **Load**. No task was dropped.
+- Five new Phase 7 tasks: P7.32 (a lock on the local stack), P7.33 (shared schema and registrations first), and the merge tasks P7.34, P7.35 and P7.36. The groups are in Phase 7, "What runs together".
+- Fixed: P7.25 waited for P7.24, which D-174 skipped, so it could never start. P7.24 is marked skipped.
+- P8.0 can start after P7.14 and P7.32 instead of after Phase 7. `CLAUDE.md` has the rules for work folders; `.worktreeinclude` copies `.env` into them.
+
+**Verified:** `PLAN.md` read with the parser and queue code of the dashboard's dev copy: the 240 earlier tasks are all there plus 5, no unknown dependency, no cycle, and each group starts together. In a simulated queue the 22 open tasks take 39 units with 2 or 3 at once and 35 with 4, against 44 one at a time (a task counts 2, a merge or groundwork task 1). Not tried in a real parallel run.
+
+**Next:** P7.13. On or after 2026-12-22, P6.16 first.
+
+---
+
 ## 2026-12-17 — P7.12 Method page, rating wording and the dispute route (done)
 
 **What changed** (app only, no migration), D-179:

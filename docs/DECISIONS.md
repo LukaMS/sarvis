@@ -1611,3 +1611,16 @@ Migration `admin_score_review`; checks in `supabase/tests/admin_score_review.sql
 - **Credits on the page:** WBA (CC BY 4.0), BBFAW, SBTi, OGL – Canada, OGL – Ontario, the Office of the Commissioner of Lobbying's licence line, UK OGL v3, "News links: GDELT Project", Wikipedia (CC BY-SA 4.0). A new evidence or article source whose terms ask for a credit adds its line to `METHOD_CREDITS`.
 
 **Why:** the page is the public promise of how ratings are made and challenged; a later session that changes a rule without the page, or shows a rating without the opinion line, breaks it.
+
+## D-180 Phase 7 runs in groups, with a groundwork task and merge tasks; P8.0 no longer waits for P7.31 — Accepted (owner asked for a parallel plan, 2026-12-21)
+
+- **Why:** the Control Center can run several tasks at once in separate work folders, and the owner's plan has room for it. Every open task was written for one session at a time: most added a migration, regenerated the same types file, and edited the same registry and documents.
+- **A done task isn't a merged task.** `complete_task` marks a task done while its code is still on its own branch, and the next task starts from `main`. So a group that runs together ends in a merge task, and what builds on it depends on that merge task. A task that runs alone lands on `main` itself.
+- **Groundwork first (P7.33):** the schema, the `sources` rows and the registrations that P7.16, P7.18, P7.23 and P7.27 would each have added. No task that runs in a group plans a migration, except a rubric amendment in P7.19.
+- **One local stack behind a lock (P7.32)**, not a stack per work folder: this machine has 15 GB of memory. The e2e port, `db reset` and the fixture sweep would otherwise break a run in another folder.
+- **P8.0 depends on P7.14 and P7.32, not P7.31.** Phase 7's last tasks wait for owner reviews, and Phase 8 is mostly app work. P9.0 takes P7.31 instead, because alternatives need published ratings.
+- **P7.25 no longer depends on P7.24**, which D-174 skipped: the dashboard would never have started it.
+- **P7.29 runs before P7.22**, so the monthly re-scoring schedule can have a run before the exit check asks for one.
+- **Committing, pushing and merging are automatic** (owner, 2026-12-21): merge tasks and tasks that run alone merge into `main` and push without asking, although `CONTROL_CENTER.md` says the owner merges. The rule is in `CLAUDE.md`.
+- **Models are in the plan's Model field.** P7.13 to P7.15, P7.17, P7.23 and P7.29 moved from sonnet to opus.
+- **Rejected:** marking every task that uses the stack `high memory` (they would all wait for each other, and Phase 8 would gain nothing); letting a task in a work folder merge itself into `main` (`CONTROL_CENTER.md` keeps it out of the main folder).
