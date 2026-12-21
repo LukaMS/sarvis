@@ -444,7 +444,7 @@ bigint id · `score_id` · `document_id` · `quote` text (≤ 300 characters, a 
 
 **`document_entities`**: articles linked to companies and brands, good and bad. RLS **public** (`approved`).
 
-bigint id · `document_id` · `company_id` null · `brand_id` null (check: exactly one set) · `relevance` numeric(3,2) · `stance` (`good`, `bad`, `neutral`) · `categories` text[] (rubric categories) · `summary` text null (≤ 280 characters, AI or manual) · `model` null · `ai_call_id` null · +review · +prov. Unique on `(document_id, company_id, brand_id)`. An admin decides a link in place (P7.13, D-181): `decision_method = 'admin'` is a person's decision and no job changes or removes it; `method = 'manual'` means an admin corrected the tags. Its queue row is `item_type = 'document_entity'`, `item_table = 'document_entities'`.
+bigint id · `document_id` · `company_id` null · `brand_id` null (check: exactly one set) · `relevance` numeric(3,2) · `stance` (`good`, `bad`, `neutral`) · `categories` text[] (rubric categories) · `summary` text null (≤ 280 characters, AI or manual) · `model` null · `ai_call_id` null · +review · +prov. Unique on `(document_id, company_id, brand_id)`. An admin decides a link in place (P7.13, D-181): `decision_method = 'admin'` is a person's decision and no job changes or removes it; `method = 'manual'` means an admin corrected the tags. Its queue row is `item_type = 'document_entity'`, `item_table = 'document_entities'`. The app reads approved links through `get_company_articles` (P7.14, D-182): a good or bad link only when `decision_method = 'admin'`.
 
 **`certifications`**: B Corp, Fairtrade, organic … Manual-only sources per D-013 D6, plus legacy. RLS **public** (`approved`).
 

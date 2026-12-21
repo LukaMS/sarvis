@@ -1,4 +1,4 @@
-// Company page (P4B.4): what it is, who owns it, what it owns, where the text comes from. Open to guests.
+// Company page (P4B.4): what it is, who owns it, what it owns, where the text comes from, its article links. Open to guests.
 // The route param is the company slug (links from the product page and search use slugs).
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useLocalSearchParams } from 'expo-router';
@@ -6,6 +6,7 @@ import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View } from '
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChainRow } from '../../components/company/ChainRow';
+import { CompanyArticles } from '../../components/company/CompanyArticles';
 import { RatingBlock } from '../../components/company/RatingBlock';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -233,6 +234,8 @@ export default function CompanyScreen() {
           </View>
         </>
       ) : null}
+
+      <CompanyArticles slug={company.slug} />
     </ScrollView>
   );
 }

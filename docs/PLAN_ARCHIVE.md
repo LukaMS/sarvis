@@ -3314,3 +3314,18 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Parallel:** no
 - **Model:** opus
 - **Verification:** the SQL test (each decision with its audit row; a non-admin refused; a hidden link stays hidden); `npm run e2e -- e2e/admin-review-articles.spec.ts e2e/admin-gate.spec.ts`; screenshots at 1280 × 800, 0 console errors.
+
+### P7.14 App: articles on the company page
+- **Slice:** articles.
+- **Goal:** a company page lists its approved article links, the untagged ones apart from the good and the bad.
+- **Deps:** P7.9.
+- **In:**
+  - `get_company_articles(company, limit)`: a public RPC over approved `document_entities` only, for the company and its brands, newest first, at most 30: headline, publisher, date, link, stance and categories.
+  - The page: "In the news" for `neutral` links; reviewed `bad` and `good` links under their own two headings (the wording goes to the owner with P7.12's text), each with its category chips. A headline links out; none of the publisher's text beyond the headline is shown. The GDELT attribution line where S23's terms ask for it.
+  - With no links the section is hidden.
+- **Out:** the stories screen (Phase 8). Articles on the product page.
+- **Files:** `supabase/migrations/`, `supabase/tests/articles_read.sql`, `packages/core/src/db/database.types.ts`, `app/src/app/company/[id].tsx`, `app/src/components/company/`, `app/src/lib/catalog/`, `app/src/app/dev/gallery.tsx`, `e2e/company.spec.ts`.
+- **Load:** high memory
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** the SQL test as `anon` (approved only; pending and rejected rows and a hidden company's links never returned; the limit); `npm run e2e -- e2e/company.spec.ts`; a web screenshot and the gallery state on Android, 0 console errors.

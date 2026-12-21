@@ -10,6 +10,23 @@ Newest entry first.
 
 ---
 
+## 2026-12-21 — P7.14 App: articles on the company page (done)
+
+**What changed** (migration `20261221223543_company_articles`, on the hosted project too), D-182:
+- `get_company_articles(slug, limit)`: the approved links of a company and the brands it owns, newest first, one row per article, at most 30. A good or bad link shows only after an admin approved it, even if a job marked it approved.
+- The company page ends with "Critical coverage", "Positive coverage" (your wording, 2026-12-21) and "In the news". Each link shows the headline, publisher and date, with category chips on the first two, and opens the publisher's page. "News links: GDELT Project" shows when a link came from GDELT.
+- No links, no section. If the request fails, the page says so and offers a retry.
+
+**Verified:** `articles_read.sql` 15/15 as anon (approved only; pending, rejected and a hidden company's links never returned; the limit), and an admin gets the same rows; all SQL tests 951 pass. `npm run e2e -- e2e/company.spec.ts e2e/gallery.spec.ts` 18/18, 0 console errors in the article tests. `npm test` 1,951 pass; typecheck clean; eslint clean on the changed files. Android (Pixel 8 API 35, Expo Go): the gallery states render, a headline opens Chrome, and a real company page shows no section; no JS errors after a reload. Screenshots `.screenshots/p714-*.png`. The function body and grants on the hosted project match the local ones.
+
+**Good to know:**
+- The hosted project has no article links yet (P7.23 and P7.25 bring them), so no real page shows the section. It was only tried with fixture links and gallery samples.
+- The 30 links are the newest over all three groups, so many neutral ones could push out an older reviewed one. To look at in P7.26.
+
+**Next:** P7.32. On or after 2026-12-22, P6.16 first.
+
+---
+
 ## 2026-12-21 — P7.13 Article review: RPCs and the admin screen (done)
 
 **What changed** (migration `20261221221916_admin_article_review`, on the hosted project too), D-181:
