@@ -10,10 +10,10 @@ The single source of truth for what comes next. One task per session: `/next` st
 
 ## How this file works
 
-`/next`, `/auto-next` and the Claude Control Center dashboard all read this file, so keep to this format.
+`/next`, `/auto-next` and the Claude Control Center dashboard all read this file, so keep to this format. `CONTROL_CENTER.md` explains the dashboard's fields.
 
 - **Order:** tasks run in the order they appear. Take the first `[ ]` task whose **Deps** are all done and that has no ⏸ line. A task ID that isn't open in this file is done (see **Done**).
-- **A task** is a heading `### [ ] <ID> <title>` followed by the fields **Slice**, **Goal**, **Deps**, **In**, **Out**, **Files** and **Verification**. Optional fields: **Origin** (where the task came from), **Owner action** and **Timebox**.
+- **A task** is a heading `### [ ] <ID> <title>` followed by the fields **Slice**, **Goal**, **Deps**, **In**, **Out**, **Files**, **Model** and **Verification**. Optional fields: **Load**, **Parallel**, **Origin** (where the task came from), **Owner action** and **Timebox**. Keep a task under 3,000 characters: the dashboard cuts the rest from its prompt.
 - **Deps** holds task IDs only: `P4.2, P4.7`, a range such as `P4B.1 to P4B.4`, `none`, or `every Phase 4 task`. Every ID on that line counts as a dependency, so any explanation goes in **In**.
 - **Markers:**
   - `[ ]` open, `[x]` done. A task is done only when its verification passed.
@@ -22,8 +22,23 @@ The single source of truth for what comes next. One task per session: `/next` st
   - `(skipped, D-xxx)` in the title: parked on purpose, and skipped.
 - **Task IDs** never change, because commits, PROGRESS and DECISIONS refer to them. When a task runs is set by where it sits in this file, not by its ID (P1.18 to P1.20 run in Phase 4B). A new task takes the next free number in its phase, goes where it should run, and gets an **Origin** line (for example "found in P4.27").
 - **Ticking a task:** change `[ ]` to `[x]`. Then move the task's full text to the end of its phase in `docs/PLAN_ARCHIVE.md` (drop the checkbox from the heading), and add `- [x] <ID> <title>` to its phase under **Done**. If you find a ticked `### [x]` task still in this file, archive it the same way.
-- **Outline phases:** a phase marked "(outline)" has one task, `P<n>.0 Refine Phase <n>`, whose body is the outline. It depends on the previous phase's exit check (or its `.0` task while that phase is still an outline; P7.0 runs before P6.16, D-169). Refining replaces the outline with tasks.
-- **Models:** every task needs a model for the Control Center dashboard: `opus` for refinement (`Px.0`), core matching and linking design, calibration, exit checks, security and auth, and new architecture; `sonnet` for well-specified builds, UI screens, research and labelling; `haiku` for small mechanical runs. The dashboard keeps it, not this file (the full policy is in the project memory `task-model-policy`). A refinement that adds tasks sets each one's model, using `PATCH http://127.0.0.1:4317/api/tasks/<id>` with `{"model": "<name>"}`, and records that in PROGRESS.
+- **Outline phases:** a phase marked "(outline)" has one task, `P<n>.0 Refine Phase <n>`, whose body is the outline. It depends on the previous phase's exit check (or its `.0` task while that phase is still an outline). Two exceptions: P7.0 ran before P6.16 (D-169), and P8.0 runs before P7.31 (D-180). Refining replaces the outline with tasks.
+- **Models:** every task names its model in a **Model** field: `opus` for anything that decides what users see or that writes code for data, security, matching, scoring or operations, for refinement (`Px.0`), merge tasks and exit checks; `sonnet` for running finished code and reporting on it, and for plain UI; `haiku` for small mechanical runs. The owner's plan has room for the stronger model (2026-12-21, D-180), so take `opus` when unsure. The field in this file wins over the dashboard's own setting.
+- **Running at the same time** (D-180). The dashboard can run several tasks at once, each in its own work folder and branch. It decides from the fields, so they have to be right:
+  - **Files** lists every path the task changes, as full paths, folders or patterns in backticks. Words such as "a new migration" are ignored: write `supabase/migrations/`. Two patterns with `*` in the same folder always count as overlapping, so name the files there. Tasks whose Files overlap wait for each other, but the later one still starts from `main` without the earlier one's code, so real overlap also needs a merge task between them.
+  - **Parallel: no** (the task runs alone, in the project folder) for a task that applies a migration to the hosted project, changes or dispatches a workflow, edits this file, or pauses itself with a ⏸ line between owner reviews.
+  - **Load:** `high memory` for the emulator or an e2e run, `high CPU` as well for the full e2e suite. This machine has 15 GB. Using the local stack for a few minutes through its lock (P7.32) isn't marked: it's one stack, however many tasks share it.
+  - **Shared documents stay out of work folders.** A task in a work folder doesn't edit this file, `PLAN_ARCHIVE`, `PROGRESS`, `DECISIONS`, `COMMANDS`, `SOURCES`, `DATA_MODEL`, `BUDGET`, `RUNBOOK` or the gold README. It writes what belongs there in `docs/notes/<ID>.md`, under one heading per document, and the merge task moves it. Where a task's text says "in PROGRESS" or "SOURCES updated", that means the note. A task that runs alone edits the documents directly.
+  - **Finishing.** In a work folder: commit to the task's branch, then `complete_task`; don't merge, push or apply a migration to the hosted project. Alone in the project folder: do everything `/next` step 6 says, merge the task's branch into `main` if it has one, push, watch `CI`, and only then `complete_task`, because the next task starts from `main`.
+  - **Check the start.** The dashboard can start a queued task whose dependency was blocked. If a task in **Deps** isn't ticked here, or its code isn't on `main`, call `block_task` and stop.
+  - **🟡 steps in a work folder** use `ask_user`. If no answer comes, never assume one: commit, call `block_task` with the question and what's left, and stop. The branch keeps the work for the next run.
+- **Merge tasks** ("Merge: …") close a group that ran at the same time. They run alone. Each one:
+  1. Checks that every task in its **Deps** is ticked. Lists the unmerged `cc/*` branches; besides its Deps it also takes the branch of any other ticked task. A branch whose task isn't ticked stays.
+  2. Merges them into `main` one by one with `--no-ff`. Skips what the owner or `/next` already merged. Keeps both sides of a conflict, and regenerates generated files instead of merging them.
+  3. Applies new migrations to the hosted project and renames the files to the recorded versions.
+  4. Moves each `docs/notes/<ID>.md` into the shared documents (one PROGRESS entry per task, the next free D-number per decision), deletes the notes, and archives the ticked tasks.
+  5. Runs `typecheck`, `lint`, `test`, `test:sql`, the merged tasks' write checks and the e2e specs they name, on the merged code.
+  6. Pushes, watches `CI`, and deletes the merged branches. If a check fails, it fixes the cause or reverts that one merge and says so.
 - **Verification budget** (2026-12-12 review, D-143): a task's checks should cost minutes, not tens of minutes.
   - Locally: `typecheck`, `lint`, `test`, the SQL test files the task touched, and only the e2e specs it touched or could break (`npm run e2e -- <spec files>`; add `admin-gate.spec.ts` when an admin RPC is added). Screenshots as the task says.
   - The full e2e suite runs once per task, in the `E2E` workflow after the push (on the local stack since P6.14, so a local run beside it is fine). Nobody waits for it: a red run opens a `pipeline-failure` issue, and the next session fixes it before starting its task.
@@ -247,7 +262,10 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
   - No open `pipeline-failure` or `budget-alarm` issue; `get_advisors` shows nothing new; the full `npm run e2e` locally.
   - Then move the phase's rules to `docs/PLAN_ARCHIVE.md` with a milestone coverage table, as the earlier phases have, and delete the **Frozen until P6.16 is done** paragraph at the top of this file.
 - **Out:** fixing what it finds (each gap becomes a task).
-- **Files:** `docs/PROGRESS.md`, `docs/PLAN.md`, `docs/PLAN_ARCHIVE.md`, `docs/catalog/BUDGET.md`, `docs/RUNBOOK.md`.
+- **Files:** `docs/PROGRESS.md`, `docs/PLAN_ARCHIVE.md`, `docs/catalog/BUDGET.md`, `docs/RUNBOOK.md`.
+- **Load:** high CPU, high memory
+- **Parallel:** no
+- **Model:** fable
 - **Verification:** every line above has a result in PROGRESS, with run URLs and queries; a line that fails is a new task, and the phase stays open until it is done.
 
 ## Phase 7 — AI enrichment: scores and articles
@@ -287,9 +305,23 @@ Planned in P7.0 (D-170).
 | M6 Articles | the feed list; the review screen; the app section; GDELT; feeds; tagging; the gold sample and the show rule | P7.4, P7.13, P7.14, P7.23 to P7.26 |
 | M7 AI categories | measure on the gold sample, then apply | P7.27, P7.28 |
 | M8 Operations | schedules, the cap on GitHub, CI steps | P7.29 |
+| M9 Running together (D-180) | the local-stack lock; the shared schema and registrations; the merge tasks | P7.32, P7.33, P7.34 to P7.36 |
 | Exit criteria | the exit check | P7.31 |
 
-**Order:** P7.1 to P7.14 need nothing in the **Frozen until P6.16 is done** list and run while P6.16 waits. P7.15 onwards carry `P6.16` in their Deps, or depend on a task that does, because they register a source or a job, change a cleanup, alter a table or touch a workflow.
+**Order:** P7.1 to P7.14 and P7.32 need nothing in the **Frozen until P6.16 is done** list and run while P6.16 waits. The others carry `P6.16` in their Deps, or depend on a task that does, because they register a source or a job, change a cleanup, alter a table or touch a workflow.
+
+**What runs together** (D-180). Tasks in one group touch different files; a merge task closes each group before anything builds on it:
+
+| Step | Tasks | How |
+|---|---|---|
+| 1 | P7.13, P7.14, P7.32 | one at a time (two migrations, then the lock). P8.0 can start any time after them |
+| 2 | P6.16, then P7.33 | one at a time |
+| 3 | **P7.15, P7.16, P7.23, P7.27** | together, then P7.34 merges |
+| 4 | **P7.17, P7.18, P7.25, P7.28** | together, then P7.35 merges |
+| 5 | **P7.19, P7.26** (and P7.15 if the owner's answer came late) | together, then P7.36 merges |
+| 6 | P7.20, P7.21, P7.29, P7.22, P7.30, P7.31 | one at a time: owner reviews, workflows and the exit check |
+
+P7.29 runs before P7.22, so its monthly schedule has had a run by the time of the exit check. The AI tasks in one group share the monthly cap: each keeps to its own per-run budget and reads the month's spend first.
 
 **Not in Phase 7:**
 - Receipt parsing on the module, and the key in the edge function secrets: Phase 8. Phase 7 proves the Deno side with a spike only (P7.1).
@@ -303,7 +335,7 @@ Planned in P7.0 (D-170).
 - A scheduled AI categoriser for new products (the classification is a one-off, D-080).
 - A dispute inbox in the admin portal (an email link, P7.12). Stories (Phase 8).
 
-**Feature slices** (each task touches exactly one): `ai-module`, `evidence`, `rubric`, `scoring`, `score-review`, `rating-ui`, `trust`, `articles`, `article-review`, `ai-categories`, `ops`, `release-check`.
+**Feature slices** (each task touches exactly one): `ai-module`, `evidence`, `rubric`, `scoring`, `score-review`, `rating-ui`, `trust`, `articles`, `article-review`, `ai-categories`, `ops`, `test-infra`, `groundwork`, `merge`, `release-check`.
 
 **Rules for every task in this phase:**
 - **Until P6.16 is ticked.** A task without `P6.16` in its Deps changes nothing under `.github/workflows/`, edits no existing file under `pipeline/src/` or `packages/core/src/` (new files only, imported by path: the barrels, the registries, `cli.ts` and the `package.json` files stay as they are, so no new dependency and no new npm script), alters no existing table, and dispatches nothing. Its migrations may add tables, columns and functions, and may replace the app's and the admin's own RPCs, which no scheduled job calls; the generated types file is regenerated, as CI requires. What it couldn't wire in is named in its **Out** with the task that does.
@@ -326,7 +358,10 @@ Planned in P7.0 (D-170).
   - The screen: a table by company, newest first, the headline opening the article in a new tab, bulk approve and reject for the selected rows, and filters for stance, publisher and "shown by rule".
   - A person's decision is never overwritten by the tagging job or removed by the cap (P7.25 tests it against these RPCs).
 - **Out:** the job and the rule (P7.25, P7.26).
-- **Files:** a new migration, `supabase/tests/admin_article_review.sql`, `packages/core/src/db/database.types.ts`, `app/src/app/(admin)/admin/review/**`, `app/src/components/admin/review/**`, `app/src/lib/admin/**`, `e2e/admin-review-articles.spec.ts`, `e2e/admin-gate.spec.ts`.
+- **Files:** `supabase/migrations/`, `supabase/tests/admin_article_review.sql`, `packages/core/src/db/database.types.ts`, `app/src/app/(admin)/admin/review/`, `app/src/components/admin/review/`, `app/src/lib/admin/`, `e2e/admin-review-articles.spec.ts`, `e2e/admin-gate.spec.ts`.
+- **Load:** high memory
+- **Parallel:** no
+- **Model:** opus
 - **Verification:** the SQL test (each decision with its audit row; a non-admin refused; a hidden link stays hidden); `npm run e2e -- e2e/admin-review-articles.spec.ts e2e/admin-gate.spec.ts`; screenshots at 1280 × 800, 0 console errors.
 
 ### [ ] P7.14 App: articles on the company page
@@ -338,8 +373,48 @@ Planned in P7.0 (D-170).
   - The page: "In the news" for `neutral` links; reviewed `bad` and `good` links under their own two headings (the wording goes to the owner with P7.12's text), each with its category chips. A headline links out; none of the publisher's text beyond the headline is shown. The GDELT attribution line where S23's terms ask for it.
   - With no links the section is hidden.
 - **Out:** the stories screen (Phase 8). Articles on the product page.
-- **Files:** a new migration, `supabase/tests/articles_read.sql`, `packages/core/src/db/database.types.ts`, `app/src/app/company/[id].tsx`, `app/src/components/company/**`, `app/src/lib/catalog/**`, `app/src/app/dev/gallery.tsx`, `e2e/company.spec.ts`.
+- **Files:** `supabase/migrations/`, `supabase/tests/articles_read.sql`, `packages/core/src/db/database.types.ts`, `app/src/app/company/[id].tsx`, `app/src/components/company/`, `app/src/lib/catalog/`, `app/src/app/dev/gallery.tsx`, `e2e/company.spec.ts`.
+- **Load:** high memory
+- **Parallel:** no
+- **Model:** opus
 - **Verification:** the SQL test as `anon` (approved only; pending and rejected rows and a hidden company's links never returned; the limit); `npm run e2e -- e2e/company.spec.ts`; a web screenshot and the gallery state on Android, 0 console errors.
+
+### [ ] P7.32 Local stack: a lock, so two tasks can share it
+- **Slice:** test-infra.
+- **Goal:** tasks in different work folders can use the one local stack without breaking each other's runs.
+- **Deps:** none
+- **Origin:** the parallel plan (D-180). The stack has one database on fixed ports, the e2e serves on port 8082, and a `db reset` or a fixture sweep in one folder would break a run in another.
+- **In:**
+  - One lock for the whole computer (a file in the system temp folder, named after the stack's `project_id`), taken by everything that uses the stack through `scripts/`: `local-stack.mjs`, `e2e.mjs`, `test-sql.mjs` and `db-types.mjs`. A second user waits and says who holds it and for how long. A command started by the holder doesn't wait for itself. The lock is released on success, failure and Ctrl+C, and a lock left by a dead process is taken over.
+  - `node scripts/local-stack.mjs --fresh <command>`: under one hold of the lock, `supabase db reset --local` with this folder's migrations, the seed, then the command. Another folder may have left a different schema, so a task's checks run through it.
+  - The stack stays up between tasks: nothing runs `supabase stop` while another task is going. Record how to start it from a work folder.
+  - A free port for a task's own web server, for screenshots beside a running Metro: check that sign-in works on it, and write down the command.
+  - No change to `package.json`, a workflow or anything a scheduled job loads (the freeze).
+- **Out:** a second stack (memory).
+- **Files:** `scripts/`, `docs/COMMANDS.md`, `supabase/README.md`, `supabase/config.toml`, `CLAUDE.md`.
+- **Load:** high memory
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** with two git worktrees, `--fresh npm run test:sql` started in both at once: the second waits, both pass; an e2e spec in one while the other asks for the stack; the holder killed, and the waiting one takes over; `npm run e2e -- e2e/company.spec.ts` and the pipeline write checks still pass on their own; the push's `CI` and `E2E` are green.
+
+### [ ] P7.33 Groundwork: the shared schema and registrations for evidence, articles and AI categories
+- **Slice:** groundwork.
+- **Goal:** what P7.16 to P7.18, P7.23, P7.25 and P7.27 would each add to a shared file is on `main` first, so they can run at the same time.
+- **Deps:** P7.3, P7.4, P7.7, P7.13, P7.14, P7.32, P6.16.
+- **Origin:** split out of the tasks above (D-180).
+- **In:**
+  - **Evidence text** (from P7.16): decide and record how it is kept. `documents` holds no full text (D-014); the raw response is stored compressed before parsing; the citation check needs the text when a company is scored, and the reviewer needs the quote and the link afterwards. Recommended: the text stays in the raw file, and a new link table says which company and category a document is evidence for, with a few short passages each (about 1,000 characters), so scoring reads passages and not whole files. Size it for 100 companies. A merge of two company rows must carry the links over.
+  - **Article candidates** (from P7.23): a link is only a candidate until the tagging job decides (P7.25), and `document_entities` requires a stance and a relevance. Choose where a candidate waits (a small staging table, or nullable columns with a check) and record why. P7.13's and P7.14's reads must never return one.
+  - **AI bookkeeping:** `classify_category` in `ai_calls.purpose` (from P7.27), and a `sources` row for facts the AI module makes (from P7.18; none exists).
+  - **`sources` rows** for the automated evidence sources on P7.3's list, each with its terms URL and check date. Re-export the local seed afterwards (`sources` is replaced whole by the seed loader, D-166).
+  - **Registrations:** a file with a placeholder for `run gdelt`, the jobs `score-companies`, `tag-articles` and `categorize-ai`, and the gold sets `eval company_scores`, `eval article_tags` and `eval category_ai`, registered in `sources/index.ts`, `jobs/index.ts` or `cli.ts`. It stops with "not built yet (P7.xx)", and its task then edits only that file. Evidence sources get their own folder and list, `pipeline/src/sources/evidence/index.ts`, which `registerAllSources` calls.
+  - `packages/core/src/index.ts` exports `scoring/` from here on.
+  - The migrations applied to the hosted project, the types regenerated, RLS on every new table.
+- **Out:** fetching, scoring or tagging anything. A later task that finds the schema wrong adds its own small migration file, and its merge task applies it.
+- **Files:** `supabase/`, `packages/core/src/`, `pipeline/src/`, `docs/`.
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** SQL tests for each new table and column (as `anon`: nothing readable; `ai_audit.sql` accepts `classify_category` and still refuses an unknown purpose); `npm run test:sql` on a fresh stack; each placeholder exits with its message and code 1; `run off --sample 5 --dry-run` and `chain derived` still work on the local stack (the scheduled jobs load these files); `list_migrations` matches the local files; the hosted tables exist with 0 rows.
 
 ### [ ] P7.15 🟡 Apply the scoring-list corrections
 - **Slice:** scoring.
@@ -348,73 +423,191 @@ Planned in P7.0 (D-170).
 - **In:**
   - 🟡 The owner approves the corrections in `docs/catalog/SCORING_LIST.md`, as with the brand audit (P4.25).
   - Apply them the way the earlier audits did: the `brand-fix` list for brand and owner corrections; a merge of a legacy twin into its Wikidata row where the pair is one company (say per pair which slug survives: `/company/<slug>` is public); country and name fixes with `manual` provenance and a citation. Every change has an `audit_log` row, and a lock where the next Wikidata run would undo it.
+  - If evidence is already linked to a company that a merge removes (P7.16 may have run), the merge moves the links to the surviving row.
   - Run `admin_scoring_targets()` again and update SCORING_LIST: each of the 40 is `ready`, or the reason it stays out.
 - **Out:** companies beyond the 40.
-- **Files:** `pipeline/src/jobs/brand-fix-list.ts`, `docs/catalog/SCORING_LIST.md`, `docs/catalog/BRAND_AUDIT.md` if owners change, `docs/DECISIONS.md`.
+- **Files:** `pipeline/src/jobs/brand-fix-list.ts`, `pipeline/src/jobs/brand-fix.ts`, `pipeline/src/jobs/brand-fix.test.ts`, `docs/catalog/SCORING_LIST.md`, `docs/catalog/BRAND_AUDIT.md`, `docs/notes/P7.15.md`.
+- **Model:** opus
 - **Verification:** `job brand-fix --dry-run`, the run, then a second run that changes 0; each corrected row before and after in PROGRESS; the derived chain with `--dry-run` reports nothing unexpected; no edge a person decided is changed.
 
 ### [ ] P7.16 Evidence (a): the evidence record and the first source
 - **Slice:** evidence.
 - **Goal:** evidence about a company is fetched once, stored with its provenance, and readable by the scorer and by the citation check.
-- **Deps:** P7.3, P7.7, P6.16.
+- **Deps:** P7.3, P7.7, P7.33, P6.16.
 - **In:**
-  - Decide and record how evidence text is kept. The constraints: `documents` holds no full text (D-014); the raw response is stored compressed before parsing (CLAUDE.md); the citation check needs the text when a company is scored, and the reviewer needs the quote and the link afterwards. Recommended: the text stays in the raw file, and a new link table says which company and category a document is evidence for, with a few short passages each (about 1,000 characters), so scoring reads passages and not whole files. Size it for 100 companies against BUDGET.
+  - The evidence table and how its text is kept come from P7.33: use them as decided there.
   - A pipeline source for the first automated source on P7.3's list, in the Phase 3 pattern (polite client, robots, cache, raw store, validation, an idempotent upsert on `documents.url_normalized`, provenance), run for the scoring list only, with `--sample` and `--dry-run`.
   - Joining a register's entity to our company uses the key P7.3 named (a registry number, a CIK, the exact legal name). A fuzzy name match is never accepted alone. A subsidiary's evidence attaches to the subsidiary and counts toward its top parent's score.
   - What the catalog holds already becomes evidence the same way: Wikipedia summaries (context only), SEC filings, and approved `certifications`, `external_ratings` and `company_events` with their documents.
   - Raw retention for evidence files (DATA_MODEL §5 has no line for them): kept while a pending or published score cites the document.
-  - `packages/core/src/index.ts` exports `scoring/` from here on.
 - **Out:** the other sources (P7.17). Scoring (P7.18).
-- **Files:** a new migration and its SQL test, `pipeline/src/sources/**` (the new source and `registry.ts`), `pipeline/src/db/writers/**`, `pipeline/src/raw/**`, `packages/core/src/**`, `docs/catalog/SOURCES.md`, `docs/catalog/DATA_MODEL.md`, `docs/catalog/BUDGET.md`, `docs/COMMANDS.md`, `docs/DECISIONS.md`.
-- **Verification:** unit tests on recorded responses; on the local stack the source runs twice and the second run writes 0 rows; on the hosted project `--sample 10 --dry-run`, then the 10 gold companies: documents per company, 5 example records with their passages, validation failures; `raw cleanup --dry-run` keeps a cited file; table sizes.
+- **Files:** `pipeline/src/sources/evidence/`, `pipeline/src/db/writers/`, `pipeline/src/raw/`, `packages/core/src/records/`, `docs/notes/P7.16.md`.
+- **Model:** opus
+- **Verification:** unit tests on recorded responses; on the local stack the source runs twice and the second run writes 0 rows; on the hosted project `--sample 10 --dry-run`, then the 10 gold companies (all `ready`, so P7.15 needn't be done): documents per company, 5 example records with their passages, validation failures; `raw cleanup --dry-run` keeps a cited file; table sizes.
+
+### [ ] P7.23 GDELT: articles for the scoring list
+- **Slice:** articles.
+- **Goal:** recent news links about the scoring-list companies are in `documents`, from GDELT.
+- **Deps:** P7.4, P7.5, P7.33, P6.16.
+- **In:**
+  - A pipeline source `gdelt` (its `sources` row exists): one DOC 2.0 query per company for the days since the last run (the API searches a rolling 3 months, so the weekly schedule must not skip; the first run takes the 3 months), with the country and language limits and the rate P7.4 recorded. A raw response is stored only when its content hash changed (DATA_MODEL §5).
+  - Stored per article: URL, title, date seen, domain, language, `kind = 'news'`. No text. Upsert on `url_normalized`.
+  - The query per company: its name and the aliases that are distinctive. A name that is a common word ("Metro", "Mars", "Empire") needs a qualifier or is skipped, with a count. Measure hits per company on a sample before the full list.
+  - The link to a company is written to the candidate stage from P7.33. Its writer lives in the source's own folder.
+  - A cap of 50 new articles per company per run, newest first, so one news storm can't fill the table.
+- **Out:** fetching an article's page (never). The schedule (P7.29).
+- **Files:** `pipeline/src/sources/gdelt/`, `docs/notes/P7.23.md`.
+- **Model:** opus
+- **Verification:** unit tests on recorded responses; on the local stack two runs, the second writing 0 rows; on the hosted project `run gdelt --sample 10 --dry-run`, then the sample (companies marked `ready` in SCORING_LIST): articles per company, 5 example records, the domains seen with counts (for the allow-list), validation failures; table bytes.
+
+### [ ] P7.27 AI categories: measure on the gold sample
+- **Slice:** ai-categories.
+- **Goal:** know whether a model can categorise the products the rules left out at 95% precision, and what the full run would cost, before anything is applied.
+- **Deps:** P7.2, P7.33, P6.16.
+- **In:**
+  - 47,613 active products have no category (2026-12-15). The owner approved a one-off run with a hard cap of US$5 (D-080), applied only at 95% precision on `docs/catalog/gold/category.csv` (200 rows), the bar the name rules met.
+  - `classify_category` is in `ai_calls.purpose` since P7.33. `category_rule` 50 is the AI's code (TAXONOMY §4).
+  - `job categorize-ai`: batches of product names (with brand and quantity text) and the taxonomy's leaf list, as quoted material; the answer per product is a leaf slug from the list or "unknown", checked against the list. A shorter leaf list per aisle, or prompt caching, if the documentation shows it cuts the cost.
+  - Measure on the gold rows the rules leave without a category, tune half then test half: precision of the answered rows, the share answered, and both by aisle. "Unknown" isn't an error. Try an agreement filter (two cheap runs must agree) if it lifts precision over the bar.
+  - The cost of the full run from the measured tokens per product, against the US$5 and the monthly US$10.
+- **Out:** writing categories (P7.28).
+- **Files:** `pipeline/src/jobs/categorize-ai.ts`, `pipeline/src/jobs/categorize-ai.test.ts`, `pipeline/src/eval/category-ai.ts`, `pipeline/src/eval/category-ai.test.ts`, `docs/catalog/TAXONOMY.md`, `docs/notes/P7.27.md`.
+- **Model:** opus
+- **Verification:** the precision table for both halves with intervals; the spend so far and the projected cost of the full run; unit tests on the mock (a slug off the list is rejected; "unknown" writes nothing).
+
+### [ ] P7.34 Merge: first evidence source, GDELT and the AI category measurement
+- **Slice:** merge.
+- **Goal:** P7.16, P7.23 and P7.27 are on `main` together, with their records in the shared documents. P7.15 comes along if it is finished; it waits for the owner, so nothing here waits for it.
+- **Deps:** P7.16, P7.23, P7.27.
+- **Origin:** the parallel plan (D-180).
+- **In:** the steps under **Merge tasks** in "How this file works".
+- **Out:** new features. A gap it finds becomes a task.
+- **Load:** high memory
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** `typecheck`, `lint`, `test` and `test:sql` on the merged code; on a fresh local stack the evidence source and `run gdelt` twice each, the second run writing 0 rows; `raw cleanup --dry-run` still keeps a cited file. No finished `cc/*` branch is left unmerged, `docs/notes/` is empty, and the push's `CI` is green.
 
 ### [ ] P7.17 Evidence (b): the other automated sources
 - **Slice:** evidence.
 - **Goal:** each of the five categories has automated evidence for the scoring list, wherever P7.3 found a source.
-- **Deps:** P7.16, P6.16.
+- **Deps:** P7.16, P7.34, P6.16.
 - **In:**
   - The remaining automated sources from P7.3, each built as P7.16's was: terms re-read on the day, SOURCES updated, a sample, then the first 40 companies.
   - One session holds about two sources. If P7.3 listed more than three automated sources, add a task per further pair before starting, and keep this one to the first two.
-  - A coverage table in SCORING_LIST: for each of the 40 companies and each category, how many independent documents exist. A category with no automated source gets manual evidence (the Manual entry page, P5.14) or stays unrated.
+  - If P7.15 isn't applied yet, fetch only the companies marked `ready`; P7.22 fetches the rest.
+  - A coverage table for SCORING_LIST: for each of the 40 companies and each category, how many independent documents exist. A category with no automated source gets manual evidence (the Manual entry page, P5.14) or stays unrated.
 - **Out:** sources P7.3 marked manual only or avoid.
-- **Files:** `pipeline/src/sources/**`, tests, `docs/catalog/SOURCES.md`, `docs/catalog/SCORING_LIST.md`, `docs/catalog/BUDGET.md`, `docs/COMMANDS.md`.
+- **Files:** `pipeline/src/sources/evidence/`, `pipeline/src/db/writers/evidence.ts`, `pipeline/src/db/writers/evidence.test.ts`, `docs/notes/P7.17.md`.
+- **Model:** opus
 - **Verification:** per source, the P7.16 checks (recorded responses, a second run that writes 0, sample counts and 5 records); the coverage table; Storage and DB sizes against BUDGET.
 
 ### [ ] P7.18 Scoring job: one company into the review queue
 - **Slice:** scoring.
 - **Goal:** `job score-companies` turns a company's stored evidence into five cited category ratings and an overall score, pending review, with its cost logged.
-- **Deps:** P7.2, P7.7, P7.10, P7.16, P6.16.
+- **Deps:** P7.2, P7.7, P7.10, P7.16, P7.34, P6.16.
 - **In:**
   - A derived job (the P4.7 runner). It takes the next companies from `admin_scoring_targets` that have evidence and no pending or current score for this rubric version and evidence set (a hash of the documents offered, kept in the score rows' provenance), or `--company <slug>`. `--sample N`; `--dry-run` calls the model and writes no catalog row; `--mock` calls nothing; `--out <dir>` saves the answers for the gold runs.
-  - A `sources` row for facts the AI module makes (none exists), added by migration; re-export the local seed afterwards (`sources` is replaced whole by the seed loader, D-166).
+  - The `sources` row for facts the AI module makes exists since P7.33.
   - Per category: pick the passages (the company's and its subsidiaries', the most independent and newest first, inside a token budget), build the prompt (P7.7), call the module (P7.2), validate, run the citation check and compute the confidence. A category with too little evidence makes no call.
   - One transaction per company: the `company_scores` rows (`pending`, `method = ai`, the model, the prompt version, the rubric, `ai_call_id`, confidence), their `score_citations`, the overall row from the roll-up, and one `review_queue` row. Per D-178 (P7.10): the `score_events` row first, `event_id` on every score row, and the queue row on the event (`item_table = 'score_events'`); the pipeline's queue writer (`review.ts`) maps only `company_scores` today. Nothing is approved here (D-006).
   - Decisions stand: a company whose last event an admin rejected isn't scored again until its evidence set changes, and a published score is never touched (a new event is a new pending version).
   - No partial company: the event is written only when every category either scored or was skipped for evidence. A `budget_blocked` call stops the batch with exit code 2.
   - The first real runs: 3 `ready` companies, with tokens, dollars and seconds per company, and the projected cost of 40 and of 97. This is the exit line "cost per company is logged".
 - **Out:** publishing (the owner, P7.20). The second run and the agreement numbers (P7.19). Re-scoring (P7.21).
-- **Files:** a new migration, `supabase/seed/**` (re-exported), `pipeline/src/jobs/score-companies.ts` with its test and `index.ts`, `pipeline/src/ai/**`, `packages/core/src/scoring/**`, a `*.localdb.ts` write check, `docs/COMMANDS.md`, `docs/DECISIONS.md`.
+- **Files:** `pipeline/src/jobs/score-companies.ts`, `pipeline/src/jobs/score-companies.test.ts`, `pipeline/src/jobs/score-companies.localdb.ts`, `pipeline/src/ai/`, `pipeline/src/db/writers/scoring.ts`, `pipeline/src/db/writers/review.ts`, `pipeline/src/db/writers/review.test.ts`, `packages/core/src/scoring/`, `docs/notes/P7.18.md`.
+- **Model:** opus
 - **Verification:** unit tests on the mock (five categories; a skipped category; a failed citation dropped; a blocked call; a rejected company skipped; a second run that writes nothing); the write check on the local stack; on the hosted project `--dry-run` for 3 companies, then the real run: the rows and queue rows, 2 categories whose quotes are checked by hand against the source pages, and the cost per company from `ai_calls`.
+
+### [ ] P7.25 Article tagging job
+- **Slice:** articles.
+- **Goal:** each candidate article gets a relevance and a stance for its company, pending review, at a known cost.
+- **Deps:** P7.2, P7.13, P7.23, P7.34, P6.16.
+- **In:**
+  - `job tag-articles`: for each untagged candidate, a call (or a small batch per call, if a test shows that costs no accuracy) with the headline, the feed's description when the raw file has one, the publisher, and the company's name and brands, all as quoted material. The answer: whether the article is about this company (relevance 0 to 1), the stance toward it (`good`, `bad`, `neutral`), the rubric categories it touches. No model-written text is shown to users. `purpose = 'tag_document'`.
+  - Everything is written `pending` in this task: `document_entities` rows with `method = ai`, the model, the prompt version and `ai_call_id`. A candidate under a relevance floor isn't written at all (it is counted), so the table holds only plausible links.
+  - The D-070 cap, at write time and as a `rows cleanup` rule: at most 30 links per company or brand, the most relevant and then the newest kept; a link a person approved, rejected or hid is never removed by it. And the rule for `documents` nothing links to (no entity, citation, certification, rating, event or company) after 30 days.
+  - A headline is third-party text: delimited and schema-checked, and a headline that addresses the model changes nothing (tested).
+  - Cost: tokens and dollars per 100 articles on a sample of 200, and the monthly cost at the measured weekly volume.
+- **Out:** showing anything (P7.26). The schedule (P7.29).
+- **Files:** `pipeline/src/jobs/tag-articles.ts`, `pipeline/src/jobs/tag-articles.test.ts`, `pipeline/src/jobs/tag-articles.localdb.ts`, `pipeline/src/rows/`, `packages/core/src/articles/`, `packages/core/src/index.ts`, `docs/notes/P7.25.md`.
+- **Model:** opus
+- **Verification:** unit tests on the mock (relevant, irrelevant, under the floor, the cap with a decided row kept, an injection headline, a second run that tags nothing); the write check on the local stack; the 200 on the hosted project: rows by stance, candidates dropped under the floor, the cost; `rows cleanup --dry-run` counts.
+
+### [ ] P7.28 AI categories: apply
+- **Slice:** ai-categories.
+- **Goal:** the products the rules left out get a category from the model, where P7.27 proved it safe.
+- **Deps:** P7.27, P7.34.
+- **In:**
+  - If P7.27's test half was under 95%: tick this task as not applied, with the numbers, and stop.
+  - Run `job categorize-ai` in batches under a per-run budget, at most US$5 in total across P7.27 and this task (the job refuses past it). `category_rule = 50`. `categorize-tags` already replaces an AI category when OFF tags map and never a manual one; `categorize-names` leaves it alone; a locked field is never written.
+  - Resumable: the job reads only products with no category, so a stopped run continues.
+  - The bulk-write rules (Phase 4): batches that don't time out, dead tuples and table size afterwards, a vacuum if needed, the budget check.
+  - New products from the daily OFF delta are not classified (a one-off, D-080). Say how many uncategorised products a month the deltas add, for the owner to decide later.
+- **Out:** a scheduled AI categoriser.
+- **Files:** `pipeline/src/jobs/categorize-ai.ts`, `pipeline/src/jobs/categorize-ai.test.ts`, `docs/catalog/TAXONOMY.md`, `docs/notes/P7.28.md`.
+- **Model:** sonnet
+- **Verification:** a sample of 500 first, 30 of them checked by hand; then the run: products categorised and left unknown, the share of active products with a category before and after, the spend from `ai_calls` (under US$5); `npm run --silent pipeline -- eval category`; `check:taxonomy`; a second run writes 0.
+
+### [ ] P7.35 Merge: evidence sources, the scoring job, the tagging job and AI categories
+- **Slice:** merge.
+- **Goal:** P7.17, P7.18, P7.25 and P7.28 are on `main` together, with their records in the shared documents.
+- **Deps:** P7.17, P7.18, P7.25, P7.28.
+- **Origin:** the parallel plan (D-180).
+- **In:** the steps under **Merge tasks** in "How this file works".
+- **Out:** new features. A gap it finds becomes a task.
+- **Load:** high memory
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** `typecheck`, `lint`, `test` and `test:sql` on the merged code; the write checks of P7.18 and P7.25 on a fresh local stack; `rows cleanup --dry-run` and `job score-companies --mock` run; the month's spend from `ai_calls` against the cap. No finished `cc/*` branch is left unmerged, `docs/notes/` is empty, and the push's `CI` is green.
 
 ### [ ] P7.19 🟡 Score gold set: the owner's ratings, two runs, agreement
 - **Slice:** scoring.
 - **Goal:** know how far the scorer agrees with a person and with itself, per category, before any score is published.
-- **Deps:** P7.17, P7.18, P6.16.
+- **Deps:** P7.17, P7.18, P7.35, P6.16.
 - **🟡 Owner action:** rate the 10 gold companies (P7.5) by hand, Good, Mixed, Poor or "not enough evidence" in each category, from the same evidence the job sees and before seeing its answers. About 10 minutes a company.
 - **In:**
+  - The pack and the saved answers stay in the work folder's `.cache/`: give the owner the full path.
   - An evidence pack per company for the owner: the passages per category with their sources, as a local file under `.cache/` (third-party text stays out of the public repository) or an evidence-only mode of the P7.11 screen that hides the scores. Say which.
   - The owner's labels go in `docs/catalog/gold/company_scores.csv` (company slug, category, rating, note, date), with a README entry.
   - Run the job twice on the 10 with `--dry-run --out`, so no rows and no second version are written. Report per category, as counts out of 10: agreement with the owner (exact, and one step apart), agreement between the two runs, citations the check dropped, and categories skipped for evidence. Ten companies is a small sample: give counts, not percentages.
   - The plan's rule: a category the two runs rate differently on more than 2 of the 10 isn't published in this phase. Where the job and the owner disagree, read the evidence and say why (the rubric is unclear, the evidence is thin, the model is wrong); a rubric fix goes back to the owner as `v1.1`.
   - If the cap allows, run one stronger model on the same 10, and choose by agreement for the money.
 - **Out:** publishing.
-- **Files:** `docs/catalog/gold/company_scores.csv`, `docs/catalog/gold/README.md`, `pipeline/src/eval/**` (`eval company_scores`), `docs/COMMANDS.md`, `docs/catalog/RUBRIC.md` if amended, `docs/DECISIONS.md`.
+- **Files:** `docs/catalog/gold/company_scores.csv`, `pipeline/src/eval/company-scores.ts`, `pipeline/src/eval/company-scores.test.ts`, `packages/core/src/scoring/`, `docs/catalog/RUBRIC.md`, `supabase/migrations/`, `docs/notes/P7.19.md`.
+- **Model:** opus
 - **Verification:** the agreement table per category in PROGRESS; the categories cleared for publishing; the spend from `ai_calls`; `eval company_scores` rebuilds the table from the saved answers.
+
+### [ ] P7.26 Article gold sample and the show rule
+- **Slice:** articles.
+- **Goal:** the owner's rule goes live at a relevance threshold that was measured.
+- **Deps:** P7.14, P7.25, P7.35, P6.16.
+- **In:**
+  - Label 150 tagged pairs from P7.25's sample (company, headline, link): is it about this company, and the stance. Stratified by relevance band and by how ambiguous the name is. `docs/catalog/gold/article_tags.csv`, split into tune and test halves like the other gold sets.
+  - `eval article_tags`: precision and recall of "about this company" by threshold, with intervals, and stance agreement. Pick the threshold on the tune half for at least 95% precision and report the test half.
+  - The rule (owner, 2026-12-15): a link is approved by rule (`decision_method = auto`) when its stance is `neutral`, its domain is on the allow-list (P7.4) and its relevance is at or over the threshold. A `good` or `bad` link goes to the review queue, from any domain. A `neutral` link from a domain off the list stays `pending` and isn't queued.
+  - If the test half is under 95%, the rule stays off, every link stays pending, and the gap is a task.
+  - The reviewer's load: tagged links a week at the measured volume. If that is more than the owner wants to read, raise the floor for queued links and say what is lost.
+- **Out:** the schedule (P7.29).
+- **Files:** `docs/catalog/gold/article_tags.csv`, `pipeline/src/eval/article-tags.ts`, `pipeline/src/eval/article-tags.test.ts`, `pipeline/src/jobs/tag-articles.ts`, `pipeline/src/jobs/tag-articles.test.ts`, `docs/notes/P7.26.md`.
+- **Model:** opus
+- **Verification:** the eval table for both halves in PROGRESS; after the rule runs on the hosted sample, the links shown by rule, queued and left pending; 20 shown links checked by hand; a company page on web with "In the news" (screenshot, 0 console errors); `get_company_articles` returns no `pending` row.
+
+### [ ] P7.36 Merge: the corrections, the score gold set and the article rule
+- **Slice:** merge.
+- **Goal:** P7.15, P7.19 and P7.26 are on `main` together, with their records in the shared documents, before the first batch is scored.
+- **Deps:** P7.15, P7.19, P7.26.
+- **Origin:** the parallel plan (D-180).
+- **In:** the steps under **Merge tasks** in "How this file works".
+- **Out:** new features. A gap it finds becomes a task.
+- **Load:** high memory
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** `typecheck`, `lint`, `test` and `test:sql` on the merged code; `eval company_scores` and `eval article_tags` rebuild their tables; SCORING_LIST agrees with `admin_scoring_targets()`; the rubric version on the hosted project is the one in RUBRIC. No finished `cc/*` branch is left unmerged, `docs/notes/` is empty, and the push's `CI` is green.
 
 ### [ ] P7.20 🟡 The first batch: 10 companies scored, reviewed and shown
 - **Slice:** scoring.
 - **Goal:** the phase's exit line: ten companies with reviewed, cited ratings in the app.
-- **Deps:** P7.9, P7.11, P7.12, P7.19.
+- **Deps:** P7.9, P7.11, P7.12, P7.19, P7.36.
 - **🟡 Owner action:** make yourself an admin on the hosted project (`npm run admin:set-role -- --email <your email> --role admin`), then review the 10 companies on the score review screen.
 - **In:**
   - Run `job score-companies` for the 10, in the categories P7.19 cleared.
@@ -423,6 +616,9 @@ Planned in P7.0 (D-170).
   - Report: approved, edited and rejected per category; the owner's minutes per company; the cost per company; whatever the screen made hard, as tasks.
 - **Out:** the rest of the list (P7.22).
 - **Files:** `docs/PROGRESS.md`, `docs/catalog/SCORING_LIST.md`.
+- **Load:** high memory
+- **Parallel:** no
+- **Model:** sonnet
 - **Verification:** the `published_company_scores` rows of the approved companies, each category with its citations; the citation check run again over every published citation, 0 missing; screenshots of 3 company pages and 2 product pages on web and Android, 0 console errors; the products covered by a rating, as a count and a share.
 
 ### [ ] P7.21 Re-scoring: versions, stale ratings and the version purge
@@ -437,7 +633,27 @@ Planned in P7.0 (D-170).
   - `ai_calls` rows and stored model responses after 13 months (DATA_MODEL §3.8, §5): add both rules if nothing purges them.
 - **Out:** the schedule (P7.29).
 - **Files:** `pipeline/src/jobs/score-companies.ts`, `pipeline/src/rows/cleanup.ts` with its test, `pipeline/src/raw/**`, `docs/catalog/DATA_MODEL.md`, `docs/catalog/BUDGET.md`, `docs/COMMANDS.md`, `docs/DECISIONS.md`.
+- **Parallel:** no
+- **Model:** opus
 - **Verification:** unit tests (due by evidence, by rubric and by age; an unchanged result not queued; the purge keeps two versions, the pending event and the last rejected one); on the local stack three versions become two; `rows cleanup --dry-run` on the hosted project with counts per rule; `job score-companies --due --dry-run` lists what is due.
+
+### [ ] P7.29 Schedules: articles, tagging and re-scoring; the cap on GitHub
+- **Slice:** ops.
+- **Goal:** articles stay current and due ratings are drafted again without anyone starting a run, inside the cap.
+- **Deps:** P7.21, P7.26, P6.16.
+- **In:**
+  - The Phase 6 workflow rules (`docs/PLAN_ARCHIVE.md`): schedule and dispatch only, the `dev-db` queue, the permissions, the HTTP cache, a failure issue per job, exit code 2 fails the job, and a text-level workflow test.
+  - In `Pipeline sources`, or a new workflow (say why): GDELT weekly, the feeds daily (none is approved, D-174, so none is scheduled), `tag-articles` after each, `score-companies --due` monthly. Each AI job runs under a per-run budget well inside the monthly cap.
+  - The secret `OPENROUTER_API_KEY` and the repository variable `OPENROUTER_MONTHLY_CAP_USD=10`, set from `.env` with `gh` and never printed. From then the budget monitor measures the OpenRouter line (D-161). A `budget_blocked` job ends with a clear message and leaves the alarm to the monitor; it doesn't open a failure issue.
+  - Rows in the stale-schedule table (`pipeline/src/budget/stale.ts`): GDELT 15 days, the feeds 2 days, re-scoring 62 days.
+  - CI: the module's Deno check (P7.1) and the AI write checks (P7.2, P7.18, P7.25) in the `local-stack` job, each with an npm script. No real call in CI: `ci.yml` has no key.
+  - Proof by dispatch (Phase 6): one dispatch per new job with its run URL and rows, and a second that writes nothing.
+  - RUNBOOK: what to do when the cap is reached, the key's credit runs out, or a model is retired.
+- **Out:** a scheduled AI categoriser. Receipts.
+- **Files:** `.github/workflows/*.yml`, `pipeline/test/workflow-*.test.ts`, `pipeline/src/budget/stale.ts`, `pipeline/package.json`, `docs/RUNBOOK.md`, `docs/COMMANDS.md`, `docs/catalog/BUDGET.md`.
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** the workflow tests; the dispatches' run URLs, `ingestion_runs` rows and `ai_calls` spend; `budget check` prints the OpenRouter line against the cap; a dispatch with a tiny per-run budget ends `budget_blocked` with no failure issue; a green CI run with the new steps and their minutes.
 
 ### [ ] P7.22 🟡 Score the rest of the 80% list
 - **Slice:** scoring.
@@ -445,30 +661,19 @@ Planned in P7.0 (D-170).
 - **Deps:** P7.15, P7.21.
 - **🟡 Owner action:** review each batch on the score review screen.
 - **In:**
+  - First run the evidence sources for the companies that became `ready` after P7.17.
   - Batches of about 10 from SCORING_LIST's `ready` rows, each under a per-run budget and each followed by the owner's review. If a session ends before a batch is reviewed, pause the task (the marker in **How this file works**) and name the batch.
   - After each batch: approved and rejected per category, the cost, and the running share of products that show a rating.
   - Companies with too little evidence are listed with what is missing (a source, or manual entry).
   - Then price the 90% list (97 companies today) in dollars and owner hours, for the owner to decide; a yes is a new task.
 - **Out:** the long tail.
 - **Files:** `docs/catalog/SCORING_LIST.md`, `docs/PROGRESS.md`.
+- **Parallel:** no
+- **Model:** sonnet
 - **Verification:** per batch, the counts and the spend from `ai_calls`; at the end, the share of owned products with a published rating, and the state of each of the 40.
 
-### [ ] P7.23 GDELT: articles for the scoring list
-- **Slice:** articles.
-- **Goal:** recent news links about the scoring-list companies are in `documents`, from GDELT.
-- **Deps:** P7.4, P7.5, P6.16.
-- **In:**
-  - A pipeline source `gdelt` (its `sources` row exists): one DOC 2.0 query per company for the days since the last run (the API searches a rolling 3 months, so the weekly schedule must not skip; the first run takes the 3 months), with the country and language limits and the rate P7.4 recorded. A raw response is stored only when its content hash changed (DATA_MODEL §5).
-  - Stored per article: URL, title, date seen, domain, language, `kind = 'news'`. No text. Upsert on `url_normalized`.
-  - The query per company: its name and the aliases that are distinctive. A name that is a common word ("Metro", "Mars", "Empire") needs a qualifier or is skipped, with a count. Measure hits per company on a sample before the full list.
-  - The link to a company is only a candidate until the tagging job decides (P7.25). `document_entities` requires a stance and a relevance, so choose where a candidate waits (a small staging table, or nullable columns with a check) and record why.
-  - A cap of 50 new articles per company per run, newest first, so one news storm can't fill the table.
-- **Out:** fetching an article's page (never). The schedule (P7.29).
-- **Files:** a migration for the candidate stage, `pipeline/src/sources/gdelt/**`, `pipeline/src/sources/registry.ts`, `pipeline/src/db/writers/**`, tests, `docs/catalog/SOURCES.md`, `docs/catalog/DATA_MODEL.md`, `docs/catalog/BUDGET.md`, `docs/COMMANDS.md`.
-- **Verification:** unit tests on recorded responses; on the local stack two runs, the second writing 0 rows; on the hosted project `run gdelt --sample 10 --dry-run`, then the sample: articles per company, 5 example records, the domains seen with counts (for the allow-list), validation failures; table bytes.
-
-### [ ] P7.24 Publisher feeds
-- **⏸ No feed is approved (D-174, 2026-12-15): skip this task unless the owner approves a feed later.** P7.29 and P7.31 treat it as not applicable.
+### [ ] P7.24 Publisher feeds (skipped, D-174)
+- **Skipped (D-174, 2026-12-15):** no feed is approved. It comes back if the owner approves one. Nothing depends on it; P7.29 and P7.31 treat it as not applicable.
 - **Slice:** articles.
 - **Goal:** items from the approved feeds that name a catalog company or brand are in `documents`.
 - **Deps:** P7.23, P6.16.
@@ -478,80 +683,10 @@ Planned in P7.0 (D-170).
   - Stored: link, title, date, publisher. The description is read from the raw file for matching and tagging and is never in a table (S24).
   - The same candidate stage as P7.23.
 - **Out:** the schedule (P7.29).
-- **Files:** a new migration (the `sources` rows), `supabase/seed/**` (re-exported), `pipeline/src/sources/rss/**`, `pipeline/src/sources/registry.ts`, tests, `docs/catalog/SOURCES.md`, `docs/COMMANDS.md`.
+- **Files:** `supabase/migrations/`, `supabase/seed/`, `pipeline/src/sources/rss/`, `pipeline/src/sources/index.ts`, `docs/catalog/SOURCES.md`, `docs/COMMANDS.md`.
+- **Parallel:** no
+- **Model:** opus
 - **Verification:** unit tests on recorded feeds (RSS, Atom, a 304, a malformed item); on the local stack two runs, the second writing 0; one real pass over the approved feeds: items read, matched and stored per feed, 5 example records; a second pass stores 0.
-
-### [ ] P7.25 Article tagging job
-- **Slice:** articles.
-- **Goal:** each candidate article gets a relevance and a stance for its company, pending review, at a known cost.
-- **Deps:** P7.2, P7.13, P7.24, P6.16.
-- **In:**
-  - `job tag-articles`: for each untagged candidate, a call (or a small batch per call, if a test shows that costs no accuracy) with the headline, the feed's description when the raw file has one, the publisher, and the company's name and brands, all as quoted material. The answer: whether the article is about this company (relevance 0 to 1), the stance toward it (`good`, `bad`, `neutral`), the rubric categories it touches. No model-written text is shown to users. `purpose = 'tag_document'`.
-  - Everything is written `pending` in this task: `document_entities` rows with `method = ai`, the model, the prompt version and `ai_call_id`. A candidate under a relevance floor isn't written at all (it is counted), so the table holds only plausible links.
-  - The D-070 cap, at write time and as a `rows cleanup` rule: at most 30 links per company or brand, the most relevant and then the newest kept; a link a person approved, rejected or hid is never removed by it. And the rule for `documents` nothing links to (no entity, citation, certification, rating, event or company) after 30 days.
-  - A headline is third-party text: delimited and schema-checked, and a headline that addresses the model changes nothing (tested).
-  - Cost: tokens and dollars per 100 articles on a sample of 200, and the monthly cost at the measured weekly volume.
-- **Out:** showing anything (P7.26). The schedule (P7.29).
-- **Files:** `pipeline/src/jobs/tag-articles.ts` with its test and `index.ts`, `packages/core/src/**` (schema and prompt), `pipeline/src/rows/cleanup.ts` with its test, a `*.localdb.ts` write check, `docs/COMMANDS.md`, `docs/catalog/BUDGET.md`, `docs/DECISIONS.md`.
-- **Verification:** unit tests on the mock (relevant, irrelevant, under the floor, the cap with a decided row kept, an injection headline, a second run that tags nothing); the write check on the local stack; the 200 on the hosted project: rows by stance, candidates dropped under the floor, the cost; `rows cleanup --dry-run` counts.
-
-### [ ] P7.26 Article gold sample and the show rule
-- **Slice:** articles.
-- **Goal:** the owner's rule goes live at a relevance threshold that was measured.
-- **Deps:** P7.14, P7.25, P6.16.
-- **In:**
-  - Label 150 tagged pairs from P7.25's sample (company, headline, link): is it about this company, and the stance. Stratified by relevance band and by how ambiguous the name is. `docs/catalog/gold/article_tags.csv`, split into tune and test halves like the other gold sets.
-  - `eval article_tags`: precision and recall of "about this company" by threshold, with intervals, and stance agreement. Pick the threshold on the tune half for at least 95% precision and report the test half.
-  - The rule (owner, 2026-12-15): a link is approved by rule (`decision_method = auto`) when its stance is `neutral`, its domain is on the allow-list (P7.4) and its relevance is at or over the threshold. A `good` or `bad` link goes to the review queue, from any domain. A `neutral` link from a domain off the list stays `pending` and isn't queued.
-  - If the test half is under 95%, the rule stays off, every link stays pending, and the gap is a task.
-  - The reviewer's load: tagged links a week at the measured volume. If that is more than the owner wants to read, raise the floor for queued links and say what is lost.
-- **Out:** the schedule (P7.29).
-- **Files:** `docs/catalog/gold/article_tags.csv`, `docs/catalog/gold/README.md`, `pipeline/src/eval/**`, `pipeline/src/jobs/tag-articles.ts`, `docs/COMMANDS.md`, `docs/DECISIONS.md`.
-- **Verification:** the eval table for both halves in PROGRESS; after the rule runs on the hosted sample, the links shown by rule, queued and left pending; 20 shown links checked by hand; a company page on web with "In the news" (screenshot, 0 console errors); `get_company_articles` returns no `pending` row.
-
-### [ ] P7.27 AI categories: measure on the gold sample
-- **Slice:** ai-categories.
-- **Goal:** know whether a model can categorise the products the rules left out at 95% precision, and what the full run would cost, before anything is applied.
-- **Deps:** P7.2, P6.16.
-- **In:**
-  - 47,613 active products have no category (2026-12-15). The owner approved a one-off run with a hard cap of US$5 (D-080), applied only at 95% precision on `docs/catalog/gold/category.csv` (200 rows), the bar the name rules met.
-  - A migration adds `classify_category` to `ai_calls.purpose`. `category_rule` 50 is the AI's code (TAXONOMY §4).
-  - `job categorize-ai`: batches of product names (with brand and quantity text) and the taxonomy's leaf list, as quoted material; the answer per product is a leaf slug from the list or "unknown", checked against the list. A shorter leaf list per aisle, or prompt caching, if the documentation shows it cuts the cost.
-  - Measure on the gold rows the rules leave without a category, tune half then test half: precision of the answered rows, the share answered, and both by aisle. "Unknown" isn't an error. Try an agreement filter (two cheap runs must agree) if it lifts precision over the bar.
-  - The cost of the full run from the measured tokens per product, against the US$5 and the monthly US$10.
-- **Out:** writing categories (P7.28).
-- **Files:** a new migration, `supabase/tests/ai_audit.sql`, `packages/core/src/db/database.types.ts`, `pipeline/src/jobs/categorize-ai.ts` with its test and `index.ts`, `pipeline/src/eval/**`, `docs/catalog/TAXONOMY.md`, `docs/COMMANDS.md`.
-- **Verification:** the precision table for both halves with intervals; the spend so far and the projected cost of the full run; unit tests on the mock (a slug off the list is rejected; "unknown" writes nothing).
-
-### [ ] P7.28 AI categories: apply
-- **Slice:** ai-categories.
-- **Goal:** the products the rules left out get a category from the model, where P7.27 proved it safe.
-- **Deps:** P7.27.
-- **In:**
-  - If P7.27's test half was under 95%: tick this task as not applied, with the numbers, and stop.
-  - Run `job categorize-ai` in batches under a per-run budget, at most US$5 in total across P7.27 and this task (the job refuses past it). `category_rule = 50`. `categorize-tags` already replaces an AI category when OFF tags map and never a manual one; `categorize-names` leaves it alone; a locked field is never written.
-  - Resumable: the job reads only products with no category, so a stopped run continues.
-  - The bulk-write rules (Phase 4): batches that don't time out, dead tuples and table size afterwards, a vacuum if needed, the budget check.
-  - New products from the daily OFF delta are not classified (a one-off, D-080). Say how many uncategorised products a month the deltas add, for the owner to decide later.
-- **Out:** a scheduled AI categoriser.
-- **Files:** `docs/catalog/TAXONOMY.md`, `docs/catalog/BUDGET.md`, `docs/PROGRESS.md`.
-- **Verification:** a sample of 500 first, 30 of them checked by hand; then the run: products categorised and left unknown, the share of active products with a category before and after, the spend from `ai_calls` (under US$5); `npm run --silent pipeline -- eval category`; `check:taxonomy`; a second run writes 0.
-
-### [ ] P7.29 Schedules: articles, tagging and re-scoring; the cap on GitHub
-- **Slice:** ops.
-- **Goal:** articles stay current and due ratings are drafted again without anyone starting a run, inside the cap.
-- **Deps:** P7.21, P7.26, P6.16.
-- **In:**
-  - The Phase 6 workflow rules (`docs/PLAN_ARCHIVE.md`): schedule and dispatch only, the `dev-db` queue, the permissions, the HTTP cache, a failure issue per job, exit code 2 fails the job, and a text-level workflow test.
-  - In `Pipeline sources`, or a new workflow (say why): GDELT weekly, the feeds daily, `tag-articles` after each, `score-companies --due` monthly. Each AI job runs under a per-run budget well inside the monthly cap.
-  - The secret `OPENROUTER_API_KEY` and the repository variable `OPENROUTER_MONTHLY_CAP_USD=10`, set from `.env` with `gh` and never printed. From then the budget monitor measures the OpenRouter line (D-161). A `budget_blocked` job ends with a clear message and leaves the alarm to the monitor; it doesn't open a failure issue.
-  - Rows in the stale-schedule table (`pipeline/src/budget/stale.ts`): GDELT 15 days, the feeds 2 days, re-scoring 62 days.
-  - CI: the module's Deno check (P7.1) and the AI write checks (P7.2, P7.18, P7.25) in the `local-stack` job, each with an npm script. No real call in CI: `ci.yml` has no key.
-  - Proof by dispatch (Phase 6): one dispatch per new job with its run URL and rows, and a second that writes nothing.
-  - RUNBOOK: what to do when the cap is reached, the key's credit runs out, or a model is retired.
-- **Out:** a scheduled AI categoriser. Receipts.
-- **Files:** `.github/workflows/*.yml`, `pipeline/test/workflow-*.test.ts`, `pipeline/src/budget/stale.ts`, `pipeline/package.json`, `docs/RUNBOOK.md`, `docs/COMMANDS.md`, `docs/catalog/BUDGET.md`.
-- **Verification:** the workflow tests; the dispatches' run URLs, `ingestion_runs` rows and `ai_calls` spend; `budget check` prints the OpenRouter line against the cap; a dispatch with a tiny per-run budget ends `budget_blocked` with no failure issue; a green CI run with the new steps and their minutes.
 
 ### [ ] P7.30 🟡 Auto-publish rule
 - **Slice:** scoring.
@@ -562,7 +697,9 @@ Planned in P7.0 (D-170).
   - 🟡 The owner chooses: no rule (every score is reviewed, as now), a rule only for re-scores that don't change the grade, or a wider rule. Record it in D-006.
   - A chosen rule becomes a task: the job sets `decision_method = auto` only under the rule, and the admin screen shows which scores the rule published and lets the owner pull one back.
 - **Out:** building the rule.
-- **Files:** `docs/DECISIONS.md`, `docs/PLAN.md`.
+- **Files:** `docs/DECISIONS.md`.
+- **Parallel:** no
+- **Model:** opus
 - **Verification:** the table of candidate rules with counts in PROGRESS; the owner's answer and its date in D-006.
 
 ### [ ] P7.31 Phase 7 exit check
@@ -577,12 +714,16 @@ Planned in P7.0 (D-170).
   - **Cost:** dollars per company scored and per 100 articles tagged, from `ai_calls`; the month's spend against the cap; the budget monitor's OpenRouter line. The key appears in no log, raw file or `ai_calls` row.
   - **Measured:** `eval company_scores` and `eval article_tags` reproduce the P7.19 and P7.26 tables.
   - **Articles:** every link shown by rule is neutral, allow-listed and over the threshold (a query, 0 exceptions); every tagged link shown was approved by a person; no company or brand has more than 30.
+  - **Nothing left over:** no placeholder from P7.33 except for a skipped task, no unmerged `cc/*` branch, `docs/notes/` empty.
   - **Schedules:** each new scheduled job has a completed scheduled run and a row in the stale table; no `pipeline-failure` or `budget-alarm` issue is open.
   - **Budget:** DB, Storage and the new tables against BUDGET, with an Actuals entry; `get_advisors` shows nothing new.
   - The full `npm run e2e` locally.
   - Then move the phase's rules to `docs/PLAN_ARCHIVE.md` with a milestone coverage table, as the earlier phases have.
 - **Out:** fixing what it finds (each gap becomes a task).
-- **Files:** `docs/PROGRESS.md`, `docs/PLAN.md`, `docs/PLAN_ARCHIVE.md`, `docs/catalog/BUDGET.md`.
+- **Files:** `docs/PROGRESS.md`, `docs/PLAN_ARCHIVE.md`, `docs/catalog/BUDGET.md`.
+- **Load:** high CPU, high memory
+- **Parallel:** no
+- **Model:** opus
 - **Verification:** every line above has a result in PROGRESS, with its query or run URL; a line that fails is a new task, and the phase stays open until it is done.
 
 ## Phase 8 — User app screens (outline)
@@ -591,8 +732,12 @@ Planned in P7.0 (D-170).
 
 ### [ ] P8.0 Refine Phase 8 into session-sized tasks
 - **Goal:** turn this outline into session-sized tasks in the Phase 4 format, ending with an exit-check task, and point the next phase's `.0` Deps at that exit check.
-- **Models:** give every task you create a model (`opus`, `sonnet` or `haiku`) under the rule in **How this file works**, set it on the dashboard with the PATCH call there, and list the models in PROGRESS. This refinement task is `opus`.
-- **Deps:** P7.31.
+- **Fields:** every task you create gets **Files**, **Model** and, where they apply, **Load** and **Parallel**, under the rules in **How this file works** and `CONTROL_CENTER.md`.
+- **Deps:** P7.14, P7.32.
+- **Parallel:** no
+- **Model:** opus
+- **Runs before Phase 7 ends (D-180).** Phase 8 is mostly `app/` and Phase 7 mostly `pipeline/`, and Phase 7's last tasks wait for owner reviews, so the two can overlap. A Phase 8 task that needs a Phase 7 result takes that task's ID in its Deps; one that needs anything in the freeze list takes `P6.16`; the Phase 8 exit check takes `P7.31`. If the phases overlap, say in both "What runs together" tables which groups may run at once.
+- **Shape it to run in parallel:** first one small groundwork task that runs alone (the migrations and types, the one read pattern, the routes and shared components, the seed rows the specs need); then one task per screen, each with its own route, component folder, data hook and spec; a merge task after each group. Do the Android checks in the merge tasks where that's enough, because there is one emulator.
 - **Moved to Phase 4B (review, D-080):** search, the product page, barcode scan, the company page and guest access. Phase 8 adds prices, scores, articles and history to them, so the Search, Product detail, Company detail and Barcode scan milestones below extend the Phase 4B screens.
 - **Inputs from the review (D-080, review M-12, M-13, H-7):**
   - **Receipt design questions to settle first:** how a receipt gets its store and banner (read from the header, picked by the user, or both); what a user can do with an unmatched line; whether one user's confirmed match becomes a listing other receipts match against, and how a wrong confirmation is kept from spreading; generic items shown as "fresh item, no brand" (P4.28).
@@ -640,8 +785,10 @@ Planned in P7.0 (D-170).
 
 ### [ ] P9.0 Refine Phase 9 into session-sized tasks
 - **Goal:** turn this outline into session-sized tasks in the Phase 4 format, ending with an exit-check task, and point the next phase's `.0` Deps at that exit check.
-- **Models:** give every task you create a model (`opus`, `sonnet` or `haiku`) under the rule in **How this file works**, set it on the dashboard with the PATCH call there, and list the models in PROGRESS. This refinement task is `opus`.
-- **Deps:** P8.0.
+- **Fields:** every task you create gets **Files**, **Model** and, where they apply, **Load** and **Parallel**, under the rules in **How this file works** and `CONTROL_CENTER.md`.
+- **Deps:** P8.0, P7.31.
+- **Parallel:** no
+- **Model:** opus
 - **Inputs from the review (D-080, review C-1):**
   - **Start with a gate.** Refresh the P4.23 coverage numbers: products with a leaf category and a rated owner, and store × product pairs with a price. Build UI only for what the data supports, and report the numbers to the owner first.
   - **The default is "same kind of product, better-rated company".** Same-store and same-or-lower price were the original default (D-011), and the catalog can't support them: 521 prices in Canada and 64 in Ontario on 2026-11-10, with every retailer source avoided (D-013).
@@ -658,8 +805,10 @@ Planned in P7.0 (D-170).
 
 ### [ ] P10.0 Refine Phase 10 into session-sized tasks
 - **Goal:** turn this outline into session-sized tasks in the Phase 4 format, ending with an exit-check task, and point the next phase's `.0` Deps at that exit check.
-- **Models:** give every task you create a model (`opus`, `sonnet` or `haiku`) under the rule in **How this file works**, set it on the dashboard with the PATCH call there, and list the models in PROGRESS. This refinement task is `opus`.
+- **Fields:** every task you create gets **Files**, **Model** and, where they apply, **Load** and **Parallel**, under the rules in **How this file works** and `CONTROL_CENTER.md`.
 - **Deps:** P9.0.
+- **Parallel:** no
+- **Model:** opus
 - **Inputs from the review (D-080, review H-7, M-13):**
   - **Capacity:** the free database passes its warning line at about 110 to 125 active users (BUDGET §8). The owner has accepted a paid tier of about US$25 a month at that point. Flag it again before switching, as CLAUDE.md requires.
   - **Play Store:** check the current requirements before choosing it, including the fee, the closed-test rule for new personal developer accounts, and a web page where a user can ask for deletion.
@@ -700,7 +849,9 @@ Tasks set aside on purpose. They're skipped until the owner brings one back.
 - ✅ **Decided (D-015):** none for now. Email only. Skip this task in Phase 1 and revisit if the owner asks. (Google would need an OAuth client from the owner. Apple is out on Android and web.)
 - **In:** the chosen providers' buttons on `/auth`, OAuth redirect handling on web and Android, and the provider enabled in the dev project.
 - **Out:** Apple; account linking UI.
-- **Files:** `app/src/lib/auth/**`, `app/src/app/auth.tsx`, `e2e/auth.spec.ts`.
+- **Files:** `app/src/lib/auth/`, `app/src/app/auth.tsx`, `e2e/auth.spec.ts`.
+- **Load:** high memory
+- **Model:** opus
 - **Verification:** sign in with each chosen provider on web (Playwright, a manual login by the owner where needed) and Android (mobile MCP). The `profiles` row is created.
 
 ---

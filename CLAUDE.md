@@ -18,6 +18,7 @@ Usage is limited, so work happens in small, resumable sessions.
 | File | Purpose |
 |---|---|
 | `docs/PLAN.md` | Phased task list: open work in run order, plus a one-line **Done** list. The single source of truth for what comes next. Its "How this file works" section sets the format (the Control Center dashboard parses it). |
+| `CONTROL_CENTER.md` | How to write tasks for the Control Center dashboard, which can run several at once. |
 | `docs/PLAN_ARCHIVE.md` | Full text of finished tasks and finished phases' rules. Read only when you need a finished task's detail. |
 | `docs/PROGRESS.md` | Session log, newest entry first. Read the top entry at the start of every session. |
 | `docs/DECISIONS.md` | Short records of architecture and data decisions and the reasons for them. |
@@ -27,6 +28,10 @@ Usage is limited, so work happens in small, resumable sessions.
 
 Rules:
 
+- When you write or change tasks, follow `CONTROL_CENTER.md` and "How this file works" in `PLAN.md`.
+- Before you start a task, read its full text and its phase's rules in `docs/PLAN.md`, also when the dashboard gave you the task: its prompt leaves out the phase's rules and cuts long tasks.
+- **In a separate work folder** (the dashboard's prompt says so), other tasks are running beside you. Stay within the task's **Files**. Don't tick the plan or edit the shared documents: write what belongs in them in `docs/notes/<ID>.md`. Don't merge, push or apply a migration to the hosted project. A merge task does all of that later ("Running at the same time" in `PLAN.md`). This replaces the "tick it" steps in the rule below that starts "A task is done only when".
+- **Committing, pushing and merging are automatic** (owner, 2026-12-21, D-180); don't ask and don't leave them for the owner. A task that runs alone commits, merges its branch into `main` and pushes. A task in a work folder only commits; the group's merge task merges and pushes. A session that changes files outside a task (the plan, docs, a fix I asked for) commits and pushes them before it ends. Where `CONTROL_CENTER.md` says the owner merges, this rule wins. Still ask before a force-push, a history rewrite, or anything that might contain secrets or personal data (the repo is public), and never push work whose checks fail.
 - Do one task per session unless I say otherwise. `/next` starts a task and `/handoff` saves state if a session ends mid-task.
 - Don't do work that isn't in the plan. If you find something that's needed, add it to `PLAN.md` as a new task and tell me.
 - A task is done only when its verification passes. Then tick it in `PLAN.md`, move its full text to `PLAN_ARCHIVE.md`, add an entry to `PROGRESS.md`, and commit.

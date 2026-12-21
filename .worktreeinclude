@@ -1,0 +1,2 @@
+# Gitignored files the Control Center copies into its work folders (see CONTROL_CENTER.md).
+.env
