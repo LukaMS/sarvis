@@ -6,22 +6,21 @@
 // checks as (n, check_name, ok, detail). psql runs inside the stack's database container, so
 // neither psql nor a Postgres driver is needed on the host.
 //
+// Waits while another folder uses the stack (scripts/stack-lock.mjs). To test this folder's migrations:
+// `node scripts/local-stack.mjs --fresh npm run test:sql`.
+//
 // A check whose name contains "[dev-data]" needs dev's data volume (a timing on the real catalog,
 // a count of real rows). It runs on dev, and is reported as skipped here.
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
+import { projectId } from './local-stack-env.mjs';
+import { holdStack } from './stack-lock.mjs';
+
 const root = join(import.meta.dirname, '..');
 const testsDir = join(root, 'supabase', 'tests');
 const DEV_DATA = '[dev-data]';
-
-function projectId() {
-  const config = readFileSync(join(root, 'supabase', 'config.toml'), 'utf8');
-  const match = /^project_id\s*=\s*"([^"]+)"/m.exec(config);
-  if (!match) throw new Error('No project_id in supabase/config.toml');
-  return match[1];
-}
 
 /** RFC 4180 CSV: quoted fields may hold commas, quotes ("") and newlines. */
 function parseCsv(text) {
@@ -102,6 +101,8 @@ function runFile(container, file) {
   const rows = parseCsv(res.stdout).filter((r) => r.length === 4);
   return { rows, seconds };
 }
+
+await holdStack();
 
 const args = process.argv.slice(2);
 const files = (
