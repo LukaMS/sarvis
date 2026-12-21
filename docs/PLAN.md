@@ -349,21 +349,6 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - The Phase 4 rules (idempotent, decisions don't get overwritten, gold sets are real data split into tune and test halves), the Phase 5 rules (admin writes go through audited RPCs; the admin look; tests never decide real rows) and the Phase 6 rules for workflows and purges (in `docs/PLAN_ARCHIVE.md` once Phase 6 closes) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P7.14 App: articles on the company page
-- **Slice:** articles.
-- **Goal:** a company page lists its approved article links, the untagged ones apart from the good and the bad.
-- **Deps:** P7.9.
-- **In:**
-  - `get_company_articles(company, limit)`: a public RPC over approved `document_entities` only, for the company and its brands, newest first, at most 30: headline, publisher, date, link, stance and categories.
-  - The page: "In the news" for `neutral` links; reviewed `bad` and `good` links under their own two headings (the wording goes to the owner with P7.12's text), each with its category chips. A headline links out; none of the publisher's text beyond the headline is shown. The GDELT attribution line where S23's terms ask for it.
-  - With no links the section is hidden.
-- **Out:** the stories screen (Phase 8). Articles on the product page.
-- **Files:** `supabase/migrations/`, `supabase/tests/articles_read.sql`, `packages/core/src/db/database.types.ts`, `app/src/app/company/[id].tsx`, `app/src/components/company/`, `app/src/lib/catalog/`, `app/src/app/dev/gallery.tsx`, `e2e/company.spec.ts`.
-- **Load:** high memory
-- **Parallel:** no
-- **Model:** opus
-- **Verification:** the SQL test as `anon` (approved only; pending and rejected rows and a hidden company's links never returned; the limit); `npm run e2e -- e2e/company.spec.ts`; a web screenshot and the gallery state on Android, 0 console errors.
-
 ### [ ] P7.32 Local stack: a lock, so two tasks can share it
 - **Slice:** test-infra.
 - **Goal:** tasks in different work folders can use the one local stack without breaking each other's runs.
@@ -1106,3 +1091,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P7.11 Admin: review one company's scores on one screen
 - [x] P7.12 Method page, rating wording and the dispute route
 - [x] P7.13 Article review: RPCs and the admin screen
+- [x] P7.14 App: articles on the company page
