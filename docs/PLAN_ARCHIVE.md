@@ -3329,3 +3329,21 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Parallel:** no
 - **Model:** opus
 - **Verification:** the SQL test as `anon` (approved only; pending and rejected rows and a hidden company's links never returned; the limit); `npm run e2e -- e2e/company.spec.ts`; a web screenshot and the gallery state on Android, 0 console errors.
+
+### P7.32 Local stack: a lock, so two tasks can share it
+- **Slice:** test-infra.
+- **Goal:** tasks in different work folders can use the one local stack without breaking each other's runs.
+- **Deps:** none
+- **Origin:** the parallel plan (D-180). The stack has one database on fixed ports, the e2e serves on port 8082, and a `db reset` or a fixture sweep in one folder would break a run in another.
+- **In:**
+  - One lock for the whole computer (a file in the system temp folder, named after the stack's `project_id`), taken by everything that uses the stack through `scripts/`: `local-stack.mjs`, `e2e.mjs`, `test-sql.mjs` and `db-types.mjs`. A second user waits and says who holds it and for how long. A command started by the holder doesn't wait for itself. The lock is released on success, failure and Ctrl+C, and a lock left by a dead process is taken over.
+  - `node scripts/local-stack.mjs --fresh <command>`: under one hold of the lock, `supabase db reset --local` with this folder's migrations, the seed, then the command. Another folder may have left a different schema, so a task's checks run through it.
+  - The stack stays up between tasks: nothing runs `supabase stop` while another task is going. Record how to start it from a work folder.
+  - A free port for a task's own web server, for screenshots beside a running Metro: check that sign-in works on it, and write down the command.
+  - No change to `package.json`, a workflow or anything a scheduled job loads (the freeze).
+- **Out:** a second stack (memory).
+- **Files:** `scripts/`, `docs/COMMANDS.md`, `supabase/README.md`, `supabase/config.toml`, `CLAUDE.md`.
+- **Load:** high memory
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** with two git worktrees, `--fresh npm run test:sql` started in both at once: the second waits, both pass; an e2e spec in one while the other asks for the stack; the holder killed, and the waiting one takes over; `npm run e2e -- e2e/company.spec.ts` and the pipeline write checks still pass on their own; the push's `CI` and `E2E` are green.

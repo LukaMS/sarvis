@@ -1650,3 +1650,14 @@ Migration `company_articles` (`get_company_articles(p_slug, p_limit)`); checks i
 - **The GDELT credit follows the document's source** (`documents.source_id` = `gdelt`), not the link's, which may be the tagging job's. P7.23 must write the documents under `gdelt`.
 
 **Why:** the collecting, tagging and show-rule tasks are written later against this read; each has to set the columns it looks at.
+
+## D-183 The local stack's lock: one file, held by an outer process, for the whole run — Accepted (P7.32)
+
+`scripts/stack-lock.mjs`; tests in `pipeline/test/stack-lock.test.ts`.
+- **Every script that uses the stack starts with `await holdStack()`.** The first process takes the lock, runs the same script again as its child, and only waits, so it can answer Ctrl+C while the script itself blocks on `spawnSync`. The lock's token goes down through the environment, so nested commands don't wait. A new script under `scripts/` that uses the stack needs the same line.
+- **Dead or alive** is decided by the pid and the process's start time (Windows reuses pids), not by a time limit: a laptop that slept, or a long e2e, must not lose its turn.
+- **`--fresh` rebuilds a stack that isn't healthy** with `supabase stop --no-backup` and `supabase start`. A `db reset` killed halfway leaves one that `supabase start` alone refuses. This throws away the local volumes, which `--fresh` does to the database anyway.
+- **A task's web server (`--web`) holds the lock** while it is up, because another folder's reset would remove its user and rows. Commands from the same folder join it.
+- **Not covered:** bare `supabase` commands and `npm run seed:local` (a `package.json` change, frozen until P6.16), and a run whose outer process alone is killed on Windows: what it had started through `cmd` can run on. Ctrl+C, a session's stop button and `taskkill /T` end all of it.
+
+**Why:** one stack is all this machine has memory for (D-180), and a lost or stuck lock would block every task.

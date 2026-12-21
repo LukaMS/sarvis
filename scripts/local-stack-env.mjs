@@ -4,7 +4,8 @@
 // removes the dev project's variables, and sets PIPELINE_TARGET=local with the SUPABASE_LOCAL_* trio.
 // Prints no key.
 import { spawnSync } from 'node:child_process';
-import { join } from 'node:path';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 
 export const ROOT = join(import.meta.dirname, '..');
 
@@ -14,6 +15,35 @@ export const DEV_VARS = [
   'EXPO_PUBLIC_SUPABASE_ANON_KEY',
   'SUPABASE_SERVICE_ROLE_KEY',
 ];
+
+/** The stack's name, from supabase/config.toml: the same in every work folder. */
+export function projectId() {
+  const config = readFileSync(join(ROOT, 'supabase', 'config.toml'), 'utf8');
+  const match = /^project_id\s*=\s*"([^"]+)"/m.exec(config);
+  if (!match) throw new Error('No project_id in supabase/config.toml');
+  return match[1];
+}
+
+/** Dev's Postgres image, as in .github/workflows/ci.yml. */
+const POSTGRES_VERSION = '17.11.0.003';
+
+/**
+ * The CLI reads its image versions from supabase/.temp/, which is gitignored: a new work folder has none,
+ * and `db reset` there would rebuild the database on the CLI's default image. Copies the main folder's.
+ */
+export function pinStackVersions() {
+  const dir = join(ROOT, 'supabase', '.temp');
+  mkdirSync(dir, { recursive: true });
+  const git = spawnSync('git', ['rev-parse', '--git-common-dir'], { cwd: ROOT, encoding: 'utf8' });
+  const main = git.status === 0 ? dirname(resolve(ROOT, git.stdout.trim())) : ROOT;
+  for (const name of ['postgres', 'gotrue', 'rest', 'storage']) {
+    const file = join(dir, `${name}-version`);
+    const from = join(main, 'supabase', '.temp', `${name}-version`);
+    if (existsSync(file)) continue;
+    if (existsSync(from)) copyFileSync(from, file);
+    else if (name === 'postgres') writeFileSync(file, POSTGRES_VERSION);
+  }
+}
 
 /** Thrown with a message meant for the person running the command; the caller prints it and exits 1. */
 export class LocalStackError extends Error {}
@@ -33,7 +63,7 @@ export function readLocalStack() {
   }
   if (!stack?.API_URL || !stack.ANON_KEY || !stack.SERVICE_ROLE_KEY) {
     throw new LocalStackError(
-      'The local Supabase stack is not running. Start Docker, then `supabase start` (and `supabase db reset --local` for a clean database).',
+      'The local Supabase stack is not running. Start Docker, then `node scripts/local-stack.mjs --fresh`, which starts it with a clean database and the seed.',
     );
   }
   return stack;
@@ -60,3 +90,10 @@ export function localStackEnv(base = process.env, stack = readLocalStack()) {
   });
   return env;
 }
+
+/** The app reads its project from these two (Expo inlines them into the bundle): the local stack's. */
+export const appEnv = (env) => ({
+  EXPO_PUBLIC_SUPABASE_URL: env.SUPABASE_LOCAL_URL,
+  EXPO_PUBLIC_SUPABASE_ANON_KEY: env.SUPABASE_LOCAL_ANON_KEY,
+  EXPO_NO_TELEMETRY: '1',
+});

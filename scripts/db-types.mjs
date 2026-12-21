@@ -9,6 +9,9 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { projectId } from './local-stack-env.mjs';
+import { holdStack } from './stack-lock.mjs';
+
 const PG_META_IMAGE = 'public.ecr.aws/supabase/postgres-meta:v1.1.1';
 // Written into the types' __InternalSupabase block; dev's PostgREST version.
 const POSTGREST_VERSION = '14.18';
@@ -17,10 +20,11 @@ const root = join(import.meta.dirname, '..');
 const typesFile = join(root, 'packages', 'core', 'src', 'db', 'database.types.ts');
 const check = process.argv.includes('--check');
 
-const config = readFileSync(join(root, 'supabase', 'config.toml'), 'utf8');
-const projectId = /^project_id\s*=\s*"([^"]+)"/m.exec(config)?.[1];
-if (!projectId) throw new Error('No project_id in supabase/config.toml');
-const db = `supabase_db_${projectId}`;
+// Another folder may be using the stack, and its schema may differ (scripts/stack-lock.mjs).
+await holdStack();
+
+const project = projectId();
+const db = `supabase_db_${project}`;
 
 const res = spawnSync(
   'docker',
@@ -28,7 +32,7 @@ const res = spawnSync(
     'run',
     '--rm',
     '--network',
-    `supabase_network_${projectId}`,
+    `supabase_network_${project}`,
     '-e',
     `PG_META_DB_URL=postgresql://postgres:postgres@${db}:5432/postgres`,
     '-e',
@@ -73,6 +77,6 @@ while (line < a.length && a[line] === b[line]) line++;
 console.error(
   `database.types.ts differs from the schema the migrations build, first at line ${line + 1}:\n` +
     `  committed: ${a[line] ?? '(end of file)'}\n  generated: ${b[line] ?? '(end of file)'}\n` +
-    'Run `supabase db reset --local`, then `npm run db:types`, and commit the result.',
+    'Run `node scripts/local-stack.mjs --fresh npm run db:types` and commit the result.',
 );
 process.exit(1);
