@@ -89,6 +89,14 @@ describe('queueRowHref', () => {
       }),
     ).toBe('/admin/review/score/c1');
   });
+  it('opens the article list when article links are the only open rows', () => {
+    expect(queueRowHref({ kind: 'company', id: 'c1', types: { document_entity: 3 } })).toBe(
+      '/admin/review/articles?company=c1',
+    );
+    expect(queueRowHref({ kind: 'brand', id: 'b1', types: { document_entity: 1, brand: 1 } })).toBe(
+      '/admin/review/brand/b1',
+    );
+  });
   it('keeps the subject screen otherwise', () => {
     expect(queueRowHref({ kind: 'company', id: 'c1', types: { company_ownership: 2 } })).toBe(
       '/admin/review/company/c1',

@@ -1,5 +1,6 @@
 // Pure helpers for the admin review queue list (P5.3): the shape of `admin_review_queue()`, the
 // filter chips, the age of the oldest row and the route a subject opens. No Supabase import.
+import { articlesHref } from './articleReviewLogic';
 
 export type SubjectKind = 'brand' | 'company' | 'product' | 'story' | 'other';
 
@@ -40,6 +41,7 @@ export const QUEUE_TYPES: { key: string; label: string }[] = [
   { key: 'brand_ownership', label: 'Brand owners' },
   { key: 'company_ownership', label: 'Parent companies' },
   { key: 'company_score', label: 'Scores' },
+  { key: 'document_entity', label: 'Articles' },
   { key: 'legacy_fact', label: 'Legacy facts' },
 ];
 
@@ -49,7 +51,7 @@ const TYPE_LABELS: Record<string, string> = {
   brand_ownership: 'brand owner',
   company_ownership: 'parent company',
   company_score: 'score',
-  document_entity: 'document',
+  document_entity: 'article',
   product: 'product',
   certification: 'certification',
   company_event: 'event',
@@ -146,8 +148,18 @@ export function parseQueuePage(data: unknown): QueuePage {
   };
 }
 
-/** A company with an open score event opens the score screen; every other subject its own review screen. */
+/**
+ * A company with an open score event opens the score screen, a company or brand whose only open rows are
+ * article links the article list; every other subject its own review screen.
+ */
 export function queueRowHref(r: Pick<QueueSubject, 'kind' | 'id' | 'types'>): string {
+  const types = Object.keys(r.types);
+  if (
+    (r.kind === 'company' || r.kind === 'brand') &&
+    types.length === 1 &&
+    types[0] === 'document_entity'
+  )
+    return articlesHref(r.kind, r.id);
   return r.kind === 'company' && (r.types.company_score ?? 0) > 0
     ? `/admin/review/score/${encodeURIComponent(r.id)}`
     : subjectHref(r.kind, r.id);
