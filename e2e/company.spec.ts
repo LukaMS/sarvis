@@ -1,6 +1,9 @@
 // P4B.4 Company page against the real dev catalog, as a guest.
+import { createClient } from '@supabase/supabase-js';
 import { expect, test } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
 
+import { localAdminEnv } from '../scripts/dev-create-test-user';
 import { collectConsoleErrors, tap } from './helpers';
 import { createRatingFixture, type RatingFixture } from './rating-fixture';
 
@@ -174,5 +177,174 @@ test.describe('rating block', () => {
     await page.goto(`/company/${WITH_PARENT}`, { waitUntil: 'networkidle' });
     await expect(page.getByTestId('company-unrated')).toBeVisible();
     await expect(page.getByTestId('company-rating')).toHaveCount(0);
+  });
+});
+
+// P7.14: article links, on a fixture company and its brand made on the local stack.
+test.describe('articles', () => {
+  const { url, key } = localAdminEnv();
+  const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  const tag = randomUUID().slice(0, 8);
+  const company = { id: randomUUID(), slug: `e2e-ar-${tag}`, name: `E2E Articles ${tag}` };
+  const brand = { id: randomUUID(), slug: `e2e-ar-${tag}-b`, name: `E2E Article Snacks ${tag}` };
+  const LINKS = [
+    { k: 'strike', at: '2026-12-10', stance: 'bad', categories: ['labour', 'human_rights'] },
+    { k: 'fine', at: '2026-11-02', stance: 'bad', categories: ['politics_tax'] },
+    { k: 'bags', at: '2026-12-08', stance: 'good', categories: ['environment'], brand: true },
+    { k: 'plant', at: '2026-12-09', stance: 'neutral', categories: [], auto: true, gdelt: true },
+    { k: 'results', at: '2026-11-15', stance: 'neutral', categories: [], auto: true },
+    { k: 'pending', at: '2026-12-11', stance: 'bad', categories: ['labour'], status: 'pending' },
+    { k: 'rejected', at: '2026-12-11', stance: 'good', categories: [], status: 'rejected' },
+  ];
+  const docUrl = (k: string) => `https://example.org/e2e-ar-${tag}/${k}`;
+  const headline = (k: string) => `E2E ${k} headline ${tag}`;
+
+  function check(error: { message: string } | null, what: string) {
+    if (error) throw new Error(`${what}: ${error.message}`);
+  }
+
+  async function clean() {
+    // The links go with their documents.
+    const docs = LINKS.map((l) => docUrl(l.k));
+    await db.from('documents').delete().in('url_normalized', docs);
+    await db.from('brand_ownership').delete().eq('brand_id', brand.id);
+    await db.from('brands').delete().eq('id', brand.id);
+    await db.from('companies').delete().eq('id', company.id);
+  }
+
+  test.beforeAll(async () => {
+    const sources = await db.from('sources').select('id, key').in('key', ['fixture', 'gdelt']);
+    check(sources.error, 'sources');
+    const sourceId = (k: string) => sources.data?.find((s) => s.key === k)?.id as string;
+    const now = new Date().toISOString();
+    const base = {
+      source_id: sourceId('fixture'),
+      fetched_at: now,
+      method: 'api',
+      method_version: 'fixture@e2e',
+    };
+    const decided = (by: string) => ({ reviewed_at: now, decision_method: by });
+    const approved = { review_status: 'approved', ...decided('auto') };
+    try {
+      check(
+        (await db.from('companies').insert({ ...company, ...approved, ...base })).error,
+        'company',
+      );
+      check((await db.from('brands').insert({ ...brand, ...approved, ...base })).error, 'brand');
+      const owner = { brand_id: brand.id, company_id: company.id, relation: 'owner' };
+      check(
+        (await db.from('brand_ownership').insert({ ...owner, ...approved, ...base })).error,
+        'brand owner',
+      );
+      const docs = await db
+        .from('documents')
+        .insert(
+          LINKS.map((l) => ({
+            ...base,
+            url: docUrl(l.k),
+            url_normalized: docUrl(l.k),
+            kind: 'news',
+            title: headline(l.k),
+            publisher: 'E2E Times',
+            domain: 'example.org',
+            published_at: `${l.at}T00:00:00Z`,
+            source_id: sourceId(l.gdelt ? 'gdelt' : 'fixture'),
+          })),
+        )
+        .select('id, url');
+      check(docs.error, 'documents');
+      const links = LINKS.map((l) => ({
+        document_id: docs.data?.find((d) => d.url === docUrl(l.k))?.id as string,
+        company_id: l.brand ? null : company.id,
+        brand_id: l.brand ? brand.id : null,
+        relevance: 0.9,
+        stance: l.stance,
+        categories: l.categories,
+        summary: 'Not for the page.',
+        review_status: l.status ?? 'approved',
+        reviewed_at: l.status === 'pending' ? null : now,
+        decision_method: l.status === 'pending' ? null : l.auto ? 'auto' : 'admin',
+        ...base,
+      }));
+      check((await db.from('document_entities').insert(links)).error, 'links');
+    } catch (e) {
+      await clean();
+      throw e;
+    }
+  });
+  test.afterAll(clean);
+
+  test('approved links show under their headings and open the article', async ({ page }) => {
+    const errors = collectConsoleErrors(page);
+    await page.addInitScript(() => {
+      const w = window as unknown as { __opened: string[] };
+      w.__opened = [];
+      window.open = ((to?: string | URL) => {
+        w.__opened.push(String(to));
+        return null;
+      }) as typeof window.open;
+    });
+    await page.goto(`/company/${company.slug}`, { waitUntil: 'networkidle' });
+
+    const critical = page.getByTestId('company-articles-critical');
+    await expect(critical).toContainText('Critical coverage');
+    await expect(critical.getByRole('link')).toHaveCount(2);
+    const strike = page.getByTestId('company-articles-critical-0');
+    await expect(strike).toContainText(headline('strike'));
+    await expect(strike).toContainText('E2E Times · Dec 10, 2026');
+    await expect(page.getByTestId('company-articles-critical-0-labour')).toHaveText('Labour');
+    await expect(page.getByTestId('company-articles-critical-0-human_rights')).toBeVisible();
+    await expect(page.getByTestId('company-articles-critical-1')).toContainText(headline('fine'));
+
+    // The brand's link counts as the company's.
+    const positive = page.getByTestId('company-articles-positive');
+    await expect(positive).toContainText('Positive coverage');
+    await expect(positive.getByRole('link')).toHaveCount(1);
+    await expect(positive).toContainText(headline('bags'));
+    await expect(page.getByTestId('company-articles-positive-0-environment')).toBeVisible();
+
+    const news = page.getByTestId('company-articles-news');
+    await expect(news).toContainText('In the news');
+    await expect(news.getByRole('link')).toHaveCount(2);
+    await expect(page.getByTestId('company-articles-news-0')).toContainText(headline('plant'));
+    await expect(page.getByTestId('company-articles-news-1')).toContainText(headline('results'));
+
+    // Nothing undecided or rejected, and no text beyond the headline.
+    const all = page.getByTestId('company-articles');
+    await expect(all).not.toContainText(headline('pending'));
+    await expect(all).not.toContainText(headline('rejected'));
+    await expect(all).not.toContainText('Not for the page');
+
+    await page.screenshot({ path: '.screenshots/p714-web-articles.png', fullPage: true });
+    await strike.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: '.screenshots/p714-web-articles-view.png' });
+    await tap(strike);
+    await tap(page.getByTestId('company-articles-gdelt'));
+    const opened = await page.evaluate(
+      () => (window as unknown as { __opened: string[] }).__opened,
+    );
+    expect(opened).toEqual([docUrl('strike'), 'https://www.gdeltproject.org/']);
+    expect(errors).toEqual([]);
+  });
+
+  test('a company with no links has no article section', async ({ page }) => {
+    const errors = collectConsoleErrors(page);
+    const answered = page.waitForResponse('**/rest/v1/rpc/get_company_articles');
+    await page.goto(`/company/${NO_PARENT}`, { waitUntil: 'networkidle' });
+    expect(await (await answered).json()).toEqual([]);
+    await expect(page.getByTestId('company-brands')).toBeVisible();
+    await expect(page.getByTestId('company-articles')).toHaveCount(0);
+    await expect(page.getByTestId('company-articles-error')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('a failed article request says so and can be retried', async ({ page }) => {
+    await page.route('**/rest/v1/rpc/get_company_articles', (r) => r.abort());
+    await page.goto(`/company/${company.slug}`, { waitUntil: 'networkidle' });
+    await expect(page.getByTestId('company-name')).toHaveText(company.name);
+    await expect(page.getByTestId('company-articles-error')).toBeVisible();
+    await page.unroute('**/rest/v1/rpc/get_company_articles');
+    await tap(page.getByTestId('company-articles-error-retry'));
+    await expect(page.getByTestId('company-articles-critical')).toBeVisible();
   });
 });

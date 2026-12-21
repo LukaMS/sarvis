@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ArticleSections } from '../../components/company/CompanyArticles';
 import { RatingBlock } from '../../components/company/RatingBlock';
 import { ProductRating } from '../../components/product/ProductRating';
 import { Button } from '../../components/ui/Button';
@@ -28,6 +29,7 @@ import {
   scoreToGrade,
 } from '../../theme';
 
+import type { CompanyArticle } from '../../lib/catalog/articles';
 import type { PublishedRating } from '../../lib/catalog/rating';
 
 const BADGE_SIZES: GradeBadgeSize[] = ['sm', 'md', 'lg'];
@@ -73,6 +75,46 @@ const RATING_STATES: { key: string; rating: PublishedRating | null }[] = [
   },
   { key: 'stale', rating: { ...SAMPLE_RATING, stale: true, reviewedAt: '2024-05-10T00:00:00Z' } },
   { key: 'unrated', rating: null },
+];
+
+const SAMPLE_ARTICLE: CompanyArticle = {
+  headline: 'Example Foods opens a second plant in Guelph',
+  url: 'https://example.org/news/plant',
+  publisher: 'Example News',
+  publishedAt: '2026-12-08T00:00:00Z',
+  stance: 'neutral',
+  categories: [],
+  fromGdelt: true,
+};
+const ARTICLE_STATES: { key: string; articles: CompanyArticle[] }[] = [
+  {
+    key: 'all',
+    articles: [
+      {
+        ...SAMPLE_ARTICLE,
+        headline: 'Workers at Example Foods walk out over pay and safety at three warehouses',
+        url: 'https://example.org/news/strike',
+        stance: 'bad',
+        categories: ['labour', 'human_rights'],
+      },
+      {
+        ...SAMPLE_ARTICLE,
+        headline: 'Example Foods moves its snack bags to recyclable film',
+        url: 'https://example.org/news/bags',
+        stance: 'good',
+        categories: ['environment'],
+      },
+      SAMPLE_ARTICLE,
+      {
+        ...SAMPLE_ARTICLE,
+        headline: 'Example Foods reports third-quarter results',
+        url: 'https://example.org/news/quarter',
+        publishedAt: null,
+      },
+    ],
+  },
+  { key: 'news-only', articles: [{ ...SAMPLE_ARTICLE, fromGdelt: false }] },
+  { key: 'none', articles: [] },
 ];
 
 /** Ring sizes legacy uses (THEME.md › ScoreRing), plus the 64 / 5 default. */
@@ -362,6 +404,17 @@ function GalleryContent() {
                 Not yet rated (no block shown)
               </Text>
             )}
+          </View>
+        ))}
+
+        <SectionHeader title="Company articles" testID="gallery-section-articles" />
+        {ARTICLE_STATES.map(({ key, articles }) => (
+          <View key={key} style={styles.gutter} testID={`gallery-articles-${key}`}>
+            <Text style={styles.caption}>{key}</Text>
+            <ArticleSections articles={articles} />
+            {articles.length === 0 ? (
+              <Text style={styles.caption}>No links (no section shown)</Text>
+            ) : null}
           </View>
         ))}
 
