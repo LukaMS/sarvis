@@ -156,7 +156,8 @@ max_indexes = 5
 enabled = true
 # The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
 # in emails.
-# The Playwright e2e (P6.14): the web export on 8082, its Metro on 8083, and `npm run web` on 8081.
+# The Playwright e2e (P6.14): the web export on 8082, its Metro on 8083, and `npm run web` on 8081. 8084 to
+# 8086: `node scripts/local-stack.mjs --web`, a task's own web app (P7.32).
 site_url = "http://localhost:8082"
 # The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
 # external_url = ""
@@ -166,9 +167,15 @@ additional_redirect_urls = [
   "http://localhost:8081/**",
   "http://localhost:8082/**",
   "http://localhost:8083/**",
+  "http://localhost:8084/**",
+  "http://localhost:8085/**",
+  "http://localhost:8086/**",
   "http://127.0.0.1:8081/**",
   "http://127.0.0.1:8082/**",
   "http://127.0.0.1:8083/**",
+  "http://127.0.0.1:8084/**",
+  "http://127.0.0.1:8085/**",
+  "http://127.0.0.1:8086/**",
 ]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600

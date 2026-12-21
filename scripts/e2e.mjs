@@ -3,7 +3,8 @@
 // keys from `supabase status`, the dev variables removed, PIPELINE_TARGET=local), the app is exported with
 // the local URL and anon key, and the export is checked for the dev project's ref before any test runs.
 // The repo-root .env is not read. The stack must be running with the seed loaded (`supabase start`,
-// `supabase db reset --local`, `npm run seed:local`).
+// `supabase db reset --local`, `npm run seed:local`), and waits while another folder uses it
+// (scripts/stack-lock.mjs); `node scripts/local-stack.mjs --fresh npm run e2e` does all of that.
 //
 // It exports the web app once (P5B.2), then runs the app specs with 4 workers and the admin specs with 2
 // (D-137; measured in P6.14), both against the export on port 8082. The `dev` project (specs for
@@ -18,7 +19,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { DEV_PROJECT_REF } from '../pipeline/src/env.ts';
-import { LocalStackError, ROOT, localStackEnv } from './local-stack-env.mjs';
+import { LocalStackError, ROOT, appEnv, localStackEnv } from './local-stack-env.mjs';
+import { holdStack } from './stack-lock.mjs';
 
 /**
  * Admin project workers. P6.14 measured the admin project on the local stack at 1, 2 and 4 workers:
@@ -31,6 +33,9 @@ if (extra.length > 0) extra.push('--pass-with-no-tests');
 const shell = process.platform === 'win32';
 const allMetro = !!process.env.E2E_METRO;
 
+// One run at a time on this computer: the stack, port 8082 and the fixture sweep are shared.
+await holdStack();
+
 let env;
 try {
   env = localStackEnv();
@@ -39,10 +44,7 @@ try {
   console.error(e.message);
   process.exit(1);
 }
-// The app reads its project from these two (Expo inlines them into the bundle): the local stack's.
-env.EXPO_PUBLIC_SUPABASE_URL = env.SUPABASE_LOCAL_URL;
-env.EXPO_PUBLIC_SUPABASE_ANON_KEY = env.SUPABASE_LOCAL_ANON_KEY;
-env.EXPO_NO_TELEMETRY = '1';
+Object.assign(env, appEnv(env));
 
 await requireSeed(env);
 
@@ -101,7 +103,7 @@ async function requireSeed(e) {
   const rows = res.ok ? await res.json() : [];
   if (!res.ok || rows.length === 0) {
     console.error(
-      'The local stack has no catalog. Load the seed first: `supabase db reset --local`, then `npm run seed:local`.',
+      'The local stack has no catalog. Reset it and load the seed: `node scripts/local-stack.mjs --fresh`.',
     );
     process.exit(1);
   }
