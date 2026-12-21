@@ -349,21 +349,6 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - The Phase 4 rules (idempotent, decisions don't get overwritten, gold sets are real data split into tune and test halves), the Phase 5 rules (admin writes go through audited RPCs; the admin look; tests never decide real rows) and the Phase 6 rules for workflows and purges (in `docs/PLAN_ARCHIVE.md` once Phase 6 closes) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P7.13 Article review: RPCs and the admin screen
-- **Slice:** article-review.
-- **Goal:** an admin can approve, retag, reject or hide an article link, and the queue shows the tagged ones.
-- **Deps:** P7.11.
-- **In:**
-  - RPCs in the P5.2 pattern: a read of the article links to review (headline, publisher, date, link, the company or brand, relevance, stance, categories, the model, and whether the rule showed it); a decision for approve, reject and retag; and a hide for a link the rule showed (it becomes `rejected` with the admin as reviewer, so the rule never shows it again).
-  - The screen: a table by company, newest first, the headline opening the article in a new tab, bulk approve and reject for the selected rows, and filters for stance, publisher and "shown by rule".
-  - A person's decision is never overwritten by the tagging job or removed by the cap (P7.25 tests it against these RPCs).
-- **Out:** the job and the rule (P7.25, P7.26).
-- **Files:** `supabase/migrations/`, `supabase/tests/admin_article_review.sql`, `packages/core/src/db/database.types.ts`, `app/src/app/(admin)/admin/review/`, `app/src/components/admin/review/`, `app/src/lib/admin/`, `e2e/admin-review-articles.spec.ts`, `e2e/admin-gate.spec.ts`.
-- **Load:** high memory
-- **Parallel:** no
-- **Model:** opus
-- **Verification:** the SQL test (each decision with its audit row; a non-admin refused; a hidden link stays hidden); `npm run e2e -- e2e/admin-review-articles.spec.ts e2e/admin-gate.spec.ts`; screenshots at 1280 × 800, 0 console errors.
-
 ### [ ] P7.14 App: articles on the company page
 - **Slice:** articles.
 - **Goal:** a company page lists its approved article links, the untagged ones apart from the good and the bad.
@@ -1120,3 +1105,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P7.10 Score review: the decision RPCs
 - [x] P7.11 Admin: review one company's scores on one screen
 - [x] P7.12 Method page, rating wording and the dispute route
+- [x] P7.13 Article review: RPCs and the admin screen

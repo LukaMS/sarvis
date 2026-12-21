@@ -10,6 +10,25 @@ Newest entry first.
 
 ---
 
+## 2026-12-21 — P7.13 Article review: RPCs and the admin screen (done)
+
+**What changed** (migration `20261221221916_admin_article_review`, on the hosted project too), D-181:
+- `admin_review_articles` approves, rejects or hides up to 100 links at once, all or nothing, with an audit row per link. `admin_retag_article` corrects the stance or categories and approves in the same decision. `admin_article_links` is the read behind the screen.
+- `/admin/review/articles`: links by company, newest first; the headline opens the article in a new tab; bulk approve, reject and hide; filters for stance and publisher, and a search. Four views: To review, Shown by rule, Approved, and Neutral, not shown.
+- The queue has an Articles chip and button, and groups article rows under their company or brand.
+- Reject and hide are final: there is no undo on the screen, as for the other review decisions.
+
+**Verified:** `admin_article_review.sql` 31/31 (each decision with its audit row; anon and a normal user refused; a hidden link stays hidden after the rule and the job run again); all SQL tests 936 pass. `npm run e2e -- e2e/admin-review-articles.spec.ts e2e/admin-gate.spec.ts e2e/admin-review.spec.ts` 7/7, 0 console errors in the article spec, at 1280 × 800 (`.screenshots/p713-articles-*.png`). `npm test` 1,946 pass, typecheck clean. The function bodies and grants on the hosted project match the local ones.
+
+**Good to know:**
+- The hosted project has no article links yet (P7.23 and P7.25 bring them), so the screen is empty there. It was only tried with fixture links.
+- Nothing in the database stops a job from overwriting a person's decision; P7.25 has to keep to the rule in D-181 and test it.
+- `npm run lint` fails on this machine because of old scratch files in `.cache/` (gitignored). No tracked file has an error.
+
+**Next:** P7.14. On or after 2026-12-22, P6.16 first.
+
+---
+
 ## 2026-12-21 — Plan: tasks that can run at the same time (plan only, no code)
 
 **What changed** (D-180), after the owner added `CONTROL_CENTER.md`:

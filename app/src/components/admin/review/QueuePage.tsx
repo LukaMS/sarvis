@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { articlesHref } from '../../../lib/admin/articleReviewLogic';
 import { fetchReviewQueue } from '../../../lib/admin/queue';
 import {
   QUEUE_PAGE_SIZE,
@@ -19,7 +20,7 @@ import { AdminColors, AdminType } from '../../../theme/admin';
 import { DataTable, type Column } from '../DataTable';
 import { FilterBar } from '../FilterBar';
 import { AdminLoading } from '../AdminLoading';
-import { Badge, ErrorPanel, PageHeader } from '../primitives';
+import { AdminButton, Badge, ErrorPanel, PageHeader } from '../primitives';
 
 const KIND_LABEL: Record<string, string> = {
   brand: 'Brand',
@@ -145,6 +146,15 @@ export default function QueuePage() {
             : 'Open review work, grouped by what it is about'
         }
         testID="admin-page-queue"
+        actions={
+          <AdminButton
+            label="Articles"
+            variant="secondary"
+            icon="newspaper-variant-outline"
+            onPress={() => router.push(articlesHref() as never)}
+            testID="queue-articles"
+          />
+        }
       />
       <FilterBar
         testID="queue-filter"

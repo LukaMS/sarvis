@@ -3299,3 +3299,18 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Out:** a dispute inbox in the admin portal. The privacy policy (Phase 10).
 - **Files:** `app/src/app/method.tsx`, `app/src/app/about.tsx`, `app/src/app/help.tsx`, `app/src/components/company/**`, `e2e/method.spec.ts`, `e2e/company.spec.ts`, `docs/DECISIONS.md`.
 - **Verification:** `npm run e2e -- e2e/method.spec.ts e2e/company.spec.ts e2e/navigation.spec.ts` (the page opens signed out; the rating block links to it); web and Android screenshots, 0 console errors; the owner's approval of the text and the address in DECISIONS.
+
+### P7.13 Article review: RPCs and the admin screen
+- **Slice:** article-review.
+- **Goal:** an admin can approve, retag, reject or hide an article link, and the queue shows the tagged ones.
+- **Deps:** P7.11.
+- **In:**
+  - RPCs in the P5.2 pattern: a read of the article links to review (headline, publisher, date, link, the company or brand, relevance, stance, categories, the model, and whether the rule showed it); a decision for approve, reject and retag; and a hide for a link the rule showed (it becomes `rejected` with the admin as reviewer, so the rule never shows it again).
+  - The screen: a table by company, newest first, the headline opening the article in a new tab, bulk approve and reject for the selected rows, and filters for stance, publisher and "shown by rule".
+  - A person's decision is never overwritten by the tagging job or removed by the cap (P7.25 tests it against these RPCs).
+- **Out:** the job and the rule (P7.25, P7.26).
+- **Files:** `supabase/migrations/`, `supabase/tests/admin_article_review.sql`, `packages/core/src/db/database.types.ts`, `app/src/app/(admin)/admin/review/`, `app/src/components/admin/review/`, `app/src/lib/admin/`, `e2e/admin-review-articles.spec.ts`, `e2e/admin-gate.spec.ts`.
+- **Load:** high memory
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** the SQL test (each decision with its audit row; a non-admin refused; a hidden link stays hidden); `npm run e2e -- e2e/admin-review-articles.spec.ts e2e/admin-gate.spec.ts`; screenshots at 1280 × 800, 0 console errors.

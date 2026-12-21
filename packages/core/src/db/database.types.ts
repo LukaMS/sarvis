@@ -4651,6 +4651,19 @@ export type Database = {
         Args: { p_event_id: string; p_note?: string }
         Returns: Json
       }
+      admin_article_links: {
+        Args: {
+          p_brand_id?: string
+          p_company_id?: string
+          p_limit?: number
+          p_offset?: number
+          p_publisher?: string
+          p_search?: string
+          p_stance?: string
+          p_view?: string
+        }
+        Returns: Json
+      }
       admin_brand_merge_preview: {
         Args: { p_from: string; p_into: string }
         Returns: Json
@@ -4772,8 +4785,21 @@ export type Database = {
         Args: { p_note: string; p_queue_id: number; p_status: string }
         Returns: Json
       }
+      admin_retag_article: {
+        Args: {
+          p_categories?: string[]
+          p_id: number
+          p_note?: string
+          p_stance?: string
+        }
+        Returns: Json
+      }
       admin_retract_entry: {
         Args: { p_id: string; p_note: string; p_table: string }
+        Returns: Json
+      }
+      admin_review_articles: {
+        Args: { p_decision: string; p_ids: number[]; p_note?: string }
         Returns: Json
       }
       admin_review_edge: {
