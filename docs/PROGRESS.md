@@ -10,6 +10,27 @@ Newest entry first.
 
 ---
 
+## 2026-12-21 — P7.32 Local stack: a lock, so two tasks can share it (done)
+
+**What changed** (D-183), all in `scripts/`:
+- One lock for the whole computer (`stack-lock.mjs`), taken by `local-stack.mjs`, `e2e.mjs`, `test-sql.mjs` and `db-types.mjs`. A second user waits and prints who has the stack and for how long.
+- `node scripts/local-stack.mjs --fresh <command>`: this folder's migrations, the seed, then the command, in one turn. It starts the stack if it isn't running.
+- `node scripts/local-stack.mjs --web`: a task's own web app on the local stack, on a free port from 8084 to 8086. It keeps other folders waiting until it is stopped.
+
+**Verified**, with two git worktrees:
+- `--fresh npm run test:sql` in both at once: one waited 45 s, both 951 pass. `company.spec.ts` in one while the other asked for the types check: it waited 68 s, both pass.
+- The holder killed during a `db reset`: the waiting one took over, rebuilt the stack and passed. The first try failed, which is why `--fresh` now rebuilds a half-built stack. Ctrl+C releases the lock.
+- Sign-in on 8084 beside a Metro on 8081: works, 0 console errors, requests only to the local stack (`.screenshots/p732-signed-in-8084.png`).
+- In the main folder: `company.spec.ts` 14/14, the four write checks and the pipeline e2e pass, `npm test` 1,957 pass (6 new, for the lock), typecheck clean, eslint clean on the project's folders.
+
+**Good to know:**
+- The local stack was rebuilt from scratch. All it lost was test data: one mock AI file and a package cache.
+- Bare `supabase` commands and `npm run seed:local` don't take the lock. `CLAUDE.md` tells sessions in work folders to use `--fresh`.
+
+**Next:** P6.16, on or after 2026-12-22. P8.0 can start too.
+
+---
+
 ## 2026-12-21 — P7.14 App: articles on the company page (done)
 
 **What changed** (migration `20261221223543_company_articles`, on the hosted project too), D-182:

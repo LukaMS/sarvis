@@ -349,24 +349,6 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - The Phase 4 rules (idempotent, decisions don't get overwritten, gold sets are real data split into tune and test halves), the Phase 5 rules (admin writes go through audited RPCs; the admin look; tests never decide real rows) and the Phase 6 rules for workflows and purges (in `docs/PLAN_ARCHIVE.md` once Phase 6 closes) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P7.32 Local stack: a lock, so two tasks can share it
-- **Slice:** test-infra.
-- **Goal:** tasks in different work folders can use the one local stack without breaking each other's runs.
-- **Deps:** none
-- **Origin:** the parallel plan (D-180). The stack has one database on fixed ports, the e2e serves on port 8082, and a `db reset` or a fixture sweep in one folder would break a run in another.
-- **In:**
-  - One lock for the whole computer (a file in the system temp folder, named after the stack's `project_id`), taken by everything that uses the stack through `scripts/`: `local-stack.mjs`, `e2e.mjs`, `test-sql.mjs` and `db-types.mjs`. A second user waits and says who holds it and for how long. A command started by the holder doesn't wait for itself. The lock is released on success, failure and Ctrl+C, and a lock left by a dead process is taken over.
-  - `node scripts/local-stack.mjs --fresh <command>`: under one hold of the lock, `supabase db reset --local` with this folder's migrations, the seed, then the command. Another folder may have left a different schema, so a task's checks run through it.
-  - The stack stays up between tasks: nothing runs `supabase stop` while another task is going. Record how to start it from a work folder.
-  - A free port for a task's own web server, for screenshots beside a running Metro: check that sign-in works on it, and write down the command.
-  - No change to `package.json`, a workflow or anything a scheduled job loads (the freeze).
-- **Out:** a second stack (memory).
-- **Files:** `scripts/`, `docs/COMMANDS.md`, `supabase/README.md`, `supabase/config.toml`, `CLAUDE.md`.
-- **Load:** high memory
-- **Parallel:** no
-- **Model:** opus
-- **Verification:** with two git worktrees, `--fresh npm run test:sql` started in both at once: the second waits, both pass; an e2e spec in one while the other asks for the stack; the holder killed, and the waiting one takes over; `npm run e2e -- e2e/company.spec.ts` and the pipeline write checks still pass on their own; the push's `CI` and `E2E` are green.
-
 ### [ ] P7.33 Groundwork: the shared schema and registrations for evidence, articles and AI categories
 - **Slice:** groundwork.
 - **Goal:** what P7.16 to P7.18, P7.23, P7.25 and P7.27 would each add to a shared file is on `main` first, so they can run at the same time.
@@ -1092,3 +1074,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P7.12 Method page, rating wording and the dispute route
 - [x] P7.13 Article review: RPCs and the admin screen
 - [x] P7.14 App: articles on the company page
+- [x] P7.32 Local stack: a lock, so two tasks can share it

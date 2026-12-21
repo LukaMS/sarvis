@@ -9,8 +9,9 @@
 // The outer process does nothing else, so it can always answer Ctrl+C and release the lock.
 //
 // A second user waits, and says who holds the lock and for how long. A lock whose process is gone is taken
-// over, but only once the command it was running is gone too: killing a process on Windows leaves its
-// children alive, and they would still be writing to the database.
+// over, once the script it was running is gone too. Stop a run as a whole (Ctrl+C, a session's stop button,
+// `taskkill /T`): if only the outer process is killed on Windows, programs that the script had started
+// through cmd can run on for a while without the lock.
 import { spawn, spawnSync } from 'node:child_process';
 import { readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';

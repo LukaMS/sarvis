@@ -10,8 +10,8 @@
 // another folder has it.
 //
 //   --fresh        First `supabase db reset --local` with this folder's migrations, then the seed, under
-//                  the same hold of the lock. Another folder may have left another schema. Starts the stack
-//                  if it isn't running. The command may be left out.
+//                  the same hold of the lock. Another folder may have left another schema. Starts a new stack
+//                  if none is running. The command may be left out.
 //   --web [port]   Instead of a command: this folder's own web app (Metro) on the local stack, on the first
 //                  free port from 8084 to 8086 (8081 is `npm run web`, 8082 and 8083 are the e2e's). It holds
 //                  the lock until it is stopped, and other commands from this folder join it.
@@ -73,14 +73,22 @@ try {
 function reset() {
   localStackEnv(process.env, {});
   pinStackVersions();
+  let running = true;
   try {
     readLocalStack();
   } catch (e) {
     if (!(e instanceof LocalStackError)) throw e;
-    console.log('The local stack is not running; starting it.');
-    must('supabase', ['start']);
+    running = false;
   }
-  must('supabase', ['db', 'reset', '--local']);
+  if (running) {
+    must('supabase', ['db', 'reset', '--local']);
+    return;
+  }
+  // Stopped, or half built by a reset that was killed, which `supabase start` alone refuses. Removes what
+  // is left of this stack only (config.toml's project_id); a new one replays the migrations as it starts.
+  console.log('The local stack is not running, or not completely; starting a new one.');
+  run('supabase', ['stop', '--no-backup'], { cwd: ROOT });
+  must('supabase', ['start']);
 }
 
 /** The app on this folder's code, as Playwright starts it for the e2e: without the repo-root .env. */
