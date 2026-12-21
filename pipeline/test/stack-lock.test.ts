@@ -1,27 +1,28 @@
-// The lock on the local stack (P7.32, scripts/stack-lock.mjs), with real processes and a lock file of its
+// The lock on the local stack (P7.32, scripts/stack-lock.mjs), with real processes and lock files of its
 // own: no test here takes the computer's real lock or needs the stack.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 
 const MODULE = new URL('../../scripts/stack-lock.mjs', import.meta.url).href;
 /** Far above any pid the system hands out. */
 const DEAD_PID = 2 ** 30;
 
-let dir: string;
-let lock: string;
-let log: string;
-let script: string;
+const dirs: string[] = [];
+afterAll(() => {
+  for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
+});
 
-beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'stack-lock-test-'));
-  lock = join(dir, 'stack.lock');
-  log = join(dir, 'log');
-  script = join(dir, 'user.mjs');
+/** A lock of the test's own, and a script that holds it: user.mjs <name> <ms> <exit code> [nested]. */
+function setup() {
+  const dir = mkdtempSync(join(tmpdir(), 'stack-lock-test-'));
+  dirs.push(dir);
+  const lock = join(dir, 'stack.lock');
+  const log = join(dir, 'log');
+  const script = join(dir, 'user.mjs');
   writeFileSync(log, '');
-  // Usage: user.mjs <name> <ms> <exit code> [nested]
   writeFileSync(
     script,
     `import { spawnSync } from 'node:child_process';
@@ -37,26 +38,22 @@ log('end ' + name);
 process.exit(Number(code));
 `,
   );
-});
 
-afterEach(() => rmSync(dir, { recursive: true, force: true }));
-
-function use(...args: string[]): Promise<{ code: number | null; stderr: string }> {
-  return new Promise((done) => {
-    const child = spawn(process.execPath, [script, ...args], {
-      stdio: ['ignore', 'ignore', 'pipe'],
+  const use = (...args: string[]) =>
+    new Promise<{ code: number | null; stderr: string }>((done) => {
+      const child = spawn(process.execPath, [script, ...args], {
+        stdio: ['ignore', 'ignore', 'pipe'],
+      });
+      let stderr = '';
+      child.stderr.on('data', (chunk) => (stderr += chunk));
+      child.on('close', (code) => done({ code, stderr }));
     });
-    let stderr = '';
-    child.stderr.on('data', (chunk) => (stderr += chunk));
-    child.on('close', (code) => done({ code, stderr }));
-  });
+  const lines = () => readFileSync(log, 'utf8').trim().split('\n');
+  return { lock, use, lines };
 }
 
-const lines = () => readFileSync(log, 'utf8').trim().split('\n');
-
 /** Every start is followed by its own end: nobody ran while somebody else did. */
-function expectOneAtATime(names: string[]) {
-  const seen = lines();
+function expectOneAtATime(seen: string[], names: string[]) {
   expect(seen).toHaveLength(names.length * 2);
   for (let i = 0; i < seen.length; i += 2) {
     expect(seen[i + 1]).toBe(seen[i]!.replace('start', 'end'));
@@ -66,11 +63,12 @@ function expectOneAtATime(names: string[]) {
   );
 }
 
-describe('holdStack', { timeout: 30_000 }, () => {
+describe.concurrent('holdStack', { timeout: 30_000 }, () => {
   it('runs one at a time, passes the exit code on and removes the lock', async () => {
+    const { lock, use, lines } = setup();
     const results = await Promise.all([use('a', '1500', '0'), use('b', '1500', '3')]);
     expect(results.map((r) => r.code)).toEqual([0, 3]);
-    expectOneAtATime(['a', 'b']);
+    expectOneAtATime(lines(), ['a', 'b']);
     expect(results.map((r) => r.stderr).join('')).toMatch(
       /waiting\. In use for \d+ s by `user\.mjs/,
     );
@@ -78,12 +76,14 @@ describe('holdStack', { timeout: 30_000 }, () => {
   });
 
   it("doesn't make a command wait for the one that started it", async () => {
+    const { use, lines } = setup();
     const { code, stderr } = await use('outer', '0', '0', 'nested');
     expect({ code, stderr }).toEqual({ code: 0, stderr: '' });
     expect(lines()).toEqual(['start outer', 'start nested', 'end nested', 'end outer']);
   });
 
   it("takes over a dead process's lock, one at a time when several wait for it", async () => {
+    const { lock, use, lines } = setup();
     writeFileSync(
       lock,
       JSON.stringify({
@@ -97,11 +97,12 @@ describe('holdStack', { timeout: 30_000 }, () => {
     const results = await Promise.all(['a', 'b', 'c'].map((name) => use(name, '300', '0')));
     expect(results.map((r) => r.code)).toEqual([0, 0, 0]);
     expect(results.map((r) => r.stderr).join('')).toContain('left by a process that is gone');
-    expectOneAtATime(['a', 'b', 'c']);
+    expectOneAtATime(lines(), ['a', 'b', 'c']);
     expect(existsSync(lock)).toBe(false);
   });
 
   it('waits for the command of a dead process, then takes over', async () => {
+    const { lock, use } = setup();
     const orphan = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 3000)'], {
       stdio: 'ignore',
     });
@@ -125,6 +126,7 @@ describe('holdStack', { timeout: 30_000 }, () => {
   });
 
   it("isn't fooled by a later process with the holder's pid", async () => {
+    const { lock, use } = setup();
     // This test's own pid is alive, but it started long after the lock was taken.
     writeFileSync(
       lock,
@@ -134,6 +136,7 @@ describe('holdStack', { timeout: 30_000 }, () => {
   });
 
   it('clears a half-written lock once it is old', async () => {
+    const { lock, use } = setup();
     writeFileSync(lock, '{"tok');
     const old = new Date(Date.now() - 60_000);
     utimesSync(lock, old, old);
