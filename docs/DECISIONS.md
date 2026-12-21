@@ -1638,3 +1638,15 @@ Migration `admin_article_review`; checks in `supabase/tests/admin_article_review
 - **A brand's link is grouped under the brand's current owner** in the article list, and under the brand in the queue.
 
 **Why:** the tagging job, the cap and the show rule are written later against these rows; each needs to know which rows are a person's.
+
+## D-182 Articles on the company page: what may show, and the headings — Accepted (headings: owner, 2026-12-21, P7.14)
+
+Migration `company_articles` (`get_company_articles(p_slug, p_limit)`); checks in `supabase/tests/articles_read.sql`; `app/src/components/company/CompanyArticles.tsx`.
+- **Headings (owner):** "Critical coverage" for `bad`, "Positive coverage" for `good`, "In the news" for `neutral`, in that order. They describe the article, not the company. Another screen that lists articles (stories, Phase 8) uses the same words.
+- **The read enforces the review rule itself.** A good or bad link shows only with `decision_method = 'admin'`; a neutral one with `admin` or `auto`. So a job that approves a tagged link by mistake shows nothing, and `legacy` decisions never show. P7.26's rule must write `auto`.
+- **Security definer, with the visibility rules spelled out** (as `get_product`): the company passes `private.company_shown`, the brand is active, approved and owned now. An admin gets what anon gets.
+- **One row per article.** Linked to the company and to its brand, it shows once: an admin's decision before the rule's, then the company's own link.
+- **The 30 are the newest over all three groups,** so many neutral links can push out an older reviewed one. No company has links yet; look at it when P7.26 measures how many the rule shows.
+- **The GDELT credit follows the document's source** (`documents.source_id` = `gdelt`), not the link's, which may be the tagging job's. P7.23 must write the documents under `gdelt`.
+
+**Why:** the collecting, tagging and show-rule tasks are written later against this read; each has to set the columns it looks at.

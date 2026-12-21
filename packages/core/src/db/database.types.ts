@@ -5001,6 +5001,18 @@ export type Database = {
           wiki_url: string
         }[]
       }
+      get_company_articles: {
+        Args: { p_limit?: number; p_slug: string }
+        Returns: {
+          categories: string[]
+          headline: string
+          published_at: string
+          publisher: string
+          source_key: string
+          stance: string
+          url: string
+        }[]
+      }
       get_product: {
         Args: { p_id: string }
         Returns: {
