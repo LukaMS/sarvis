@@ -4,6 +4,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { fetchCompanyDetail } from '../../../lib/admin/catalog';
+import { SUBJECT_ENTRY_TABLES } from '../../../lib/admin/entryLogic';
 import { subjectHref } from '../../../lib/admin/queueLogic';
 import { AdminColors, AdminType } from '../../../theme/admin';
 import { isFrozen } from '../../../lib/admin/editLogic';
@@ -75,7 +76,7 @@ export default function CompanyDetailPage() {
             />
             <EntriesPanel
               subject={{ table: 'companies', id: data.id }}
-              tables={['certifications', 'external_ratings', 'company_events']}
+              tables={SUBJECT_ENTRY_TABLES.companies}
               testID="company-detail-entries"
             />
             <FieldsPanel

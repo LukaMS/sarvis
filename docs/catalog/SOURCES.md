@@ -730,6 +730,20 @@ Checked **2026-12-15** (P7.3). Same method as above: terms, robots.txt and API d
 | S40 | **Mercy For Animals, Canada Animal Welfare Scorecard 2026** | 46 Canadian companies on cage-free eggs and the Better Chicken Commitment. Advocacy group: cite the facts (a percentage, "no policy") with the page and date, not its ranking. | "© 2026 Mercy For Animals, Inc. All Rights Reserved." No reuse licence (https://mercyforanimals.org/?p=107571). Terms page unread. | PDF, linked from mercyforanimals.org/canada-scorecard/. robots.txt read 2026-12-22: the PDF isn't disallowed. | **manual only** |
 | S41 | Open Wing Alliance tracker; Humane League | JavaScript site, nothing readable; no Humane League tracker found. | Not found. | No robots file (`openwingalliance.org` returns the app shell). | **not verified**: don't rely on it |
 
+**A company's own welfare page (P7.52, D-202): manual only.** One quoted sentence of at most 300 characters with a link, as the company's claim. No script fetches these pages. Terms read on 2026-12-22:
+
+| Site | What its terms say |
+|---|---|
+| mondelezinternational.com | Robots and "other automated means" are banned, although its robots.txt allows Claude by name. **Not to be fetched again**; the session read the page before it read the terms. |
+| saputo.com, ferrero.com, danone.com, mapleleaffoods.com | Personal, non-commercial use; no reproduction. Saputo and Maple Leaf Foods also ask for consent before a link. |
+| thehersheycompany.com | No reproduction; a link from a personal site needs consent. |
+| Lactalis (policy PDF), csr.saveonfoods.com | No such clause found. Save-On-Foods: Crawl-delay 10. |
+| Grupo Bimbo (report PDF) | None found: its terms are per country and the page tried was a 404. |
+| eggfarmers.ca | Non-commercial and educational use allowed. |
+| conagrabrands.com, recipeunlimited.com | Refuse automated readers (403), so terms unread. A person reads them. |
+
+The owner allowed the quote and the link on 2026-12-22, knowing this. PR Newswire bans automated access: don't use it.
+
 CCAC covers research animals, not food companies (my background knowledge, not fetched): out of scope. NFACC codes weren't checked.
 
 ### 8.3 Labour and human rights

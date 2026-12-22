@@ -8,6 +8,30 @@ Newest entry first.
 **From D-173 (P7.3's source terms, decided 2026-12-15):**
 - **BBFAW:** email the Secretariat asking for written authorisation to use the benchmark in Sarvis (it's used by hand with a citation meanwhile).
 
+**From P7.52 (2026-12-22), about 5 minutes:**
+- **Conagra and Recipe Unlimited:** their sites refuse automated readers. Open each company's animal welfare page (links in `docs/catalog/ANIMAL_WELFARE_ENTRIES.md`), then `/admin/manual-entry` → the company → **Add statement**, and paste one sentence. Both stay unrated on animal welfare until then.
+
+---
+
+## 2026-12-22 — P7.52 A company's own animal welfare page as the second document (done)
+
+**Your answer:** quote one sentence per company with a link, and all 10 prepared entries are approved (D-202).
+
+- **New entry type in the portal:** a company's own statement (page, date, one quoted sentence), for any of the five categories. It is the company's claim: context, never a signal.
+- **10 of the 12 companies done.** 24 of the 40 can now be rated on animal welfare (was 14), and 24 can get an overall score (was 20): Saputo, Ferrero, Lactalis and Grupo Bimbo are new. Gold companies with a possible overall score: 7, with Saputo.
+- **The sentences aren't in the public repo,** because most of the sites forbid reproduction. They are in the portal.
+
+**Verified**
+- `test:sql`: 1,013 pass, 0 fail, 5 skipped (dev data). `npm test`: 2,260 pass. Typecheck is clean. ESLint is clean on the repo's files; `npm run lint` here also reads old scratch files in the gitignored `.cache/` and fails on those.
+- Form on web: `admin-entry.spec` 3 pass, 0 console errors, screenshots viewed. The e2e run still exits 1, because Metro didn't start for the `dev` project (P7.53).
+- Hosted: migration `20261222223118` applied. `job catalog-evidence` inserted 10; the second run changed 0. Each of the 10 has two documents, one with a signal.
+
+**To know**
+- These 10 ratings rest on one independent voice. Federated Co-operatives' page is the weakest: a 2019 announcement with Egg Farmers of Canada.
+- The session read Mondelez's page and one PR Newswire page before it had read their terms, which ban automated access. Neither will be fetched again; nothing from PR Newswire is used.
+
+**Next:** P7.54.
+
 ---
 
 ## 2026-12-22 — P7.42 Rubric v2: the same evidence gives the same rating (done)

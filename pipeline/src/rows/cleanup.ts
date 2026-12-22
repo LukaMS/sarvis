@@ -531,6 +531,7 @@ export const DOCUMENT_LINKS: readonly { table: TableName; column: string; openOn
   { table: 'certifications', column: 'document_id' },
   { table: 'external_ratings', column: 'document_id' },
   { table: 'company_events', column: 'document_id' },
+  { table: 'company_statements', column: 'document_id' },
   { table: 'companies', column: 'wikipedia_document_id' },
 ];
 

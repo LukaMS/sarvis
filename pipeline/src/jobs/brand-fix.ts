@@ -113,6 +113,7 @@ export const COMPANY_LINKS = {
   company_scores: { column: 'company_id', key: ['category', 'method', 'review_status'] },
   document_entities: { column: 'company_id', key: ['document_id', 'brand_id'] },
   external_ratings: { column: 'company_id', key: ['scheme', 'period'] },
+  company_statements: { column: 'company_id', key: ['category', 'document_id'] },
   company_sources: { column: 'company_id', key: ['source_id'] },
   score_events: { column: 'company_id', key: null },
   stories: { column: 'company_id', key: null },
