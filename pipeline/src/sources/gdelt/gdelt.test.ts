@@ -73,6 +73,16 @@ describe('gdelt: what is searched per company', () => {
       names('Mars, Incorporated', ['Mars', 'Mars Inc.']),
       ['Mars Incorporated', 'Mars Inc'],
     ],
+    [
+      'a grocer by its short name',
+      names('Loblaw Companies', ['Loblaw Companies Ltd.']),
+      ['Loblaw'],
+    ],
+    [
+      'a phrase that is a common word',
+      names('Whole Foods Market', ['Whole Foods']),
+      ['Whole Foods Market'],
+    ],
     ['a name of two common words', names('Empire Company'), ['Empire Company']],
     [
       'no brands or predecessors',
@@ -87,6 +97,14 @@ describe('gdelt: what is searched per company', () => {
       context: ['chips', 'snacks'],
     });
     expect(queryFor(names('Old Dutch'))).toMatch(/^"Old Dutch" \(chips OR snacks\) /);
+  });
+
+  it('asks for the spellings GDELT may have indexed', () => {
+    expect(queryFor(names("Nature's Path"))).toMatch(
+      /^\("Nature's Path" OR "Natures Path" OR "Nature Path"\) /,
+    );
+    expect(queryFor(names('Nestlé'))).toMatch(/^\("Nestlé" OR "Nestle"\) /);
+    expect(headlineNames(names("Bob's Red Mill"))).toEqual(['bobs red mill', 'bob red mill']);
   });
 
   it('says why an alias is not searched', () => {
@@ -224,6 +242,9 @@ describe('gdelt: the answer', () => {
     expect(named('Metro strike ends in Toronto', names('Metro', ['Metro Inc.']))).toBe(true);
     expect(named('Lindt recalls bars', names('Lindt & Sprüngli', ['Lindt']))).toBe(true);
     expect(named('Coca - Cola moves bottling', names('The Coca-Cola Company'))).toBe(true);
+    const wholeFoods = names('Whole Foods Market', ['Whole Foods']);
+    expect(named('Whole Foods cuts prices', wholeFoods)).toBe(true);
+    expect(named('Eat whole grains', wholeFoods)).toBe(false);
     expect(named('Metropolitan news', names('Metro', ['Metro Inc.']))).toBe(false);
   });
 

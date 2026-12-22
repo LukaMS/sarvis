@@ -6,7 +6,7 @@ import type { RecordInputOf } from '@sarvis/core';
 
 import { SchemaValidationError } from '../../errors.ts';
 import type { ParseResult } from '../source.ts';
-import { type CompanyNames, searchKey, termsFor, titleNames } from './terms.ts';
+import { type CompanyNames, searchKey, spellingsOf, termsFor, titleNames } from './terms.ts';
 
 export const GDELT_KEY = 'gdelt';
 export const GDELT_JOB = 'gdelt-articles';
@@ -60,7 +60,7 @@ export function queryFor(company: CompanyNames): string | null {
   const { terms, context } = termsFor(company);
   if (terms.length === 0) return null;
   return [
-    anyOf(terms.map((t) => `"${t}"`)),
+    anyOf(terms.flatMap(spellingsOf).map((t) => `"${t}"`)),
     ...(context.length > 0 ? [anyOf(context)] : []),
     anyOf(Object.keys(LANGUAGES).map((l) => `sourcelang:${l.toLowerCase()}`)),
     anyOf(COUNTRIES.map((c) => `sourcecountry:${c}`)),

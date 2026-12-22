@@ -3,13 +3,14 @@
 //   verify how many days of the window GDELT answers for. When it is overloaded it searches a part of its
 //          index and says so nowhere, so a full or delta run stops: counted as done, its window would never
 //          be searched again. A sample or a dry run goes on with a warning
-//   plan   the first LIST_SIZE companies of admin_scoring_targets(), those marked `ready` first in a
-//          sample; a company with no distinctive name is skipped and counted
+//   plan   the first LIST_SIZE companies of admin_scoring_targets(), or the arm that is scored for them; a
+//          company with no distinctive name is skipped and counted
 //   fetch  one article-list query per company, for the days since the last completed run (`delta`) or
-//          the whole 3 months (`full`, a sample, and a company with no article yet). The answer is
+//          the whole 3 months (`full`, a sample, or a company with no article yet). The answer is
 //          stored only when it differs from the company's stored ones (DATA_MODEL §5)
-//   parse  the articles whose headline names the company: up to 50 `documents` (kind `news`: address, headline, date, domain, language) and the link of
-//          each to the company as an `article_candidates` row, for the tagging job (P7.25)
+//   parse  the articles whose headline names the company: up to 50 `documents` (kind `news`: address,
+//          headline, date, domain, language), and the link of each to the company as an
+//          `article_candidates` row for the tagging job (P7.25)
 //
 // An article's page is never fetched. GDELT allows one request per 5 seconds (`sources.rate_limit_per_sec`
 // 0.2) and also answers 429 when it is busy, so a 429 is waited out a few times before the run stops. A run
@@ -54,7 +55,18 @@ export { GDELT_JOB, GDELT_KEY, GDELT_VERSION } from './map.ts';
 
 /** The scoring list: the first 40 top parents by products (docs/catalog/SCORING_LIST.md, P7.5). */
 export const LIST_SIZE = 40;
-/** The companies SCORING_LIST marks `ready`, its first batch first: what a sample takes. */
+/**
+ * Groups whose rating goes on the arm that sells the products (owner, 2026-12-21; SCORING_LIST, "Score on the
+ * arm"), so the arm's news is what counts. The top parent is what admin_scoring_targets() gives.
+ */
+const SCORED_ON: Readonly<Record<string, string>> = {
+  'wittington-investments-ca': 'loblaw-companies',
+  'george-weston-limited': 'loblaw-companies',
+  'jim-pattison-group': 'pattison-food-group',
+  amazon: 'whole-foods-market',
+  'fairfax-financial': 'recipe-unlimited',
+};
+/** SCORING_LIST's first batch, then the others it marked `ready` in P7.5: what a sample takes first. */
 const READY = [
   'empire-company',
   'metro',
@@ -110,26 +122,30 @@ export function gdeltReads(db: ServiceClient): GdeltReads {
           targets.error,
         );
       }
-      const ids = targets.data.map((t) => t.company_id);
+      const wanted = targets.data.flatMap((t) => [t.slug, SCORED_ON[t.slug] ?? []].flat());
       const rows = await selectIn(
         db,
         'companies',
         'id, slug, name, legal_name, aliases',
-        'id',
-        ids,
+        'slug',
+        wanted,
+        (q) => q.eq('status', 'active').eq('review_status', 'approved'),
       );
-      const byId = new Map(rows.map((r) => [r.id as string, r]));
-      return ids.flatMap((id) => {
-        const r = byId.get(id);
-        if (!r) return [];
-        return {
-          id,
-          slug: r.slug as string,
-          name: r.name as string,
-          legalName: r.legal_name as string | null,
-          aliases: r.aliases as string[],
-        };
-      });
+      const bySlug = new Map(rows.map((r) => [r.slug as string, r]));
+      const scored = targets.data.map(
+        (t) => bySlug.get(SCORED_ON[t.slug] ?? '') ?? bySlug.get(t.slug),
+      );
+      return [...new Set(scored)].flatMap((r) =>
+        r
+          ? {
+              id: r.id as string,
+              slug: r.slug as string,
+              name: r.name as string,
+              legalName: r.legal_name as string | null,
+              aliases: r.aliases as string[],
+            }
+          : [],
+      );
     },
     lastRunAt: (sourceId) => createSupabaseRunStore(db).lastCaughtUpAt(sourceId, GDELT_JOB),
     async hasArticles(companyId) {
