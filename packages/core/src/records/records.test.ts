@@ -208,6 +208,33 @@ const CASES: { [K in RecordKind]: Case<K> } = {
       'url',
     ],
   },
+  company_evidence: {
+    valid: {
+      document_url_normalized: 'https://www.worldbenchmarkingalliance.org/company/saputo',
+      company_slug: 'saputo',
+      category: 'environment',
+      origin: 'independent',
+      counted_as: 'wba-food-agriculture',
+      signal: 'P',
+      passages: ['Food and Agriculture Benchmark 18.0/100'],
+      matched_on: 'website: saputo.com',
+      ...prov,
+      method: 'import',
+    },
+    invalid: [
+      {
+        document_url_normalized: 'https://www.worldbenchmarkingalliance.org/company/saputo',
+        company_slug: 'saputo',
+        category: 'overall',
+        origin: 'independent',
+        counted_as: 'wba-food-agriculture',
+        passages: ['Food and Agriculture Benchmark 18.0/100'],
+        matched_on: 'website: saputo.com',
+        ...prov,
+      },
+      'category',
+    ],
+  },
   article_candidate: {
     valid: {
       document_url_normalized: 'https://cbc.ca/news/business/story',
@@ -453,5 +480,28 @@ describe('document summary and company enrichment', () => {
       fields: { name: 'Mars' },
     });
     expect(unknown.success).toBe(false);
+  });
+});
+
+describe('company evidence', () => {
+  const evidence = (over: Record<string, unknown>) =>
+    RECORD_SCHEMAS.company_evidence.safeParse({ ...CASES.company_evidence.valid, ...over });
+
+  it.each([
+    ['an unknown signal', { signal: 'X' }, 'signal'],
+    ['no passage', { passages: [] }, 'passages'],
+    ['an empty passage', { passages: ['a', ''] }, 'passages'],
+    ['six passages', { passages: ['a', 'b', 'c', 'd', 'e', 'f'] }, 'passages'],
+    ['over 4,000 characters', { passages: ['x'.repeat(2001), 'y'.repeat(2000)] }, 'passages'],
+    ['no matching key', { matched_on: '' }, 'matched_on'],
+    ['a model as the method', { method: 'ai' }, 'method'],
+  ])('refuses %s', (_, over, path) => {
+    const result = evidence(over);
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.path[0]).toBe(path);
+  });
+
+  it('takes evidence with no signal: the model classifies it', () => {
+    expect(evidence({ signal: null }).success).toBe(true);
   });
 });

@@ -20,6 +20,8 @@ export interface BrandSeed {
   existing: boolean;
   spellings: string[];
   citation: string;
+  /** When the citation was read, if not with the first list (CITATIONS_READ_AT). */
+  read_at?: string;
 }
 
 /** A company the list needs that no source has created yet. Written by the job, then approved. */
@@ -33,6 +35,8 @@ export interface CompanySeed {
   headquarters: string;
   wikipedia_title: string | null;
   citation: string;
+  /** When the citation was read, if not with the first list (CITATIONS_READ_AT). */
+  read_at?: string;
 }
 
 /** A missing parent edge, so a store company's brands reach their group. */
@@ -43,6 +47,8 @@ export interface ParentEdgeSeed {
   share_pct: number | null;
   valid_from: string | null;
   citation: string;
+  /** When the citation was read, if not with the first list (CITATIONS_READ_AT). */
+  read_at?: string;
 }
 
 /** When the citations were read: the `fetched_at` of every row the job writes. */

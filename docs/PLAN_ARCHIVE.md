@@ -3462,3 +3462,62 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - **Parallel:** no
 - **Model:** opus
 - **Verification:** SQL tests for each new table and column (as `anon`: nothing readable; `ai_audit.sql` accepts `classify_category` and still refuses an unknown purpose); `npm run test:sql` on a fresh stack; each placeholder exits with its message and code 1; `run off --sample 5 --dry-run` and `chain derived` still work on the local stack (the scheduled jobs load these files); `list_migrations` matches the local files; the hosted tables exist with 0 rows.
+
+### P7.15 🟡 Apply the scoring-list corrections
+- **Slice:** scoring.
+- **Goal:** the first 40 scoring targets are the right companies under the right names before a rating is attached to them.
+- **Deps:** P7.5, P6.16.
+- **In:**
+  - 🟡 The owner approves the corrections in `docs/catalog/SCORING_LIST.md`, as with the brand audit (P4.25).
+  - Apply them the way the earlier audits did: the `brand-fix` list for brand and owner corrections; a merge of a legacy twin into its Wikidata row where the pair is one company (say per pair which slug survives: `/company/<slug>` is public); country and name fixes with `manual` provenance and a citation. Every change has an `audit_log` row, and a lock where the next Wikidata run would undo it.
+  - A merge moves `company_evidence` and `article_candidates` to the surviving row by itself (trigger on `companies.merged_into_id`, D-186). `document_entities`, scores, certifications and the other company tables are this task's to move.
+  - Run `admin_scoring_targets()` again and update SCORING_LIST: each of the 40 is `ready`, or the reason it stays out.
+- **Out:** companies beyond the 40.
+- **Files:** `pipeline/src/jobs/brand-fix-list.ts`, `pipeline/src/jobs/brand-fix.ts`, `pipeline/src/jobs/brand-fix.test.ts`, `docs/catalog/SCORING_LIST.md`, `docs/catalog/BRAND_AUDIT.md`, `docs/notes/P7.15.md`.
+- **Model:** opus
+- **Verification:** `job brand-fix --dry-run`, the run, then a second run that changes 0; each corrected row before and after in PROGRESS; the derived chain with `--dry-run` reports nothing unexpected; no edge a person decided is changed.
+
+### P7.16 Evidence (a): the evidence record and the first source
+- **Slice:** evidence.
+- **Goal:** evidence about a company is fetched once, stored with its provenance, and readable by the scorer and by the citation check.
+- **Deps:** P7.3, P7.7, P7.33, P6.16.
+- **In:**
+  - The evidence table and how its text is kept come from P7.33: use them as decided there.
+  - A pipeline source for the first automated source on P7.3's list, in the Phase 3 pattern (polite client, robots, cache, raw store, validation, an idempotent upsert on `documents.url_normalized`, provenance), run for the scoring list only, with `--sample` and `--dry-run`.
+  - Joining a register's entity to our company uses the key P7.3 named (a registry number, a CIK, the exact legal name). A fuzzy name match is never accepted alone. A subsidiary's evidence attaches to the subsidiary and counts toward its top parent's score.
+  - What the catalog holds already becomes evidence the same way: Wikipedia summaries (context only), SEC filings, and approved `certifications`, `external_ratings` and `company_events` with their documents.
+  - Raw retention for evidence files (DATA_MODEL §5 has no line for them): kept while a pending or published score cites the document.
+- **Out:** the other sources (P7.17). Scoring (P7.18).
+- **Files:** `pipeline/src/sources/evidence/`, `pipeline/src/db/writers/`, `pipeline/src/raw/`, `packages/core/src/records/`, `docs/notes/P7.16.md`.
+- **Model:** opus
+- **Verification:** unit tests on recorded responses; on the local stack the source runs twice and the second run writes 0 rows; on the hosted project `--sample 10 --dry-run`, then the 10 gold companies (all `ready`, so P7.15 needn't be done): documents per company, 5 example records with their passages, validation failures; `raw cleanup --dry-run` keeps a cited file; table sizes.
+
+### P7.23 GDELT: articles for the scoring list
+- **Slice:** articles.
+- **Goal:** recent news links about the scoring-list companies are in `documents`, from GDELT.
+- **Deps:** P7.4, P7.5, P7.33, P6.16.
+- **In:**
+  - A pipeline source `gdelt` (its `sources` row exists): one DOC 2.0 query per company for the days since the last run (the API searches a rolling 3 months, so the weekly schedule must not skip; the first run takes the 3 months), with the country and language limits and the rate P7.4 recorded. A raw response is stored only when its content hash changed (DATA_MODEL §5).
+  - Stored per article: URL, title, date seen, domain, language, `kind = 'news'`. No text. Upsert on `url_normalized`.
+  - The query per company: its name and the aliases that are distinctive. A name that is a common word ("Metro", "Mars", "Empire") needs a qualifier or is skipped, with a count. Measure hits per company on a sample before the full list.
+  - The link to a company is written to the candidate stage from P7.33. Its writer lives in the source's own folder.
+  - A cap of 50 new articles per company per run, newest first, so one news storm can't fill the table.
+- **Out:** fetching an article's page (never). The schedule (P7.29).
+- **Files:** `pipeline/src/sources/gdelt/`, `docs/notes/P7.23.md`.
+- **Model:** opus
+- **Verification:** unit tests on recorded responses; on the local stack two runs, the second writing 0 rows; on the hosted project `run gdelt --sample 10 --dry-run`, then the sample (companies marked `ready` in SCORING_LIST): articles per company, 5 example records, the domains seen with counts (for the allow-list), validation failures; table bytes.
+
+### P7.27 AI categories: measure on the gold sample
+- **Slice:** ai-categories.
+- **Goal:** know whether a model can categorise the products the rules left out at 95% precision, and what the full run would cost, before anything is applied.
+- **Deps:** P7.2, P7.33, P6.16.
+- **In:**
+  - 47,613 active products have no category (2026-12-15). The owner approved a one-off run with a hard cap of US$5 (D-080), applied only at 95% precision on `docs/catalog/gold/category.csv` (200 rows), the bar the name rules met.
+  - `classify_category` is in `ai_calls.purpose` since P7.33. `category_rule` 50 is the AI's code (TAXONOMY §4).
+  - `job categorize-ai`: batches of product names (with brand and quantity text) and the taxonomy's leaf list, as quoted material; the answer per product is a leaf slug from the list or "unknown", checked against the list. A shorter leaf list per aisle, or prompt caching, if the documentation shows it cuts the cost.
+  - Measure on the gold rows the rules leave without a category, tune half then test half: precision of the answered rows, the share answered, and both by aisle. "Unknown" isn't an error. Try an agreement filter (two cheap runs must agree) if it lifts precision over the bar.
+  - The cost of the full run from the measured tokens per product, against the US$5 and the monthly US$10.
+- **Out:** writing categories (P7.28).
+- **Files:** `pipeline/src/jobs/categorize-ai.ts`, `pipeline/src/jobs/categorize-ai.test.ts`, `pipeline/src/eval/category-ai.ts`, `pipeline/src/eval/category-ai.test.ts`, `docs/catalog/TAXONOMY.md`, `docs/notes/P7.27.md`.
+- **Model:** opus
+- **Verification:** the precision table for both halves with intervals; the spend so far and the projected cost of the full run; unit tests on the mock (a slug off the list is rejected; "unknown" writes nothing).

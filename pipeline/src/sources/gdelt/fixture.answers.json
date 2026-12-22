@@ -1,0 +1,702 @@
+{
+  "walmart": {
+    "articles": [
+      {
+        "url": "https://www.wtae.com/article/north-versailles-organization-toys-after-toys-for-tots-pickup-missing/74763706",
+        "url_mobile": "",
+        "title": "Organization receives toys after original toy pickup goes missing",
+        "seendate": "20261222T011500Z",
+        "socialimage": "https://kubrick.htvapps.com/vidthumb/4c1ab1f9-1c4e-4303-8416-c39a32168a38/a7c974e8-c45d-49f5-a7cc-f925fe4220b7.jpg?crop=0.743xw%3A0.743xh%3B0.167xw%2C0.0260xh",
+        "domain": "wtae.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.kuaf.com/show/ozarks-at-large/2026-12-21/pryor-center-archives-christmas-in-arkansas-through-the-years",
+        "url_mobile": "https://www.kuaf.com/show/ozarks-at-large/2026-12-21/pryor-center-archives-christmas-in-arkansas-through-the-years?_amp=true",
+        "title": "Pryor Center archives : Christmas in Arkansas through the years",
+        "seendate": "20261222T011500Z",
+        "socialimage": "https://npr-production-npr.s3.us-east-1.amazonaws.com/brightspot/74/8c/0ef28b5745aabffc3af383e9f83a/new-grove-100.png",
+        "domain": "kuaf.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://600kcol.iheart.com/content/2026-12-21-christmas-closures-whats-open-and-closed/",
+        "url_mobile": "",
+        "title": "Christmas Closures : What Open And Closed | NewsTalk 600 KCOL",
+        "seendate": "20261222T011500Z",
+        "socialimage": "https://i.iheart.com/v3/re/assets.getty/6b29a37ce21f1d1dcb229441?ops=gravity(%22north%22),fit(1200,675),quality(65)",
+        "domain": "600kcol.iheart.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.insideottawavalley.com/news/costco-cadbury-recall-canada/article_b420412e-f893-58a2-aa07-883d8c5563a1.html",
+        "url_mobile": "",
+        "title": "Costco recalls Cadbury treats over undeclared pistachio",
+        "seendate": "20261222T011500Z",
+        "socialimage": "https://bloximages.chicago2.vip.townnews.com/insideottawavalley.com/content/tncms/assets/v3/editorial/4/ca/4ca8669b-5b75-5a58-9073-97dc024fec97/6b299a6dd3b24.image.png?crop=1752%2C920%2C0%2C131",
+        "domain": "insideottawavalley.com",
+        "language": "English",
+        "sourcecountry": "Canada"
+      },
+      {
+        "url": "https://wham1180.iheart.com/content/2026-12-21-christmas-closures-whats-open-and-closed/",
+        "url_mobile": "",
+        "title": "Christmas Closures : What Open And Closed | NewsRadio WHAM 1180",
+        "seendate": "20261222T011500Z",
+        "socialimage": "https://i.iheart.com/v3/re/assets.getty/6b29a37ce21f1d1dcb229441?ops=gravity(%22north%22),fit(1200,675),quality(65)",
+        "domain": "wham1180.iheart.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.mitchellrepublic.com/news/local/vintage-phone-booth-brings-a-little-christmas-magic-to-delmont",
+        "url_mobile": "",
+        "title": "Vintage phone booth brings a little Christmas magic to Delmont",
+        "seendate": "20261222T011500Z",
+        "socialimage": "https://forum-communications-production-web.s3.us-west-2.amazonaws.com/brightspot/3a/66/69aa81a144598d4846e9e4952cf2/9a9a6774.JPG",
+        "domain": "mitchellrepublic.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://woodradio.iheart.com/content/2026-12-21-christmas-closures-whats-open-and-closed/",
+        "url_mobile": "",
+        "title": "Christmas Closures : What Open And Closed | Newsradio WOOD 1300 and 106 . 9 FM",
+        "seendate": "20261222T011500Z",
+        "socialimage": "https://i.iheart.com/v3/re/assets.getty/6b29a37ce21f1d1dcb229441?ops=gravity(%22north%22),fit(1200,675),quality(65)",
+        "domain": "woodradio.iheart.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://wmmbam.iheart.com/content/2026-12-21-christmas-closures-whats-open-and-closed/",
+        "url_mobile": "",
+        "title": "Christmas Closures : What Open And Closed",
+        "seendate": "20261221T233000Z",
+        "socialimage": "https://i.iheart.com/v3/re/assets.getty/6b29a37ce21f1d1dcb229441?ops=gravity(%22north%22),fit(1200,675),quality(65)",
+        "domain": "wmmbam.iheart.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://wdov.iheart.com/content/2026-12-21-christmas-closures-whats-open-and-closed/",
+        "url_mobile": "",
+        "title": "Christmas Closures : What Open And Closed | News Radio 1410 WDOV",
+        "seendate": "20261221T233000Z",
+        "socialimage": "https://i.iheart.com/v3/re/assets.getty/6b29a37ce21f1d1dcb229441?ops=gravity(%22north%22),fit(1200,675),quality(65)",
+        "domain": "wdov.iheart.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://wmeq.iheart.com/content/2026-12-21-christmas-closures-whats-open-and-closed/",
+        "url_mobile": "",
+        "title": "Christmas Closures : What Open And Closed | NewsTalk WMEQ",
+        "seendate": "20261221T233000Z",
+        "socialimage": "https://i.iheart.com/v3/re/assets.getty/6b29a37ce21f1d1dcb229441?ops=gravity(%22north%22),fit(1200,675),quality(65)",
+        "domain": "wmeq.iheart.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.ghanamma.com/2026/12/21/gop-led-congress-tackles-its-last-priorities-and-israels-protests-turn-violent-22/",
+        "url_mobile": "",
+        "title": "GOP - led Congress tackles its last priorities . And , Israel protests turn violent – Ghanamma . com",
+        "seendate": "20261221T233000Z",
+        "socialimage": "",
+        "domain": "ghanamma.com",
+        "language": "English",
+        "sourcecountry": "Ghana"
+      },
+      {
+        "url": "https://wjdx.iheart.com/content/2026-12-21-christmas-closures-whats-open-and-closed/",
+        "url_mobile": "",
+        "title": "Christmas Closures : What Open And Closed",
+        "seendate": "20261221T233000Z",
+        "socialimage": "https://i.iheart.com/v3/re/assets.getty/6b29a37ce21f1d1dcb229441?ops=gravity(%22north%22),fit(1200,675),quality(65)",
+        "domain": "wjdx.iheart.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://newsradio1470.iheart.com/content/2026-12-21-christmas-closures-whats-open-and-closed/",
+        "url_mobile": "",
+        "title": "Christmas Closures : What Open And Closed",
+        "seendate": "20261221T233000Z",
+        "socialimage": "https://i.iheart.com/v3/re/assets.getty/6b29a37ce21f1d1dcb229441?ops=gravity(%22north%22),fit(1200,675),quality(65)",
+        "domain": "newsradio1470.iheart.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://945wpti.iheart.com/content/2026-12-21-christmas-closures-whats-open-and-closed/",
+        "url_mobile": "",
+        "title": "Christmas Closures : What Open And Closed",
+        "seendate": "20261221T233000Z",
+        "socialimage": "https://i.iheart.com/v3/re/assets.getty/6b29a37ce21f1d1dcb229441?ops=gravity(%22north%22),fit(1200,675),quality(65)",
+        "domain": "945wpti.iheart.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.republicanherald.com/2026/12/21/needoh-squishy-hit/",
+        "url_mobile": "",
+        "title": "Why NeeDoh squishies have made  every month like Christma for small toy stores",
+        "seendate": "20261221T233000Z",
+        "socialimage": "https://www.republicanherald.com/wp-content/uploads/2026/12/NeeDoh_Squishy_Hit_946_9-1.jpg",
+        "domain": "republicanherald.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.courant.com/2026/12/21/needoh-squishy-hit/",
+        "url_mobile": "",
+        "title": "Why NeeDoh squishies have made  every month like Christma for small toy stores",
+        "seendate": "20261221T233000Z",
+        "socialimage": "https://www.courant.com/wp-content/uploads/2026/12/NeeDoh_Squishy_Hit_946_9-1.jpg",
+        "domain": "courant.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://wsyr.iheart.com/content/2026-12-21-christmas-closures-whats-open-and-closed/",
+        "url_mobile": "",
+        "title": "Christmas Closures : What Open And Closed",
+        "seendate": "20261221T231500Z",
+        "socialimage": "https://i.iheart.com/v3/re/assets.getty/6b29a37ce21f1d1dcb229441?ops=gravity(%22north%22),fit(1200,675),quality(65)",
+        "domain": "wsyr.iheart.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://powertalk967.iheart.com/content/2026-12-21-christmas-closures-whats-open-and-closed/",
+        "url_mobile": "",
+        "title": "Christmas Closures : What Open And Closed",
+        "seendate": "20261221T231500Z",
+        "socialimage": "https://i.iheart.com/v3/re/assets.getty/6b29a37ce21f1d1dcb229441?ops=gravity(%22north%22),fit(1200,675),quality(65)",
+        "domain": "powertalk967.iheart.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://kwhn.iheart.com/content/2026-12-21-christmas-closures-whats-open-and-closed/",
+        "url_mobile": "",
+        "title": "Christmas Closures : What Open And Closed | NewsTalk 1320 KWHN",
+        "seendate": "20261221T231500Z",
+        "socialimage": "https://i.iheart.com/v3/re/assets.getty/6b29a37ce21f1d1dcb229441?ops=gravity(%22north%22),fit(1200,675),quality(65)",
+        "domain": "kwhn.iheart.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.citizensvoice.com/2026/12/21/needoh-squishy-hit/",
+        "url_mobile": "",
+        "title": "Why NeeDoh squishies have made  every month like Christma for small toy stores",
+        "seendate": "20261221T231500Z",
+        "socialimage": "https://www.citizensvoice.com/wp-content/uploads/2026/12/NeeDoh_Squishy_Hit_946_9-1.jpg",
+        "domain": "citizensvoice.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://sfist.com/2026/12/21/anthropic-co-founder-daniela-amodei-becomes-richest-self-made-woman-in-america/",
+        "url_mobile": "",
+        "title": "Anthropic Co - Founder Daniela Amodei Becomes Richest  Self - Made  Woman in America",
+        "seendate": "20261221T231500Z",
+        "socialimage": "https://img.sfist.com/2026/12/GettyImages-2278648478.jpg",
+        "domain": "sfist.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.aol.com/articles/ikea-set-open-200-smaller-215016000.html",
+        "url_mobile": "",
+        "title": "IKEA set to open 200 smaller stores in the coming years - here is where",
+        "seendate": "20261221T231500Z",
+        "socialimage": "https://hermes.media.static.aol.com/media/2026/12/21/44074858-2f23-34d0-af1e-e3483441ac8b/28220c42-0ee0-4c1c-b001-ed3fea6873ad.jpg",
+        "domain": "aol.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.mcall.com/2026/12/21/needoh-squishy-hit/",
+        "url_mobile": "",
+        "title": "Why NeeDoh squishies have made  every month like Christma for small toy stores",
+        "seendate": "20261221T231500Z",
+        "socialimage": "https://www.mcall.com/wp-content/uploads/2026/12/NeeDoh_Squishy_Hit_946_9-1.jpg",
+        "domain": "mcall.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.thedailymeal.com/2346156/serving-plates-walmart-party/",
+        "url_mobile": "",
+        "title": "These 15 Serving Plates From Walmart Are Worthy Of Your Next Party",
+        "seendate": "20261221T231500Z",
+        "socialimage": "https://www.thedailymeal.com/img/gallery/these-15-serving-plates-from-walmart-are-worthy-of-your-next-party/l-intro-1797295388.jpg",
+        "domain": "thedailymeal.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.northernpublicradio.org/2026-12-21/gop-led-congress-tackles-its-last-priorities-and-israels-protests-turn-violent",
+        "url_mobile": "",
+        "title": "GOP - led Congress tackles its last priorities . And , Israel protests turn violent",
+        "seendate": "20261221T131500Z",
+        "socialimage": "https://npr-production-npr.s3.us-east-1.amazonaws.com/brightspot/af/73/5be1c0364538ba84cc795b65a564/gettyimages-2309420741.jpg",
+        "domain": "northernpublicradio.org",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.wglt.org/2026-12-21/gop-led-congress-tackles-its-last-priorities-and-israels-protests-turn-violent",
+        "url_mobile": "",
+        "title": "GOP - led Congress tackles its last priorities . And , Israel protests turn violent",
+        "seendate": "20261221T131500Z",
+        "socialimage": "https://npr-production-npr.s3.us-east-1.amazonaws.com/brightspot/af/73/5be1c0364538ba84cc795b65a564/gettyimages-2309420741.jpg",
+        "domain": "wglt.org",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.ksmu.org/2026-12-21/struggling-americans-turn-to-buy-now-pay-later-loans-for-groceries",
+        "url_mobile": "https://www.ksmu.org/2026-12-21/struggling-americans-turn-to-buy-now-pay-later-loans-for-groceries?_amp=true",
+        "title": "Struggling Americans turn to  buy now , pay later  loans for groceries",
+        "seendate": "20261221T131500Z",
+        "socialimage": "https://npr-production-npr.s3.us-east-1.amazonaws.com/brightspot/74/8e/22e616ec4216ba10bffcd3d2f08e/bnpl-loans-woo-woa-0795.jpg",
+        "domain": "ksmu.org",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.firstalert4.com/2026/12/21/children-choose-their-christmas-gifts-with-shop-with-cop-north-county/",
+        "url_mobile": "https://www.firstalert4.com/2026/12/21/children-choose-their-christmas-gifts-with-shop-with-cop-north-county/?outputType=amp",
+        "title": "Children choose their Christmas gifts with Shop with a Cop in North County",
+        "seendate": "20261221T061500Z",
+        "socialimage": "https://gray-kmov-prod.gtv-cdn.com/resizer/v2/KJO6YZCPIBH2XIKUKRGTCVMY2M.jpg?auth=2a425a69806ea78a00a4c2dd5f735bf97e9e031134c30bbd2c3d67766bc5998d&smart=true",
+        "domain": "firstalert4.com",
+        "language": "English",
+        "sourcecountry": ""
+      },
+      {
+        "url": "https://www.bramptonguardian.com/opinion/columnists/frozen-juice-comparison-shopping-ontario/article_3f551eb0-4c38-502a-b850-740a5446a7c5.html",
+        "url_mobile": "",
+        "title": "Old Orchard limeade vs . Minute Maid : Which tastes better ? ",
+        "seendate": "20261220T174500Z",
+        "socialimage": "https://bloximages.chicago2.vip.townnews.com/bramptonguardian.com/content/tncms/assets/v3/editorial/e/87/e8765853-81e7-5bf4-a0a5-16d32b3c57a0/6b245b65159f6.image.jpg?crop=1662%2C873%2C0%2C187",
+        "domain": "bramptonguardian.com",
+        "language": "English",
+        "sourcecountry": "Canada"
+      },
+      {
+        "url": "https://www.wgauradio.com/news/business/why-needoh-squishies/UISSEOTCXAYHLEYWVLMAHPFGHY/",
+        "url_mobile": "https://www.wgauradio.com/news/business/why-needoh-squishies/UISSEOTCXAYHLEYWVLMAHPFGHY/?outputType=amp",
+        "title": "NeeDoh toys spend a second Christmas as a squishy sensation",
+        "seendate": "20261219T083000Z",
+        "socialimage": "https://cmg-cmg-rd-20015-prod.cdn.arcpublishing.com/resizer/v2/https%3A%2F%2Fcloudfront-us-east-1.images.arcpublishing.com%2Fcmg%2FJJ4EINO7HEY6TJKGTSCGXC6WMU.jpg?auth=7229235996a4fd25be091a63d2236c0ca6cd1f2e9206942c932f55496c5ee459&smart=true",
+        "domain": "wgauradio.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://foodpoisoningbulletin.com/2026/top-10-2026-outbreaks-number-10-greenwise-blueberries-e-coli/",
+        "url_mobile": "",
+        "title": "Top 10 2026 Outbreaks : Number 10 , Greenwise Blueberries E . coli",
+        "seendate": "20261219T083000Z",
+        "socialimage": "https://foodpoisoningbulletin.com/wp-content/uploads/GreenWise-Frozen-Blueberries-1.jpg",
+        "domain": "foodpoisoningbulletin.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.nvdaily.com/associated_press_national/what-to-know-about-elizabeth-holmes-and-her-fight-to-get-her-fraud-conviction-thrown/article_3d303807-63c0-5de0-88e8-b8bc753f726e.html",
+        "url_mobile": "",
+        "title": "What to know about Elizabeth Holmes and her fight to get her fraud conviction thrown out",
+        "seendate": "20261219T010000Z",
+        "socialimage": "https://bloximages.newyork1.vip.townnews.com/nvdaily.com/content/tncms/assets/v3/editorial/a/43/a437ffb1-598f-5bcc-965b-e0c15503c640/6b24b83f86796.image.jpg?crop=1763%2C926%2C0%2C124",
+        "domain": "nvdaily.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://wgan.com/news/030030-what-to-know-about-elizabeth-holmes-and-her-fight-to-get-her-fraud-conviction-thrown-out/",
+        "url_mobile": "",
+        "title": "What to know about Elizabeth Holmes and her fight to get her fraud conviction thrown out",
+        "seendate": "20261219T010000Z",
+        "socialimage": "https://news.sagacom.com/wp-content/blogs.dir/3/files/2026/12/AP26352164262755-620x400.jpg",
+        "domain": "wgan.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.kelownadailycourier.ca/business_news/national_business/article_227311ed-4bb9-5014-af89-441e2d7ca03c.html",
+        "url_mobile": "",
+        "title": "What to know about Elizabeth Holmes and her fight to get her fraud conviction thrown out",
+        "seendate": "20261219T010000Z",
+        "socialimage": "https://bloximages.newyork1.vip.townnews.com/kelownadailycourier.ca/content/tncms/assets/v3/editorial/c/d7/cd763c29-0c33-5365-9cb8-bef36754f2bb/6b25ad56463b1.image.jpg?crop=640%2C336%2C0%2C45",
+        "domain": "kelownadailycourier.ca",
+        "language": "English",
+        "sourcecountry": "Canada"
+      },
+      {
+        "url": "https://mymotherlode.com/news/national/11401039/what-to-know-about-elizabeth-holmes-and-her-fight-to-get-her-fraud-conviction-thrown-out.html",
+        "url_mobile": "https://mymotherlode.com/news/national/11401039/what-to-know-about-elizabeth-holmes-and-her-fight-to-get-her-fraud-conviction-thrown-out.html/amp",
+        "title": "What to know about Elizabeth Holmes and her fight to get her fraud conviction thrown out",
+        "seendate": "20261219T010000Z",
+        "socialimage": "https://mymotherlode.com/wp-content/uploads/2026/12/AP_c56082bba39b4bb7993f47bd29d04644_de238242eb.jpg",
+        "domain": "mymotherlode.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.fool.com/investing/2026/12/17/costcos-earnings-jumped-26-is-the-stock-a-buy-before-2027/",
+        "url_mobile": "",
+        "title": "Costco Earnings Jumped 26 %. Is the Stock a Buy Before 2027 ? ",
+        "seendate": "20261217T100000Z",
+        "socialimage": "https://cdn.content.foolcdn.com/images/1umn9qeh/production/aac38bc34108cae6bbccafa67dad76c3ff35f254-1747x1165.jpg",
+        "domain": "fool.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.murrayledger.com/news/ccso-no-one-hurt-after-mpd-involved-collision/article_4c3162fe-9c44-4e86-bfa9-1522cf65bfe3.html",
+        "url_mobile": "",
+        "title": "CCSO : No one hurt after MPD - involved collision",
+        "seendate": "20261217T100000Z",
+        "socialimage": "https://bloximages.chicago2.vip.townnews.com/murrayledger.com/content/tncms/custom/image/4ab9259e-180e-11e8-a1f9-d7f250d0b5d7.png",
+        "domain": "murrayledger.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.retaildive.com/news/walmart-completes-twenty-five-rapid-store-remodels-2026/886026/",
+        "url_mobile": "",
+        "title": "Walmart completes over 25 rapid store remodels",
+        "seendate": "20261216T211500Z",
+        "socialimage": "https://imgproxy.divecdn.com/docchog7L4B-dz5ex7SpLAOu7bbIrnaUPQY4VYf0MT0/g:ce/rs:fit:770:435/Z3M6Ly9kaXZlc2l0ZS1zdG9yYWdlL2RpdmVpbWFnZS9XYWxtYXJ0X3N0b3JlX2Zyb250X2R1cmluZ19hX3N0b3JlX3JlbW9kZWwuanBn.webp",
+        "domain": "retaildive.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://wblm.com/ixp/698/p/costco-scarborough-maine-food-court-membership/",
+        "url_mobile": "",
+        "title": "Costco in Scarborough , Maine , Adds Two New Food Court Items",
+        "seendate": "20261216T211500Z",
+        "socialimage": "https://townsquare.media/site/698/files/2026/12/attachment-costco-scarborough-maine.jpg?&q=75&format=natural",
+        "domain": "wblm.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.marinecorpstimes.com/news/pentagon-congress/2026/12/16/trump-sent-military-lawyers-to-immigration-courts-theyve-ordered-more-than-10000-deportations/",
+        "url_mobile": "",
+        "title": "Trump sent military lawyers to immigration courts . Theyve ordered more than 10 , 000 deportations . ",
+        "seendate": "20261216T211500Z",
+        "socialimage": "https://one.sightlinemg.com/wp-content/uploads/2026/12/download.jpeg",
+        "domain": "marinecorpstimes.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.marinij.com/2026/12/16/trump-ai-jobs-si-workforce-hub/",
+        "url_mobile": "",
+        "title": "The White House is tracking how AI is changing US jobs",
+        "seendate": "20261216T211500Z",
+        "socialimage": "https://www.marinij.com/wp-content/uploads/2026/12/APTOPIX_G2__Summit_78668_458e5a.jpg",
+        "domain": "marinij.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.thepeterboroughexaminer.com/news/world/united-states/false-testimony-fabricated-records-us-judges-call-out-ice-for-pattern-of-deception/article_d8e5a913-6751-530c-8e95-fec8cb280357.html",
+        "url_mobile": "",
+        "title": "False testimony , fabricated records : US judges call out ICE for pattern of deception",
+        "seendate": "20261216T073000Z",
+        "socialimage": "https://bloximages.chicago2.vip.townnews.com/thepeterboroughexaminer.com/content/tncms/assets/v3/editorial/7/73/77340b9e-6d2d-5acc-8ffc-47d872482c49/6b221e994b217.image.jpg?crop=1620%2C851%2C0%2C114",
+        "domain": "thepeterboroughexaminer.com",
+        "language": "English",
+        "sourcecountry": "Canada"
+      },
+      {
+        "url": "https://www.gizbot.com/news/flipkart-shopsy-shutdown-report-what-it-means-for-buyers-sellers-130395.html",
+        "url_mobile": "",
+        "title": "Flipkart May Shut Down Shopsy As Daily Orders Crash : What It Means If You Shop Or Sell On It",
+        "seendate": "20261216T073000Z",
+        "socialimage": "https://images.gizbot.com/img/2026/12/shopsy-flipkart-app-official-46931797398292.jpg",
+        "domain": "gizbot.com",
+        "language": "English",
+        "sourcecountry": "India"
+      },
+      {
+        "url": "https://www.techtimes.com/articles/332611/20261215/nutribullet-recall-315-million-blenders-affected-safety-warning.htm",
+        "url_mobile": "",
+        "title": "Nutribullet Recall : 31 . 5 Million Blenders Affected by Safety Warning",
+        "seendate": "20261216T073000Z",
+        "socialimage": "https://d.techtimes.com/en/full/480005/nutribullet-recall-315-million-blenders-affected-safety-warning.png",
+        "domain": "techtimes.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.tribdem.com/news/update-shots-fired-incident-occurs-at-walmart-plaza-in-richland-township/article_c4dcd4d7-c7ac-4563-8799-2c6fbd1b3d76.html",
+        "url_mobile": "",
+        "title": "UPDATE Shots fired incident occurs at Walmart plaza in Richland Township",
+        "seendate": "20261216T073000Z",
+        "socialimage": "https://bloximages.chicago2.vip.townnews.com/tribdem.com/content/tncms/assets/v3/editorial/1/f1/1f14d5c8-a9d6-4921-8fa5-ba17c46d2d67/6b21ecca064b6.image.jpg?crop=1811%2C951%2C0%2C96",
+        "domain": "tribdem.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.kcrg.com/2026/12/16/dubuque-police-investigate-early-morning-car-break-ins-two-gyms/",
+        "url_mobile": "https://www.kcrg.com/2026/12/16/dubuque-police-investigate-early-morning-car-break-ins-two-gyms/?outputType=amp",
+        "title": "Dubuque police investigate early - morning car break - ins at two gyms",
+        "seendate": "20261216T053000Z",
+        "socialimage": "https://gray-kcrg-prod.gtv-cdn.com/resizer/v2/J6U4P3PXTFCPNKOOK36OQWHHGU.JPG?auth=46ca345d819392255cc2fcf8fa19833959006977d7d5068a59d73603ab0e9922&smart=false&focal=2343%2C1492",
+        "domain": "kcrg.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.news8000.com/news/local-news/digital-price-tags-spread-to-major-retailers-raising-consumer-concerns/article_3f04388e-ce22-49cb-9a5c-f249f098d5ee.html",
+        "url_mobile": "",
+        "title": "Digital price tags spread to major retailers , raising consumer concerns",
+        "seendate": "20261216T053000Z",
+        "socialimage": "https://bloximages.newyork1.vip.townnews.com/news8000.com/content/tncms/assets/v3/editorial/c/68/c68c7df5-7097-4453-a719-d0ac454d36d6/6b21f6fa64495.image.png?crop=757%2C397%2C0%2C12",
+        "domain": "news8000.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.winnipegfreepress.com/world/2026/12/16/false-testimony-fabricated-records-us-judges-call-out-ice-for-pattern-of-deception",
+        "url_mobile": "",
+        "title": "False testimony , fabricated records : US judges call out ICE for pattern of deception – Winnipeg Free Press",
+        "seendate": "20261216T053000Z",
+        "socialimage": "",
+        "domain": "winnipegfreepress.com",
+        "language": "English",
+        "sourcecountry": "Canada"
+      },
+      {
+        "url": "https://www.tomsguide.com/sales-events/still-need-christmas-gifts-shop-these-31-finds-under-usd50-that-will-arrive-by-december-25",
+        "url_mobile": "",
+        "title": "Still need Christmas gifts ? Shop these 31 finds under $50 that will arrive by December 25",
+        "seendate": "20261216T053000Z",
+        "socialimage": "https://cdn.mos.cms.futurecdn.net/Biy9vNVyKxAhkPEMLdNNBc-2560-80.jpg",
+        "domain": "tomsguide.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.wistv.com/2026/12/16/dobys-mill-elementary-supports-children-sick-over-holidays-prisma-health-childrens-hospital/",
+        "url_mobile": "https://www.wistv.com/2026/12/16/dobys-mill-elementary-supports-children-sick-over-holidays-prisma-health-childrens-hospital/?outputType=amp",
+        "title": "Doby Mill Elementary supports children sick over holidays at Prisma Health Children Hospital",
+        "seendate": "20261216T053000Z",
+        "socialimage": "https://gray-wistv-prod.gtv-cdn.com/resizer/v2/K6GR4CLUCBAUZETBEFCKK57TAY.png?auth=675ee0fb34ed4ae1ba1c0ffb7ef812cae7cef61a4509105f41ed17efd31ae260&smart=true",
+        "domain": "wistv.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.29news.com/2026/12/14/deputies-reveal-suspected-motive-zion-crossroads-shooting-search-continues/",
+        "url_mobile": "https://www.29news.com/2026/12/14/deputies-reveal-suspected-motive-zion-crossroads-shooting-search-continues/?outputType=amp",
+        "title": "Deputies reveal suspected motive in Zion Crossroads shooting as search continues",
+        "seendate": "20261215T043000Z",
+        "socialimage": "https://gray-wvir-prod.gtv-cdn.com/resizer/v2/AMR25VVCMRDSDDNCYQOUVG2HQY.png?auth=116b6b395f09052378de4183b905839f22309e95d06b8603b1f2cf44bb274185&smart=true",
+        "domain": "29news.com",
+        "language": "English",
+        "sourcecountry": ""
+      },
+      {
+        "url": "https://www.fox13seattle.com/news/texas-school-bus-driver-crashes-taco-bell-bac-3x-legal-limit-police-sa",
+        "url_mobile": "https://www.fox13seattle.com/news/texas-school-bus-driver-crashes-taco-bell-bac-3x-legal-limit-police-sa.amp",
+        "title": "Texas school bus driver crashes into Taco Bell with BAC 3x legal limit , police say",
+        "seendate": "20261215T043000Z",
+        "socialimage": "https://images.foxtv.com/static.livenowfox.com/www.livenowfox.com/content/uploads/2026/12/1280/720/thomas.jpg?ve=1&tl=1",
+        "domain": "fox13seattle.com",
+        "language": "English",
+        "sourcecountry": ""
+      },
+      {
+        "url": "https://www.aol.com/articles/burgers-triple-flavor-sprinkle-vintage-160500000.html",
+        "url_mobile": "",
+        "title": "Burgers Triple In Flavor When You Sprinkle This Vintage Seasoning Mix Into The Ground Beef",
+        "seendate": "20261215T043000Z",
+        "socialimage": "https://hermes.media.static.aol.com/media/2026/12/14/227a35b3-6934-3885-b66d-6fac6b237f7d/ba42759b-21f3-4a65-8386-9cf8ace250e8.jpg",
+        "domain": "aol.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.cnet.com/home/kitchen-and-household/nutribullet-recalls-over-31-million-blenders-injuries-check-yours/",
+        "url_mobile": "",
+        "title": "Nutribullet Recalls Over 31 Million Blenders After Hundreds of Injuries",
+        "seendate": "20261215T033000Z",
+        "socialimage": "https://www.cnet.com/wp-content/uploads/sites/2/nutribullet-600w-empty-scale.jpg",
+        "domain": "cnet.com",
+        "language": "English",
+        "sourcecountry": "Japan"
+      },
+      {
+        "url": "https://www.gulte.com/overseas/448173/missing-telugu-student-found-dead-in-usa",
+        "url_mobile": "https://www.gulte.com/overseas/448173/missing-telugu-student-found-dead-in-usa/amp",
+        "title": "Missing Telugu student found dead in united states ! ",
+        "seendate": "20261215T033000Z",
+        "socialimage": "https://cdn.gulte.com/wp-content/uploads/2026/12/nri.jpg",
+        "domain": "gulte.com",
+        "language": "English",
+        "sourcecountry": "India"
+      }
+    ]
+  },
+  "saputo": {
+    "articles": [
+      {
+        "url": "http://www.bignewsnetwork.com/news/279422862/cf-montreal-put-up-for-sale-door-open-for-relocation",
+        "url_mobile": "",
+        "title": "CF Montreal put up for sale , door open for relocation",
+        "seendate": "20261110T023000Z",
+        "socialimage": "https://chitra-api.kreatio.com/api/v1/wps/0ed4046/cb57b082-1436-420c-b67b-61579e40fb02/0/NTZlM2U0OTctMWU-600x315.jpg",
+        "domain": "bignewsnetwork.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://dailyhive.com/vancouver/whitecaps-arent-only-canadian-mls-team-danger-relocating",
+        "url_mobile": "",
+        "title": "Vancouver Whitecaps arent the only Canadian MLS team in danger of relocating to United States | Daily Hive",
+        "seendate": "20261110T003000Z",
+        "socialimage": "https://images-dh-production-baselayer.dailyhive.com/uploads/2026/11/muller-whitecaps-vancouver-montreal.jpg?format=auto",
+        "domain": "dailyhive.com",
+        "language": "English",
+        "sourcecountry": "Canada"
+      },
+      {
+        "url": "https://www.tickerreport.com/banking-finance/13655757/saputo-q2-earnings-call-highlights.html",
+        "url_mobile": "",
+        "title": "Saputo Q2 Earnings Call Highlights",
+        "seendate": "20261109T003000Z",
+        "socialimage": "",
+        "domain": "tickerreport.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.theglobeandmail.com/investing/markets/inside-the-market/article-fridays-analyst-upgrades-and-downgrades-325/",
+        "url_mobile": "",
+        "title": "Friday analyst upgrades and downgrades - The Globe and Mail",
+        "seendate": "20261106T123000Z",
+        "socialimage": "https://www.theglobeandmail.com/resizer/v2/F6SRVN35LVCUJPPEV5YLOAYGEA.JPG?auth=a1f0273734fdd011cee3ad99ac524f6d3aa43584366d7e0c923df9bf169ac738&quality=80&smart=true",
+        "domain": "theglobeandmail.com",
+        "language": "English",
+        "sourcecountry": "Canada"
+      }
+    ]
+  },
+  "costco": {
+    "articles": [
+      {
+        "url": "https://www.cnbc.com/investingclub/2026/12/10/jim-cramers-top-10-things-to-watch-in-the-stock-market-thursday.html",
+        "url_mobile": "",
+        "title": "Jim Cramer top 10 things to watch in the stock market Thursday",
+        "seendate": "20261210T150000Z",
+        "socialimage": "https://image.cnbcfm.com/api/v1/image/108272992-1788384129788-Digital_X_Special_Opens_In_Cologne-1243214774-Getty.jpg?v=1788384186",
+        "domain": "cnbc.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.yorkregion.com/news/newmarket-opens-trail-for-workers-in-industrial-retail-area/article_9f81c226-3286-5429-a606-3fee4518ef0a.html",
+        "url_mobile": "",
+        "title": "Newmarket opens trail for workers in industrial / retail area",
+        "seendate": "20261210T150000Z",
+        "socialimage": "https://bloximages.chicago2.vip.townnews.com/yorkregion.com/content/tncms/assets/v3/editorial/9/55/955a6fc0-f54b-578e-b98d-a9e09502fc6c/6b19ba294a5c4.image.jpg?crop=640%2C336%2C0%2C72",
+        "domain": "yorkregion.com",
+        "language": "English",
+        "sourcecountry": "Canada"
+      },
+      {
+        "url": "https://americanbazaaronline.com/2026/12/09/galvans-market-san-leandro-closing-costco-sprouts-competition-494273/",
+        "url_mobile": "",
+        "title": "Costco , Sprouts competition forces Bay Area butcher to close",
+        "seendate": "20261209T234500Z",
+        "socialimage": "https://americanbazaaronline.com/wp-content/uploads/2026/12/Galvans-Market.jpg",
+        "domain": "americanbazaaronline.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.aol.com/articles/costco-return-policy-sams-club-222500000.html",
+        "url_mobile": "",
+        "title": "The Costco Return Policy That Sam Club Simply Cant Beat",
+        "seendate": "20261209T234500Z",
+        "socialimage": "https://hermes.media.static.aol.com/media/2026/12/09/d99f3df4-fff8-3424-bdaa-b84d09f77f3f/092ad180-0077-4ee6-9180-3aaf1013c680.jpg",
+        "domain": "aol.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.aol.com/articles/8-costco-side-dishes-shoppers-200500000.html",
+        "url_mobile": "",
+        "title": "8 Costco Side Dishes Shoppers Say Are Worth Buying Again and Again",
+        "seendate": "20261209T234500Z",
+        "socialimage": "https://hermes.media.static.aol.com/media/2026/12/09/63fdbb55-44f6-3f80-a01f-b7ed087be10c/ef2369c3-598a-4b3f-bc1e-0f695902dee5.jpg",
+        "domain": "aol.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://www.bramptonguardian.com/news/ontario-food-recalls-new-alerts/article_c1940203-815a-5b6f-9b10-7bb8d1d49662.html",
+        "url_mobile": "",
+        "title": "New Ontario food recall alerts : What shoppers need to know",
+        "seendate": "20261208T171500Z",
+        "socialimage": "https://bloximages.chicago2.vip.townnews.com/bramptonguardian.com/content/tncms/assets/v3/editorial/5/d6/5d6b920e-2b02-5168-9fc2-3f9fdbd1a27c/6b17076dc0609.image.jpg?crop=1726%2C906%2C0%2C146",
+        "domain": "bramptonguardian.com",
+        "language": "English",
+        "sourcecountry": "Canada"
+      },
+      {
+        "url": "https://radaronline.com/p/woman-waited-outside-costco-cold-asking-retailer-executive-membership/",
+        "url_mobile": "",
+        "title": "Woman Humiliated After Waiting Outside Costco in Cold Demands Executive Membership",
+        "seendate": "20261208T171500Z",
+        "socialimage": "https://media.radaronline.com/brand-img/mCc9I7BrI/1200x628/woman-waited-outside-costco-cold-asking-retailer-executive-membership-1796422652758.jpg",
+        "domain": "radaronline.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      },
+      {
+        "url": "https://talkradio960.com/ixp/33/p/amazon-return-policy-louisiana/",
+        "url_mobile": "",
+        "title": "Amazon Confirms Stricter Return Rules For Louisiana Shoppers",
+        "seendate": "20261207T114500Z",
+        "socialimage": "https://images.unsplash.com/photo-1770827729901-69ea5c5062eb?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4MTAzODB8MHwxfGFsbHx8fHx8fHx8fDE3OTY1NjkwNDd8&ixlib=rb-4.1.0&q=85&bid=33%3Fw%3D1200&format=natural",
+        "domain": "talkradio960.com",
+        "language": "English",
+        "sourcecountry": "United States"
+      }
+    ]
+  },
+  "coverage": {
+    "query_details": {
+      "title": "canada",
+      "date_resolution": "15m"
+    },
+    "timeline": [
+      {
+        "series": "Article Count",
+        "data": [
+          {
+            "date": "20261222T011500Z",
+            "value": 65,
+            "norm": 2301
+          }
+        ]
+      }
+    ]
+  }
+}

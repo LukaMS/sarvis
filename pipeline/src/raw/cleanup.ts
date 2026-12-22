@@ -5,15 +5,24 @@
 //   npm run pipeline -- raw cleanup [--dry-run]
 //
 // The plan is a pure function of the live rows and the time, so it is unit-tested without a
-// database. Three guards override every limit: the files of a run still `running`, those of each
-// source's newest `completed` full run (P4.9 re-parses the latest OFF full extract), and those of
+// database. Four guards override every limit: the files today's evidence was copied from and those
+// behind a document that a pending or published score cites (P7.16: the evidence must outlive the
+// review), the files of a run still `running`, those of each source's newest `completed` full run (P4.9 re-parses the latest OFF full extract), and those of
 // every delta run started after it (P5B.14: the tag job reads them on top of that extract, so a
 // delta past its 30 days stays until a newer full run replaces it).
+import { RATED_CATEGORIES } from '@sarvis/core';
+
 import type { ServiceClient } from '../db/client.ts';
+import { selectIn } from '../db/query.ts';
 import { DatabaseError } from '../errors.ts';
 import { type Logger, logger as rootLogger } from '../log.ts';
 import { deleteRawFiles, readRaw } from './store.ts';
-import { type RetentionPolicy, expiresAt, retentionFor } from './retention.ts';
+import {
+  EVIDENCE_SOURCE_KEYS,
+  type RetentionPolicy,
+  expiresAt,
+  retentionFor,
+} from './retention.ts';
 
 /** One live `raw_objects` row with what the plan needs from its source and run. */
 export interface RawFile {
@@ -49,6 +58,8 @@ export interface CleanupPlan {
    */
   protectedRuns: { sourceKey: string; runId: string; why: string }[];
   bySource: Record<string, SourceSummary>;
+  /** Files past a limit that stay because evidence or a pending or published score rests on them. */
+  keptCited: RawFile[];
 }
 
 /**
@@ -65,6 +76,8 @@ export function subjectOf(
     const m = /\/Archives\/edgar\/data\/(\d+)\/(\d{18})\//.exec(requestUrl);
     return m?.[1] && m[2] ? { subject: `cik:${Number(m[1])}`, unit: m[2] } : null;
   }
+  // An evidence file is one page (or one register extract), so its URL is both.
+  if (EVIDENCE_SOURCE_KEYS.has(sourceKey)) return { subject: requestUrl, unit: requestUrl };
   return null;
 }
 
@@ -76,8 +89,27 @@ function policyOf(file: RawFile): RetentionPolicy {
   return retentionFor(file.sourceKey, { delta: file.runMode === 'delta' });
 }
 
-/** Which live files to delete at `now`, and why. A file goes once it passes any limit. */
-export function planRawCleanup(files: readonly RawFile[], now: Date): CleanupPlan {
+/**
+ * The live files to keep for the documents live scores cite, given the raw ids those documents and
+ * their evidence name. When a page changed after it was cited, the ids name the new file and the
+ * quote stands in an older one, so every file of the same source and URL is kept with them.
+ */
+export function citedFiles(files: readonly RawFile[], rawIds: ReadonlySet<string>): Set<string> {
+  const page = (f: RawFile) => (f.requestUrl ? `${f.sourceKey}\u0000${f.requestUrl}` : null);
+  const pages = new Set(files.filter((f) => rawIds.has(f.id)).map(page));
+  pages.delete(null);
+  return new Set(files.filter((f) => rawIds.has(f.id) || pages.has(page(f))).map((f) => f.id));
+}
+
+/**
+ * Which live files to delete at `now`, and why. A file goes once it passes any limit, unless its id
+ * is in `cited` (citedFiles).
+ */
+export function planRawCleanup(
+  files: readonly RawFile[],
+  now: Date,
+  cited: ReadonlySet<string> = new Set(),
+): CleanupPlan {
   const reasons = new Map<string, string>();
   const doom = (file: RawFile, reason: string) => {
     if (!reasons.has(file.id)) reasons.set(file.id, reason);
@@ -200,6 +232,7 @@ export function planRawCleanup(files: readonly RawFile[], now: Date): CleanupPla
   }
 
   const doomed: Doomed[] = [];
+  const keptCited: RawFile[] = [];
   const bySource: Record<string, SourceSummary> = {};
   for (const file of files) {
     const s = (bySource[file.sourceKey] ??= { files: 0, bytes: 0, deleteFiles: 0, deleteBytes: 0 });
@@ -207,11 +240,15 @@ export function planRawCleanup(files: readonly RawFile[], now: Date): CleanupPla
     s.bytes += file.byteSize;
     const reason = reasons.get(file.id);
     if (!reason || (file.runId && protectedRuns.has(file.runId))) continue;
+    if (cited.has(file.id)) {
+      keptCited.push(file);
+      continue;
+    }
     doomed.push({ file, reason });
     s.deleteFiles += 1;
     s.deleteBytes += file.byteSize;
   }
-  return { delete: doomed, protectedRuns: [...protectedRuns.values()], bySource };
+  return { delete: doomed, protectedRuns: [...protectedRuns.values()], bySource, keptCited };
 }
 
 function describeAge(policy: RetentionPolicy): string {
@@ -265,6 +302,45 @@ export async function loadRawFiles(db: ServiceClient): Promise<RawFile[]> {
   }
 }
 
+/**
+ * The raw files named by the documents that `pending` and `approved` scores cite: the document's own
+ * (`documents.raw_object_id`) and the one its evidence was copied from.
+ */
+export async function loadCitedRawIds(db: ServiceClient): Promise<Set<string>> {
+  const scores = await selectIn(db, 'company_scores', 'id', 'review_status', [
+    'pending',
+    'approved',
+  ]);
+  const citations = await selectIn(
+    db,
+    'score_citations',
+    'id, document_id',
+    'score_id',
+    scores.map((s) => s.id),
+  );
+  const documentIds = citations.map((c) => c.document_id);
+  const rows = [
+    ...(await selectIn(db, 'documents', 'id, raw_object_id', 'id', documentIds)),
+    ...(await selectIn(db, 'company_evidence', 'id, raw_object_id', 'document_id', documentIds)),
+  ];
+  return new Set(rows.map((r) => r.raw_object_id).filter((id): id is string => !!id));
+}
+
+/**
+ * The raw files today's evidence rows were copied from. When a page changes in one category only, its
+ * other rows keep naming the older file, and the scorer must still find it there.
+ */
+export async function loadEvidenceRawIds(db: ServiceClient): Promise<Set<string>> {
+  const rows = await selectIn(
+    db,
+    'company_evidence',
+    'id, raw_object_id',
+    'category',
+    RATED_CATEGORIES,
+  );
+  return new Set(rows.map((r) => r.raw_object_id).filter((id): id is string => !!id));
+}
+
 export interface CleanupResult {
   dryRun: boolean;
   plan: CleanupPlan;
@@ -283,11 +359,15 @@ export async function cleanupRaw(
 ): Promise<CleanupResult> {
   const log = options.log ?? rootLogger;
   const files = await loadRawFiles(db);
-  const plan = planRawCleanup(files, options.now ?? new Date());
+  const [scored, evidence] = await Promise.all([loadCitedRawIds(db), loadEvidenceRawIds(db)]);
+  const cited = new Set([...citedFiles(files, scored), ...evidence]);
+  const plan = planRawCleanup(files, options.now ?? new Date(), cited);
   log.info('raw cleanup planned', {
     dryRun: options.dryRun,
     liveFiles: files.length,
     toDelete: plan.delete.length,
+    cited: cited.size,
+    keptCited: plan.keptCited.map((f) => f.storagePath),
     bytesFreed: plan.delete.reduce((n, d) => n + d.file.byteSize, 0),
   });
 
