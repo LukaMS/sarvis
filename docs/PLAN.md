@@ -228,9 +228,9 @@ Planned in P7.0 (D-170).
 | 2 | P6.16, then P7.33 | one at a time |
 | 3 | **P7.15, P7.16, P7.23, P7.27** | together, then P7.34 merges |
 | 4 | **P7.17, P7.18, P7.25, P7.28** | together, then P7.35 merges |
-| 5 | P7.38 to P7.42 (before P7.19), P7.43 to P7.45 (before P7.26; P7.45 from 2026-12-28) | one at a time: most of them change the evidence folder or the shared documents, and each needs the last one's code |
+| 5 | P7.40 to P7.42 (before P7.19), P7.43 to P7.45 (before P7.26; P7.45 from 2026-12-28) | one at a time: most of them change the evidence folder or the shared documents, and each needs the last one's code |
 | 6 | **P7.19, P7.26** | together, then P7.36 merges |
-| 7 | P7.20, P7.21, P7.29, P7.37, P7.46 to P7.48, P7.22, P7.30, P7.31 | one at a time: owner reviews, workflows and the exit check. P7.46 to P7.48 can run earlier, whenever the others wait for a date or an answer |
+| 7 | P7.51, P7.20, P7.21, P7.29, P7.37, P7.46 to P7.48, P7.22, P7.30, P7.31 | one at a time: owner reviews, workflows and the exit check. P7.46 to P7.48 can run earlier, whenever the others wait for a date or an answer |
 
 P7.29 runs before P7.22, so its monthly schedule has had a run by the time of the exit check. The AI tasks in one group share the monthly cap: each keeps to its own per-run budget and reads the month's spend first.
 
@@ -257,21 +257,6 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Real data only on the hosted project.** Tests, fixtures and test users run on the local stack (D-168); e2e and SQL tests make their own rows under the `fixture` source and remove them. A sample on the hosted project is a real import.
 - The Phase 4 rules (idempotent, decisions don't get overwritten, gold sets are real data split into tune and test halves), the Phase 5 rules (admin writes go through audited RPCs; the admin look; tests never decide real rows) and the Phase 6 rules for workflows and purges (in `docs/PLAN_ARCHIVE.md` once Phase 6 closes) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
-
-### [ ] P7.39 Evidence (c): SBTi climate targets and Competition Bureau findings
-- **Slice:** evidence.
-- **Goal:** the two remaining automated sources that give a signal under RUBRIC v1 are collected for the scoring list: SBTi target status (S33, environment) and Competition Bureau findings (S54, politics and tax).
-- **Deps:** P7.17, P7.35.
-- **Origin:** split off in P7.17 (one session holds about two sources).
-- **In:**
-  - Built as P7.16's and P7.17's sources were (`pipeline/src/sources/evidence/`): terms re-read on the day, a sample, then all 40, a second run that writes 0.
-  - SBTi: the weekly XLSX (D-173: credit "Science Based Targets initiative", non-commercial-only). It joins on LEI or ISIN, which the catalog doesn't hold: decide how the 40 get one, never by name alone. M for a validated or committed target, P for "Commitment Removed" or expired, never G. Reading XLSX may need a dependency (a reason in DECISIONS).
-  - Competition Bureau: the news JSON feed. Headline, date, link and our own one-line summary only, never the full text (D-173). Findings and consent agreements; an investigation is context. The Canada Bread plea belongs to Maple Leaf Foods (RUBRIC §3.5). A matter the company also admits keeps one `counted_as` key (D-176).
-- **Why before P7.19:** most Canadian companies have no politics and tax evidence, and Maple Leaf and Metro have no signal in any category. New evidence also changes the evidence set a score was made from.
-- **Files:** `pipeline/src/sources/evidence/`, `pipeline/src/sources/index.ts`, `pipeline/package.json`, `package-lock.json`, `docs/`.
-- **Parallel:** no
-- **Model:** opus
-- **Verification:** the P7.16 checks per source; SCORING_LIST's coverage table again.
 
 ### [ ] P7.40 Evidence (e): S-211 reports and US lobbying filings
 - **Slice:** evidence.
@@ -311,6 +296,9 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **In:**
   1. `rateCategory` (`packages/core/src/scoring/rule.ts`) keeps one signal per source, the newest; between equal dates "the first cited wins", so the order the model cites in decides. Ferrero has two WBA pages with one `counted_as` (`wba-food-agriculture`) and one date (2026-01-27): its own says M, WK Kellogg Co's says P. Make it a fixed rule: the rated company's own record before a subsidiary's (check RUBRIC §1), then a stable tie-break.
   2. All matters in a 10-K share `counted_as` `company:<slug>`. When a regulator's document on the same matter arrives (Competition Bureau, P7.39), it counts as a second source, although D-176 says one matter counts once. Decide how the two are recognised as one matter.
+     - P7.39 gives every Bureau row a `matter:<title>` key (`competition-bureau/matters.ts`); a 10-K row has `company:<slug>`. Today no matter is in both: the only company with both is Keurig Dr Pepper, whose 10-K passages are about antitrust suits and a Superfund site, not the recycling penalty.
+     - A Bureau row's second passage is Sarvis's own summary ("Sarvis's summary of the release: …"). A citation that quotes it must not read as the Bureau's words: decide whether the citation check accepts it, and how the claim is worded.
+     - A finding reaches the scorer without a signal (D-198), so the model decides lesser or serious. `matters.ts` already says which: consider passing it on.
   3. 🟡 Amazon: tax G, human rights G and labour M sit on `amazon`, but the rating goes on Whole Foods Market (D-188), which has only a Wikipedia summary. Ask the owner whether a rated arm may use evidence about the group above it.
   - A changed rule makes a new rubric version (RUBRIC §9), which the owner approves.
 - **Files:** `packages/core/src/scoring/`, `pipeline/src/jobs/score-companies.ts`, `pipeline/src/jobs/score-companies.test.ts`, `supabase/migrations/`, `docs/`.
@@ -324,7 +312,7 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Deps:** P7.17, P7.18, P7.35, P7.39, P7.40, P7.41, P7.42, P6.16.
 - **🟡 Owner action:** rate the 10 gold companies (P7.5) by hand, Good, Mixed, Poor or "not enough evidence" in each category, from the same evidence the job sees and before seeing its answers. About 10 minutes a company.
 - **In:**
-  - **What could be rated on 2026-12-22** (SCORING_LIST, "Automated evidence"): of the 10, Environment for 8 (not Metro and Nature's Path), politics and tax for Mondelez, Coca-Cola and Hershey, labour for Costco, human rights and animal welfare for none. An overall score needs three categories, so none of the 10 gets one. P7.39 to P7.41 add evidence since then: read the new coverage table, and tell the owner what can be rated before they start.
+  - **What could be rated on 2026-12-22** (SCORING_LIST, "Automated evidence"): of the 10, after P7.39: Environment for 9 (not Nature's Path), politics and tax for Empire, Mondelez, Coca-Cola and Hershey, labour for Costco, human rights and animal welfare for none. An overall score needs three categories, so none of the 10 gets one. P7.40 and P7.41 add evidence since then: read the new coverage table, and tell the owner what can be rated before they start.
   - `--company` takes the 10 slugs with commas; give each run its own `--out` folder. A saved file has the evidence, the answer, the checked result and, where the wording was asked again, `firstAnswer`.
   - The pack and the saved answers stay in the work folder's `.cache/`: give the owner the full path.
   - An evidence pack per company for the owner: the passages per category with their sources, as a local file under `.cache/` (third-party text stays out of the public repository) or an evidence-only mode of the P7.11 screen that hides the scores. Say which.
@@ -408,10 +396,23 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Model:** opus
 - **Verification:** `typecheck`, `lint`, `test` and `test:sql` on the merged code; `eval company_scores` and `eval article_tags` rebuild their tables; SCORING_LIST agrees with `admin_scoring_targets()`; the rubric version on the hosted project is the one in RUBRIC. No finished `cc/*` branch is left unmerged, `docs/notes/` is empty, and the push's `CI` is green.
 
+### [ ] P7.51 App: credit the Competition Bureau, and mark Sarvis's own summaries
+- **Slice:** scoring.
+- **Goal:** a rating that cites a Competition Bureau release is shown within Canada.ca's terms.
+- **Deps:** P7.39, P7.42.
+- **Origin:** found in P7.39. Canada.ca's terms ask a reproduction to name the title and the author and to say it is a copy of the version at the URL; the method page credits SBTi, WBA and BBFAW, not the Bureau.
+- **In:**
+  - Add the Bureau to `METHOD_CREDITS`, with a link to the terms.
+  - On the company page, check a citation of a Bureau release: the publisher, title, date and link show, and our own summary doesn't read as a quote from the Bureau (P7.42 decides the wording).
+- **Files:** `app/src/components/company/`, `app/src/app/method.tsx`, `e2e/`.
+- **Parallel:** no
+- **Model:** sonnet
+- **Verification:** unit tests; a company page with a seeded Bureau citation and the method page on web and Android, 0 console errors.
+
 ### [ ] P7.20 🟡 The first batch: 10 companies scored, reviewed and shown
 - **Slice:** scoring.
 - **Goal:** the phase's exit line: ten companies with reviewed, cited ratings in the app.
-- **Deps:** P7.9, P7.11, P7.12, P7.19, P7.36.
+- **Deps:** P7.9, P7.11, P7.12, P7.19, P7.36, P7.51.
 - **🟡 Owner action:** make yourself an admin on the hosted project (`npm run admin:set-role -- --email <your email> --role admin`), then review the 10 companies on the score review screen.
 - **In:**
   - Run `job score-companies` for the 10, in the categories P7.19 cleared.
@@ -1019,3 +1020,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P7.28 AI categories: apply
 - [x] P7.35 Merge: evidence sources, the scoring job, the tagging job and AI categories
 - [x] P7.38 CI: pull the types-check image from ghcr.io, not public.ecr.aws
+- [x] P7.39 Evidence (c): SBTi climate targets and Competition Bureau findings

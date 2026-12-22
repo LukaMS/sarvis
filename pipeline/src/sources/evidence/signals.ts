@@ -1,6 +1,6 @@
 // The rubric's signal tables for structured evidence (RUBRIC v1 §1 and §3). Code reads them, not the
 // model (§6.3). A changed threshold is a new rubric version (§9), so change RUBRIC.md first.
-import type { Signal } from '@sarvis/core';
+import { type Signal, findingInWindow } from '@sarvis/core';
 
 /** Benchmark bands (WBA, CHRB, KnowTheChain): G at 50 or more, M from 20 to under 50, P under 20. */
 export function benchmarkSignal(scoreOf100: number): Signal {
@@ -35,4 +35,26 @@ export function taxRateSignal(years: readonly { tax: number; pretax: number }[])
   if (rate === null || years.length < TAX_YEARS) return { signal: 'C', rate };
   if (rate >= 0.15) return { signal: 'G', rate };
   return { signal: rate >= 0.1 ? 'M' : 'P', rate };
+}
+
+/** The words SBTi's file uses for a target's status. */
+export const TARGET_STATUSES = [
+  'Validated Targets',
+  'Commitment to Set Targets',
+  'Commitment Removed',
+] as const;
+export type TargetStatus = (typeof TARGET_STATUSES)[number];
+
+/**
+ * SBTi target status (§3.1): P when any target or commitment was removed (SBTi's word for one that
+ * expired too), else M. Never G: a target is a commitment, not performance. Null without any target.
+ */
+export function targetSignal(statuses: readonly TargetStatus[]): Signal | null {
+  if (statuses.length === 0) return null;
+  return statuses.includes('Commitment Removed') ? 'P' : 'M';
+}
+
+/** Whether a finding published on `date` still counts at `at` (§1: serious 10 years, lesser 5). */
+export function findingCounts(finding: 'lesser' | 'serious', date: string, at: string): boolean {
+  return findingInWindow(finding, date, at.slice(0, 10));
 }
