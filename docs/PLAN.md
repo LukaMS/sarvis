@@ -258,7 +258,7 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - The Phase 4 rules (idempotent, decisions don't get overwritten, gold sets are real data split into tune and test halves), the Phase 5 rules (admin writes go through audited RPCs; the admin look; tests never decide real rows) and the Phase 6 rules for workflows and purges (in `docs/PLAN_ARCHIVE.md` once Phase 6 closes) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P7.41 🟡 Let BBFAW and Mercy For Animals scores be entered as external ratings
+### [~] P7.41 🟡 Let BBFAW and Mercy For Animals scores be entered as external ratings
 - **Slice:** evidence.
 - **Goal:** the scoring list can have animal welfare evidence. Today no company has any, and no automated source is allowed (SOURCES §8.2).
 - **Deps:** P7.17, P7.35.

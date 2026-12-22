@@ -29,6 +29,42 @@ export const SCHEME_LABELS: Record<string, string> = {
   other: 'Other',
 };
 
+/** The benchmarks a company's rating can come from. Each has its own fields (P7.41, D-200). */
+export const RATING_SCHEMES = ['knowthechain', 'bbfaw', 'mfa_canada'] as const;
+export const RATING_SCHEME_LABELS: Record<string, string> = {
+  knowthechain: 'KnowTheChain',
+  bbfaw: 'BBFAW',
+  mfa_canada: 'Mercy For Animals Canada',
+};
+export const BBFAW_TIERS = ['1', '2', '3', '4', '5', '6'] as const;
+export const BBFAW_TIER_LABELS: Record<string, string> = {
+  '1': 'Tier 1 (best)',
+  '2': 'Tier 2',
+  '3': 'Tier 3',
+  '4': 'Tier 4',
+  '5': 'Tier 5',
+  '6': 'Tier 6 (not disclosed)',
+};
+export const POLICY_COVERS = ['full', 'partial', 'none'] as const;
+export const POLICY_COVER_LABELS: Record<string, string> = {
+  full: 'policy',
+  partial: 'partial policy',
+  none: 'no policy',
+};
+
+/** The newest edition we know of a report that covers every company, so its page needn't be typed each time. */
+const RATING_EDITIONS: Record<string, { period: string; source_url: string }> = {
+  bbfaw: {
+    period: '2025',
+    source_url: 'https://www.bbfaw.com/media/2209/bbfaw-benchmark-2025.pdf#page=21',
+  },
+  mfa_canada: {
+    period: '2026',
+    source_url:
+      'https://file-cdn.mercyforanimals.org/mercy4animals.wpengine.com/sites/450/2026/06/CAWS-2026-Canada-Scorecard-PDF-Report-3.pdf',
+  },
+};
+
 export type JsonObject = Record<string, string | number | null>;
 export type Built = { ok: true; values: JsonObject } | { ok: false; error: string };
 
@@ -98,16 +134,72 @@ export function buildCertification(f: Form): Built {
   };
 }
 
+/** The form with another benchmark picked: its score starts empty, and a page we filled in is replaced. */
+export function withRatingScheme(f: Form, scheme: string): Form {
+  if (scheme === f.scheme) return f;
+  const filled = RATING_EDITIONS[f.scheme ?? ''];
+  const next = RATING_EDITIONS[scheme];
+  const swap = (key: 'period' | 'source_url') => {
+    const typed = f[key] ?? '';
+    return typed === '' || typed === filled?.[key] ? (next?.[key] ?? '') : typed;
+  };
+  return { ...f, scheme, score: '', period: swap('period'), source_url: swap('source_url') };
+}
+
+const NO_POLICIES = {
+  cage_free_policy: null,
+  cage_free_deadline: null,
+  better_chicken_policy: null,
+};
+
 export function buildRating(f: Form): Built {
+  const scheme = f.scheme?.trim() ?? '';
+  if (!(RATING_SCHEMES as readonly string[]).includes(scheme)) return fail('Pick a benchmark.');
   const period = f.period?.trim() ?? '';
   if (!/^\d{4}(-\d{2})?$/.test(period)) return fail('The period is a year (2024) or YYYY-MM.');
+  if (scheme === 'bbfaw') {
+    const tier = (f.score ?? '').trim();
+    if (!(BBFAW_TIERS as readonly string[]).includes(tier)) return fail('Pick a tier.');
+    return {
+      ok: true,
+      values: { scheme, period, score: Number(tier), max_score: 6, ...NO_POLICIES },
+    };
+  }
+  if (scheme === 'mfa_canada') return buildScorecard(f, period);
   const score = optionalNumber(f.score ?? '', 'The score');
   if (score === null || typeof score === 'string') return fail(score ?? 'A score is required.');
   const max = optionalNumber(f.max_score ?? '', 'The maximum score');
   if (max === null || typeof max === 'string') return fail(max ?? 'A maximum score is required.');
   if (max <= 0) return fail('The maximum score must be above 0.');
   if (score > max) return fail('The score can’t be above the maximum.');
-  return { ok: true, values: { scheme: 'knowthechain', period, score, max_score: max } };
+  return { ok: true, values: { scheme, period, score, max_score: max, ...NO_POLICIES } };
+}
+
+/** The scorecard's facts: two policies, the company's cage-free deadline and its cage-free percentage. */
+function buildScorecard(f: Form, period: string): Built {
+  const covers = POLICY_COVERS as readonly string[];
+  const cageFree = f.cage_free_policy ?? '';
+  const chicken = f.better_chicken_policy ?? '';
+  if (!covers.includes(cageFree)) return fail('Pick the cage-free egg policy.');
+  if (!covers.includes(chicken)) return fail('Pick the Better Chicken Commitment policy.');
+  const deadline = (f.cage_free_deadline ?? '').trim();
+  if (deadline !== '' && !/^20\d{2}$/.test(deadline)) return fail('The deadline is a year (2025).');
+  if (deadline !== '' && cageFree === 'none') return fail('A deadline needs a cage-free policy.');
+  const percent = optionalNumber(f.score ?? '', 'The cage-free percentage');
+  if (typeof percent === 'string') return fail(percent);
+  if (percent !== null && percent > 100) return fail('The cage-free percentage is at most 100.');
+  return {
+    ok: true,
+    values: {
+      scheme: 'mfa_canada',
+      period,
+      score: percent,
+      max_score: 100,
+      cage_free_policy: cageFree,
+      cage_free_deadline: deadline === '' ? null : Number(deadline),
+      better_chicken_policy: chicken,
+    },
+  };
 }
 
 export function buildEvent(f: Form): Built {
@@ -162,9 +254,13 @@ export function formFromRow(table: EntryTable, row: EntryRow | null, today = tod
   if (table === 'external_ratings')
     return {
       ...base,
+      scheme: str(row?.scheme) || 'knowthechain',
       period: str(row?.period),
       score: str(row?.score),
       max_score: str(row?.max_score) || '100',
+      cage_free_policy: str(row?.cage_free_policy),
+      cage_free_deadline: str(row?.cage_free_deadline),
+      better_chicken_policy: str(row?.better_chicken_policy),
     };
   return {
     ...base,
@@ -187,8 +283,14 @@ export function entryTitle(table: EntryTable, r: EntryRow): string {
       ? `${label} · ${str(r.status)} · score ${r.score}`
       : `${label} · ${str(r.status)}`;
   }
-  if (table === 'external_ratings')
-    return `KnowTheChain ${str(r.period)} · ${str(r.score)} / ${str(r.max_score)}`;
+  if (table === 'external_ratings') {
+    const scheme = str(r.scheme);
+    const name = `${RATING_SCHEME_LABELS[scheme] ?? scheme} ${str(r.period)}`;
+    if (scheme === 'bbfaw') return `${name} · ${BBFAW_TIER_LABELS[str(r.score)] ?? str(r.score)}`;
+    if (scheme === 'mfa_canada')
+      return `${name} · ${r.score == null ? 'no percentage reported' : `${str(r.score)}% cage-free`}`;
+    return `${name} · ${str(r.score)} / ${str(r.max_score)}`;
+  }
   const sev = r.severity ? ` · ${str(r.severity)}` : '';
   return `${str(r.kind)}${sev} · ${str(r.title)}`;
 }
@@ -199,6 +301,12 @@ export function entryDetail(table: EntryTable, r: EntryRow): string {
   if (table === 'certifications') {
     if (r.certified_on) parts.push(`certified ${str(r.certified_on)}`);
     if (r.expires_on) parts.push(`expires ${str(r.expires_on)}`);
+  } else if (table === 'external_ratings' && r.scheme === 'mfa_canada') {
+    const deadline = r.cage_free_deadline ? ` (${str(r.cage_free_deadline)})` : '';
+    parts.push(
+      `eggs: ${POLICY_COVER_LABELS[str(r.cage_free_policy)]}${deadline}`,
+      `Better Chicken: ${POLICY_COVER_LABELS[str(r.better_chicken_policy)]}`,
+    );
   } else if (table === 'company_events') {
     if (r.event_date) parts.push(str(r.event_date));
     else if (r.date_text) parts.push(str(r.date_text));
