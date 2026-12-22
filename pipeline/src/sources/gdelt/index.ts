@@ -17,7 +17,12 @@
 import type { ServiceClient } from '../../db/client.ts';
 import { getServiceClient } from '../../db/client.ts';
 import { selectIn } from '../../db/query.ts';
-import { DatabaseError, SourceBlockedError, SourceResponseError } from '../../errors.ts';
+import {
+  DatabaseError,
+  SourceBlockedError,
+  SourceResponseError,
+  classifyError,
+} from '../../errors.ts';
 import type { HttpResponse } from '../../http/client.ts';
 import { sleep } from '../../http/retry.ts';
 import { type RawInput, envelopeOf, sha256Hex } from '../../raw/store.ts';
@@ -68,7 +73,7 @@ const READY = [
 ];
 const JSON_TYPE = 'application/json';
 /**
- * Waits after a 429, in turn; the next one stops the run (SourceBlockedError). GDELT asks for 5 seconds between
+ * Waits after a 429 or a failed connection, in turn; the next one stops the run (SourceBlockedError). GDELT asks for 5 seconds between
  * requests, but on a busy day (2026-12-21) it refused about 6 in 7 however far apart they were.
  */
 const BUSY_WAITS_MS = [10_000, 20_000, 40_000, ...Array<number>(8).fill(60_000)];
@@ -178,7 +183,7 @@ export function createGdeltSource(options: GdeltSourceOptions = {}): Source<'doc
   /** What fetch learned from the database about the answer parse gets next. */
   let found: { sha256: string; known: Set<string>; rawObjectId?: string } | null = null;
 
-  /** The article list, waiting out 429s. */
+  /** One question, waiting while GDELT is busy. */
   async function ask(
     url: string,
     ctx: SourceRunContext,
@@ -189,11 +194,14 @@ export function createGdeltSource(options: GdeltSourceOptions = {}): Source<'doc
         return await ctx.http.request({ url, headers: { accept: JSON_TYPE }, cacheTtlMs });
       } catch (err) {
         const waitMs = busyWaits[attempt];
-        if (!(err instanceof SourceBlockedError) || err.status !== 429 || waitMs === undefined) {
-          throw err;
-        }
-        ctx.log.warn('GDELT is busy (429); waiting.', { attempt: attempt + 1, waitMs });
-        await sleep(Math.max(waitMs, err.retryAfterMs ?? 0), ctx.signal);
+        const refused = err instanceof SourceBlockedError && err.status === 429;
+        // Overloaded, it also takes too long to accept a connection, which the client has retried by now.
+        if (waitMs === undefined || !(refused || classifyError(err).retryable)) throw err;
+        ctx.log.warn(`GDELT is busy (${refused ? '429' : 'no answer'}); waiting.`, {
+          attempt: attempt + 1,
+          waitMs,
+        });
+        await sleep(Math.max(waitMs, (refused && err.retryAfterMs) || 0), ctx.signal);
       }
     }
   }

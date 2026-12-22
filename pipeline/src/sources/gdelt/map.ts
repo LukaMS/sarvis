@@ -191,7 +191,10 @@ export function normalizeUrl(raw: string): string | null {
   return url.href;
 }
 
-/** GDELT puts spaces around punctuation ("U . S . sales up $1 . 8 billion"); this closes them up again. */
+/**
+ * GDELT puts spaces around punctuation ("U . S . sales up $1 . 8 billion"); this closes them up again. A
+ * spaced hyphen may be a dash, so only those that can't be are joined ("Coca - Cola", "5 - cent", "Non - GMO").
+ */
 export function tidyTitle(raw: string): string {
   const title = raw
     .replace(/\s+/g, ' ')
@@ -199,6 +202,10 @@ export function tidyTitle(raw: string): string {
     .replace(/ ([,;:!?%)\]]|\.(?= |$))/g, '$1')
     .replace(/([([$£€]) /g, '$1')
     .replace(/(?<=\b\p{Lu}\.) (?=\p{Lu}\.)/gu, '')
+    .replace(/\b(coca|wi) - (cola|fi)\b/gi, '$1-$2')
+    .replace(/\b(co|non|anti|pre|self|e) - (?=\p{L})/giu, '$1-')
+    .replace(/(\d) - (?=\p{Ll})/gu, '$1-')
+    .replace(/(\d-year) - (?=old)/g, '$1-')
     .replace(/(\p{L}) (['’]) (s|t|re|ve|ll|d|m)\b/giu, '$1$2$3')
     .trim();
   return title.length <= 500 ? title : `${title.slice(0, 499)}…`;
