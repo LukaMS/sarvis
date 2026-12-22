@@ -230,6 +230,49 @@ describe('score-companies job', () => {
     expect(t.written[0]!.reason).toContain('1 of 3 citation(s) dropped');
   });
 
+  describe('when the rule overrides the model’s rating', () => {
+    const environment = pair('env', 'P');
+    const answer = (rating: string, rationale: string, ids = ['env-1', 'env-2']) =>
+      JSON.stringify({
+        rating,
+        rationale,
+        citations: ids.map((id) => ({
+          document: id,
+          quote: environment.find((d) => d.id === id)!.text,
+          signal: 'P',
+          finding: 'none',
+        })),
+      });
+
+    it('asks once for wording that fits, and keeps the rule’s rating', async () => {
+      const t = setup([candidate('acme', { environment })], {
+        reply: (_prompt, call) =>
+          call === 1 ? answer('Mixed', 'So Mixed [1].') : answer('Poor', 'So Poor [1].'),
+      });
+      await t.run();
+      expect(t.calls).toHaveLength(2);
+      const [row] = t.written[0]!.rows;
+      expect(row).toMatchObject({ rating: 'Poor', rationale: 'So Poor [1].', aiCallId: 2 });
+      expect(t.written[0]!.reason).not.toContain('Check:');
+      expect(t.recorded[0]!.categories[0]!.firstAnswer).toMatchObject({ rating: 'Mixed' });
+    });
+
+    it.each([
+      ['insists', answer('Mixed', 'Still Mixed [1].')],
+      ['changes what it cites, so the rating would differ', answer('Poor', 'x', ['env-2'])],
+      ['gives no usable reply', 'not json'],
+    ])('keeps the first answer, flagged, when the model %s', async (_, second) => {
+      const t = setup([candidate('acme', { environment })], {
+        reply: (_prompt, call) => (call === 1 ? answer('Mixed', 'So Mixed [1].') : second),
+      });
+      expect((await t.run()).status).toBe('completed');
+      expect(t.calls).toHaveLength(2);
+      const [row] = t.written[0]!.rows;
+      expect(row).toMatchObject({ rating: 'Poor', rationale: 'So Mixed [1].', aiCallId: 1 });
+      expect(t.written[0]!.reason).toContain('Model rated Mixed');
+    });
+  });
+
   it('writes nothing when no citation holds', async () => {
     const t = setup([candidate('acme', { environment: pair('env') })], {
       reply: () => JSON.stringify({ rating: 'Good', rationale: 'Good.', citations: [] }),

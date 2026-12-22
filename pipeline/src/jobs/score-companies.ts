@@ -22,6 +22,7 @@ import {
   type EvidenceDocument,
   type FlagCode,
   PASSAGE_SEPARATOR,
+  type PromptMessage,
   RATED_CATEGORIES,
   RUBRIC_V1_CATEGORIES,
   RUBRIC_V1_VERSION,
@@ -29,6 +30,7 @@ import {
   type RollUp,
   SCORE_PROMPT_VERSION,
   buildCategoryPrompt,
+  buildRewordPrompt,
   canBeRated,
   checkCategoryAnswer,
   contentHash,
@@ -37,7 +39,7 @@ import {
   selectEvidence,
 } from '@sarvis/core';
 
-import type { AiCallFailure } from '../../../supabase/functions/_shared/ai/types.ts';
+import type { AiCallFailure, AiCallOk } from '../../../supabase/functions/_shared/ai/types.ts';
 import { type AiClient, createAiClient } from '../ai/client.ts';
 import { parseAiEnv } from '../ai/env.ts';
 import { dbAiCallStore } from '../ai/log.ts';
@@ -80,8 +82,6 @@ export const SCORE_COMPANIES_OPTIONS: CommandOptions = {
 /** Reasoning counts towards it, so it is well above the ~2,500 tokens of the longest answer. */
 const MAX_TOKENS = 8_000;
 const TIMEOUT_MS = 180_000;
-/** Sends a call may take: a bad reply is usually a one-off. */
-const MAX_SENDS = 2;
 /** A run stops after this many failed companies in a row: the provider is down, or out of credit. */
 const MAX_FAILURES_IN_A_ROW = 3;
 
@@ -189,6 +189,8 @@ export interface ScoredCategory {
   answer: CategoryAnswer;
   checked: CheckedCategory;
   callId: number | null;
+  /** The model's first answer, when the rule overrode its rating and it was asked for new wording. */
+  firstAnswer?: CategoryAnswer;
 }
 
 export interface Spent {
@@ -199,7 +201,11 @@ export interface Spent {
   latencyMs: number;
 }
 
-/** One category: the call, asked again once when the reply is unusable, then the checks. */
+/**
+ * One category: the call, asked again once when the reply is unusable, then the checks. When the rule
+ * overrides the model's rating, one more call asks for a rationale that fits. Only the wording may
+ * come from it: its citations must give the same rating, or the first answer stays, flagged.
+ */
 async function scoreCategory(
   ai: Pick<AiClient, 'call'>,
   company: ScoredCompany,
@@ -208,12 +214,12 @@ async function scoreCategory(
   scoredOn: string,
   spent: Spent,
 ): Promise<ScoredCategory> {
-  for (let send = 1; ; send++) {
+  const ask = async (messages: PromptMessage[]) => {
     const result = await ai.call({
       purpose: 'score_company',
       promptVersion: SCORE_PROMPT_VERSION,
       rubricVersion: RUBRIC_V1_VERSION,
-      messages: buildCategoryPrompt({ company, category, evidence, scoredOn }),
+      messages,
       schema: CategoryAnswerSchema,
       schemaName: ANSWER_SCHEMA_NAME,
       maxTokens: MAX_TOKENS,
@@ -224,14 +230,32 @@ async function scoreCategory(
     spent.outputTokens += result.usage.outputTokens;
     spent.costUsd += result.usage.costUsd ?? 0;
     spent.latencyMs += result.latencyMs ?? 0;
-    if (result.ok) {
-      const checked = checkCategoryAnswer(result.data, evidence, scoredOn);
-      return { category, evidence, answer: result.data, checked, callId: result.callId };
-    }
-    if (send === MAX_SENDS || result.status === 'budget_blocked') {
+    if (!result.ok && result.status === 'budget_blocked') {
       throw new ScoreCallError(company, category, result);
     }
-  }
+    return result;
+  };
+  const scored = (r: AiCallOk<CategoryAnswer>): ScoredCategory => ({
+    category,
+    evidence,
+    answer: r.data,
+    checked: checkCategoryAnswer(r.data, evidence, scoredOn),
+    callId: r.callId,
+  });
+
+  const messages = buildCategoryPrompt({ company, category, evidence, scoredOn });
+  let reply = await ask(messages);
+  if (!reply.ok) reply = await ask(messages);
+  if (!reply.ok) throw new ScoreCallError(company, category, reply);
+  const first = scored(reply);
+  const { outcome, modelOutcome } = first.checked;
+  if (outcome === modelOutcome || outcome === 'not_enough_evidence') return first;
+
+  const again = await ask(buildRewordPrompt(messages, first.answer, first.checked));
+  if (!again.ok) return first;
+  const second = scored(again);
+  const fits = second.checked.outcome === outcome && second.checked.modelOutcome === outcome;
+  return fits ? { ...second, firstAnswer: first.answer } : first;
 }
 
 /** Everything one company's calls gave. */
@@ -470,6 +494,7 @@ export function createScoreCompaniesJob(deps: ScoreCompaniesDeps): Job<Todo, New
           overall: result.overall.score,
           citations: categories.reduce((n, c) => n + c.checked.citations.length, 0),
           dropped: categories.reduce((n, c) => n + c.checked.dropped.length, 0),
+          reworded: categories.filter((c) => c.firstAnswer).map((c) => c.category),
           evidence_set: evidenceSet,
           calls: spent.calls,
           input_tokens: spent.inputTokens,

@@ -25,8 +25,11 @@ export function mockAnswer(prompt: string): CategoryAnswer {
         finding: 'none' as const,
       };
     });
+  const count = (s: string) => citations.filter((c) => c.signal === s).length;
+  const [g, m, p] = [count('G'), count('M'), count('P')];
   return {
-    rating: 'Mixed',
+    // The rule, on one source per citation. Where that is wrong, the job asks for the wording again.
+    rating: g > 0 && p === 0 && g >= m ? 'Good' : p > 0 && g === 0 && p >= m ? 'Poor' : 'Mixed',
     rationale: `Mock answer, no model was asked ${citations.map((_, i) => `[${i + 1}]`).join(' ')}`,
     citations,
   };
