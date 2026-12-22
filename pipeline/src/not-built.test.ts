@@ -22,7 +22,6 @@ describe('registered, not built yet', () => {
   it.each([
     ['score-companies', 'P7.18'],
     ['tag-articles', 'P7.25'],
-    ['categorize-ai', 'P7.27'],
   ])('job %s names its task', (name, task) => {
     expect(listJobNames()).toContain(name);
     expect(() => createJob(name, noDb)).toThrow(NotBuiltYetError);
@@ -43,7 +42,6 @@ describe('registered, not built yet', () => {
   it.each([
     ['company_scores', 'P7.19'],
     ['article_tags', 'P7.26'],
-    ['category_ai', 'P7.27'],
   ])('eval %s names its task and exits 1', async (set, task) => {
     const error = vi.fn();
     const log = { info: vi.fn(), warn: vi.fn(), debug: vi.fn(), error } as unknown as Logger;

@@ -56,7 +56,7 @@ One `smallint` per product records which rule set `category_id`, in place of a `
 | 1 | OFF tags, by the pick rule above | P4.9 |
 | 10–26 | Name rules, one code per aisle family (10 meat and seafood, 11 sausages and deli, 12 dairy, 13 bakery, 14 pasta and rice, 15 canned, 16 baking, oils and spices, 17 condiments, 18 breakfast, 19 snacks, 20 candy, 21 frozen, 22 prepared meals, 23 beverages, 24 health, 25 produce, 26 household and personal care); 27–49 spare | P4.17 |
 | 30 | Brand majority (built, off: 91% agreement, D-108) | P4.17 |
-| 50–59 | AI classification | Phase 7 |
+| 50 | AI: two passes of a model name the same leaf (measured, not applied yet, §9); 51–59 spare | P7.27, P7.28 |
 | 90 | Manual (admin) | Phase 5 |
 
 The `categorize-names` job (P4.17, D-108) sets a name-rule category on active products with none, and replaces only its own codes. On 2026-12-08 it set 8,060 products, so 45,295 of 95,723 active products (47.3%) have a category (was 38.9%). Rules are in `packages/core/src/category-rules.ts` and calibrated against OFF's tags (`eval category-calibrate`); `eval category` prints precision on the gold set and agreement with the tags.
@@ -226,3 +226,62 @@ After 1.1.0 (P4.32): leaf 26,208, group 8,748, aisle 2,296, still 37,252 mapped 
 - Hair care (`hair`): shampoo, conditioner-styling
 - Body & skin (`body`): deodorant, soap-body-wash, skin-care
 
+## 9. AI categories (P7.27, measured 2026-12-21; nothing applied yet)
+
+`job categorize-ai` asks a model about the products that tags and name rules left without a category (47,763 active products on 2026-12-21). It sends 50 products a call, with brand and size, and the 325 leaves. The answer is a leaf from the list or `unknown`; anything else is refused. Each batch is asked twice, the second time with the leaves and the products in reverse order. A product gets a category only when both answers name the same leaf.
+
+**Setup:** `openai/gpt-6-luna` twice, prompt `classify-category@1|taxonomy@1.1.0`. `eval category_ai` runs the same code on the gold products that have no category today: 80 in the tune half, 73 in the test half. "Right" means the same as for the name rules: the answer and the truth lie on one path.
+
+| Half | Right / answered | Precision (95% interval) | Answered | `unknown` in gold, answered |
+|---|---|---|---|---|
+| Tune | 56 / 57 | 98.2% (91–100) | 57 of 67 (85.1%) | 2 of 13 |
+| **Test** | **50 / 52** | **96.2% (87–99)** | **52 of 68 (76.5%)** | 1 of 5 |
+| Both | 106 / 109 | 97.2% (92–99) | 109 of 135 (80.7%) | 3 of 18 |
+
+The test half is over the 95% bar, but 52 rows can't prove it: the interval starts at 87%.
+
+**By aisle** (right / answered, of the labelled rows):
+
+| Aisle | Tune | Test |
+|---|---|---|
+| meat-seafood | 8/8 of 10 | 6/6 of 10 |
+| bakery | 10/10 of 10 | 4/4 of 5 |
+| snacks | 4/4 of 6 | 5/5 of 8 |
+| dairy-eggs | 3/3 of 5 | 6/6 of 8 |
+| pantry | 6/6 of 6 | 5/5 of 6 |
+| beverages | 5/5 of 6 | 4/4 of 5 |
+| candy-chocolate | 4/4 of 5 | 4/4 of 6 |
+| breakfast | 4/4 of 4 | 4/4 of 4 |
+| condiments | 2/3 of 3 | 4/4 of 5 |
+| prepared-meals | 1/1 of 1 | 4/6 of 6 |
+| deli | 3/3 of 4 | 1/1 of 1 |
+| health | 3/3 of 4 | 0/0 of 1 |
+| produce | 2/2 of 2 | 1/1 of 1 |
+| frozen | none | 2/2 of 2 |
+| household | 1/1 of 1 | none |
+
+The three wrong answers: an eggplant spread filed under dips, a potato gratin under frozen potatoes, and a beefless pasta bake under vegetarian entrées.
+
+**Other candidates, on the tune half:**
+
+| Passes | Right / answered | Answered |
+|---|---|---|
+| Luna once | 58 / 59 (98.3%) | 88.1% |
+| Luna once, reversed | 59 / 65 (90.8%) | 97.0% |
+| Haiku 5.5 + Haiku 5.5 reversed | 46 / 46 | 68.7% |
+| Haiku 5.5 + Luna | 49 / 49 | 73.1% |
+| **Luna + Luna reversed** (chosen) | 56 / 57 (98.2%) | 85.1% |
+
+- **Why this pair:** it answers the most products of the pairs over the bar, and it is the cheapest. Haiku + Luna made no error on the tune half, but it answers 12 points fewer and costs about 1.7 times as much. On 300 products that OFF's tags had categorised, the two pairs agreed with the tags about equally: 85.9% and 88.0%, with intervals that overlap.
+- **One pass isn't enough:** on the test half, Luna alone was right on 54 of 57 (94.7%) and, reversed, on 56 of 61 (91.8%).
+- **The OFF-tag check ranks passes; it doesn't measure precision.** 35 of the chosen pair's 249 answers there disagreed with the tag. Read by hand, most of the tags were wrong (hot chocolate as tea, garlic powder as fresh garlic); about 6 were the model's errors or arguable.
+
+**A second check:** a dry run on 400 uncategorised products answered 300 (75%). Read by hand, 293 are right if all 7 doubtful ones count as wrong: 97.7% (95–99).
+
+**Limits of these numbers:**
+- Claude wrote the gold labels from the product names (P4.17), and Claude read the 300 answers, with the model's answer in view. No product page or photo was opened.
+- The whole gold file, test labels included, was on screen in the session before the prompt was written. The prompt was not changed after its first run, and the passes were committed (`a34a875`) before the test half ran, once.
+
+**Off-list answers:** in 2 of 52 Luna calls the model answered the whole batch with category names ("Cakes") instead of slugs. They are refused, and such a call is now asked once more. That cost the first dry run a quarter of its answers (225 of 400). Neither gold half had an off-list answer, so the retry doesn't change the table. It has run only in unit tests: the second dry run didn't need it.
+
+**Cost of the full run:** about US$2.50 for 47,763 products (US$0.048 to 0.055 per 1,000, over 800 products, both passes). Luna's provider caches the leaf list by itself: 5,294 of about 6,300 input tokens a call were read from the cache, at a tenth of the price. With no caching at all it would be about US$3.90. Both fit the US$5 cap and the US$10 month.
