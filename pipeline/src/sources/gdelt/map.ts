@@ -6,7 +6,7 @@ import type { RecordInputOf } from '@sarvis/core';
 
 import { SchemaValidationError } from '../../errors.ts';
 import type { ParseResult } from '../source.ts';
-import { type CompanyNames, searchKey, termsFor } from './terms.ts';
+import { type CompanyNames, searchKey, termsFor, titleNames } from './terms.ts';
 
 export const GDELT_KEY = 'gdelt';
 export const GDELT_JOB = 'gdelt-articles';
@@ -75,12 +75,57 @@ export function articleListUrl(query: string, window: Window, api = GDELT_API): 
     query,
     mode: 'ArtList',
     format: 'json',
-    sort: 'DateDesc',
+    // By relevance: the newest 250 of a big company are a few hours of passing mentions.
+    sort: 'HybridRel',
     maxrecords: String(MAX_RECORDS),
     startdatetime: stamp(window.start),
     enddatetime: stamp(window.end),
   }).toString();
   return url.href;
+}
+
+/** A word in the news every day, so a day without it is a day GDELT isn't answering for. */
+const CONTROL_QUERY = 'canada';
+/** The share of a window's days that must have articles before a run counts as having covered it. */
+export const MIN_COVERAGE = 0.9;
+
+/** The control question: how many articles GDELT holds per day of the window. */
+export function coverageUrl(window: Window, api = GDELT_API): string {
+  const url = new URL(api);
+  url.search = new URLSearchParams({
+    query: CONTROL_QUERY,
+    mode: 'TimelineVolRaw',
+    format: 'json',
+    startdatetime: stamp(window.start),
+    enddatetime: stamp(window.end),
+  }).toString();
+  return url.href;
+}
+
+export interface Coverage {
+  /** Days of the window with articles, and the days it has. */
+  days: number;
+  of: number;
+  ok: boolean;
+}
+
+/**
+ * How much of the window GDELT answers for. When it is overloaded it searches a fraction of its index and says
+ * so nowhere: on 2026-12-21, 3 months of "canada" came from one quarter of an hour.
+ */
+export function coverageOf(answer: unknown, window: Window): Coverage {
+  const { timeline } = (answer ?? {}) as {
+    timeline?: { data?: { date?: unknown; norm?: unknown; value?: unknown }[] }[];
+  };
+  const days = new Set(
+    (timeline?.[0]?.data ?? [])
+      .filter((d) => Number(d.norm ?? d.value) > 0)
+      .map((d) => String(d.date).slice(0, 8)),
+  );
+  const of = Math.max(1, Math.round((window.end.getTime() - window.start.getTime()) / DAY_MS));
+  // A timeline can name the day the window ends on too.
+  const seen = Math.min(days.size, of);
+  return { days: seen, of, ok: seen / of >= MIN_COVERAGE };
 }
 
 /**
@@ -113,6 +158,8 @@ export interface Envelope {
   format: typeof ENVELOPE_FORMAT;
   company: string;
   query: string;
+  /** What a headline may call the company (headlineNames). */
+  names: string[];
   result: unknown;
 }
 
@@ -144,12 +191,14 @@ export function normalizeUrl(raw: string): string | null {
   return url.href;
 }
 
-/** GDELT puts spaces around punctuation ("Saputo ' s profit , sales"); this closes them up again. */
+/** GDELT puts spaces around punctuation ("U . S . sales up $1 . 8 billion"); this closes them up again. */
 export function tidyTitle(raw: string): string {
   const title = raw
     .replace(/\s+/g, ' ')
+    .replace(/(\d) ([.,]) (?=\d)/g, '$1$2')
     .replace(/ ([,;:!?%)\]]|\.(?= |$))/g, '$1')
     .replace(/([([$£€]) /g, '$1')
+    .replace(/(?<=\b\p{Lu}\.) (?=\p{Lu}\.)/gu, '')
     .replace(/(\p{L}) (['’]) (s|t|re|ve|ll|d|m)\b/giu, '$1$2$3')
     .trim();
   return title.length <= 500 ? title : `${title.slice(0, 499)}…`;
@@ -168,6 +217,8 @@ export interface ArticleCounts {
   returned: number;
   /** Not usable: no headline, no web address, no date, or a language that wasn't asked for. */
   unusable: number;
+  /** The headline doesn't name the company: a passing mention, or not one the headline shows. */
+  notNamed: number;
   /** The same address or the same headline as a newer one (a wire story on many sites). */
   repeated: number;
   /** Past MAX_PER_COMPANY. */
@@ -184,14 +235,21 @@ export interface Article {
   language: string;
 }
 
-/** The articles to keep from one answer, newest first. */
-export function selectArticles(result: unknown): { articles: Article[]; counts: ArticleCounts } {
+/**
+ * The articles to keep from one answer, newest first. Only the headline is ever read, by the tagging job and
+ * by users, so an article whose headline doesn't name the company can't be judged or shown as about it.
+ */
+export function selectArticles(
+  result: unknown,
+  names: readonly string[],
+): { articles: Article[]; counts: ArticleCounts } {
   // No match is an empty object.
   const list = (result as { articles?: unknown } | null)?.articles ?? [];
   if (!Array.isArray(list)) throw new SchemaValidationError('GDELT sent no article list.');
   const counts: ArticleCounts = {
     returned: list.length,
     unusable: 0,
+    notNamed: 0,
     repeated: 0,
     overCap: 0,
     kept: 0,
@@ -205,6 +263,10 @@ export function selectArticles(result: unknown): { articles: Article[]; counts: 
     const language = LANGUAGES[String(raw.language)];
     if (!urlNormalized || title === '' || !seen || !language) {
       counts.unusable++;
+      continue;
+    }
+    if (!titleNames(title, names)) {
+      counts.notNamed++;
       continue;
     }
     const host = String(raw.domain || new URL(urlNormalized).hostname).toLowerCase();
@@ -251,7 +313,7 @@ export function recordsOf(env: Envelope, ctx: RecordContext): ParseResult {
     method_version: `${GDELT_JOB}@${GDELT_VERSION}`,
     raw_object_id: ctx.rawObjectId ?? null,
   };
-  const { articles } = selectArticles(env.result);
+  const { articles } = selectArticles(env.result, env.names);
   const documents: RecordInputOf<'document'>[] = articles
     .filter((a) => !ctx.known?.has(a.urlNormalized))
     .map((a) => ({

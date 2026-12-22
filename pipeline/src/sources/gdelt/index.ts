@@ -1,11 +1,14 @@
 // `run gdelt`: news links about the scoring-list companies, from the GDELT DOC 2.0 API (SOURCES S23, D-174).
 //
+//   verify how many days of the window GDELT answers for. When it is overloaded it searches a part of its
+//          index and says so nowhere, so a full or delta run stops: counted as done, its window would never
+//          be searched again. A sample or a dry run goes on with a warning
 //   plan   the first LIST_SIZE companies of admin_scoring_targets(), those marked `ready` first in a
 //          sample; a company with no distinctive name is skipped and counted
 //   fetch  one article-list query per company, for the days since the last completed run (`delta`) or
 //          the whole 3 months (`full`, a sample, and a company with no article yet). The answer is
 //          stored only when it differs from the company's stored ones (DATA_MODEL §5)
-//   parse  up to 50 `documents` (kind `news`: address, headline, date, domain, language) and the link of
+//   parse  the articles whose headline names the company: up to 50 `documents` (kind `news`: address, headline, date, domain, language) and the link of
 //          each to the company as an `article_candidates` row, for the tagging job (P7.25)
 //
 // An article's page is never fetched. GDELT allows one request per 5 seconds (`sources.rate_limit_per_sec`
@@ -14,7 +17,7 @@
 import type { ServiceClient } from '../../db/client.ts';
 import { getServiceClient } from '../../db/client.ts';
 import { selectIn } from '../../db/query.ts';
-import { DatabaseError, SourceBlockedError } from '../../errors.ts';
+import { DatabaseError, SourceBlockedError, SourceResponseError } from '../../errors.ts';
 import type { HttpResponse } from '../../http/client.ts';
 import { sleep } from '../../http/retry.ts';
 import { type RawInput, envelopeOf, sha256Hex } from '../../raw/store.ts';
@@ -22,6 +25,7 @@ import { createSupabaseRunStore } from '../../runs/store.ts';
 import type { FetchResult, ParseResult, RawPayload, Source, SourceRunContext } from '../source.ts';
 import {
   type ArticleCounts,
+  type Coverage,
   ENVELOPE_FORMAT,
   type Envelope,
   GDELT_JOB,
@@ -30,6 +34,8 @@ import {
   type GdeltCompany,
   WINDOW_DAYS,
   articleListUrl,
+  coverageOf,
+  coverageUrl,
   parseAnswer,
   parseEnvelope,
   queryFor,
@@ -37,6 +43,7 @@ import {
   selectArticles,
   windowFor,
 } from './map.ts';
+import { headlineNames } from './terms.ts';
 
 export { GDELT_JOB, GDELT_KEY, GDELT_VERSION } from './map.ts';
 
@@ -60,8 +67,11 @@ const READY = [
   'bobs-red-mill',
 ];
 const JSON_TYPE = 'application/json';
-/** Waits after a 429, in turn. The next one stops the run (SourceBlockedError). */
-const BUSY_WAITS_MS = [30_000, 60_000, 120_000, 240_000];
+/**
+ * Waits after a 429, in turn; the next one stops the run (SourceBlockedError). GDELT asks for 5 seconds between
+ * requests, but on a busy day (2026-12-21) it refused about 6 in 7 however far apart they were.
+ */
+const BUSY_WAITS_MS = [10_000, 20_000, 40_000, ...Array<number>(8).fill(60_000)];
 /** Companies per summary event: a run keeps 50 events. */
 const SUMMARY_EVERY = 10;
 
@@ -163,15 +173,20 @@ export function createGdeltSource(options: GdeltSourceOptions = {}): Source<'doc
   let since: Date | null = null;
   /** What the summary event reports: counts per company since the last one. */
   let summary: Record<string, ArticleCounts & { days: number }> = {};
+  let coverage: Coverage | null = null;
   let skipped: { company: string; name: string }[] = [];
   /** What fetch learned from the database about the answer parse gets next. */
   let found: { sha256: string; known: Set<string>; rawObjectId?: string } | null = null;
 
   /** The article list, waiting out 429s. */
-  async function ask(url: string, ctx: SourceRunContext): Promise<HttpResponse> {
+  async function ask(
+    url: string,
+    ctx: SourceRunContext,
+    cacheTtlMs?: number,
+  ): Promise<HttpResponse> {
     for (let attempt = 0; ; attempt++) {
       try {
-        return await ctx.http.request({ url, headers: { accept: JSON_TYPE } });
+        return await ctx.http.request({ url, headers: { accept: JSON_TYPE }, cacheTtlMs });
       } catch (err) {
         const waitMs = busyWaits[attempt];
         if (!(err instanceof SourceBlockedError) || err.status !== 429 || waitMs === undefined) {
@@ -201,11 +216,23 @@ export function createGdeltSource(options: GdeltSourceOptions = {}): Source<'doc
     // An answer often takes 10 to 20 seconds.
     timeoutMs: 60_000,
 
+    async verifyContext(ctx) {
+      since = ctx.mode === 'delta' ? await reads().lastRunAt(ctx.source.id) : null;
+      const window = windowFor(now(), since);
+      const res = await ask(coverageUrl(window, options.api), ctx, 0);
+      coverage = coverageOf(parseAnswer(res.body), window);
+      if (coverage.ok) return;
+      const message = `GDELT answers for ${coverage.days} of ${coverage.of} days: its index is only partly available.`;
+      if (ctx.mode === 'full' || ctx.mode === 'delta') {
+        throw new SourceResponseError(503, `${message} Nothing was imported; run it again later.`);
+      }
+      ctx.log.warn(message, { ...coverage });
+    },
+
     async plan(ctx) {
       summary = {};
       skipped = [];
       found = null;
-      since = ctx.mode === 'delta' ? await reads().lastRunAt(ctx.source.id) : null;
       let companies = await reads().companies();
       if (ctx.sampleSize !== null) {
         const order = (c: GdeltCompany) => {
@@ -235,11 +262,15 @@ export function createGdeltSource(options: GdeltSourceOptions = {}): Source<'doc
       const { company, query } = step;
       const from = since && (await reads().hasArticles(company.id)) ? since : null;
       const window = windowFor(now(), from);
-      const res = await ask(articleListUrl(query, window, options.api), ctx);
+      const url = articleListUrl(query, window, options.api);
+      // The mark is never sent. It keeps a partial answer apart in the HTTP cache, so that a full run later the
+      // same day doesn't take it for a whole one, and it shows on the stored request.
+      const res = await ask(coverage?.ok === false ? `${url}#partial` : url, ctx);
       const envelope: Envelope = {
         format: ENVELOPE_FORMAT,
         company: company.slug,
         query,
+        names: headlineNames(company),
         result: parseAnswer(res.body),
       };
       const response: RawInput = {
@@ -250,7 +281,7 @@ export function createGdeltSource(options: GdeltSourceOptions = {}): Source<'doc
         contentType: JSON_TYPE,
       };
 
-      const { articles, counts } = selectArticles(envelope.result);
+      const { articles, counts } = selectArticles(envelope.result, envelope.names);
       const sha256 = sha256Hex(envelopeOf(response).body);
       const stored = await reads().storedRaw(ctx.source.id, sha256);
       found = {
@@ -263,7 +294,7 @@ export function createGdeltSource(options: GdeltSourceOptions = {}): Source<'doc
       ctx.log.info('Articles found.', { company: company.slug, days, ...counts });
 
       const report = step.last || Object.keys(summary).length >= SUMMARY_EVERY;
-      const details = { companies: summary, skipped };
+      const details = { companies: summary, skipped, coverage };
       if (report) summary = {};
       return {
         response,
