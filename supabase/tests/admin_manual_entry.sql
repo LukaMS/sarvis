@@ -16,7 +16,7 @@ declare
   v_src uuid;
   v_legacy uuid;
   r jsonb; r2 jsonb;
-  cid uuid; rid uuid; eid uuid;
+  cid uuid; rid uuid; eid uuid; mid uuid;
   res text[] := '{}';
 begin
   insert into auth.users (id, email, aud, role)
@@ -253,6 +253,55 @@ begin
   res := res || format('a rating is retracted|%s|%s',
     exists (select 1 from public.external_ratings where id = rid and review_status = 'rejected'), r);
 
+  -- P7.41: BBFAW tiers and the Mercy For Animals scorecard
+  begin
+    perform public.admin_save_external_rating(null, v_co, '{"scheme":"bbfaw","period":"2025","score":7,"max_score":7}', 'https://example.org/b', current_date);
+    res := res || 'a BBFAW tier above 6 is refused|false|no error';
+  exception when others then
+    res := res || format('a BBFAW tier above 6 is refused|%s|%s', sqlstate = '23514', sqlstate);
+  end;
+  begin
+    perform public.admin_save_external_rating(null, v_co, '{"scheme":"bbfaw","period":"2025","max_score":6}', 'https://example.org/b', current_date);
+    res := res || 'a BBFAW rating without a tier is refused|false|no error';
+  exception when others then
+    res := res || format('a BBFAW rating without a tier is refused|%s|%s', sqlstate = '22023', sqlstate);
+  end;
+  begin
+    perform public.admin_save_external_rating(null, v_co, '{"scheme":"bbfaw","period":"2025","score":5,"max_score":6,"cage_free_policy":"full"}', 'https://example.org/b', current_date);
+    res := res || 'a BBFAW rating with scorecard facts is refused|false|no error';
+  exception when others then
+    res := res || format('a BBFAW rating with scorecard facts is refused|%s|%s', sqlstate = '23514', sqlstate);
+  end;
+  begin
+    perform public.admin_save_external_rating(null, v_co, '{"scheme":"mfa_canada","period":"2026","score":9,"max_score":100,"cage_free_policy":"partial"}', 'https://example.org/m', current_date);
+    res := res || 'a scorecard entry without both policies is refused|false|no error';
+  exception when others then
+    res := res || format('a scorecard entry without both policies is refused|%s|%s', sqlstate = '23514', sqlstate);
+  end;
+  begin
+    perform public.admin_save_external_rating(null, v_co, '{"scheme":"mfa_canada","period":"2026","score":null,"max_score":100,"cage_free_policy":"none","cage_free_deadline":2025,"better_chicken_policy":"none"}', 'https://example.org/m', current_date);
+    res := res || 'a deadline without a policy is refused|false|no error';
+  exception when others then
+    res := res || format('a deadline without a policy is refused|%s|%s', sqlstate = '23514', sqlstate);
+  end;
+  r := public.admin_save_external_rating(null, v_co, '{"scheme":"bbfaw","period":"2025","score":6,"max_score":6}',
+         'https://www.bbfaw.com/me-report.pdf#page=21', date '2026-12-22');
+  res := res || format('a BBFAW tier is added approved, its report named|%s|%s',
+    exists (select 1 from public.external_ratings x join public.documents d on d.id = x.document_id
+             where x.id = (r ->> 'id')::uuid and x.score = 6 and x.max_score = 6 and x.review_status = 'approved'
+               and d.title = 'Business Benchmark on Farm Animal Welfare 2025'), r);
+  perform public.admin_retract_entry('external_ratings', (r ->> 'id')::uuid, 'test');
+  r := public.admin_save_external_rating(null, v_co, '{"scheme":"mfa_canada","period":"2026","score":17.5,"max_score":100,"cage_free_policy":"partial","cage_free_deadline":2025,"better_chicken_policy":"none"}',
+         'https://example.org/scorecard-me.pdf', date '2026-12-22');
+  mid := (r ->> 'id')::uuid;
+  r := public.admin_save_external_rating(mid, null, '{"score":null}', 'https://example.org/scorecard-me.pdf', date '2026-12-22');
+  res := res || format('a scorecard percentage can be cleared, the policies stay|%s|%s',
+    exists (select 1 from public.external_ratings where id = mid and score is null and cage_free_policy = 'partial'
+              and cage_free_deadline = 2025 and better_chicken_policy = 'none')
+    and exists (select 1 from public.audit_log a where a.table_name = 'external_ratings' and a.row_id = mid::text
+              and a.changes -> 'score' = '[17.5, null]'::jsonb), r);
+  perform public.admin_retract_entry('external_ratings', mid, 'test');
+
   -- company events
   begin
     perform public.admin_save_company_event(null, v_co, '{"kind":"scandal","title":"x"}', 'https://example.org/e', current_date);
@@ -282,7 +331,7 @@ begin
   -- read
   r := public.admin_entries('companies', v_co);
   res := res || format('admin_entries lists the entries with their pages|%s|%s',
-    jsonb_array_length(r -> 'certifications') = 1 and jsonb_array_length(r -> 'ratings') = 1
+    jsonb_array_length(r -> 'certifications') = 1 and jsonb_array_length(r -> 'ratings') = 3
     and jsonb_array_length(r -> 'events') = 1 and (r -> 'certifications' -> 0 ->> 'document_url') like 'https://www.bcorporation.net/%'
     and (r -> 'ratings' -> 0 ->> 'review_status') = 'rejected', left(r::text, 120));
   r := public.admin_entries('brands', v_br);
@@ -292,7 +341,7 @@ begin
   -- P5.19: the latest entries across subjects
   r := public.admin_recent_entries('manual', 200);
   res := res || format('admin_recent_entries lists the manual entries of both subjects|%s|%s',
-    (select count(*) from jsonb_array_elements(r -> 'rows') x where (x ->> 'subject_id')::uuid in (v_co, v_br)) = 5
+    (select count(*) from jsonb_array_elements(r -> 'rows') x where (x ->> 'subject_id')::uuid in (v_co, v_br)) = 7
     and (select count(*) from jsonb_array_elements(r -> 'rows') x
           where (x ->> 'subject_id')::uuid = v_br and x ->> 'subject_name' = 'Me Brand' and x ->> 'subject_table' = 'brands') = 2
     and exists (select 1 from jsonb_array_elements(r -> 'rows') x

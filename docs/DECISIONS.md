@@ -1820,3 +1820,15 @@ The 13 tasks sessions had added through the Control Center sat at the end of `PL
 - **One document per company and year, for the last full year.** A new quarter would otherwise change the evidence set, and with it start a paid re-score, four times a year. An amendment replaces the report it amends.
 - **The document's link is the API's own URL:** opened in a browser it shows a page with the same filings.
 - **No person is stored.** Filings name lobbyists, contacts and who posted them; the envelope leaves those out.
+
+## D-200 BBFAW and Mercy For Animals as external ratings: how each is stored and read — Accepted (P7.41; the partial-policy rule: owner, 2026-12-22)
+
+- **BBFAW: the tier is the score, out of 6.** 1 is the best, so the form, the lists and the evidence always say "Tier 5", never "5 of 6". The A to F impact rating isn't stored: RUBRIC §3.2 uses the tier. Tier 6 reads "not disclosed".
+- **The scorecard: its facts, not its points or ranking** (S40). `score` is the cage-free percentage, null when nothing is reported. Three columns of their own hold the two policies and the company's deadline. Typed columns, not a JSON field: the database checks them, and there are three.
+- **A partial policy gives a middling signal** (owner). The rubric asks for "a policy on every commitment" for Good; one component or one brand isn't the commitment. It decides Campbell's and General Mills: Poor, not Mixed.
+- **A policy the scorecard calls removed is no policy** (Starbucks, chicken).
+- **"After the company's own deadline" is read against the edition's year,** not today's date: 2025 has passed for the 2026 edition, 2026 hasn't (Metro). A signal then changes only with a new edition.
+- **Both are independent sources** (`bbfaw`, `mfa-canada-scorecard`), so together they meet the two documents of RUBRIC §2.
+- **One row per company and edition.** Empire takes the Sobeys row; its Longo's row isn't entered, because one source gives one signal.
+- **The form knows the current edition's year and link.** A new edition needs a change in `RATING_EDITIONS` (`entryLogic.ts`).
+- **A session may load prepared values as `pending`** (owner's choice for these 40). Only an admin's save approves them.

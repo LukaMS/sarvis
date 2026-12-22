@@ -208,14 +208,14 @@ Planned in P7.0 (D-170).
 | Milestone | What it covers | Tasks |
 |---|---|---|
 | M1 The AI module | one module in Deno and Node; real calls, the cost log and the spend guard | P7.1, P7.2 |
-| M2 Evidence and rubric | evidence sources researched; the scoring list and its corrections; rubric v1; evidence collected | P7.3, P7.5, P7.6, P7.15 to P7.17, P7.39 to P7.41, P7.46 to P7.48 (P7.49 and P7.50 skipped) |
+| M2 Evidence and rubric | evidence sources researched; the scoring list and its corrections; rubric v1; evidence collected | P7.3, P7.5, P7.6, P7.15 to P7.17, P7.39 to P7.41, P7.46 to P7.48, P7.52 (P7.49 and P7.50 skipped) |
 | M3 Ratings in the app | the read model with inheritance; the rating block; the method page and dispute route | P7.8, P7.9, P7.12 |
 | M4 Score review | decision RPCs; one company per screen | P7.10, P7.11 |
 | M5 Scoring | score logic; the job; the gold set; the first batch; re-scoring; the 80% list; the auto-publish decision | P7.7, P7.18 to P7.22, P7.30, P7.42 |
 | M6 Articles | the feed list; the review screen; the app section; GDELT; feeds; tagging; the gold sample and the show rule | P7.4, P7.13, P7.14, P7.23 to P7.26, P7.43 to P7.45 |
 | M7 AI categories | measure on the gold sample, apply, then keep up with new products | P7.27, P7.28, P7.37 |
 | M8 Operations | schedules, the cap on GitHub, CI steps | P7.29, P7.38 |
-| M9 Running together (D-180) | the local-stack lock; the shared schema and registrations; the merge tasks | P7.32, P7.33, P7.34 to P7.36 |
+| M9 Running together (D-180) | the local-stack lock; the shared schema and registrations; the merge tasks; the e2e without Expo's API | P7.32, P7.33, P7.34 to P7.36, P7.53 |
 | Exit criteria | the exit check | P7.31 |
 
 **Order:** P7.1 to P7.14 and P7.32 ran before the Phase 6 exit check (D-169). The rest came after it, because they register a source or a job, change a cleanup, alter a table or touch a workflow.
@@ -228,9 +228,9 @@ Planned in P7.0 (D-170).
 | 2 | P6.16, then P7.33 | one at a time |
 | 3 | **P7.15, P7.16, P7.23, P7.27** | together, then P7.34 merges |
 | 4 | **P7.17, P7.18, P7.25, P7.28** | together, then P7.35 merges |
-| 5 | P7.41, P7.42 (before P7.19), P7.43 to P7.45 (before P7.26; P7.45 from 2026-12-28) | one at a time: most of them change the evidence folder or the shared documents, and each needs the last one's code |
+| 5 | P7.41, P7.42, P7.52 (before P7.19), P7.43 to P7.45 (before P7.26; P7.45 from 2026-12-28) | one at a time: most of them change the evidence folder or the shared documents, and each needs the last one's code |
 | 6 | **P7.19, P7.26** | together, then P7.36 merges |
-| 7 | P7.51, P7.20, P7.21, P7.29, P7.37, P7.46 to P7.48, P7.22, P7.30, P7.31 | one at a time: owner reviews, workflows and the exit check. P7.46 to P7.48 can run earlier, whenever the others wait for a date or an answer |
+| 7 | P7.51, P7.53, P7.20, P7.21, P7.29, P7.37, P7.46 to P7.48, P7.22, P7.30, P7.31 | one at a time: owner reviews, workflows and the exit check. P7.46 to P7.48 can run earlier, whenever the others wait for a date or an answer |
 
 P7.29 runs before P7.22, so its monthly schedule has had a run by the time of the exit check. The AI tasks in one group share the monthly cap: each keeps to its own per-run budget and reads the month's spend first.
 
@@ -259,20 +259,22 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
 ### [ ] P7.41 🟡 Let BBFAW and Mercy For Animals scores be entered as external ratings
+- ⏸ Waits on the owner since 2026-12-22: approve the 40 pending ratings. Everything else is built, tested and on `main`. When they are approved, delete this line and do "Left to do".
 - **Slice:** evidence.
-- **Goal:** the scoring list can have animal welfare evidence. Today no company has any, and no automated source is allowed (SOURCES §8.2).
+- **Goal:** the scoring list can have animal welfare evidence. Until the ratings are approved no company has any, and no automated source is allowed (SOURCES §8.2).
 - **Deps:** P7.17, P7.35.
 - **Origin:** found in P7.16.
-- **🟡 Owner action:** enter the prepared values on the Manual entry page. You need to be an admin on the hosted project (the `admin:set-role` command in P7.20's owner action). Saving an entry approves it, so a session never does this step.
-- **In:**
-  - `external_ratings.scheme` accepts only `knowthechain`. Add the two schemes RUBRIC v1 uses by hand with a citation (BBFAW, MFA) in a migration, and offer them in the admin form, which also has only KnowTheChain today.
-  - Map them to `animal_welfare` with the rubric's signal (§3.2) in `pipeline/src/sources/evidence/catalog.ts` (today any other scheme is reported as `catalog_evidence_unplaced`). BBFAW gives tiers, not a score of 100, and MFA gives policies and a cage-free percentage: decide how each is stored.
-  - Prepare the list for the owner: per company of the 40 that a benchmark covers, the value, its edition and the page it stands on. The 10 gold companies first. Then ask, and pause the task until the values are in.
-  - After the entries: `job catalog-evidence` on the hosted project.
-- **Files:** `supabase/migrations/`, `supabase/tests/`, `packages/core/src/db/database.types.ts`, `app/src/lib/admin/`, `app/src/components/admin/entry/`, `pipeline/src/sources/evidence/`, `docs/`.
+- **🟡 Owner action:**
+  1. Become an admin on the hosted project: `npm run admin:set-role -- --email <your email> --role admin` (once; P7.20 needs it too).
+  2. `npm run web`, then `/admin/manual-entry`. It lists the 40. Open each company, press **Cite and approve**, compare with the report, save; **Dismiss** a wrong one. The values and pages are in `docs/catalog/ANIMAL_WELFARE_ENTRIES.md`, the 9 of the gold companies first.
+- **Done (2026-12-22):** the migration (also on the hosted project), the admin form, the signals in `catalog.ts` (D-200), the list, and the 40 ratings loaded as pending (owner's choice).
+- **Left to do:**
+  - `npm run pipeline -- job catalog-evidence` on the hosted project, twice: the second run writes nothing.
+  - The animal welfare column and the counts under it in SCORING_LIST's coverage tables.
+- **Files:** `docs/`.
 - **Parallel:** no
-- **Model:** opus
-- **Verification:** SQL tests; a unit test; an approved rating becoming evidence on the local stack; the admin form on web (screenshot, 0 console errors); after the owner's entries, the animal welfare column of SCORING_LIST's coverage table.
+- **Model:** sonnet
+- **Verification:** the approved ratings are `company_evidence` rows with the signals of ANIMAL_WELFARE_ENTRIES; SCORING_LIST's animal welfare column.
 
 ### [ ] P7.42 🟡 Scoring: which record counts when one source has two, and matters named by two sources
 - **Slice:** scoring.
@@ -286,11 +288,25 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
      - A Bureau row's second passage is Sarvis's own summary ("Sarvis's summary of the release: …"). A citation that quotes it must not read as the Bureau's words: decide whether the citation check accepts it, and how the claim is worded.
      - A finding reaches the scorer without a signal (D-198), so the model decides lesser or serious. `matters.ts` already says which: consider passing it on.
   3. 🟡 Amazon: tax G, human rights G and labour M sit on `amazon`, but the rating goes on Whole Foods Market (D-188), which has only a Wikipedia summary and its own Supply Chains Act report (P7.40), so no signal. Ask the owner whether a rated arm may use evidence about the group above it.
-  - A changed rule makes a new rubric version (RUBRIC §9), which the owner approves.
+  - A changed rule makes a new rubric version (RUBRIC §9), which the owner approves. A new version also takes up D-200's reading of a partial policy in the text of §3.2, which the model sees.
 - **Files:** `packages/core/src/scoring/`, `pipeline/src/jobs/score-companies.ts`, `pipeline/src/jobs/score-companies.test.ts`, `supabase/migrations/`, `docs/`.
 - **Parallel:** no
 - **Model:** opus
 - **Verification:** unit tests for the tie in both citation orders; `npm run check:score-companies`.
+
+### [ ] P7.52 🟡 Evidence: a company's own animal welfare policy as the second document
+- **Slice:** evidence.
+- **Goal:** animal welfare can be rated for the companies that only BBFAW or only the Mercy For Animals scorecard covers.
+- **Deps:** P7.35.
+- **Origin:** found in P7.41. RUBRIC §2 asks for two documents. 12 companies have one: Mondelez, Saputo and Hershey (gold), Ferrero, Maple Leaf Foods, Lactalis, Grupo Bimbo, Danone, Conagra, Pattison Food Group, Federated Co-operatives, Recipe Unlimited. RUBRIC §3.2 accepts the company's own policy page as context.
+- **🟡 Owner action:** approve the prepared entries, as in P7.41.
+- **In:**
+  - The admin portal has no entry for a company's own page: a certification of the scheme "Other" would do it only by its name. Decide how it is entered (page, date, one quoted sentence) and make it context, `origin = company`.
+  - Prepare the pages, one per company, the three gold ones first. Read each site's terms first.
+- **Files:** `supabase/migrations/`, `supabase/tests/`, `packages/core/src/db/database.types.ts`, `app/src/lib/admin/`, `app/src/components/admin/entry/`, `pipeline/src/sources/evidence/`, `docs/`.
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** SQL tests; a unit test; the form on web (screenshot, 0 console errors); after the approvals, SCORING_LIST's animal welfare column.
 
 ### [ ] P7.19 🟡 Score gold set: the owner's ratings, two runs, agreement
 - **Slice:** scoring.
@@ -390,11 +406,23 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **In:**
   - Add the Bureau to `METHOD_CREDITS`, with a link to the terms.
   - Add the two sources of P7.40 (SOURCES S42, S57). Supply Chains Act reports: "Contains information licensed under the Open Government Licence – Canada", with a link. LDA.gov: the date of access, and word for word "Senate Office of Public Records cannot vouch for the data or analyses derived from these data after the data have been retrieved from LDA.gov." No Senate seal.
+  - Add the Mercy For Animals Canada Animal Welfare Scorecard (S40, P7.41), with a link to its page.
   - On the company page, check a citation of a Bureau release: the publisher, title, date and link show, and our own summary doesn't read as a quote from the Bureau (P7.42 decides the wording).
 - **Files:** `app/src/components/company/`, `app/src/app/method.tsx`, `e2e/`.
 - **Parallel:** no
 - **Model:** sonnet
 - **Verification:** unit tests; a company page with a seeded Bureau citation and the method page on web and Android, 0 console errors.
+
+### [ ] P7.53 Local web and e2e: start Metro without Expo's API
+- **Slice:** test-infra.
+- **Goal:** `npm run e2e` and `local-stack.mjs --web` don't fail when Expo's version service doesn't answer.
+- **Deps:** none.
+- **Origin:** found in P7.41. Metro ended with "TypeError: fetch failed" in `getNativeModuleVersionsAsync` in 2 of 4 starts, so the e2e's `dev` project failed although every test passed. With `EXPO_OFFLINE=1` it started.
+- **In:** set it (or Expo's switch for the dependency check alone; look it up) for the Metro of `scripts/e2e.mjs` / the Playwright config and of `scripts/local-stack.mjs --web`. Leave `npm run web` and `npm run android` as they are.
+- **Files:** `scripts/`, `playwright.config.ts`.
+- **Parallel:** no
+- **Model:** sonnet
+- **Verification:** `npm run e2e -- e2e/gallery.spec.ts` and `--web` start, with and without a network.
 
 ### [ ] P7.20 🟡 The first batch: 10 companies scored, reviewed and shown
 - **Slice:** scoring.

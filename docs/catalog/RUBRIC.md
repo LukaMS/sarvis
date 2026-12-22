@@ -207,7 +207,7 @@ From P7.3's hand lookups (SOURCES §8.6), some unverified. P7.16 collects the ev
 
 | Company | Env | Animal | Labour | Human rights | Politics/tax | Overall |
 |---|---|---|---|---|---|---|
-| Nestlé | Good | Poor (Tier 5; MFA 39%: M) | Good | Good | not enough | 75 B |
+| Nestlé | Good | Mixed (Tier 5: P; MFA 81.7%, both policies: G) | Good | Good | not enough | 88 A- |
 | Mondelez | Mixed (38.2; SBTi M) | Poor (Tier 6) | Good | Good | Good (25.0%) | 70 B- |
 | PepsiCo | Mixed | not enough | Mixed | Mixed (42.9) | Good (19.4%) | 63 C+ |
 | Walmart | Poor | Poor | Mixed (21.3; 25) | not enough | Good (24.4%) | 38 D+ |
@@ -217,6 +217,8 @@ From P7.3's hand lookups (SOURCES §8.6), some unverified. P7.16 collects the ev
 | Saputo | Poor (18.0; SBTi M) | Poor | Poor | not enough | not enough | 0 F |
 | Metro | not enough | Poor | Poor (KTC 7) | not enough | not enough | none (2 rated) |
 | Maple Leaf | Mixed (SBTi M) | Mixed (Tier 4) | not enough | not enough | Poor (Canada Bread plea) | 33 D+ |
+
+**Corrected 2026-12-22 (P7.41):** Nestlé's row first read "MFA 39%: M", Poor and 75 B. That percentage is Restaurant Brands' on the same page. No rule changed.
 
 ## 12. Owner decisions (2026-12-15)
 
@@ -228,3 +230,5 @@ The owner approved v1 as written, choosing the recommended option on each open p
 5. **Benchmark bands 50 / 20** (§3), knowing they mostly measure disclosure.
 6. **The admission clause** for cartel immunity applicants (§1).
 7. **The GAO-09-157 list** as context only, Netherlands Antilles read as Curaçao and Sint Maarten (§10).
+
+**Added 2026-12-22 (owner, D-200):** in §3.2's scorecard row, a **partial** policy (some components or brands only) is a policy for P, but not enough for G: it gives M. This says how v1 is read; no score had been made with it.

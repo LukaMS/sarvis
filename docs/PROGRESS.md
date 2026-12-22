@@ -8,6 +8,31 @@ Newest entry first.
 **From D-173 (P7.3's source terms, decided 2026-12-15):**
 - **BBFAW:** email the Secretariat asking for written authorisation to use the benchmark in Sarvis (it's used by hand with a citation meanwhile).
 
+**From P7.41 (2026-12-22):**
+- **Approve the 40 pending animal welfare ratings.** First `npm run admin:set-role -- --email <your email> --role admin`, then `npm run web` and `/admin/manual-entry`. The values and pages: `docs/catalog/ANIMAL_WELFARE_ENTRIES.md`. P7.19 waits for this.
+
+---
+
+## 2026-12-22 — P7.41 BBFAW and Mercy For Animals ratings (paused: waits for the owner's approvals)
+
+Both benchmarks can be entered by hand and become animal welfare evidence (D-200). The 40 ratings that cover the first 40 companies are on the hosted project as **pending**; nothing counts until you approve them.
+
+- **Built:** migration `20261222205110_animal_welfare_ratings` (applied to the hosted project), the rating form with a benchmark choice, the signals of RUBRIC §3.2 in `catalog-evidence` 1.1.0.
+- **Your answers:** a partial policy gives a middling signal; the values are loaded as pending and you approve each.
+- **Our documents were wrong about Nestlé.** SOURCES and RUBRIC §11 gave it Restaurant Brands' 39% and no chicken policy. The report says 81.7% and a policy, so animal welfare comes out Mixed, not Poor. Corrected; no rule changed.
+
+**Verified**
+- `npm test`: 2,241 pass. `npm run test:sql`: 995 pass, 0 fail, 5 skipped (dev data). Typecheck, ESLint and Prettier are clean on what changed.
+- `e2e/admin-entry.spec.ts`: 3 pass. The first run still ended red: the `dev` project's Metro couldn't reach Expo's API. The second run was green (P7.53).
+- Local stack: ratings entered in the form became evidence (Empire P and P, Nestlé P and G); the second job run wrote 0. A pending rating was approved with "Cite and approve". 0 console errors.
+- Hosted: 23 BBFAW and 17 scorecard rows, all pending. No evidence row yet, as intended.
+
+**What the approvals give:** 14 companies can be rated on animal welfare (Empire, Metro and Costco of the gold set). 12 more have one source, so they stay "not enough evidence" (P7.52). 14 have none.
+
+**Left:** `job catalog-evidence` on the hosted project and SCORING_LIST's column, after the approvals. **New tasks:** P7.52, P7.53.
+
+**Next:** P7.42.
+
 ---
 
 ## 2026-12-22 — P7.40 Evidence (e): S-211 reports and US lobbying filings (done)
