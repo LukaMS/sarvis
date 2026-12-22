@@ -9,7 +9,7 @@ How you find out: a GitHub issue (labels `pipeline-failure`, `budget-alarm`), a 
 1. Actions tab: find the workflow (`Pipeline OFF` or `Pipeline sources`). Is it **disabled**? Was the job skipped, or did it fail (a `pipeline-failure` issue will say)?
 2. Disabled: see "Workflows were disabled" below.
 3. Failed: see "A run failed".
-4. Neither: the cron may have been edited. Check `.github/workflows/*.yml` against the "Refresh intervals" table in `docs/PLAN.md` and `STALE_ROWS` in `pipeline/src/budget/stale.ts`.
+4. Neither: the cron may have been edited. Check `.github/workflows/*.yml` against the "Refresh intervals" table in `docs/PLAN_ARCHIVE.md` (Phase 6) and `STALE_ROWS` in `pipeline/src/budget/stale.ts`.
 5. Dispatch the job by hand (`gh workflow run pipeline-off.yml -f task=<task>`, or `pipeline-sources.yml -f source=<source>`). The issue closes by hand once the next scheduled run completes; the stale check opens a new one if it is still late.
 
 ## Workflows were disabled

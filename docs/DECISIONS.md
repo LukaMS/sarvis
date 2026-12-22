@@ -1661,3 +1661,8 @@ Migration `company_articles` (`get_company_articles(p_slug, p_limit)`); checks i
 - **Not covered:** bare `supabase` commands and `npm run seed:local` (a `package.json` change, frozen until P6.16), and a run whose outer process alone is killed on Windows: what it had started through `cmd` can run on. Ctrl+C, a session's stop button and `taskkill /T` end all of it.
 
 **Why:** one stack is all this machine has memory for (D-180), and a lost or stuck lock would block every task.
+
+## D-184 The Phase 6 exit check ran on 6 days of scheduled runs, not 7 — Accepted (owner, 2026-12-21)
+
+- **Decision:** the owner accepted 7 completed scheduled OFF runs over 6 calendar days (2026-12-16 to 2026-12-21) as the "full week", because P6.16 held up every task that depends on it. This replaces D-169's 2026-12-22 date and its "running P6.16 on fewer days" rejection. The freeze in `PLAN.md` ended with P6.16.
+- **What the week can't show:** the monthly jobs (SEC EDGAR, Corporations Canada, Wikidata with `defunct-owners`) and the 14-day full OFF run weren't due, and waiting for a seventh day wouldn't have shown them either. They have only run by hand. Their first scheduled runs are on 2027-01-01, 2027-01-02 and about 2026-12-28; a failure opens an issue, and P7.31 checks that they completed.

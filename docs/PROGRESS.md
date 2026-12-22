@@ -10,6 +10,32 @@ Newest entry first.
 
 ---
 
+## 2026-12-21 — P6.16 Phase 6 exit check (done)
+
+**You accepted 7 completed OFF runs over 6 days as the week** (D-184). The pause line and the freeze are gone from the plan, Phase 6 is closed and its rules are in `PLAN_ARCHIVE.md`. Every line passed, so there is no new task.
+
+| Line | Result |
+|---|---|
+| Week of runs | 2026-12-16 to 21: every job that was due ran on its schedule and passed on the first attempt, with no dispatch, re-run or fix. OFF and the 6 derived jobs 7 times (the first, 16 Dec 04:23, found no new file), the Sunday jobs once (50646387427, 50648430456, 50655559808), Open Prices, StatCan and Wikipedia once (50883958549, 50885189329, 50886030574) |
+| Fresh every day | New products per day, 16 to 21 Dec: 38, 40, 44, 40, 29, 37 (228). With a brand: 37, 38, 41, 38, 26, 37 (217; the other 11 have no brand text). With a category: 6, 14, 10, 7, 6, 3 (46). Read on 21 Dec; at most one of the 46 may have got its category after its first day |
+| Failures open an issue | `Pipeline OFF` 50934918843 → #43, `Pipeline sources` 50934933132 → #44, `Hosted DB checks` 50934946588 → #45 (no force switch, so the run was cancelled mid-check, which its report job treats as a failure) |
+| Alarms | Budget lines × 0.01 (50934891253) → #25 to #27; the real lines (50934878746) → none. Age limits × 0.01 (50934904935) → 15 "Stale" issues, #28 to #42. All 21 test issues are closed |
+| Restore drill | `sarvis-backups`, folder 2026-12-20, into a freshly reset local stack: 26 tables, exported = present = equal, 5.3 s (clone 4 s, reset 32 s) |
+| Tests off the hosted project | 1 auth user, 1 profile, 0 `fixture` rows in the 28 tables with a `source_id` |
+| Budget | DB 154.0 MB, catalog 128.5, Storage 35.8, no line crossed; rows and Actions minutes per week are in BUDGET, "Phase 6 exit" |
+| Advisors | Performance: 12 unused indexes, as before. Security: the definer functions added since P6.15 are all intended (`company_rating` and `get_company_articles` return published data only, `admin_scoring_targets` checks for an admin) |
+| Tests | Full `npm run e2e` 114/114 (49 + 82 + 36 s), `npm test` 1,957 pass, typecheck clean. `npm run lint` still fails here on old scratch files in `.cache/` only; CI's lint is green |
+
+**Good to know:**
+- **Not seen on a schedule yet:** the full OFF run (about 2026-12-28), SEC EDGAR and Corporations Canada (2027-01-01), and Wikidata (2027-01-02). They have only run by hand. A failure opens an issue, and P7.31 now checks that they completed.
+- **Only 20% of new products get a category** (51% of the whole catalog has one), because new OFF entries come with few tags. P7.27 and P7.28 measure and apply AI categories, but as a one-off: nothing planned categorises later arrivals.
+- GitHub starts the crons 5 to 10 hours late, so "daily 09:17 UTC" has meant 15:00 to 19:30.
+- Six old runs of the no-op `fixture` job (source `sarvis-derived`, before P6.15) are still in the run history. They wrote no rows.
+
+**Next:** P7.33. P8.0 can start too.
+
+---
+
 ## 2026-12-21 — P7.32 Local stack: a lock, so two tasks can share it (done)
 
 **What changed** (D-183), all in `scripts/`:

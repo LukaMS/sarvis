@@ -6,8 +6,6 @@ The single source of truth for what comes next. One task per session: `/next` st
 
 **Ground rules for every task** (from `CLAUDE.md`): never edit the legacy folder or write to the legacy Supabase project; migrations go only to `supabase-dev`; RLS on every table; provenance on every fact; free tiers only; a `testID` on every interactive element; screenshots go to `.screenshots/`.
 
-**Frozen until P6.16 is done** (owner, 2026-12-15, D-169): P6.16 needs 7 days of scheduled runs with no dispatch, re-run or fix, and Phase 7 work goes on meanwhile. Until P6.16 is ticked, no task may: change, add or remove a file in `.github/workflows/`; change code a scheduled job runs (the sources, the derived jobs, `rows cleanup`, raw cleanup, the backup, the budget monitor, and the shared modules they load; a new file that no scheduled command loads is fine); apply a migration that alters or drops a table, column or function a scheduled job uses (new tables, columns and functions are fine); or dispatch or re-run a scheduled workflow. A task that needs any of these takes `P6.16` in its **Deps**. If a scheduled run fails, its fix comes first, and the date in P6.16's ⏸ line moves to 7 days after the fix. P6.16 deletes this paragraph when it is ticked.
-
 ## How this file works
 
 `/next`, `/auto-next` and the Claude Control Center dashboard all read this file, so keep to this format. `CONTROL_CENTER.md` explains the dashboard's fields.
@@ -180,94 +178,6 @@ Planned in P5.0 (D-124).
 
 ---
 
-## Phase 6 — Scheduling and operations
-
-**Exit:**
-- Scheduled runs work on GitHub Actions for a full week with no manual steps. Failures open an issue, and budget alarms work.
-- Added in P6.0 (D-155): no test signs in to or writes to the dev project, and a restore from the backup repository has been run and timed.
-
-Planned in P6.0 (D-155). P6.1 to P6.4 ran early and are under **Done**.
-
-**Measured when the phase was planned** (dev project, 2026-12-14; MB are decimal):
-- Whole DB 149.6 MB (first warning at 330 MB). Storage 29.1 MB (warning at 700 MB).
-- Scheduled today: OFF daily (31 scheduled delta runs in 45 days, 15 s on average), raw cleanup and the backup weekly. Every other source has only run from this machine. A full run takes: Open Prices 9 s, Corporations Canada 42 s, StatCan 92 s, Wikipedia 100 s, SEC EDGAR 199 s, OFF 5.5 min (8.8 at most), Wikidata 66 min (99 at most).
-- **The scheduled OFF run has never been a full run.** `--mode auto` picks `full` only when no completed run started in the last 13 days, so daily deltas keep it on `delta` for good. The last full run was 2026-12-08, from the CLI. Deltas can't signal deletions, and D-152 keeps every delta file after the newest full run, so deleted products and delta files both pile up until one happens (P6.6).
-- Derived jobs with little to do: `link-brands` 53 s, `categorize-tags` 27 s, `brand-candidates` 25 s, `categorize-names` 9 s, `apply-brand-links` 5 s, `price-bounds` 3 s. About 2 minutes together.
-- Rows past their planned retention: 1,038 of 1,431 `ingestion_run_events` and 421 of 508 `validation_failures` are older than 30 days. `off_lookups` 6 rows, `match_candidates` 1,301 (1,298 pending, 3 superseded), `review_queue` 667 (598 open, 69 dismissed), `raw_objects` 4,354 (2,935 marked deleted).
-- **BUDGET §4 plans to purge rejected candidates after 30 days, but `brand-candidates` reads them** to know which pairs an admin turned down (`pipeline/src/jobs/brand-candidates.ts:464-470`). Purging them would bring the proposals back (P6.9).
-- `company_scores` 66 rows (legacy, no later versions), `document_entities` 0, `price_points_monthly` 0, `ai_calls` 0: the D-070 budget purges have no rows to work on yet.
-- 7 auth users: 6 `e2e-*@example.com` and the owner. No `fixture` product or brand rows between test runs. `pg_cron` isn't installed.
-- The pipeline refuses any URL but the dev project's (`pipeline/src/env.ts`), so nothing can run against the local stack yet. The app specs open real rows by slug and id (`/company/kellanova`, `/company/loblaw-companies`, product `53a91862-…`, GTIN `010000005998`).
-- GitHub's rule, checked 2026-12-14 (docs.github.com, "Disabling and enabling a workflow"): in a public repository, scheduled workflows are disabled after 60 days with no repository activity.
-
-**Milestones:**
-
-| Milestone | What it covers | Tasks |
-|---|---|---|
-| Done early | OFF daily and keep-alive, dev-database checks in CI, raw retention, the weekly backup | P6.1 to P6.4 (done) |
-| M1 A fresh catalog every day | the derived jobs after the daily OFF run; a full OFF run every 14 days | P6.5, P6.6 |
-| M2 The other sources | schedules for Open Prices, StatCan, SEC EDGAR and Corporations Canada, then Wikidata and Wikipedia; the fixes the first full Wikidata run needs, raw uploads that retry | P6.7, P6.8, P6.18, P6.19 |
-| M3 Retention and alarms | row purges; the budget monitor; stale schedules, self re-enable and the runbook | P6.9, P6.10, P6.11 |
-| M4 Tests leave the dev project | an explicit pipeline target and the pipeline tests on the local stack; a seeded catalog; the Playwright e2e on the local stack; test users and fixtures removed, neutral names | P6.12 to P6.15 |
-| Exit criteria | the exit check, with the week of runs and the restore drill | P6.16 |
-
-**Refresh intervals** (decided in P6.0, D-155; times are UTC; P6.11 alarms on the last column):
-
-| Source or job | Schedule | Stale when the newest completed scheduled run is older than |
-|---|---|---|
-| OFF (`--mode auto`: delta, or full every 14 days) | daily 09:17 (P6.1) | 2 days |
-| Derived jobs (`link-brands`, `categorize-tags`, `categorize-names`, `brand-candidates`, `apply-brand-links`, `price-bounds`) | after every source run | 2 days |
-| Open Prices, StatCan | Mondays | 15 days |
-| Wikipedia | Mondays | 15 days |
-| Wikidata, then `defunct-owners` | the 2nd of each month | 62 days |
-| SEC EDGAR, Corporations Canada | the 1st of each month | 62 days |
-| Raw cleanup, row cleanup, backup, budget check | Sundays | 15 days |
-
-A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.5); that stays.
-
-**Not in Phase 6:**
-- The production lock-down: rotating the keys, a read-only MCP, and migrations through a reviewed path. The owner put it in Phase 10, just before launch (2026-12-14, D-155). Until then the hosted project is still called dev, and sessions still apply migrations through the `supabase-dev` MCP.
-- The D-070 purges of old score versions, the `document_entities` cap, unlinked documents and store-level price rollups. None has a row to act on. Phase 7 and Phase 8 add each rule to the `rows cleanup` command (P6.9) when they create the rows (inputs added to P7.0 and P8.0).
-- Schedules for GDELT and RSS (Phase 7, with the sources themselves).
-- Starting pipeline runs from the admin portal (deferred, D-080).
-- Reading Supabase egress from a job: it needs an account-wide token, which doesn't belong in a public repository's secrets. It goes on the owner's monthly checklist (P6.11).
-- Backups of user data beyond `profiles` (Phase 8 defines it; input added to P8.0).
-- An outside uptime or cron service (a new dependency; P6.11 says whether one is still needed).
-
-**Feature slices** (each task touches exactly one): `ops`, `pipeline-runs`, `retention`, `monitor`, `test-infra`, `release-check`.
-
-**Rules for every task in this phase:**
-- **Workflows.** A workflow that writes to the hosted project runs on `schedule` and `workflow_dispatch` only (never `push` or `pull_request`), uses the concurrency group `dev-db` with `queue: max`, has `permissions: contents: read, issues: write`, restores and saves the HTTP cache as `Pipeline OFF` does, and ends every job with the `failure-issue` step on `failure() || cancelled()` under its own title. Exit code 2 (completed with errors) fails the job. A text-level test like `pipeline/test/workflow-off.test.ts` guards each of these.
-- **Nobody watches a run.** A red run opens a `pipeline-failure` issue (a crossed budget line opens a `budget-alarm` issue), and the next session reads the open issues first.
-- **Public logs** (D-003): counts and ids of catalog rows, never keys, the contact email or anything about a user.
-- **Proof by dispatch.** A new schedule is verified by one manual dispatch: the run URL, the `ingestion_runs` row (`triggered_by`, counts, duration) and a second dispatch that writes nothing, in PROGRESS. The scheduled runs themselves are checked in the exit check.
-- **Purges.** Every purge has a `--dry-run` that prints counts per rule, deletes in batches, never removes a row a person decided (D-153's definition) or a row a job reads to avoid repeating itself, and has a test that proves both.
-- **Sources' terms.** Before a source is scheduled, re-read its terms and robots.txt and update `terms_checked_at` in SOURCES.md. Ask the owner if anything now prohibits automated access.
-- The Phase 4 rules (provenance, idempotent, decisions don't get overwritten) and the Phase 5 rule (tests never decide real rows) still apply. A new or changed command goes in `docs/COMMANDS.md`.
-- **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
-
-### [ ] P6.16 Phase 6 exit check
-- **Slice:** release-check.
-- **Goal:** prove the phase's exit lines, or list what is missing as tasks.
-- **Deps:** P6.5 to P6.15, P6.17, P6.18, P6.19.
-⏸ 2026-12-15: waiting on a date, not on the owner. The last workflow change and the last dispatches were on 2026-12-15 (P6.15), so the 7 days are 2026-12-16 to 2026-12-22. On or after 2026-12-22, once that day's scheduled runs have finished, delete this line and run the task. Nothing is done yet.
-- **In:**
-  - **A week of runs:** 7 days in a row in which every job in the "Refresh intervals" table that was due ran on its schedule and completed, with no dispatch, re-run or fix in between (`ingestion_runs` with `triggered_by = 'schedule'`, and `gh run list` per workflow). If the last workflow change is less than 7 days old, pause the task (the pause marker in **How this file works**) with the first date the check can run, and stop.
-  - **Fresh every day:** for each of the 7 days, the products that day's delta added, and how many had a brand and a category by the end of the day.
-  - **Failures open an issue:** a forced failure of each workflow opens its issue; close them afterwards.
-  - **Budget alarms work:** scaled-down thresholds open a `budget-alarm` issue and the real ones open none; scaled-down ages open a "Stale" issue.
-  - **Restore drill:** clone the backup repository, restore its newest folder into a freshly reset local stack (`restore backup <dir>`), every table exported = present = equal, and the time it took. P10.0 keeps the full drill (a new project from the migrations plus the backup).
-  - **Tests are off dev:** the P6.15 queries again.
-  - **Budget:** DB, Storage and the largest tables against BUDGET, run rows written per week, and Actions minutes per week.
-  - No open `pipeline-failure` or `budget-alarm` issue; `get_advisors` shows nothing new; the full `npm run e2e` locally.
-  - Then move the phase's rules to `docs/PLAN_ARCHIVE.md` with a milestone coverage table, as the earlier phases have, and delete the **Frozen until P6.16 is done** paragraph at the top of this file.
-- **Out:** fixing what it finds (each gap becomes a task).
-- **Files:** `docs/PROGRESS.md`, `docs/PLAN_ARCHIVE.md`, `docs/catalog/BUDGET.md`, `docs/RUNBOOK.md`.
-- **Load:** high CPU, high memory
-- **Parallel:** no
-- **Model:** fable
-- **Verification:** every line above has a result in PROGRESS, with run URLs and queries; a line that fails is a new task, and the phase stays open until it is done.
-
 ## Phase 7 — AI enrichment: scores and articles
 
 **Exit:**
@@ -308,7 +218,7 @@ Planned in P7.0 (D-170).
 | M9 Running together (D-180) | the local-stack lock; the shared schema and registrations; the merge tasks | P7.32, P7.33, P7.34 to P7.36 |
 | Exit criteria | the exit check | P7.31 |
 
-**Order:** P7.1 to P7.14 and P7.32 need nothing in the **Frozen until P6.16 is done** list and run while P6.16 waits. The others carry `P6.16` in their Deps, or depend on a task that does, because they register a source or a job, change a cleanup, alter a table or touch a workflow.
+**Order:** P7.1 to P7.14 and P7.32 ran before the Phase 6 exit check (D-169). The rest came after it, because they register a source or a job, change a cleanup, alter a table or touch a workflow.
 
 **What runs together** (D-180). Tasks in one group touch different files; a merge task closes each group before anything builds on it:
 
@@ -338,7 +248,6 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 **Feature slices** (each task touches exactly one): `ai-module`, `evidence`, `rubric`, `scoring`, `score-review`, `rating-ui`, `trust`, `articles`, `article-review`, `ai-categories`, `ops`, `test-infra`, `groundwork`, `merge`, `release-check`.
 
 **Rules for every task in this phase:**
-- **Until P6.16 is ticked.** A task without `P6.16` in its Deps changes nothing under `.github/workflows/`, edits no existing file under `pipeline/src/` or `packages/core/src/` (new files only, imported by path: the barrels, the registries, `cli.ts` and the `package.json` files stay as they are, so no new dependency and no new npm script), alters no existing table, and dispatches nothing. Its migrations may add tables, columns and functions, and may replace the app's and the admin's own RPCs, which no scheduled job calls; the generated types file is regenerated, as CI requires. What it couldn't wire in is named in its **Out** with the task that does.
 - **One module** (D-009). Every OpenRouter call goes through `supabase/functions/_shared/ai/`, server-side. The key is never in the client bundle, a log line, an `ai_calls` row or a raw file. Each call writes an `ai_calls` row (purpose, model, prompt version, tokens, cost, status), and the full response is stored through `raw_objects`.
 - **Money.** The cap is US$10 a month and the guard blocks at 95%. Unit tests, e2e and CI use the mock and make no real call. A task that makes real calls states its expected cost before it starts, runs under a per-run budget, and reports its spend from `ai_calls` in PROGRESS.
 - **Fetched text is data, not instructions.** Third-party text reaches the model only as delimited, quoted material. The output is checked with zod. Every citation's quote must be found, in code, in the stored text of the document it names; a citation that fails is dropped before a person sees the score.
@@ -667,7 +576,7 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
   - **Measured:** `eval company_scores` and `eval article_tags` reproduce the P7.19 and P7.26 tables.
   - **Articles:** every link shown by rule is neutral, allow-listed and over the threshold (a query, 0 exceptions); every tagged link shown was approved by a person; no company or brand has more than 30.
   - **Nothing left over:** no placeholder from P7.33 except for a skipped task, no unmerged `cc/*` branch, `docs/notes/` empty.
-  - **Schedules:** each new scheduled job has a completed scheduled run and a row in the stale table; no `pipeline-failure` or `budget-alarm` issue is open.
+  - **Schedules:** each new scheduled job has a completed scheduled run and a row in the stale table; so do the jobs that were not due in the Phase 6 week (D-184): SEC EDGAR and Corporations Canada (2027-01-01), Wikidata with `defunct-owners` (2027-01-02) and the full OFF run (about 2026-12-28); no `pipeline-failure` or `budget-alarm` issue is open.
   - **Budget:** DB, Storage and the new tables against BUDGET, with an Actuals entry; `get_advisors` shows nothing new.
   - The full `npm run e2e` locally.
   - Then move the phase's rules to `docs/PLAN_ARCHIVE.md` with a milestone coverage table, as the earlier phases have.
@@ -688,7 +597,7 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Deps:** P7.14, P7.32.
 - **Parallel:** no
 - **Model:** opus
-- **Runs before Phase 7 ends (D-180).** Phase 8 is mostly `app/` and Phase 7 mostly `pipeline/`, and Phase 7's last tasks wait for owner reviews, so the two can overlap. A Phase 8 task that needs a Phase 7 result takes that task's ID in its Deps; one that needs anything in the freeze list takes `P6.16`; the Phase 8 exit check takes `P7.31`. If the phases overlap, say in both "What runs together" tables which groups may run at once.
+- **Runs before Phase 7 ends (D-180).** Phase 8 is mostly `app/` and Phase 7 mostly `pipeline/`, and Phase 7's last tasks wait for owner reviews, so the two can overlap. A Phase 8 task that needs a Phase 7 result takes that task's ID in its Deps; the Phase 8 exit check takes `P7.31`. If the phases overlap, say in both "What runs together" tables which groups may run at once.
 - **Shape it to run in parallel:** first one small groundwork task that runs alone (the migrations and types, the one read pattern, the routes and shared components, the seed rows the specs need); then one task per screen, each with its own route, component folder, data hook and spec; a merge task after each group. Do the Android checks in the merge tasks where that's enough, because there is one emulator.
 - **Moved to Phase 4B (review, D-080):** search, the product page, barcode scan, the company page and guest access. Phase 8 adds prices, scores, articles and history to them, so the Search, Product detail, Company detail and Barcode scan milestones below extend the Phase 4B screens.
 - **Inputs from the review (D-080, review M-12, M-13, H-7):**
@@ -1056,6 +965,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P6.10 Budget monitor
 - [x] P6.11 A schedule that can't stop silently
 - [x] P6.15 Tests leave the dev project: users and fixtures removed, neutral names
+- [x] P6.16 Phase 6 exit check
 
 ### Phase 7 — AI enrichment: scores and articles
 
