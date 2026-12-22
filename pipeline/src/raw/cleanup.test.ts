@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { type RawFile, describePlan, planRawCleanup, subjectOf } from './cleanup.ts';
+import { type RawFile, citedFiles, describePlan, planRawCleanup, subjectOf } from './cleanup.ts';
 
 const NOW = new Date('2026-12-01T00:00:00Z');
 
@@ -265,5 +265,57 @@ describe('describePlan', () => {
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatch(/wikidata\s+aaaaaaaa full 2026-11-01\s+3 files\s+0\.3 KB\s+not among/);
     expect(ids(planRawCleanup(files, NOW)).size).toBe(3);
+  });
+});
+
+describe('evidence files (P7.16)', () => {
+  const SAPUTO = 'https://www.worldbenchmarkingalliance.org/company/saputo';
+  const COSTCO = 'https://www.worldbenchmarkingalliance.org/company/costco';
+  /** Three runs: Saputo's page changed each time, Costco's was stored once. */
+  const saputo = ['2026-01-10', '2026-05-10', '2026-09-10'].map((d, i) =>
+    file({
+      sourceKey: 'wba',
+      runId: `w${i}`,
+      runMode: 'sample',
+      runStartedAt: `${d}T00:00:00Z`,
+      requestUrl: SAPUTO,
+    }),
+  );
+  const [first, second, third] = saputo as [RawFile, RawFile, RawFile];
+  const costco = file({
+    sourceKey: 'wba',
+    runId: 'w0',
+    runMode: 'sample',
+    runStartedAt: '2026-01-10T00:00:00Z',
+    requestUrl: COSTCO,
+  });
+  const files = [...saputo, costco];
+
+  it('keeps the newest file per page, however old', () => {
+    const plan = planRawCleanup(files, NOW);
+    expect(ids(plan)).toEqual(new Set([first.id, second.id]));
+    expect(plan.keptCited).toEqual([]);
+  });
+
+  it('keeps every version of a cited page: the quote may stand in an older one', () => {
+    const cited = citedFiles(files, new Set([third.id]));
+    expect(cited).toEqual(new Set(saputo.map((f) => f.id)));
+    const plan = planRawCleanup(files, NOW, cited);
+    expect(ids(plan)).toEqual(new Set());
+    expect(plan.keptCited).toEqual([first, second]);
+    expect(plan.bySource.wba).toMatchObject({ files: 4, deleteFiles: 0 });
+  });
+
+  it('keeps a cited file of any source past its age', () => {
+    const wiki = run('wikipedia', 'old', '2026-02-01T00:00:00Z', 1, { runMode: 'sample' });
+    const newer = ['a', 'b', 'c'].flatMap((id, i) =>
+      run('wikipedia', id, `2026-0${i + 5}-01T00:00:00Z`, 1, { runMode: 'sample' }),
+    );
+    const all = [...wiki, ...newer];
+    expect(ids(planRawCleanup(all, NOW))).toEqual(new Set([wiki[0]!.id]));
+    const cited = citedFiles(all, new Set([wiki[0]!.id]));
+    // No request URL: only the named file, not every file without one.
+    expect(cited).toEqual(new Set([wiki[0]!.id]));
+    expect(ids(planRawCleanup(all, NOW, cited))).toEqual(new Set());
   });
 });

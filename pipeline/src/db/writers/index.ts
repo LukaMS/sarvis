@@ -6,6 +6,7 @@ import { articleCandidateWriter } from '../../sources/gdelt/writer.ts';
 import type { DomainWriter } from './common.ts';
 import { documentWriter } from './documents.ts';
 import { productFeatureWriter, storyWriter, transparencyStepWriter } from './editorial.ts';
+import { companyEvidenceWriter } from './evidence.ts';
 import {
   brandOwnershipWriter,
   brandWriter,
@@ -36,6 +37,7 @@ const WRITERS: WriterFactories = {
   reference_price: referencePriceWriter,
   document: documentWriter,
   article_candidate: articleCandidateWriter,
+  company_evidence: companyEvidenceWriter,
   company_score: companyScoreWriter,
   certification: certificationWriter,
   company_event: companyEventWriter,

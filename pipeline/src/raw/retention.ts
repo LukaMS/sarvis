@@ -7,6 +7,7 @@
 //   found nothing new stores none, and doesn't count).
 // - `keepPerSubject`: not among the newest N files for the same subject (a Wikipedia page, an
 //   EDGAR company). The cleanup job derives the subject from the request URL.
+// A file a pending or published score cites is kept whatever its limits say (cleanup.ts, P7.16).
 // A null limit doesn't apply.
 
 export type MaxAge = { days: number } | { months: number };
@@ -48,6 +49,28 @@ const perSubject = (n: number, rule: string): RetentionPolicy => ({
   rule,
 });
 
+/**
+ * The evidence sources (SOURCES.md §8.8). A run stores a response only when the evidence in it
+ * changed, so one file per page is the response today's passages were copied from. An older one
+ * stays while a pending or published score cites its document.
+ */
+export const EVIDENCE_SOURCE_KEYS: ReadonlySet<string> = new Set([
+  'wba',
+  'sec-xbrl',
+  'sec-10k',
+  'ghgrp',
+  'npri',
+  's211-reports',
+  'us-lda',
+  'competition-bureau',
+  'ontario-ohs',
+  'uk-modern-slavery',
+  'cfia-recalls',
+  'openfda-recalls',
+  'sbti',
+]);
+const EVIDENCE = perSubject(1, 'evidence: newest file per page, and any a live score cites');
+
 const BY_SOURCE: Readonly<Record<string, RetentionPolicy>> = {
   off: lastRuns(3, 'S1 OFF exports: last 3 full extracts'),
   'off-api': days(30, 'S2 OFF API: 30 days'),
@@ -87,6 +110,7 @@ export function retentionFor(
   options: { delta?: boolean } = {},
 ): RetentionPolicy {
   if (sourceKey === 'off' && options.delta) return OFF_DELTA;
+  if (EVIDENCE_SOURCE_KEYS.has(sourceKey)) return EVIDENCE;
   return BY_SOURCE[sourceKey] ?? DEFAULT_RETENTION;
 }
 
