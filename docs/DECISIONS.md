@@ -1674,3 +1674,17 @@ Migration `company_articles` (`get_company_articles(p_slug, p_limit)`); checks i
 - **Rejected:** loosening the name rules. 155 of the 221 were dropped because they missed 95% (D-108).
 
 **Why:** of 228 products added from 2026-12-16 to 2026-12-21, 46 (20%) got a category, against 51% of the catalog. Without this the gap grows again after the one-off.
+
+## D-186 Evidence passages and article candidates each get their own admin-only table — Accepted (P7.33)
+
+Migrations `evidence_and_candidates`, `ai_purpose_classify_category` and `evidence_sources`; checks in `supabase/tests/evidence_candidates.sql`.
+- **Evidence text.** The full text stays in the raw file (D-014). `company_evidence` says which company and category a document is evidence for, with 1 to 5 passages copied word for word (about 1,000 characters, at most 4,000). The scorer reads the passages, and a citation's quote is checked against them. Join them with a separator the text can't hold (such as `\n[…]\n`), so a quote can't span two.
+- **Size:** about 2,500 links for 100 companies, 4 MB; about 12 MB if every link used the cap.
+- **No review status.** People review scores, not evidence. Only admins can read the table, and it stays out of the public seed because the passages are other people's text.
+- **Article candidates wait in `article_candidates`**, not as `document_entities` rows with an empty stance. Every read of `document_entities` (P7.13, P7.14) would have had to exclude those, and one that forgot would show an untagged article. Decided candidates stay, so finding an article again doesn't pay for a second call; only an undecided one keeps its document from the 30-day purge.
+- **A company merge** moves both tables' rows by a trigger on `companies.merged_into_id`, because merges come from several jobs and scripts. The survivor's row wins on a conflict. It moves nothing else: `document_entities`, scores and certifications are the merge's own work.
+- **`sarvis-ai`** is the `source_id` of a score or link the AI module makes; `openrouter` owns only the stored responses.
+- **Evidence `sources` rows:** 13, one per automated source on SOURCES §8.8. SEC's two (S58, S59) have their own keys, because a run is filed under its source. S44 (US DOL) has no row, because its licence was never readable.
+- **A job's or eval's own options are declared in its own file**, so P7.18 and the others don't edit `cli.ts`.
+
+**Why:** P7.16, P7.23 and P7.27 run at the same time, and each would otherwise have added these to a shared file.

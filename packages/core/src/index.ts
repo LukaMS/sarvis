@@ -11,6 +11,7 @@ export * from './match/product.ts';
 export * from './price.ts';
 export * from './records/index.ts';
 export * from './runs.ts';
+export * from './scoring/index.ts';
 export * from './slug.ts';
 export * from './text.ts';
 export * from './units.ts';

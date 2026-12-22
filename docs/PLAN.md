@@ -258,6 +258,7 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
 ### [ ] P7.33 Groundwork: the shared schema and registrations for evidence, articles and AI categories
+⏸ 2026-12-21: waiting on you. The Supabase MCP asks to confirm the last two migrations, and only a terminal session can show that prompt. Everything else is done, on branch `cc/4a6d9dc81c-p7-33-groundwork-the-shared-schema-and-r`. To finish: open `claude` in this folder and say "finish P7.33"; the steps are in the top entry of PROGRESS.
 - **Slice:** groundwork.
 - **Goal:** what P7.16 to P7.18, P7.23, P7.25 and P7.27 would each add to a shared file is on `main` first, so they can run at the same time.
 - **Deps:** P7.3, P7.4, P7.7, P7.13, P7.14, P7.32, P6.16.
@@ -283,7 +284,7 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **In:**
   - 🟡 The owner approves the corrections in `docs/catalog/SCORING_LIST.md`, as with the brand audit (P4.25).
   - Apply them the way the earlier audits did: the `brand-fix` list for brand and owner corrections; a merge of a legacy twin into its Wikidata row where the pair is one company (say per pair which slug survives: `/company/<slug>` is public); country and name fixes with `manual` provenance and a citation. Every change has an `audit_log` row, and a lock where the next Wikidata run would undo it.
-  - If evidence is already linked to a company that a merge removes (P7.16 may have run), the merge moves the links to the surviving row.
+  - A merge moves `company_evidence` and `article_candidates` to the surviving row by itself (trigger on `companies.merged_into_id`, D-186). `document_entities`, scores, certifications and the other company tables are this task's to move.
   - Run `admin_scoring_targets()` again and update SCORING_LIST: each of the 40 is `ready`, or the reason it stays out.
 - **Out:** companies beyond the 40.
 - **Files:** `pipeline/src/jobs/brand-fix-list.ts`, `pipeline/src/jobs/brand-fix.ts`, `pipeline/src/jobs/brand-fix.test.ts`, `docs/catalog/SCORING_LIST.md`, `docs/catalog/BRAND_AUDIT.md`, `docs/notes/P7.15.md`.
@@ -385,7 +386,7 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **In:**
   - `job tag-articles`: for each untagged candidate, a call (or a small batch per call, if a test shows that costs no accuracy) with the headline, the feed's description when the raw file has one, the publisher, and the company's name and brands, all as quoted material. The answer: whether the article is about this company (relevance 0 to 1), the stance toward it (`good`, `bad`, `neutral`), the rubric categories it touches. No model-written text is shown to users. `purpose = 'tag_document'`.
   - Everything is written `pending` in this task: `document_entities` rows with `method = ai`, the model, the prompt version and `ai_call_id`. A candidate under a relevance floor isn't written at all (it is counted), so the table holds only plausible links.
-  - The D-070 cap, at write time and as a `rows cleanup` rule: at most 30 links per company or brand, the most relevant and then the newest kept; a link a person approved, rejected or hid is never removed by it. And the rule for `documents` nothing links to (no entity, citation, certification, rating, event or company) after 30 days.
+  - The D-070 cap, at write time and as a `rows cleanup` rule: at most 30 links per company or brand, the most relevant and then the newest kept; a link a person approved, rejected or hid is never removed by it. And the rule for `documents` nothing links to (no entity, citation, `company_evidence`, undecided `article_candidates` row, certification, rating, event or company) after 30 days.
   - A headline is third-party text: delimited and schema-checked, and a headline that addresses the model changes nothing (tested).
   - Cost: tokens and dollars per 100 articles on a sample of 200, and the monthly cost at the measured weekly volume.
 - **Out:** showing anything (P7.26). The schedule (P7.29).

@@ -8,7 +8,12 @@ export type AiCallStatus = 'ok' | 'invalid_json' | 'schema_error' | 'http_error'
 
 /** The `ai_calls.purpose` values. */
 export type AiPurpose =
-  'score_company' | 'tag_document' | 'parse_receipt' | 'research_brand_owner' | 'research_company';
+  | 'score_company'
+  | 'tag_document'
+  | 'classify_category'
+  | 'parse_receipt'
+  | 'research_brand_owner'
+  | 'research_company';
 
 export type AiMessage = { role: 'system' | 'user' | 'assistant'; content: string };
 

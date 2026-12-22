@@ -66,6 +66,7 @@ const KEYS: { [K in RecordKind]: (r: RecordOf<K>) => (string | false | null | un
   ],
   reference_price: (r) => [`${r.vector_id}@${r.ref_month}`],
   document: (r) => [r.url_normalized],
+  article_candidate: (r) => [`${r.company_slug}>${r.document_url_normalized}`],
   // AI and manual scores are append-only events; only a legacy score has a natural key (D-038).
   company_score: (r) => [
     r.method === 'legacy-import'

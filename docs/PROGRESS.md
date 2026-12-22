@@ -5,8 +5,32 @@ Newest entry first.
 
 ## Waiting on Luka
 
+**P7.33 (2026-12-21):** approve two Supabase MCP prompts in a terminal session. Open `claude` in this folder and say "finish P7.33"; the steps are in the entry below.
+
 **From D-173 (P7.3's source terms, decided 2026-12-15):**
 - **BBFAW:** email the Secretariat asking for written authorisation to use the benchmark in Sarvis (it's used by hand with a citation meanwhile).
+
+---
+
+## 2026-12-21 — IN PROGRESS: P7.33 Groundwork for evidence, articles and AI categories
+
+**Left: two migrations on the hosted project, then the merge.** The Supabase MCP asks to confirm any SQL with DROP or DELETE, and the dashboard session's prompt was cancelled automatically (nothing ran). You chose to approve them in a terminal session. Neither deletes existing data. Nothing is merged or pushed. Don't merge first: the weekly backup on `main` would then read `company_evidence`, which doesn't exist on the hosted project yet.
+
+**Steps to finish**, on branch `cc/4a6d9dc81c-p7-33-groundwork-the-shared-schema-and-r`:
+1. `apply_migration` with the contents of `20261221230000_evidence_and_candidates.sql` (name `evidence_and_candidates`), then of `20261221230100_ai_purpose_classify_category.sql` (name `ai_purpose_classify_category`). Approve both prompts.
+2. `list_migrations`, and rename those two files to the recorded versions.
+3. On the hosted project: `company_evidence` and `article_candidates` exist with 0 rows and RLS on; `get_advisors` security shows nothing new.
+4. `node scripts/local-stack.mjs --fresh npm run test:sql`, then `node scripts/local-stack.mjs npm run db:types -- --check`.
+5. Remove the ⏸ line and the "Waiting on Luka" item, tick and archive P7.33, turn this entry into the done entry, commit, merge into `main` with `--no-ff`, push, watch `CI`, `complete_task`.
+
+**Done** (D-186):
+- Tables `company_evidence` and `article_candidates`, admin only, with a trigger that moves a merged company's rows to the survivor; `classify_category` in `ai_calls.purpose`.
+- 14 new `sources` rows (13 evidence sources and `sarvis-ai`) and GDELT's rate and credit: **on the hosted project** as `20261222020841_evidence_sources`. The seed is re-exported (51 sources). It also picked up a week of refreshed rows, and two stores and their banners (No Frills, Food Basics) gave way to two new stores.
+- Placeholders for `run gdelt`, three jobs and three evals, the evidence source folder, and core's `scoring/` export.
+
+**Verified on the local stack:** `test:sql` on a fresh, seeded stack 988 pass, 0 fail, 5 skipped (`evidence_candidates.sql` 36/36, `ai_audit.sql` 31/31); all 7 placeholders print "not built yet (P7.xx)" and exit 1; `run off --sample 5 --dry-run` completed; `check:writers`, `check:raw`, `check:admin-decisions`, `check:off-lookup` and the pipeline e2e pass; the full web e2e passes on the new seed; unit tests, typecheck, ESLint (outside `.cache/`) and `format:check` are clean.
+
+**`chain derived` can't finish on the local stack, for reasons older than this task:** the seed lacks reference brands that `link-brands` needs, and there is no full OFF run for `categorize-tags` to read. With stand-in brands, `link-brands` completed and the chain stopped at `categorize-tags` ("No completed full OFF run to read tags from"). The other four jobs completed when run one by one. This task didn't change the chain or its jobs, only how jobs are registered.
 
 ---
 

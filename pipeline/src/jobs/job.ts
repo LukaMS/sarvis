@@ -13,6 +13,17 @@ import type { Logger } from '../log.ts';
 import type { UpsertCounts } from '../runs/progress.ts';
 import type { SourceEvent, SourceRow } from '../sources/source.ts';
 
+/** A job's own command-line options, as `node:util` parseArgs takes them (P7.33). */
+export type CommandOptions = Record<string, { type: 'string' | 'boolean' }>;
+
+/** What the command line gave a job's factory beyond `--sample` and `--dry-run`. */
+export interface JobSetup {
+  /** The values of the job's own options, by name; an option that wasn't given is absent. */
+  options: Readonly<Record<string, string | boolean>>;
+  /** The directory the user ran the command from: a path option is relative to it. */
+  cwd: string;
+}
+
 export interface JobContext {
   runId: string;
   /** The `sources` row every job runs under (JOB_SOURCE_KEY). */

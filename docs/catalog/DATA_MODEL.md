@@ -141,6 +141,10 @@ erDiagram
   score_events ||--o{ company_scores : "groups"
   documents ||--o{ score_citations : "cited in"
   documents ||--o{ document_entities : "mentions"
+  documents ||--o{ company_evidence : "evidence in"
+  companies ||--o{ company_evidence : ""
+  documents ||--o{ article_candidates : "waits as"
+  companies ||--o{ article_candidates : ""
   companies |o--o{ document_entities : ""
   brands |o--o{ document_entities : ""
   companies |o--o{ certifications : ""
@@ -446,6 +450,16 @@ bigint id · `score_id` · `document_id` · `quote` text (≤ 300 characters, a 
 
 bigint id · `document_id` · `company_id` null · `brand_id` null (check: exactly one set) · `relevance` numeric(3,2) · `stance` (`good`, `bad`, `neutral`) · `categories` text[] (rubric categories) · `summary` text null (≤ 280 characters, AI or manual) · `model` null · `ai_call_id` null · +review · +prov. Unique on `(document_id, company_id, brand_id)`. An admin decides a link in place (P7.13, D-181): `decision_method = 'admin'` is a person's decision and no job changes or removes it; `method = 'manual'` means an admin corrected the tags. Its queue row is `item_type = 'document_entity'`, `item_table = 'document_entities'`. The app reads approved links through `get_company_articles` (P7.14, D-182): a good or bad link only when `decision_method = 'admin'`.
 
+**`company_evidence`** (P7.33, D-186): which company and rubric category a document is evidence for, with the passages the scorer reads and a citation's quote is checked against. RLS **admin** (read; the service role writes).
+
+bigint id · `document_id` (delete restricted) · `company_id` · `category` (the 5 rated ones) · `origin` (`independent`, `company`; RUBRIC §1) · `counted_as` text (the independent source it counts as, once per category) · `signal` (`G`, `M`, `P`, `C`) null · `passages` text[] (1–5, copied word for word; about 1,000 characters together, at most 4,000) · `matched_on` text (the join key and its value) · +prov (never `ai`). Unique on `(document_id, company_id, category)`. A subsidiary's evidence names the subsidiary.
+
+**`article_candidates`** (P7.33, D-186): an article found for a company that the tagging job hasn't decided. RLS **admin** (read; the service role writes). No user read touches it.
+
+bigint id · `document_id` · `company_id` · `outcome` null (`linked`, `not_relevant`) · `decided_at` null · `relevance` numeric(3,2) null · `ai_call_id` null · +prov (how it was found). Unique on `(document_id, company_id)`. Decided rows stay.
+
+When a company is merged (`companies.merged_into_id` is set), a trigger moves its rows in these two tables to the survivor. Other tables are the merge's own work.
+
 **`certifications`**: B Corp, Fairtrade, organic … Manual-only sources per D-013 D6, plus legacy. RLS **public** (`approved`).
 
 `id` uuid · `company_id` / `brand_id` / `product_id` (exactly one set) · `scheme` (`b_corp`, `fairtrade`, `canada_organic`, `rainforest_alliance`, `rspo`, `other`) · `scheme_name` text (for `other`) · `status` (`certified`, `lapsed`, `revoked`) · `certified_on`, `expires_on` date null · `score` numeric null (B Corp overall score) · `document_id` (the citation page: directory URL, finder URL) · +review · +prov.
@@ -473,7 +487,7 @@ As built (D-039): `icon` is required, from a 24-name allow-list. Features are ke
 
 **`ai_calls`**: one row per OpenRouter call (D-009; CLAUDE.md "Log tokens and cost per call"). RLS **admin**.
 
-bigint id · `at` · `purpose` (`score_company`, `tag_document`, `parse_receipt`, `research_brand_owner`, `research_company`) · `model` · `prompt_version` · `rubric_version` null · `input_tokens`, `output_tokens` int · `cost_usd` numeric(10,6) · `latency_ms` int · `status` (`ok`, `invalid_json`, `schema_error`, `http_error`, `budget_blocked`) · `mock` bool · `run_id` null · `user_id` null (receipt parses only; for rate limits) · `response_raw_object_id` null (full responses are stored in Storage, not the DB; receipt responses expire with the receipt). Kept 13 months.
+bigint id · `at` · `purpose` (`score_company`, `tag_document`, `parse_receipt`, `research_brand_owner`, `research_company`, `classify_category`) · `model` · `prompt_version` · `rubric_version` null · `input_tokens`, `output_tokens` int · `cost_usd` numeric(10,6) · `latency_ms` int · `status` (`ok`, `invalid_json`, `schema_error`, `http_error`, `budget_blocked`) · `mock` bool · `run_id` null · `user_id` null (receipt parses only; for rate limits) · `response_raw_object_id` null (full responses are stored in Storage, not the DB; receipt responses expire with the receipt). Kept 13 months.
 
 **`audit_log`**: manual-change trail. RLS **admin**.
 
