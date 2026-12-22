@@ -10,6 +10,17 @@ Newest entry first.
 
 ---
 
+## 2026-12-22 — P7.38 CI: the types-check image from ghcr.io (done)
+
+`scripts/db-types.mjs` takes the registry from `SUPABASE_INTERNAL_IMAGE_REGISTRY` when it is set, else `public.ecr.aws` as before. In CI `supabase/setup-cli` sets it to `ghcr.io`, so the workflow didn't change. ghcr.io has the same `postgres-meta:v1.1.1` (same digests). No pull retry was added.
+
+- `db-types.mjs --check` on a fresh stack: passes without the variable (37 s) and with `ghcr.io` (45 s, image pulled from there).
+- 2,176 tests, typecheck and Prettier pass; ESLint is clean outside `.cache/`.
+
+**Next:** P7.39.
+
+---
+
 ## 2026-12-22 — Plan: the 13 dashboard tasks put in order (no code)
 
 The tasks under "Added via Control Center" are now P7.38 to P7.50 in Phase 7, with their full text, Deps and Files (D-197). P7.19 waits for P7.39 to P7.42, P7.26 for P7.44 and P7.45 (which needs P7.43), P7.22 for P7.46 to P7.48. P7.49 and P7.50 are parked.

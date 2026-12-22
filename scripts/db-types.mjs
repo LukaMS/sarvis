@@ -12,7 +12,10 @@ import { join } from 'node:path';
 import { projectId } from './local-stack-env.mjs';
 import { holdStack } from './stack-lock.mjs';
 
-const PG_META_IMAGE = 'public.ecr.aws/supabase/postgres-meta:v1.1.1';
+// The Supabase CLI's own registry variable. In CI setup-cli sets it to ghcr.io, because public.ecr.aws
+// refuses anonymous pulls once a runner's IP has used up its data limit (P7.38). Same image on both.
+const REGISTRY = process.env.SUPABASE_INTERNAL_IMAGE_REGISTRY || 'public.ecr.aws';
+const PG_META_IMAGE = `${REGISTRY}/supabase/postgres-meta:v1.1.1`;
 // Written into the types' __InternalSupabase block; dev's PostgREST version.
 const POSTGREST_VERSION = '14.18';
 

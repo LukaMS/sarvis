@@ -3608,3 +3608,14 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - **Parallel:** no
 - **Model:** opus
 - **Verification:** `typecheck`, `lint`, `test` and `test:sql` on the merged code; the write checks of P7.18 and P7.25 on a fresh local stack; `rows cleanup --dry-run` and `job score-companies --mock` run; the month's spend from `ai_calls` against the cap. No finished `cc/*` branch is left unmerged, `docs/notes/` is empty, and the push's `CI` is green.
+
+### P7.38 CI: pull the types-check image from ghcr.io, not public.ecr.aws
+- **Slice:** test-infra.
+- **Goal:** the `db` job doesn't go red because a registry refuses an image.
+- **Deps:** P7.35.
+- **Origin:** found in P7.35: CI run 51132134421 went red because public.ecr.aws refused the postgres-meta image ("Data limit exceeded"); a re-run passed.
+- **In:** `scripts/db-types.mjs` names `public.ecr.aws/supabase/postgres-meta:v1.1.1` (`PG_META_IMAGE`), while the job's environment already has `SUPABASE_INTERNAL_IMAGE_REGISTRY=ghcr.io` for the Supabase CLI's own images. Use that variable when it is set (check first that ghcr.io has the same tag), or retry the pull a few times.
+- **Files:** `scripts/db-types.mjs`.
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** `node scripts/local-stack.mjs --fresh node scripts/db-types.mjs --check` with and without the variable, then a green CI.
