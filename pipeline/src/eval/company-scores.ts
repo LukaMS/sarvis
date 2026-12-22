@@ -126,12 +126,15 @@ export interface RunResults {
   /** US dollars, from the calls' own figures. */
   costUsd: number;
   calls: number;
-  /** By company. A category that isn't there made no call: it had too little evidence. */
+  /**
+   * By company. A category that isn't there made no call: it had too little evidence. A company with
+   * none at all has no saved file, so its times are null (`addUnasked`).
+   */
   companies: Record<
     string,
     {
-      scoredAt: string;
-      evidenceSet: string;
+      scoredAt: string | null;
+      evidenceSet: string | null;
       overall: number | null;
       categories: Partial<Record<RatedCategory, CategoryResultRow>>;
     }
@@ -183,6 +186,25 @@ export function summarizeRun(name: string, saved: readonly SavedAnswer[]): RunRe
   }
   out.costUsd = Math.round(out.costUsd * 1e6) / 1e6;
   return out;
+}
+
+/**
+ * The run with the gold companies the job asked nothing about. `askable`: those with enough evidence for a call.
+ * One of these without a saved answer is a company that failed, so the run can't be counted.
+ */
+export function addUnasked(run: RunResults, askable: ReadonlySet<string>): RunResults {
+  const missing = GOLD_COMPANIES.filter((slug) => !run.companies[slug]);
+  const failed = missing.filter((slug) => askable.has(slug));
+  if (failed.length > 0) {
+    throw new ConfigurationError(
+      `${run.name} has no saved answer for ${failed.join(', ')}, which have evidence: run them again.`,
+    );
+  }
+  const none = { scoredAt: null, evidenceSet: null, overall: null, categories: {} };
+  return {
+    ...run,
+    companies: { ...run.companies, ...Object.fromEntries(missing.map((slug) => [slug, none])) },
+  };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -244,10 +266,12 @@ export interface SelfAgreement {
   skipped: number;
   same: number;
   different: string[];
+  /** Asked in both, and the model's own rating, before the rule, was the same. */
+  modelSame: number;
 }
 
 export function betweenRuns(a: RunResults, b: RunResults, category: RatedCategory): SelfAgreement {
-  const out: SelfAgreement = { companies: 0, skipped: 0, same: 0, different: [] };
+  const out: SelfAgreement = { companies: 0, skipped: 0, same: 0, different: [], modelSame: 0 };
   for (const company of Object.keys(a.companies)) {
     const [x, y] = [outcomeIn(a, company, category), outcomeIn(b, company, category)];
     if (x === undefined || y === undefined) continue;
@@ -256,6 +280,8 @@ export function betweenRuns(a: RunResults, b: RunResults, category: RatedCategor
     if (!asked) out.skipped++;
     else if (x === y) out.same++;
     else out.different.push(`${company} (${x} / ${y})`);
+    const [p, q] = [a, b].map((r) => r.companies[company]!.categories[category]?.modelOutcome);
+    if (p !== undefined && p === q) out.modelSame++;
   }
   return out;
 }
@@ -328,18 +354,27 @@ export function formatCompanyScores(
     out.push('', `${a.name} against ${b.name}, of the companies in both`);
     out.push(
       ...table([
-        ['category', 'companies', 'same', 'different', 'skipped for evidence', 'the rule'],
+        [
+          'category',
+          'companies',
+          'same',
+          'different',
+          "model's own rating same",
+          'skipped for evidence',
+          'the rule',
+        ],
         ...self.map(({ c, s }) => [
           label(c),
           String(s.companies),
           String(s.same),
           String(s.different.length),
+          String(s.modelSame),
           String(s.skipped),
           s.companies < GOLD_COMPANIES.length
             ? 'not all ten were run'
             : s.different.length > MAX_DIFFERENT
-              ? 'not published'
-              : 'cleared',
+              ? 'not met: not published'
+              : 'met',
         ]),
       ]),
     );
@@ -550,7 +585,15 @@ async function run(ctx: EvalContext): Promise<string> {
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
-    results = dirs.map((dir, i) => readRun(resolve(ctx.cwd, dir), `run ${i + 1}`));
+    const { candidates } = await loadCandidates(ctx.db(), GOLD_COMPANIES);
+    const askable = new Set(
+      candidates
+        .filter((c) => Object.keys(offerEvidence(c.evidence)).length > 0)
+        .map((c) => c.company.slug),
+    );
+    results = dirs.map((dir, i) =>
+      addUnasked(readRun(resolve(ctx.cwd, dir), `run ${i + 1}`), askable),
+    );
     if (save) writeFileSync(RESULTS_FILE, `${JSON.stringify(results, null, 2)}\n`, 'utf8');
   } else {
     if (save) throw new ConfigurationError('--save needs --runs.');

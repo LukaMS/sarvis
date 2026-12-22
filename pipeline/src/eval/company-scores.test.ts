@@ -6,9 +6,11 @@ import { describe, expect, it } from 'vitest';
 
 import type { Candidate } from '../jobs/score-companies.ts';
 import {
+  GOLD_COMPANIES,
   type GoldRating,
   type RunResults,
   type SavedAnswer,
+  addUnasked,
   againstOwner,
   betweenRuns,
   buildRatingPage,
@@ -128,34 +130,25 @@ describe('agreement', () => {
       skipped: 1,
       same: 1,
       different: ['costco (Poor / Mixed)'],
+      modelSame: 1,
     });
   });
 
   it('clears a category on ten companies with at most two different', () => {
-    const slugs = [
-      'empire-company',
-      'metro',
-      'costco',
-      'mondelez-international',
-      'the-coca-cola-company',
-      'lindt-and-sprungli',
-      'the-hershey-company',
-      'saputo',
-      'agropur',
-      'natures-path',
-    ];
     const ten = (different: number) =>
       run(
         'x',
-        Object.fromEntries(slugs.map((s, i) => [s, { labour: i < different ? 'Mixed' : 'Poor' }])),
+        Object.fromEntries(
+          GOLD_COMPANIES.map((s, i) => [s, { labour: i < different ? 'Mixed' : 'Poor' }]),
+        ),
       );
     const rule = (n: number) =>
       formatCompanyScores([ten(0), ten(n)], [])
         .split('\n')
         .filter((l) => l.startsWith('Labour'))
         .at(-1);
-    expect(rule(2)).toMatch(/8 +2 +0 +cleared$/);
-    expect(rule(3)).toMatch(/7 +3 +0 +not published$/);
+    expect(rule(2)).toMatch(/8 +2 +8 +0 +met$/);
+    expect(rule(3)).toMatch(/7 +3 +7 +0 +not met: not published$/);
     const few = run('x', { saputo: { labour: 'Poor' } });
     expect(formatCompanyScores([few, few], [])).toContain('not all ten were run');
   });
@@ -204,6 +197,14 @@ describe('a saved run', () => {
       reworded: true,
     });
     expect(JSON.stringify(r)).not.toContain('THIRD PARTY');
+  });
+
+  it('counts a company without evidence as skipped, and refuses a run that lacks one with evidence', () => {
+    const r = summarizeRun('run 1', [saved('saputo')]);
+    const full = addUnasked(r, new Set(['saputo']));
+    expect(Object.keys(full.companies)).toHaveLength(10);
+    expect(betweenRuns(full, full, 'labour')).toMatchObject({ companies: 10, same: 1, skipped: 9 });
+    expect(() => addUnasked(r, new Set(['saputo', 'metro']))).toThrow(/no saved answer for metro,/);
   });
 
   it('refuses a folder that mixes two models', () => {
