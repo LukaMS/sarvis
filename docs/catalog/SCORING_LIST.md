@@ -74,7 +74,7 @@ The rule reads right for all of them: Empire (Compliments, Farm Boy), Loblaw (Pr
 
 ## Evidence per company and category (P7.40 and P7.41, 2026-12-22)
 
-How to read a cell: the number of **independent documents with a signal**, then their signals (G, M, P; **F** is a Competition Bureau finding, which the scorer marks lesser or serious, so P). `+1f` is a 10-K (the company's own claim), `+Nc` are context documents (Wikipedia, Exhibit 21, a tax rate without profit, a Supply Chains Act report, US lobbying reports). "–" means nothing. The count covers the company and what it owns or controls; minority stakes are left out. Animal welfare was entered by hand (P7.41), BBFAW first, then the Mercy For Animals scorecard; the other columns are automated. For the four groups in D-188 it is the rated arm.
+How to read a cell: the number of **independent documents with a signal**, then their signals (G, M, P; **F** is a Competition Bureau finding, read by hand as lesser or serious, so P). `+1f` is a 10-K (the company's own claim), `+Nc` are context documents (Wikipedia, Exhibit 21, a tax rate without profit, a Supply Chains Act report, US lobbying reports). "–" means nothing. The count covers the company and what it owns or controls; minority stakes are left out. Animal welfare was entered by hand (P7.41), BBFAW first, then the Mercy For Animals scorecard; the other columns are automated. For the four groups in D-188 it is the rated arm.
 
 | # | Company | Environment | Animal welfare | Labour | Human rights | Politics and tax |
 |---|---|---|---|---|---|---|
@@ -119,7 +119,7 @@ How to read a cell: the number of **independent documents with a signal**, then 
 | 39 | Nortera | – | – | 0 +1c | 0 +1c | 0 +3c |
 | 40 | Keurig Dr Pepper | 2 M,M +1f +4c | – | 1 P +1c | 0 +1c | 2 G,F +1f +1c |
 
-Ferrero's two documents in a category are two pages of one source (its own and WK Kellogg Co's), so they count as one source, and the 6 in the labour row below includes Ferrero on that footing. Amazon itself, above the arm that is rated, has labour M, human rights G and tax G, each with a second document.
+Ferrero's two documents in a category are two pages of one source (its own and WK Kellogg Co's), so they count as one source, and the 6 in the labour row below includes Ferrero on that footing. Amazon itself, above the arm that is rated, has labour M, human rights G and tax G, each with a second document. The owner decided on 2026-12-22 that a rated arm doesn't use them (D-201). Where Ferrero's two pages differ (environment: M and P), its own counts: M. Keurig's 10-K (`+1f`) adds no second source beside the Bureau's finding.
 
 **Against RUBRIC §2** (two documents, at least one independent with a signal):
 

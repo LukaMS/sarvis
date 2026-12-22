@@ -11,7 +11,7 @@
 //
 // The last three are entered by hand (P5.14) and have no stored page, so their passage is the entry as
 // the admin wrote it, and says so. A row whose fact is no longer approved is removed.
-import type { RatedCategory, Signal } from '@sarvis/core';
+import { BY_HAND_LABEL as BY_HAND, type RatedCategory, type Signal } from '@sarvis/core';
 
 import { changedColumns } from '../../db/change.ts';
 import type { ServiceClient } from '../../db/client.ts';
@@ -176,7 +176,6 @@ function certificationCategories(scheme: string, name: string | null): RatedCate
 export const matterOf = (title: string): string =>
   `matter:${nameKey(title).replace(/[^\p{L}\p{N}]+/gu, '-')}`.slice(0, 100);
 
-const BY_HAND = 'Entered by hand from the cited page:';
 /** A rating's period (`2026` or `2026-03`) as the first day it can mean. */
 const periodStart = (period: string): string =>
   `${period.length === 4 ? `${period}-01` : period}-01`;

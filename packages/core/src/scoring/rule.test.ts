@@ -21,7 +21,7 @@ const ev = (over: Partial<CountedEvidence>): CountedEvidence => ({
 });
 const claim = () => ev({ origin: 'company', signal: 'C' });
 
-describe('rateCategory: the worked examples of RUBRIC v1', () => {
+describe('rateCategory: the worked examples of RUBRIC', () => {
   it('Nestlé environment: G + M → Good, 0.70', () => {
     const r = rateCategory([ev({ signal: 'G' }), ev({ signal: 'M' })], ON);
     expect(r).toMatchObject({ outcome: 'Good', counts: { g: 1, m: 1, p: 0 }, confidence: 0.7 });
@@ -119,6 +119,73 @@ describe('rateCategory: the rule', () => {
       ON,
     );
     expect(r).toMatchObject({ outcome: 'Good', counts: { g: 1, m: 0, p: 0 }, documents: 3 });
+  });
+
+  // Each pair is given in both orders: the order of the citations never decides.
+  it.each([
+    [
+      "the rated company's own record before a subsidiary's, also a newer one",
+      ev({ source: 'wba', signal: 'M', date: '2026-01-27' }),
+      ev({ source: 'wba', signal: 'P', date: '2026-06-01', about: 'Sub' }),
+      'Mixed',
+    ],
+    [
+      'the newest of two subsidiaries’ records',
+      ev({ source: 'wba', signal: 'G', date: '2026-02-01', about: 'Sub A' }),
+      ev({ source: 'wba', signal: 'P', date: '2026-01-27', about: 'Sub B' }),
+      'Good',
+    ],
+    [
+      'the lower signal on equal dates',
+      ev({ source: 'wba', signal: 'P', about: 'Sub A' }),
+      ev({ source: 'wba', signal: 'G', about: 'Sub B' }),
+      'Poor',
+    ],
+    [
+      'the lower signal when both are undated',
+      ev({ source: 'wba', signal: 'M', date: null }),
+      ev({ source: 'wba', signal: 'G', date: null }),
+      'Mixed',
+    ],
+  ] as const)('a source with two records: %s', (_, stands, other, outcome) => {
+    const [a, b] = [rateCategory([stands, other], ON), rateCategory([other, stands], ON)];
+    expect(a).toEqual(b);
+    expect(a.outcome).toBe(outcome);
+    expect(a.counts.g + a.counts.m + a.counts.p).toBe(1);
+  });
+
+  it("a regulator's finding and the company's own filing are one source", () => {
+    const filing = ev({
+      source: 'company:keurig',
+      origin: 'company',
+      signal: 'P',
+      finding: 'serious',
+      date: '2026-02-24',
+    });
+    const ruling = ev({
+      source: 'matter:recycling',
+      signal: 'P',
+      finding: 'lesser',
+      date: '2022-01-06',
+    });
+    for (const both of [
+      [filing, ruling],
+      [ruling, filing],
+    ]) {
+      // One source, agreeing, its decision older than 48 months: 0.2 + 0.2 + 0.
+      expect(rateCategory(both, ON)).toMatchObject({
+        outcome: 'Poor',
+        counts: { p: 1, serious: 1 },
+        confidence: 0.4,
+      });
+    }
+    // Alone, or beside a source that is no finding (a tax rate), the filing counts.
+    expect(rateCategory([filing, claim()], ON).counts.p).toBe(1);
+    expect(rateCategory([{ ...filing, finding: 'lesser' }, ev({ signal: 'G' })], ON)).toMatchObject(
+      { outcome: 'Mixed', counts: { g: 1, p: 1 } },
+    );
+    // A matter a person named is known to be another one.
+    expect(rateCategory([{ ...filing, source: 'matter:other' }, ruling], ON).counts.p).toBe(2);
   });
 });
 

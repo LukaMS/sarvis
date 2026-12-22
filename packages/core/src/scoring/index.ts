@@ -5,6 +5,6 @@ export * from './citations.ts';
 export * from './evidence.ts';
 export * from './prompt.ts';
 export * from './rollup.ts';
-export * from './rubric-v1.ts';
+export * from './rubric.ts';
 export * from './rule.ts';
 export * from './types.ts';

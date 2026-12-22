@@ -34,7 +34,7 @@ describe('evidence: text', () => {
   });
 });
 
-describe('evidence: signals (RUBRIC v1)', () => {
+describe('evidence: signals (RUBRIC)', () => {
   it('bands a benchmark score', () => {
     expect([100, 50, 49.9, 20, 19.9, 0].map(benchmarkSignal)).toEqual([
       'G',

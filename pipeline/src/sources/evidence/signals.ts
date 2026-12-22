@@ -1,4 +1,4 @@
-// The rubric's signal tables for structured evidence (RUBRIC v1 §1 and §3). Code reads them, not the
+// The rubric's signal tables for structured evidence (RUBRIC §1 and §3). Code reads them, not the
 // model (§6.3). A changed threshold is a new rubric version (§9), so change RUBRIC.md first.
 import { type Signal, findingInWindow } from '@sarvis/core';
 
