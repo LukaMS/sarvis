@@ -83,3 +83,17 @@ export function isStored(
     return stored.get(keyOf(e.company_slug, e.category, e.document_url_normalized)) === content;
   });
 }
+
+/**
+ * Stored rows of the source that this reading no longer gives (`company:category>url`): a company that
+ * left a register keeps its old evidence, so the run names it for a person to look at.
+ */
+export function goneFrom(
+  stored: StoredEvidence,
+  evidence: readonly RecordInputOf<'company_evidence'>[],
+): string[] {
+  const now = new Set(
+    evidence.map((e) => keyOf(e.company_slug, e.category, e.document_url_normalized)),
+  );
+  return [...stored.keys()].filter((k) => !now.has(k));
+}

@@ -10,6 +10,44 @@ Newest entry first.
 
 ---
 
+## 2026-12-22 — P7.39 Evidence (c): SBTi climate targets and Competition Bureau findings (done)
+
+Two new sources under `pipeline/src/sources/evidence/`: `sbti` and `competition-bureau` (D-198). No new dependency and no migration. Terms of both re-read today, unchanged.
+
+| Check | `sbti` | `competition-bureau` |
+|---|---|---|
+| Local stack, full twice | 24 rows, then 0 | second run 0 written, 18 unchanged |
+| Hosted `--sample 10 --dry-run` | 14 valid, 0 invalid | 15 valid, 0 invalid |
+| Hosted `--sample 10`, then full | 14, then 38 written | 15, then 31 written |
+| Hosted full again | 0 written, 52 unchanged | 0 written, 46 unchanged |
+| Stored | 26 documents, 26 companies: 18 M, 8 P | 20 documents, 26 rows, 11 companies: 7 findings, 19 context |
+
+- **Tests:** 2,203 pass; typecheck and Prettier are clean, ESLint is clean outside `.cache/`.
+- **`raw cleanup --dry-run`:** deletes no file of either source. Database 154 MB, Storage 40 MB; the two sources added 11 kB of files.
+
+**Examples**
+
+| Company | Record |
+|---|---|
+| Walmart | P. Near-term target validated (1.5 °C, FY2031); net-zero "Commitment Removed", "Expired commitment". Joined on LEI and ISIN |
+| Conagra | M. Near-term target validated, FY2035 |
+| Amazon | P. "Commitment Removed" |
+| Empire | Finding, 2026-09-22: "Empire signed a binding consent agreement to stop enforcing or creating land restrictions that keep rival grocers out, and to limit exclusivity clauses in its leases." |
+| Sobeys | Context, 2023-06-21: "Sobeys was searched and was still under investigation over bread prices when Canada Bread was fined; the release reports no charge or finding against it." |
+
+**Coverage** (SCORING_LIST): environment 28 companies with a signal (was 26), 23 of them with two independent sources; politics and tax 18 (was 14). Companies with no signal at all: 10 (was 13).
+
+**For the owner to know**
+- **Metro's environment would be rated Poor** on one signal, an SBTi commitment removed as expired, plus context.
+- **The Bureau's releases were classed by this session, not by a person.** All 528 headlines and teasers, and the full text of 223 enforcement releases, were searched for the listed companies and their main units; the releases that name one were read. One page timed out (a 2019 draft on merger timing). A release that names a company only by a unit's name the search lacked would be missed. Later releases after 2026-12-22 have to be read too; the run lists them.
+- **Not joined at SBTi:** Lactalis (its row has no LEI or ISIN).
+
+**Changed in the plan:** new task P7.51 (credit the Bureau in the app, before P7.20); P7.42 got three points on Bureau evidence; P7.19 the new list of what can be rated.
+
+**Next:** P7.40.
+
+---
+
 ## 2026-12-22 — P7.38 CI: the types-check image from ghcr.io (done)
 
 `scripts/db-types.mjs` takes the registry from `SUPABASE_INTERNAL_IMAGE_REGISTRY` when it is set, else `public.ecr.aws` as before. In CI `supabase/setup-cli` sets it to `ghcr.io`, so the workflow didn't change. ghcr.io has the same `postgres-meta:v1.1.1` (same digests). No pull retry was added.

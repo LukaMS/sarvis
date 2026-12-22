@@ -3619,3 +3619,18 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - **Parallel:** no
 - **Model:** opus
 - **Verification:** `node scripts/local-stack.mjs --fresh node scripts/db-types.mjs --check` with and without the variable, then a green CI.
+
+### P7.39 Evidence (c): SBTi climate targets and Competition Bureau findings
+- **Slice:** evidence.
+- **Goal:** the two remaining automated sources that give a signal under RUBRIC v1 are collected for the scoring list: SBTi target status (S33, environment) and Competition Bureau findings (S54, politics and tax).
+- **Deps:** P7.17, P7.35.
+- **Origin:** split off in P7.17 (one session holds about two sources).
+- **In:**
+  - Built as P7.16's and P7.17's sources were (`pipeline/src/sources/evidence/`): terms re-read on the day, a sample, then all 40, a second run that writes 0.
+  - SBTi: the weekly XLSX (D-173: credit "Science Based Targets initiative", non-commercial-only). It joins on LEI or ISIN, which the catalog doesn't hold: decide how the 40 get one, never by name alone. M for a validated or committed target, P for "Commitment Removed" or expired, never G. Reading XLSX may need a dependency (a reason in DECISIONS).
+  - Competition Bureau: the news JSON feed. Headline, date, link and our own one-line summary only, never the full text (D-173). Findings and consent agreements; an investigation is context. The Canada Bread plea belongs to Maple Leaf Foods (RUBRIC §3.5). A matter the company also admits keeps one `counted_as` key (D-176).
+- **Why before P7.19:** most Canadian companies have no politics and tax evidence, and Maple Leaf and Metro have no signal in any category. New evidence also changes the evidence set a score was made from.
+- **Files:** `pipeline/src/sources/evidence/`, `pipeline/src/sources/index.ts`, `pipeline/package.json`, `package-lock.json`, `docs/`.
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** the P7.16 checks per source; SCORING_LIST's coverage table again.
