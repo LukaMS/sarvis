@@ -10,6 +10,25 @@ Newest entry first.
 
 ---
 
+## 2026-12-21 — P7.33 Groundwork for evidence, articles and AI categories (done)
+
+**What changed** (D-186):
+- Tables `company_evidence` and `article_candidates`, admin only, with a trigger that moves a merged company's rows to the survivor; `classify_category` in `ai_calls.purpose`.
+- 14 new `sources` rows (13 evidence sources and `sarvis-ai`), and GDELT's rate and credit. The seed is re-exported (51 sources). It also picked up a week of refreshed rows, and two stores and their banners (No Frills, Food Basics) gave way to two new stores.
+- Placeholders for `run gdelt`, three jobs and three evals, the evidence source folder, and core's `scoring/` export.
+
+**On the hosted project:** `20261222020841_evidence_sources`, `20261222022045_evidence_and_candidates` and `20261222022049_ai_purpose_classify_category` (you approved the last two in a terminal session; the files carry the recorded versions, so they replay after `evidence_sources`). Both tables have 0 rows, RLS on and no `anon` access; the security advisors show nothing new. `list_migrations` matches the local files, except the three old `brand_link_*` rows (`supabase/README.md`).
+
+**Verified on the local stack:** `test:sql` on a fresh, seeded stack 988 pass, 0 fail, 5 skipped (`evidence_candidates.sql` 36/36, `ai_audit.sql` 31/31); all 7 placeholders print "not built yet (P7.xx)" and exit 1; `run off --sample 5 --dry-run` completed; `check:writers`, `check:raw`, `check:admin-decisions`, `check:off-lookup` and the pipeline e2e pass; the full web e2e passes on the new seed; unit tests, typecheck, ESLint (outside `.cache/`) and `format:check` are clean.
+
+**`chain derived` can't finish on the local stack, for reasons older than this task:** the seed lacks reference brands that `link-brands` needs, and there is no full OFF run for `categorize-tags` to read. With stand-in brands, `link-brands` completed and the chain stopped at `categorize-tags` ("No completed full OFF run to read tags from"). The other four jobs completed when run one by one. This task didn't change the chain or its jobs, only how jobs are registered.
+
+**Re-checked after the rename:** `test:sql` on a fresh stack 988 pass, 0 fail, 5 skipped; the types match; the 7 placeholders print their message and exit 1; 1,973 unit tests, typecheck and `format:check` pass; ESLint is clean outside `.cache/`.
+
+**Next:** P7.15, P7.16, P7.23 and P7.27 can run together, then P7.34 merges them. P8.0 can start too.
+
+---
+
 ## 2026-12-21 — Plan: P7.37 added (AI categories for new products, daily)
 
 You asked for a task for the category gap P6.16 found (D-185). P7.37 runs after P7.29, which puts the AI key on GitHub, and before the exit check. P7.28, P7.29 and the "Not in Phase 7" list no longer rule it out. The gap isn't a fault in the daily job: only 66 of the 221 name rules are applied, because the others missed 95%. No code changed.

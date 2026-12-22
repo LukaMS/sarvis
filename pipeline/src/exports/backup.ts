@@ -60,6 +60,7 @@ export const BACKUP_SETS: readonly BackupSet[] = [
   { table: 'product_features', conds: DECIDED },
   { table: 'transparency_steps', conds: DECIDED },
   { table: 'documents', conds: ['manual'] },
+  { table: 'company_evidence', conds: ['manual'] },
   { table: 'edge_sources', conds: ['manual'] },
   { table: 'company_sources', conds: ['manual'] },
   { table: 'product_sources', conds: ['manual'] },

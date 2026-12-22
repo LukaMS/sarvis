@@ -61,6 +61,7 @@ import {
   formatReceiptReport,
   scoreReceiptLines,
 } from './eval/receipt-lines.ts';
+import { EVAL_SETS } from './eval/index.ts';
 import {
   evaluatePairs,
   formatPairErrors,
@@ -84,7 +85,13 @@ import { describeStale, staleCheck } from './budget/stale.ts';
 import { cleanupRows, describeRows } from './rows/cleanup.ts';
 import { ConfigurationError, classifyError } from './errors.ts';
 import { chainJobs, runChain } from './jobs/chain.ts';
-import { type Job, createJob, listJobNames } from './jobs/index.ts';
+import {
+  type CommandOptions,
+  type Job,
+  createJob,
+  jobOptions,
+  listJobNames,
+} from './jobs/index.ts';
 import { type JobMode, runJob } from './jobs/runner.ts';
 import { type Logger, logger as rootLogger } from './log.ts';
 import { chooseAutoMode } from './runs/auto-mode.ts';
@@ -117,7 +124,8 @@ export const USAGE = `Usage: npm run pipeline -- run <source> [--sample N] [--dr
   --help       Show this help.
 
   job <name>   Run a derived job over our own tables (only the rows that need work).
-               Takes --sample and --dry-run, not --mode.
+               Takes --sample and --dry-run, not --mode. score-companies also takes
+               --company <slug>, --mock and --out <dir>.
 
   chain <name>  Run a chain of derived jobs in dependency order, stopping at the first that
                does not complete (P6.5). Chains: derived (link-brands, categorize-tags,
@@ -157,7 +165,8 @@ export const USAGE = `Usage: npm run pipeline -- run <source> [--sample N] [--dr
   eval <set>   Score the matcher's current output against a gold set in docs/catalog/gold
                (read-only): per tier and threshold, tune and test halves. Sets: brand_company,
                category (the name rules, P4.17), product_catalog (the product matcher on catalog pairs, P4.19),
-               receipt_lines (the matcher on the owner's receipt lines, P4.20).
+               receipt_lines (the matcher on the owner's receipt lines, P4.20), company_scores,
+               article_tags and category_ai (the Phase 7 models).
 
   match <line>...  Run the product matcher on each line (receipt or search text) against
                the dev catalog and print the ranked products, scores and reasons (read-only).
@@ -174,14 +183,30 @@ export type CliCommand =
   | { command: 'rows-cleanup'; dryRun: boolean }
   | { command: 'budget-check'; dryRun: boolean; out: string | null; scale: number | null }
   | { command: 'budget-stale'; out: string | null; scale: number | null }
-  | { command: 'eval'; set: string }
+  | { command: 'eval'; set: string; options: OwnOptions }
   | { command: 'match'; lines: string[]; banner: string | null }
   | { command: 'run'; sourceKey: string; mode: RunMode | 'auto'; sampleSize: number | null }
   | { command: 'chain'; name: string }
-  | { command: 'job'; name: string; mode: JobMode; sampleSize: number | null };
+  | {
+      command: 'job';
+      name: string;
+      mode: JobMode;
+      sampleSize: number | null;
+      options: OwnOptions;
+    };
+
+/** The values of the options a job or a gold set declares itself (P7.33). */
+type OwnOptions = Record<string, string | boolean>;
+
+/** What `job <name>` and `eval <set>` take beyond the shared options, by the name given. */
+function ownOptionsOf(command: string | undefined, name: string | undefined): CommandOptions {
+  if (command === 'job') return jobOptions(name);
+  return (command === 'eval' && name !== undefined && EVAL_SETS[name]?.options) || {};
+}
 
 /** Parses argv (without node and the script). Throws ConfigurationError on a bad command. */
 export function parseCliArgs(argv: string[]): CliCommand {
+  const own = ownOptionsOf(argv[0], argv[1]);
   let parsed;
   try {
     parsed = parseArgs({
@@ -196,12 +221,21 @@ export function parseCliArgs(argv: string[]): CliCommand {
         out: { type: 'string' },
         scale: { type: 'string' },
         help: { type: 'boolean', short: 'h' },
+        ...own,
       },
     });
   } catch (err) {
     throw new ConfigurationError(`${(err as Error).message}\n\n${USAGE}`);
   }
-  const { values, positionals } = parsed;
+  const { positionals } = parsed;
+  // A job's or gold set's own options are taken out first, so the checks below see only the shared ones.
+  const values = { ...parsed.values };
+  const options: OwnOptions = {};
+  for (const name of Object.keys(own)) {
+    const value = (parsed.values as Record<string, string | boolean | undefined>)[name];
+    if (value !== undefined) options[name] = value;
+    delete (values as Record<string, unknown>)[name];
+  }
   if (values.help || positionals.length === 0) return { command: 'help' };
 
   const [command, sourceKey, ...extra] = positionals;
@@ -296,15 +330,18 @@ ${USAGE}`);
       sourceKey !== 'category' &&
       sourceKey !== 'category-calibrate' &&
       sourceKey !== 'product_catalog' &&
-      sourceKey !== 'receipt_lines'
+      sourceKey !== 'receipt_lines' &&
+      !(sourceKey !== undefined && Object.hasOwn(EVAL_SETS, sourceKey))
     ) {
       throw new ConfigurationError(
-        `Unknown gold set: ${sourceKey ?? '(none)'}. Sets: brand_company, category, category-calibrate, product_catalog, receipt_lines.`,
+        `Unknown gold set: ${sourceKey ?? '(none)'}. Sets: brand_company, category, category-calibrate, product_catalog, receipt_lines, ${Object.keys(EVAL_SETS).join(', ')}.`,
       );
     }
     if (extra.length > 0) throw new ConfigurationError(`Unexpected arguments: ${extra.join(' ')}`);
-    if (Object.keys(values).length > 0) throw new ConfigurationError('eval takes no options.');
-    return { command: 'eval', set: sourceKey };
+    if (Object.keys(values).length > 0) {
+      throw new ConfigurationError(`eval ${sourceKey} doesn't take --${Object.keys(values)[0]}.`);
+    }
+    return { command: 'eval', set: sourceKey, options };
   }
   if (command === 'chain') {
     if (!sourceKey) throw new ConfigurationError(`Missing the chain name.\n\n${USAGE}`);
@@ -350,7 +387,7 @@ ${USAGE}`);
       throw new ConfigurationError('A job takes --sample and --dry-run, not --mode.');
     }
     const jobMode: JobMode = dryRun ? 'dry_run' : sampleSize !== null ? 'sample' : 'full';
-    return { command: 'job', name: sourceKey, mode: jobMode, sampleSize };
+    return { command: 'job', name: sourceKey, mode: jobMode, sampleSize, options };
   }
   if (values.mode !== undefined) {
     if (values.mode !== 'full' && values.mode !== 'delta' && values.mode !== 'auto') {
@@ -460,7 +497,7 @@ export async function jobCommand(
 ): Promise<RunResult> {
   const db = deps.db ?? getServiceClient();
   const env = deps.env ?? process.env;
-  const job = deps.job ?? createJob(cmd.name, db);
+  const job = deps.job ?? createJob(cmd.name, db, { options: cmd.options, cwd: userCwd() });
   return runJob(
     job,
     {
@@ -656,6 +693,24 @@ ${formatMatches(results)}
     } catch (err) {
       const c = classifyError(err);
       log.error('match failed', { errorType: c.type, err });
+      return 1;
+    }
+  }
+
+  const evalSet = cmd.command === 'eval' ? EVAL_SETS[cmd.set] : undefined;
+  if (cmd.command === 'eval' && evalSet) {
+    try {
+      const report = await evalSet.run({
+        db: getServiceClient,
+        options: cmd.options,
+        cwd: userCwd(),
+        log,
+      });
+      process.stdout.write(`\n${report}\n\n`);
+      return 0;
+    } catch (err) {
+      const c = classifyError(err);
+      log.error('eval failed', { set: cmd.set, errorType: c.type, err });
       return 1;
     }
   }
@@ -876,7 +931,7 @@ ${formatMatches(results)}
       const db = getServiceClient();
       const result = await runChain(chainJobs(cmd.name), async (name) => {
         const r = await jobCommand(
-          { command: 'job', name, mode: 'full', sampleSize: null },
+          { command: 'job', name, mode: 'full', sampleSize: null, options: {} },
           { db, signal: shutdown.signal, log },
         );
         log.info('pipeline chain step', {

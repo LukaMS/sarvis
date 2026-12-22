@@ -91,6 +91,121 @@ export type Database = {
           },
         ]
       }
+      article_candidates: {
+        Row: {
+          ai_call_id: number | null
+          company_id: string
+          created_at: string
+          decided_at: string | null
+          document_id: string
+          fetched_at: string
+          id: number
+          ingestion_run_id: string | null
+          method: string
+          method_version: string
+          outcome: string | null
+          raw_object_id: string | null
+          relevance: number | null
+          source_id: string
+          source_url: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ai_call_id?: number | null
+          company_id: string
+          created_at?: string
+          decided_at?: string | null
+          document_id: string
+          fetched_at: string
+          id?: never
+          ingestion_run_id?: string | null
+          method: string
+          method_version: string
+          outcome?: string | null
+          raw_object_id?: string | null
+          relevance?: number | null
+          source_id: string
+          source_url?: string | null
+          updated_at?: string
+        }
+        Update: {
+          ai_call_id?: number | null
+          company_id?: string
+          created_at?: string
+          decided_at?: string | null
+          document_id?: string
+          fetched_at?: string
+          id?: never
+          ingestion_run_id?: string | null
+          method?: string
+          method_version?: string
+          outcome?: string | null
+          raw_object_id?: string | null
+          relevance?: number | null
+          source_id?: string
+          source_url?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "article_candidates_ai_call_id_fkey"
+            columns: ["ai_call_id"]
+            isOneToOne: false
+            referencedRelation: "ai_calls"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "article_candidates_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "brand_current_owner"
+            referencedColumns: ["company_id"]
+          },
+          {
+            foreignKeyName: "article_candidates_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "article_candidates_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "product_ownership_chain"
+            referencedColumns: ["owner_company_id"]
+          },
+          {
+            foreignKeyName: "article_candidates_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "article_candidates_ingestion_run_id_fkey"
+            columns: ["ingestion_run_id"]
+            isOneToOne: false
+            referencedRelation: "ingestion_runs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "article_candidates_raw_object_id_fkey"
+            columns: ["raw_object_id"]
+            isOneToOne: false
+            referencedRelation: "raw_objects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "article_candidates_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_log: {
         Row: {
           action: string
@@ -1207,6 +1322,120 @@ export type Database = {
           },
           {
             foreignKeyName: "company_events_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      company_evidence: {
+        Row: {
+          category: string
+          company_id: string
+          counted_as: string
+          created_at: string
+          document_id: string
+          fetched_at: string
+          id: number
+          ingestion_run_id: string | null
+          matched_on: string
+          method: string
+          method_version: string
+          origin: string
+          passages: string[]
+          raw_object_id: string | null
+          signal: string | null
+          source_id: string
+          source_url: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          company_id: string
+          counted_as: string
+          created_at?: string
+          document_id: string
+          fetched_at: string
+          id?: never
+          ingestion_run_id?: string | null
+          matched_on: string
+          method: string
+          method_version: string
+          origin: string
+          passages: string[]
+          raw_object_id?: string | null
+          signal?: string | null
+          source_id: string
+          source_url?: string | null
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          company_id?: string
+          counted_as?: string
+          created_at?: string
+          document_id?: string
+          fetched_at?: string
+          id?: never
+          ingestion_run_id?: string | null
+          matched_on?: string
+          method?: string
+          method_version?: string
+          origin?: string
+          passages?: string[]
+          raw_object_id?: string | null
+          signal?: string | null
+          source_id?: string
+          source_url?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_evidence_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "brand_current_owner"
+            referencedColumns: ["company_id"]
+          },
+          {
+            foreignKeyName: "company_evidence_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_evidence_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "product_ownership_chain"
+            referencedColumns: ["owner_company_id"]
+          },
+          {
+            foreignKeyName: "company_evidence_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_evidence_ingestion_run_id_fkey"
+            columns: ["ingestion_run_id"]
+            isOneToOne: false
+            referencedRelation: "ingestion_runs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_evidence_raw_object_id_fkey"
+            columns: ["raw_object_id"]
+            isOneToOne: false
+            referencedRelation: "raw_objects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_evidence_source_id_fkey"
             columns: ["source_id"]
             isOneToOne: false
             referencedRelation: "sources"

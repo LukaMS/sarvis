@@ -71,6 +71,10 @@ This table is mirrored in the `public.sources` table (one row per S-id, joined o
 - `fixture`: the synthetic test source (P2.17).
 - `derived`: SQL price rollups computed from other facts (P2.2).
 - `sarvis-derived`: derived jobs, `npm run pipeline -- job <name>` (P4.7, D-089). Each job reads our own tables; its runs are `ingestion_runs` rows under this source, one running run per job. Seed migration `20261111131930_seed_sarvis_derived_source`.
+- `openrouter`: owns the stored model responses (P7.2).
+- `sarvis-ai`: the `source_id` of a fact the AI module makes, `method = ai` (scores, article links; P7.33, D-186).
+
+**Evidence sources** (§8.8) have had rows since P7.33 (migration `20261222020841_evidence_sources`): `wba` S35, `sec-xbrl` S59, `sec-10k` S58, `ghgrp` S32, `npri` S31, `s211-reports` S42, `us-lda` S57, `competition-bureau` S54, `ontario-ohs` S43, `uk-modern-slavery` S48, `cfia-recalls` S37, `openfda-recalls` S38, `sbti` S33. A row's key is the source's `run <key>`. S44 (US DOL) has none, because its licence was never readable.
 
 **What this means for the catalog:**
 - **Products and ownership are well covered** by open sources: S1, S5, S17, S19 and S20.
