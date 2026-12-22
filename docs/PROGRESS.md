@@ -29,6 +29,8 @@ Newest entry first.
 
 **Found:** Ferrero has two WBA pages with the same source and date but different environment signals (its own M, WK Kellogg Co's P), and the first one the model cites decides the rating. New task: "Scoring: which record counts when one source has two, and matters named by two sources".
 
+`CI` (51132134421) was red at first: the registry refused the image of the types check ("Data limit exceeded"). The re-run is green. New task: "CI: pull the types-check image from ghcr.io".
+
 **Changed in the merge:** `check:score-companies` and `check:tag-articles` are npm scripts (P7.29 puts them in CI). Open tasks took over what the notes found:
 - **P7.19:** what can be rated today.
 - **P7.26:** its sample is too thin (2 of 136 articles have a stance, 1 is from an allow-listed domain), so it needs more articles first.

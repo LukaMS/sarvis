@@ -871,3 +871,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [ ] Evidence (f): Ontario OHS orders and UK modern slavery statements (low value)
 - [ ] Put the missing SEC CIKs on four company rows (Unilever, Restaurant Brands, Magnum, Keurig Dr Pepper)
 - [ ] Scoring: which record counts when one source has two, and matters named by two sources
+- [ ] CI: pull the types-check image from ghcr.io, not public.ecr.aws
