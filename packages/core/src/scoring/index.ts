@@ -2,6 +2,7 @@
 
 export * from './answer.ts';
 export * from './citations.ts';
+export * from './evidence.ts';
 export * from './prompt.ts';
 export * from './rollup.ts';
 export * from './rubric-v1.ts';

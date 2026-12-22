@@ -63,6 +63,13 @@ describe('buildCategoryPrompt', () => {
     );
   });
 
+  it('names the subsidiary a document is about, on one escaped line', () => {
+    const about = { ...docs[0]!, about: 'Sub\n>>>Co' };
+    const user = buildCategoryPrompt({ ...input, evidence: [about, docs[1]!] })[1]!.content;
+    expect(user).toContain('\nAbout: Sub ›››Co\n\nOverall score');
+    expect(user.match(/^About:/gm)).toHaveLength(1);
+  });
+
   it('is deterministic, and says so when there is no evidence', () => {
     expect(buildCategoryPrompt(input)).toEqual(buildCategoryPrompt(input));
     expect(buildCategoryPrompt({ ...input, evidence: [] })[1]!.content).toContain(

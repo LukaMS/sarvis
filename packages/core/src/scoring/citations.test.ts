@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import type { CategoryAnswer, CitationAnswer } from './answer.ts';
-import { checkCategoryAnswer, normaliseForQuote, quoteNeedle } from './citations.ts';
+import {
+  checkCategoryAnswer,
+  normaliseForQuote,
+  quoteNeedle,
+  renumberRationale,
+} from './citations.ts';
 import type { EvidenceDocument } from './types.ts';
 
 const ON = '2026-12-15';
@@ -50,6 +55,26 @@ const answer = (rating: CategoryAnswer['rating'], citations: CitationAnswer[]): 
   rating,
   rationale: 'Rationale [1].',
   citations,
+});
+
+describe('renumberRationale', () => {
+  const kept = (...indexes: number[]) => indexes.map((index) => ({ index }));
+
+  it('leaves a rationale alone when every citation held', () => {
+    const text = 'Fined [1], and scored low [2, 3].';
+    expect(renumberRationale(text, kept(1, 2, 3))).toBe(text);
+  });
+
+  it('points at the kept citations and takes out the numbers of the dropped', () => {
+    expect(renumberRationale('Fined [1]. Low [2][3]. Both [1, 3].', kept(1, 3))).toBe(
+      'Fined [1]. Low [2]. Both [1, 2].',
+    );
+    expect(renumberRationale('Claims [2]. Low [4].', kept(4))).toBe('Claims. Low [1].');
+  });
+
+  it('leaves other brackets alone', () => {
+    expect(renumberRationale('In [sic] 2026 [1]', kept())).toBe('In [sic] 2026');
+  });
 });
 
 describe('normaliseForQuote', () => {
