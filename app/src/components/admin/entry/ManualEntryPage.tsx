@@ -1,5 +1,5 @@
 // /admin/manual-entry (P5.19): find a company, brand or product and add its certifications,
-// benchmark ratings and company events right here (the same EntriesPanel as its detail page),
+// benchmark ratings, own statements and events right here (the same EntriesPanel as its detail page),
 // plus the latest entries across the catalog with their citations. Pressing a row opens its
 // subject above, so a legacy entry still waiting for a citation can be cited and approved here.
 import { useEffect, useState } from 'react';
@@ -110,7 +110,7 @@ export default function ManualEntryPage() {
     <View style={s.stack} testID="manual-entry">
       <PageHeader
         title="Manual entry"
-        subtitle="Certifications, benchmark ratings and company events, each with the page it came from."
+        subtitle="Certifications, benchmark ratings, companies’ own statements and events, each with the page it came from."
         testID="admin-page-manual-entry"
       />
       {subject ? (
@@ -252,8 +252,8 @@ function Finder({ onPick }: { onPick: (s: Subject) => void }) {
       ) : null}
       {!searching ? (
         <Text style={s.dim}>
-          Type at least two letters. Companies get certifications, ratings and events; brands and
-          products get certifications.
+          Type at least two letters. Companies get certifications, ratings, own statements and
+          events; brands and products get certifications.
         </Text>
       ) : hits.loading ? (
         <Text style={s.dim}>Searching…</Text>

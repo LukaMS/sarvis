@@ -3,7 +3,8 @@
 // stored row reads in the list. No Supabase import, so it's unit-tested without a client.
 import { isCitationUrl } from './reviewLogic';
 
-export type EntryTable = 'certifications' | 'external_ratings' | 'company_events';
+export type EntryTable =
+  'certifications' | 'external_ratings' | 'company_statements' | 'company_events';
 export type SubjectTable = 'companies' | 'brands' | 'products';
 
 export const CERT_SCHEMES = [
@@ -19,6 +20,24 @@ export const EVENT_KINDS = ['boycott', 'controversy', 'recall', 'lawsuit', 'awar
 export const EVENT_STATUSES = ['active', 'resolved', 'paused'] as const;
 export const SEVERITIES = ['low', 'medium', 'high', 'critical'] as const;
 export const PAGE_KINDS = ['news', 'report', 'company_site', 'other'] as const;
+
+/** The rubric's categories, in its order. A statement is entered for one of them (P7.52). */
+export const STATEMENT_CATEGORIES = [
+  'environment',
+  'animal_welfare',
+  'labour',
+  'human_rights',
+  'politics_tax',
+] as const;
+export const STATEMENT_CATEGORY_LABELS: Record<string, string> = {
+  environment: 'Environment',
+  animal_welfare: 'Animal welfare',
+  labour: 'Labour',
+  human_rights: 'Human rights',
+  politics_tax: 'Politics and tax',
+};
+/** A citation's quote is at most this long, and the table refuses a longer one. */
+const MAX_STATEMENT_CHARS = 300;
 
 export const SCHEME_LABELS: Record<string, string> = {
   b_corp: 'B Corp',
@@ -228,6 +247,28 @@ export function buildEvent(f: Form): Built {
   };
 }
 
+/** One sentence copied from the company's own page. It is context: it never moves a rating. */
+export function buildStatement(f: Form): Built {
+  const category = f.category ?? '';
+  if (!(STATEMENT_CATEGORIES as readonly string[]).includes(category))
+    return fail('Pick a category.');
+  // The quote marks around a pasted sentence aren't the company's words.
+  const quote = (f.quote ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^["\u201C]([^"\u201C\u201D]*)["\u201D]$/, '$1')
+    .trim();
+  if (quote.length < 20 || quote.length > MAX_STATEMENT_CHARS)
+    return fail(`The quoted sentence is 20 to ${MAX_STATEMENT_CHARS} characters.`);
+  const title = (f.page_title ?? '').trim();
+  if (title === '' || title.length > 300) return fail('The page’s title is 1 to 300 characters.');
+  const published = optionalDate(f.published_on ?? '');
+  if (published === undefined) return fail('The page’s own date must be YYYY-MM-DD.');
+  if (published && published > (f.seen_on ?? '').trim())
+    return fail('The page’s own date can’t be after the day you saw it.');
+  return { ok: true, values: { category, quote, page_title: title, published_on: published } };
+}
+
 function fail(error: string): Built {
   return { ok: false, error };
 }
@@ -262,6 +303,14 @@ export function formFromRow(table: EntryTable, row: EntryRow | null, today = tod
       cage_free_deadline: str(row?.cage_free_deadline),
       better_chicken_policy: str(row?.better_chicken_policy),
     };
+  if (table === 'company_statements')
+    return {
+      ...base,
+      category: str(row?.category) || 'animal_welfare',
+      quote: str(row?.quote),
+      page_title: str(row?.page_title),
+      published_on: str(row?.published_on),
+    };
   return {
     ...base,
     kind: str(row?.kind),
@@ -291,6 +340,10 @@ export function entryTitle(table: EntryTable, r: EntryRow): string {
       return `${name} · ${r.score == null ? 'no percentage reported' : `${str(r.score)}% cage-free`}`;
     return `${name} · ${str(r.score)} / ${str(r.max_score)}`;
   }
+  if (table === 'company_statements') {
+    const category = str(r.category);
+    return `${STATEMENT_CATEGORY_LABELS[category] ?? category} · “${str(r.quote)}”`;
+  }
   const sev = r.severity ? ` · ${str(r.severity)}` : '';
   return `${str(r.kind)}${sev} · ${str(r.title)}`;
 }
@@ -307,6 +360,9 @@ export function entryDetail(table: EntryTable, r: EntryRow): string {
       `eggs: ${POLICY_COVER_LABELS[str(r.cage_free_policy)]}${deadline}`,
       `Better Chicken: ${POLICY_COVER_LABELS[str(r.better_chicken_policy)]}`,
     );
+  } else if (table === 'company_statements') {
+    if (r.page_title) parts.push(str(r.page_title));
+    if (r.published_on) parts.push(`dated ${str(r.published_on)}`);
   } else if (table === 'company_events') {
     if (r.event_date) parts.push(str(r.event_date));
     else if (r.date_text) parts.push(str(r.date_text));
@@ -319,12 +375,14 @@ export function entryDetail(table: EntryTable, r: EntryRow): string {
 export const ENTRY_LABEL: Record<EntryTable, string> = {
   certifications: 'certification',
   external_ratings: 'rating',
+  company_statements: 'statement',
   company_events: 'event',
 };
 
 export interface Entries {
   certifications: EntryRow[];
   ratings: EntryRow[];
+  statements: EntryRow[];
   events: EntryRow[];
 }
 
@@ -334,15 +392,16 @@ export function parseEntries(data: unknown): Entries {
   return {
     certifications: list(d.certifications),
     ratings: list(d.ratings),
+    statements: list(d.statements),
     events: list(d.events),
   };
 }
 
 // --- The manual-entry page (P5.19) ---------------------------------------------------------------
 
-/** Which entry tables each kind of subject has (ratings and events belong to companies only). */
+/** Which entry tables each kind of subject has (only companies have ratings, statements and events). */
 export const SUBJECT_ENTRY_TABLES: Record<SubjectTable, EntryTable[]> = {
-  companies: ['certifications', 'external_ratings', 'company_events'],
+  companies: ['certifications', 'external_ratings', 'company_statements', 'company_events'],
   brands: ['certifications'],
   products: ['certifications'],
 };
@@ -374,7 +433,7 @@ export interface RecentEntries {
   total: number;
 }
 
-const ENTRY_TABLES: readonly string[] = ['certifications', 'external_ratings', 'company_events'];
+const ENTRY_TABLES: readonly string[] = Object.keys(ENTRY_LABEL);
 const SUBJECT_TABLES: readonly string[] = ['companies', 'brands', 'products'];
 
 /** Reads `admin_recent_entries`; rows with an unknown table or no id are dropped. */

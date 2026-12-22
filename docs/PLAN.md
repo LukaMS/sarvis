@@ -228,7 +228,7 @@ Planned in P7.0 (D-170).
 | 2 | P6.16, then P7.33 | one at a time |
 | 3 | **P7.15, P7.16, P7.23, P7.27** | together, then P7.34 merges |
 | 4 | **P7.17, P7.18, P7.25, P7.28** | together, then P7.35 merges |
-| 5 | P7.52 and P7.54 (before P7.19), P7.43 to P7.45 (before P7.26; P7.45 from 2026-12-28) | one at a time: most of them change the evidence folder or the shared documents, and each needs the last one's code |
+| 5 | P7.54 (before P7.19), P7.43 to P7.45 (before P7.26; P7.45 from 2026-12-28) | one at a time: most of them change the evidence folder or the shared documents, and each needs the last one's code |
 | 6 | **P7.19, P7.26** | together, then P7.36 merges |
 | 7 | P7.51, P7.53, P7.20, P7.21, P7.29, P7.37, P7.46 to P7.48, P7.22, P7.30, P7.31 | one at a time: owner reviews, workflows and the exit check. P7.46 to P7.48 can run earlier, whenever the others wait for a date or an answer |
 
@@ -258,20 +258,6 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - The Phase 4 rules (idempotent, decisions don't get overwritten, gold sets are real data split into tune and test halves), the Phase 5 rules (admin writes go through audited RPCs; the admin look; tests never decide real rows) and the Phase 6 rules for workflows and purges (in `docs/PLAN_ARCHIVE.md` once Phase 6 closes) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P7.52 🟡 Evidence: a company's own animal welfare policy as the second document
-- **Slice:** evidence.
-- **Goal:** animal welfare can be rated for the companies that only BBFAW or only the Mercy For Animals scorecard covers.
-- **Deps:** P7.35.
-- **Origin:** found in P7.41. RUBRIC §2 asks for two documents. 12 companies have one: Mondelez, Saputo and Hershey (gold), Ferrero, Maple Leaf Foods, Lactalis, Grupo Bimbo, Danone, Conagra, Pattison Food Group, Federated Co-operatives, Recipe Unlimited. RUBRIC §3.2 accepts the company's own policy page as context.
-- **🟡 Owner action:** approve the prepared entries, as in P7.41.
-- **In:**
-  - The admin portal has no entry for a company's own page: a certification of the scheme "Other" would do it only by its name. Decide how it is entered (page, date, one quoted sentence) and make it context, `origin = company`.
-  - Prepare the pages, one per company, the three gold ones first. Read each site's terms first.
-- **Files:** `supabase/migrations/`, `supabase/tests/`, `packages/core/src/db/database.types.ts`, `app/src/lib/admin/`, `app/src/components/admin/entry/`, `pipeline/src/sources/evidence/`, `docs/`.
-- **Parallel:** no
-- **Model:** opus
-- **Verification:** SQL tests; a unit test; the form on web (screenshot, 0 console errors); after the approvals, SCORING_LIST's animal welfare column.
-
 ### [ ] P7.54 Evidence: date BBFAW and the Mercy For Animals scorecard
 - **Slice:** evidence.
 - **Goal:** a rating that rests on these two benchmarks gets the recency part of its confidence.
@@ -291,7 +277,7 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Deps:** P7.17, P7.18, P7.35, P7.39, P7.40, P7.41, P7.42, P7.54, P6.16.
 - **🟡 Owner action:** rate the 10 gold companies (P7.5) by hand, Good, Mixed, Poor or "not enough evidence" in each category, from the same evidence the job sees and before seeing its answers. About 10 minutes a company.
 - **In:**
-  - **What could be rated on 2026-12-22** (SCORING_LIST, "Evidence per company and category"): of the 10, after P7.41: environment for 9 (not Nature's Path), labour for 8 (not Metro and Nature's Path), human rights for Mondelez, Coca-Cola, Lindt and Hershey, politics and tax for Empire, Mondelez, Coca-Cola and Hershey, animal welfare for Empire, Metro and Costco. An overall score needs three categories: Empire, Costco, Mondelez, Coca-Cola, Lindt and Hershey can get one. P7.52 may add evidence since then: read the coverage table, and tell the owner what can be rated before they start.
+  - **What could be rated on 2026-12-22** (SCORING_LIST, "Evidence per company and category"): of the 10, after P7.52: environment for 9 (not Nature's Path), labour for 8 (not Metro and Nature's Path), human rights for Mondelez, Coca-Cola, Lindt and Hershey, politics and tax for Empire, Mondelez, Coca-Cola and Hershey, animal welfare for Empire, Metro, Costco, Mondelez, Saputo and Hershey. An overall score needs three categories: Empire, Costco, Mondelez, Coca-Cola, Lindt, Saputo and Hershey can get one. Read the coverage table again, and tell the owner what can be rated before they start.
   - `--company` takes the 10 slugs with commas; give each run its own `--out` folder. A saved file has the evidence, the answer, the checked result and, where the wording was asked again, `firstAnswer`.
   - The pack and the saved answers stay in the work folder's `.cache/`: give the owner the full path.
   - An evidence pack per company for the owner: the passages per category with their sources, as a local file under `.cache/` (third-party text stays out of the public repository) or an evidence-only mode of the P7.11 screen that hides the scores. Say which.
@@ -1017,3 +1003,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P7.40 Evidence (e): S-211 reports and US lobbying filings
 - [x] P7.41 🟡 Let BBFAW and Mercy For Animals scores be entered as external ratings
 - [x] P7.42 🟡 Scoring: which record counts when one source has two, and matters named by two sources
+- [x] P7.52 🟡 Evidence: a company's own animal welfare policy as the second document
