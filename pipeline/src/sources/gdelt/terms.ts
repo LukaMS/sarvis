@@ -42,11 +42,12 @@ const COMMON_NAMES: Readonly<Record<string, readonly string[]>> = {
   // The family owns a football club, whose stadium carries the name.
   saputo: ['dairy', 'cheese', 'milk'],
   weston: ['loblaw'],
+  'whole foods': [],
 };
 
 /** A trailing legal form. "Company" and "Group" stay: they are what makes "Empire Company" a name. */
 const LEGAL_FORM =
-  /[\s,]+(?:inc|incorporated|ltd|limited|limitee|limitée|ltee|ltée|corp|corporation|llc|plc|ag|s\.?a\.?|s\.?p\.?a|n\.?v)\.?$/i;
+  /[\s,]+(?:companies|inc|incorporated|ltd|limited|limitee|limitée|ltee|ltée|corp|corporation|llc|plc|ag|s\.?a\.?|s\.?p\.?a|n\.?v)\.?$/i;
 /** The legal forms the press writes ("Metro Inc"), so a common name with one can be searched as it is. */
 const PRESS_FORM = /[\s,](?:inc|incorporated|ltd|limited|corporation)\.?$/i;
 /** GDELT refuses very short phrases, and "KO", "LU" or "COST" would find anything. */
@@ -138,9 +139,18 @@ export function termsFor(company: CompanyNames): CompanyTerms {
   return { terms: [], context: [], dropped };
 }
 
+/**
+ * A phrase as GDELT may have indexed it: it drops accents and possessive endings from much of its text
+ * ("Sam Club" for Sam's Club), so "Nature's Path" is also asked for as "Natures Path" and "Nature Path".
+ */
+export function spellingsOf(phrase: string): string[] {
+  const plain = phrase.normalize('NFD').replace(/\p{M}/gu, '');
+  return [...new Set([phrase, plain, plain.replace(/'s\b/g, 's'), plain.replace(/'s\b/g, '')])];
+}
+
 /** What a headline may leave off a name: "Empire" for Empire Company, "Hershey" for The Hershey Company. */
 const HEADLINE_FORM =
-  /\s+(?:company|co|group|international|foods?|brands|financial|market|cooperative|stores|wholesale)$/i;
+  /\s+(?:company|co|food group|group|international|foods?|brands|financial|market|cooperative|stores|wholesale)$/i;
 
 /**
  * The names a headline can call the company by, in searchKey form. Common names count here: the query has
@@ -148,12 +158,12 @@ const HEADLINE_FORM =
  */
 export function headlineNames(company: CompanyNames): string[] {
   const { terms, dropped } = termsFor(company);
-  const short = (s: string) => withoutLegalForm(phraseOf(s)).replace(HEADLINE_FORM, '');
+  const short = (s: string) => withoutLegalForm(phraseOf(s));
   const names = [
-    company.name,
-    ...terms,
-    ...dropped.filter((d) => d.why === 'common_word').map((d) => d.alias),
-  ].map((n) => searchKey(short(n)));
+    ...[company.name, ...terms].map((n) => short(n).replace(HEADLINE_FORM, '')),
+    // Left whole: "Whole Foods" is not "Whole".
+    ...dropped.filter((d) => d.why === 'common_word').map((d) => short(d.alias)),
+  ].flatMap((n) => spellingsOf(n).map(searchKey));
   return [...new Set(names)].filter((n) => n !== '');
 }
 
