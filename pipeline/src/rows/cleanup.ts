@@ -11,9 +11,12 @@
 //
 // What no rule may delete: a row a person decided (D-153), and a row a job reads to avoid
 // repeating itself. Hence `NEVER_PURGED` and the narrow match_candidates and review_queue rules.
+import { MAX_LINKS_PER_SUBJECT } from '@sarvis/core';
+
 import type { ServiceClient } from '../db/client.ts';
 import { type TableName, chunked, fail, selectIn } from '../db/query.ts';
 import { type Logger, logger as rootLogger } from '../log.ts';
+import { loadLinks, planLinkCap, removeLinks } from './links.ts';
 
 const DAY_MS = 86_400_000;
 const PAGE = 1000;
@@ -33,6 +36,9 @@ export const RESOLVED_QUEUE_DAYS = 90;
 
 /** Budget snapshots (P6.10) are kept a year. */
 export const BUDGET_SNAPSHOT_DAYS = 365;
+
+/** Documents nothing links to go 30 days after they were stored (D-070). */
+export const UNLINKED_DOCUMENT_DAYS = 30;
 
 export type RowKey = string | number;
 
@@ -168,6 +174,30 @@ export function planReviewQueue(rows: readonly QueueRow[], now: Date): RulePlan 
     else if (r.resolvedBy !== null) keep(plan, 'resolved by a person');
     else if (r.itemExists) keep(plan, 'its item exists (jobs queue an item once)');
     else if (!older(r.resolvedAt, cutoff)) keep(plan, `within ${RESOLVED_QUEUE_DAYS} days`);
+    else plan.delete.push(r.id);
+  }
+  return plan;
+}
+
+export interface DocumentRow {
+  id: string;
+  kind: string;
+  createdAt: string;
+  /** What names it (DOCUMENT_LINKS), or null. */
+  linkedBy: string | null;
+}
+
+/**
+ * `documents`: those nothing links to, after 30 days. A SEC filing is linked to its company by the CIK in
+ * its URL, not by a key: `job catalog-evidence` reads every filing that way, so filings stay.
+ */
+export function planUnlinkedDocuments(rows: readonly DocumentRow[], now: Date): RulePlan {
+  const cutoff = before(now, UNLINKED_DOCUMENT_DAYS);
+  const plan = planOf(rows.length);
+  for (const r of rows) {
+    if (r.kind === 'sec_filing') keep(plan, 'a SEC filing (catalog-evidence finds it by its CIK)');
+    else if (r.linkedBy !== null) keep(plan, `linked: ${r.linkedBy}`);
+    else if (!older(r.createdAt, cutoff)) keep(plan, `within ${UNLINKED_DOCUMENT_DAYS} days`);
     else plan.delete.push(r.id);
   }
   return plan;
@@ -469,7 +499,107 @@ const reviewQueue: RowRule = {
     ),
 };
 
-/** The rules, in the order they run. Phases 7 and 8 append theirs (D-070). */
+const articleLinks: RowRule = {
+  name: 'article-links',
+  table: 'document_entities',
+  what: `article links past the ${MAX_LINKS_PER_SUBJECT} most relevant, then newest, of a company or brand`,
+  async plan(db) {
+    const plan = planLinkCap(await loadLinks(db));
+    return {
+      read: plan.read,
+      delete: plan.delete,
+      kept: Object.fromEntries(
+        [
+          ['decided by a person', plan.kept.byPerson] as const,
+          [`within the ${MAX_LINKS_PER_SUBJECT}`, plan.kept.withinCap] as const,
+        ].filter(([, n]) => n > 0),
+      ),
+    };
+  },
+  remove: (db, keys) => removeLinks(db, keys as number[]),
+};
+
+/**
+ * Every column that names a document. All of them: some are `on delete set null` or `cascade`, so a purge
+ * that forgot one would lose the link without an error. A decided article candidate doesn't count (D-186).
+ */
+export const DOCUMENT_LINKS: readonly { table: TableName; column: string; openOnly?: true }[] = [
+  { table: 'document_entities', column: 'document_id' },
+  { table: 'score_citations', column: 'document_id' },
+  { table: 'company_evidence', column: 'document_id' },
+  { table: 'article_candidates', column: 'document_id', openOnly: true },
+  { table: 'certifications', column: 'document_id' },
+  { table: 'external_ratings', column: 'document_id' },
+  { table: 'company_events', column: 'document_id' },
+  { table: 'companies', column: 'wikipedia_document_id' },
+];
+
+/** Which of these documents something links to, and what. */
+async function linkedDocuments(
+  db: ServiceClient,
+  ids: readonly string[],
+): Promise<Map<string, string>> {
+  const linked = new Map<string, string>();
+  for (const { table, column, openOnly } of DOCUMENT_LINKS) {
+    const rows = await selectIn(db, table, `id, ${column}`, column, ids, (q) =>
+      openOnly ? q.is('outcome', null) : q,
+    );
+    for (const r of rows) linked.set(r[column] as string, table);
+  }
+  return linked;
+}
+
+const unlinkedDocuments: RowRule = {
+  name: 'unlinked-documents',
+  table: 'documents',
+  what: `documents nothing links to, stored ${UNLINKED_DOCUMENT_DAYS}+ days ago`,
+  async plan(db, now) {
+    const cutoff = iso(before(now, UNLINKED_DOCUMENT_DAYS));
+    const rows = await allPages('Reading documents', (a, b) =>
+      db
+        .from('documents')
+        .select('id, kind, created_at')
+        .lt('created_at', cutoff)
+        .order('id')
+        .range(a, b),
+    );
+    const linked = await linkedDocuments(
+      db,
+      rows.map((r) => r.id),
+    );
+    return planUnlinkedDocuments(
+      rows.map((r) => ({
+        id: r.id,
+        kind: r.kind,
+        createdAt: r.created_at,
+        linkedBy: linked.get(r.id) ?? null,
+      })),
+      now,
+    );
+  },
+  async remove(db, keys, now) {
+    let n = 0;
+    for (const batch of chunked(keys as string[], DELETE_BATCH)) {
+      // A link made since the plan would go with its document, so each batch is looked up again.
+      const linked = await linkedDocuments(db, batch);
+      const free = batch.filter((id) => !linked.has(id));
+      n += await guardedDeletes(free, 'Deleting documents', (ids) =>
+        db
+          .from('documents')
+          .delete({ count: 'exact' })
+          .in('id', ids as string[])
+          .neq('kind', 'sec_filing')
+          .lt('created_at', iso(before(now, UNLINKED_DOCUMENT_DAYS))),
+      );
+    }
+    return n;
+  },
+};
+
+/**
+ * The rules, in the order they run. Phases 7 and 8 append theirs (D-070). Links go before documents, so an
+ * old article that loses its last link goes in the same run.
+ */
 export const ROW_RULES: readonly RowRule[] = [
   runEvents,
   validationFailures,
@@ -478,6 +608,8 @@ export const ROW_RULES: readonly RowRule[] = [
   matchCandidates,
   reviewQueue,
   budgetSnapshots,
+  articleLinks,
+  unlinkedDocuments,
 ];
 
 /** Tables no rule touches, and why. Printed with every listing. */

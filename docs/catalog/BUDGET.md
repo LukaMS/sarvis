@@ -61,7 +61,7 @@ A first pass with no cuts came to **≈ 425 MB of catalog** (over budget). The d
 | `documents`: Wikipedia pages | 3,300 | 741 | 228 | 3.6 | one per company with an enwiki page (65% of companies, measured 1,136 / 1,737), with a summary (avg 356 characters). Width **measured** (P3.15a); index projected (P3.13b) |
 | `documents`: other | 26,700 | 328 | 228 | 16.2 | articles + other cited pages (title, URL, no full text); a document no entity, score or company links to is pruned (P3.13c). Index projected (P3.13b) |
 | `document_entities` | 30,000 | 198 | 185 | 12.4 | document ↔ company/brand links with stance; ≤ 30 per company or brand, the most relevant (lever 4, P3.13c). Index projected (P3.13b) |
-| `company_evidence` | 2,500 | 1,350 | 220 | 3.9 | 100 companies × about 25 links with ~1,000 characters of passages (P7.33, D-186). **Estimated**, no rows yet; ≈ 12 MB if every link used the 4,000-character cap |
+| `company_evidence` | 2,500 | 1,350 | 220 | 3.9 | 100 companies × about 25 links with ~1,000 characters of passages (P7.33, D-186). **Estimated**; P7.17 measured 261 rows for 40 companies, about 6.5 each, 448 kB; ≈ 12 MB if every link used the 4,000-character cap |
 | `article_candidates` | 15,000 | 260 | 160 | 6.3 | about 3 new articles a week for each of 100 companies, for a year; decided rows stay (P7.33). **Estimated**; P7.23 measures it |
 | `rubrics` | 10 | 2028 | 40 | 0.0 | rubric versions |
 | `company_scores` | 13,000 | 528 | 189 | 10.4 | 1,000 scored companies × 6 rows × the **latest 2** versions (lever 3, P3.13c). Index projected (P3.13b) |
@@ -537,7 +537,7 @@ The P3.19 widths, split by column. Rows are the same 75 runs as P3.19.
 | **Subtotal** | | **288** |
 | **With 15% margin** | | **≈ 331** |
 
-**OpenRouter replies are larger than estimated (P7.27, 2026-12-21).** Luna returns its encrypted reasoning with each reply: about 27 kB gzipped a call, against 8 kB for Haiku. P7.28's full run (about 1,950 calls) would add about 50 MB, kept 13 months, against the 35 MB of that row. P7.28 decides what to do about it before it runs.
+**OpenRouter replies are larger than estimated (P7.27), so categorisation replies aren't stored (P7.28, D-196).** Luna returns its encrypted reasoning with each reply, about 27 kB gzipped a call against 8 kB for Haiku; the full run would have added about 50 MB. The "OpenRouter responses" row covers scoring and tagging only. Tagging stores about 48 kB per 136 articles in 17 files (P7.25).
 
 **News links (P7.23):** 135 articles with their candidates took 172 kB in the database, about 1.3 kB each. 40 companies at the cap of 50 are at most 2.6 MB for the first run.
 
@@ -612,6 +612,32 @@ Measured with `pg_total_relation_size`, `pg_database_size` and `storage.objects`
 | `brand_ownership`, `match_candidates`, `review_queue`, `category_mappings`, `price_sanity_bounds` | 1,740 / 1,300 / 615 / 1,457 / 162 | 1.2 / 1.1 / 0.4 / 1.3 / 0.1 | — | small tables: the per-row figure is mostly fixed pages |
 
 **§1 re-added:** no table with enough rows to measure is more than 20% over its §3 width, so §1 stands: catalog ≈ 331 MB and whole DB ≈ 422 MB at target coverage. Today's 128.8 MB is 31% of that. The tables still far below their §3 rows (`store_listings`, prices, scores, documents, users) are where the rest of the estimate lives.
+
+### Actuals: AI categories applied (P7.28, 2026-12-22, hosted project)
+
+Sizes in the units of `pg_size_pretty`.
+
+| What | Before | After | Estimate |
+|---|---|---|---|
+| `products` with indexes | 77.4 MB | 82.3 MB | 73.8 MB (§3): +12%, inside the 20% line |
+| `ai_calls` with indexes | 0.18 MB | 0.91 MB | 10.0 MB at 30,000 rows |
+| Database | 148.2 MB | 153.9 MB | |
+| `raw` bucket | 26.50 MB | 26.50 MB (+7 kB, none from this job) | |
+| `products` dead tuples | 1,420 | 882 of 97,347 live | autovacuum ran at 17:54 UTC; no manual vacuum |
+
+### Actuals: evidence for 40 companies and article links (P7.17, P7.25, 2026-12-22, hosted project)
+
+Measured on the hosted project on 2026-12-22, before and after P7.17's runs (whole project, so other activity is in it):
+
+| | Before | After | Limit |
+|---|---|---|---|
+| Database | 154.9 MB | 155.4 MB | 500 MB |
+| Storage | 37.7 MB, 2,368 files | 41.9 MB, 2,625 files | 700 MB |
+| `company_evidence` | 63 rows, 200 kB | 261 rows, 448 kB | 2,500 rows, 3.9 MB projected |
+
+- Raw files: `sec-10k` 12 (2.75 MB), `sec-xbrl` 17 (0.2 MB), `wba` 29 (1.2 MB). A 10-K is stored whole, about 230 kB compressed, once a year per company.
+- Passages per row, average and longest: wba 909 and 1,249 characters; sec-xbrl 223 and 279; sec-10k 1,252 and 1,930.
+- `document_entities`: 92 rows, 221 kB with indexes, a small table at its minimum pages (P7.25).
 
 ### Actuals: Phase 6 exit (P6.16, 2026-12-21, hosted project)
 

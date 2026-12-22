@@ -1,12 +1,18 @@
 // Company scores, certifications and company events (DATA_MODEL §3.6, D-038). Every row arrives
 // `pending`, and a reviewed row is left alone. Legacy scores key on (company, category); AI and
-// manual scores are append-only events, so they are always inserted.
+// manual scores are append-only events, so they are always inserted. The scoring job's events (P7.18,
+// D-178) go through `writeScoreEvent` at the end of this file.
+import { randomUUID } from 'node:crypto';
+
 import type { TablesInsert } from '@sarvis/core';
 
+import { ConfigurationError } from '../../errors.ts';
+import { logger } from '../../log.ts';
 import type { ServiceClient } from '../client.ts';
 import type { KeyedSpec } from '../keyed.ts';
-import { type AnyRow, selectIn } from '../query.ts';
+import { type AnyRow, chunked, fail, PAGE_SIZE, READ_CHUNK, selectIn } from '../query.ts';
 import { type DomainWriter, loadSources, resolverFor, writeRecords } from './common.ts';
+import { queueForReview, scoreEventItem } from './review.ts';
 
 const reviewed = (stored: AnyRow) => stored.review_status !== 'pending';
 const PROV = 'review_status, source_id, source_url, method';
@@ -221,4 +227,167 @@ export function companyEventWriter(db: ServiceClient): DomainWriter<'company_eve
       });
     },
   };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Scoring events (P7.18, D-178)
+
+/** The `sources` row of facts the AI module makes (D-186). */
+export const AI_FACT_SOURCE_KEY = 'sarvis-ai';
+
+/** One row of an event: a rated category, or `overall`. */
+export interface ScoreEventRow {
+  category: string;
+  rating: string | null;
+  score: number | null;
+  grade: string | null;
+  rationale: string | null;
+  confidence: number;
+  aiCallId: number | null;
+  /** In the order the rationale numbers them. */
+  citations: { documentId: string; quote: string; stance: string }[];
+}
+
+export interface NewScoreEvent {
+  companyId: string;
+  rubricId: string;
+  model: string;
+  methodVersion: string;
+  scoredAt: string;
+  runId: string;
+  /** What the queue says about it. */
+  reason: string;
+  rows: ScoreEventRow[];
+}
+
+/** The id of the source every AI score is filed under. */
+export async function aiFactSourceId(db: ServiceClient): Promise<string> {
+  const { data, error } = await db
+    .from('sources')
+    .select('id')
+    .eq('key', AI_FACT_SOURCE_KEY)
+    .maybeSingle();
+  if (error) fail(`Reading the ${AI_FACT_SOURCE_KEY} source`, error);
+  if (!data) throw new ConfigurationError(`The sources table has no ${AI_FACT_SOURCE_KEY} row.`);
+  return data.id;
+}
+
+/**
+ * Writes one event, pending: the event, its rows, their citations, and last its queue row. PostgREST
+ * has no transaction over several tables, so the order does its work: a reviewer is sent to an event
+ * by its queue row, and an event without all its citations can't be approved. A failed step removes
+ * the event again; a process killed in between leaves one without a queue row, which the next run
+ * removes (`removeUnqueuedScoreEvents`). The ids are made here, so a retried request (D-083) that had
+ * already landed changes nothing.
+ */
+export async function writeScoreEvent(
+  db: ServiceClient,
+  event: NewScoreEvent,
+  sourceId: string,
+): Promise<string> {
+  const eventId = randomUUID();
+  const rows = event.rows.map((r) => ({ id: randomUUID(), row: r }));
+  const once = { ignoreDuplicates: true };
+  try {
+    const inserted = await db
+      .from('score_events')
+      .upsert(
+        { id: eventId, company_id: event.companyId, rubric_id: event.rubricId },
+        { onConflict: 'id', ...once },
+      );
+    if (inserted.error) fail('Writing the score event', inserted.error);
+    const scores = await db.from('company_scores').upsert(
+      rows.map(({ id, row }): ScorePayload & { id: string } => ({
+        id,
+        event_id: eventId,
+        company_id: event.companyId,
+        rubric_id: event.rubricId,
+        category: row.category,
+        rating: row.rating,
+        score: row.score,
+        grade: row.grade,
+        rationale: row.rationale,
+        confidence: row.confidence,
+        model: event.model,
+        ai_call_id: row.aiCallId,
+        source_id: sourceId,
+        fetched_at: event.scoredAt,
+        method: 'ai',
+        method_version: event.methodVersion,
+        ingestion_run_id: event.runId,
+      })),
+      { onConflict: 'id', ...once },
+    );
+    if (scores.error) fail('Writing the scores', scores.error);
+    const citations = await db.from('score_citations').upsert(
+      rows.flatMap(({ id, row }) =>
+        row.citations.map((c) => ({
+          score_id: id,
+          document_id: c.documentId,
+          quote: c.quote,
+          stance: c.stance,
+          added_by_method: 'ai',
+        })),
+      ),
+      { onConflict: 'score_id,document_id', ...once },
+    );
+    if (citations.error) fail('Writing the citations', citations.error);
+    await queueForReview(db, [scoreEventItem(eventId, event.reason)]);
+  } catch (err) {
+    await deleteScoreEvents(db, [eventId]).catch((undo: unknown) =>
+      logger.error('A half-written score event is left for the next run to remove.', {
+        eventId,
+        err: undo,
+      }),
+    );
+    throw err;
+  }
+  return eventId;
+}
+
+/** Deletes pending events with their rows; the citations go with the rows. */
+async function deleteScoreEvents(db: ServiceClient, ids: string[]): Promise<void> {
+  for (const chunk of chunked(ids, READ_CHUNK)) {
+    const scores = await db
+      .from('company_scores')
+      .delete()
+      .in('event_id', chunk)
+      .eq('review_status', 'pending');
+    if (scores.error) fail('Removing scores', scores.error);
+    const events = await db.from('score_events').delete().in('id', chunk);
+    if (events.error) fail('Removing score events', events.error);
+  }
+}
+
+/**
+ * Removes what a killed run left: events that were never queued and that nobody decided. The caller
+ * holds the job's run lock, so none of them is being written now. Returns how many went.
+ */
+export async function removeUnqueuedScoreEvents(db: ServiceClient): Promise<number> {
+  const ids: string[] = [];
+  for (let page = 0; ; page++) {
+    const { data, error } = await db
+      .from('score_events')
+      .select('id')
+      .order('id')
+      .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
+    if (error) fail('Reading score events', error);
+    ids.push(...data.map((r) => r.id));
+    if (data.length < PAGE_SIZE) break;
+  }
+  const queued = await selectIn(db, 'review_queue', 'id, item_id', 'item_id', ids, (q) =>
+    q.eq('item_table', 'score_events'),
+  );
+  const seen = new Set(queued.map((r) => r.item_id as string));
+  const unqueued = ids.filter((id) => !seen.has(id));
+  const decided = new Set(
+    (
+      await selectIn(db, 'company_scores', 'id, event_id', 'event_id', unqueued, (q) =>
+        q.neq('review_status', 'pending'),
+      )
+    ).map((r) => r.event_id as string),
+  );
+  const left = unqueued.filter((id) => !decided.has(id));
+  await deleteScoreEvents(db, left);
+  return left.length;
 }

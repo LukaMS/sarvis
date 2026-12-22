@@ -18,7 +18,9 @@
     "pipeline": "node --experimental-strip-types --no-warnings=ExperimentalWarning --env-file-if-exists=../.env src/cli.ts",
     "e2e": "node ../scripts/local-stack.mjs node ../node_modules/vitest/vitest.mjs run --config vitest.local.config.ts test/e2e",
     "check:off-lookup": "node ../scripts/local-stack.mjs node ../node_modules/vitest/vitest.mjs run --config vitest.local.config.ts src/sources/off/api.localdb.ts",
-    "check:gdelt": "node ../scripts/local-stack.mjs node ../node_modules/vitest/vitest.mjs run --config vitest.local.config.ts src/sources/gdelt/gdelt.localdb.ts"
+    "check:gdelt": "node ../scripts/local-stack.mjs node ../node_modules/vitest/vitest.mjs run --config vitest.local.config.ts src/sources/gdelt/gdelt.localdb.ts",
+    "check:score-companies": "node ../scripts/local-stack.mjs node ../node_modules/vitest/vitest.mjs run --config vitest.local.config.ts src/jobs/score-companies.localdb.ts",
+    "check:tag-articles": "node ../scripts/local-stack.mjs node ../node_modules/vitest/vitest.mjs run --config vitest.local.config.ts src/jobs/tag-articles.localdb.ts"
   },
   "dependencies": {
     "@sarvis/core": "*",

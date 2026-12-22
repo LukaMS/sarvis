@@ -121,18 +121,20 @@ export type MatchOutcome = { matchedOn: string } | { mismatch: string };
 
 /**
  * The page is the company's when both its official website and its name are ours. A name alone is
- * never enough ("Metro" is also a German wholesaler and a dozen transit systems).
+ * never enough ("Metro" is also a German wholesaler and a dozen transit systems). A part of the same
+ * site is the same website: WBA gives Walmart's as corporate.walmart.com.
  */
 export function matchPage(company: EvidenceCompany, page: PageFacts): MatchOutcome {
   const ours = websiteHost(company.website);
   const theirs = websiteHost(page.website);
   if (!ours) return { mismatch: 'our row has no website to check against' };
-  if (ours !== theirs) return { mismatch: `website ${theirs ?? 'none'} is not ${ours}` };
+  const same = theirs === ours || theirs?.endsWith(`.${ours}`) || ours.endsWith(`.${theirs}`);
+  if (!same) return { mismatch: `website ${theirs ?? 'none'} is not ${ours}` };
   const key = looseNameKey(page.name);
   if (!company.names.some((n) => looseNameKey(n) === key)) {
     return { mismatch: `name "${page.name}" is not one of ours` };
   }
-  return { matchedOn: `website: ${ours}; name: ${page.name}`.slice(0, 300) };
+  return { matchedOn: `website: ${theirs}; name: ${page.name}`.slice(0, 300) };
 }
 
 /** The HTML of a tab response (`{"html": "…"}`). */
