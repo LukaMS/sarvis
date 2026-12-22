@@ -466,8 +466,16 @@ export function categorizeAiJob(db: ServiceClient, setup: JobSetup): Job<AiRow, 
     {
       loadCategoryIds: names.loadCategoryIds,
       spentUsd: () => classifySpendUsd(db),
+      // Replies aren't stored (P7.28): at ~27 kB a call they are mostly the model's encrypted reasoning, which
+      // nothing can read back, and a category isn't review evidence. `ai_calls` keeps model, tokens and cost.
       createAi: (runId, budget) =>
-        createAiClient({ env, store: dbAiCallStore(db), runId, runBudgetUsd: budget }),
+        createAiClient({
+          env,
+          store: dbAiCallStore(db),
+          runId,
+          runBudgetUsd: budget,
+          storeResponses: false,
+        }),
       async scan(after, limit) {
         let q = db
           .from('products')
