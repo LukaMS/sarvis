@@ -3634,3 +3634,17 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - **Parallel:** no
 - **Model:** opus
 - **Verification:** the P7.16 checks per source; SCORING_LIST's coverage table again.
+
+### P7.40 Evidence (e): S-211 reports and US lobbying filings
+- **Slice:** evidence.
+- **Goal:** Supply Chains Act reports (S42, labour and human rights) and US LDA filings (S57, politics and tax) are stored as context for the scoring list.
+- **Deps:** P7.17, P7.35.
+- **Origin:** split off in P7.17.
+- **In:**
+  - Built as P7.17's sources were.
+  - S-211: the open-data CSV gives a PDF per report, written by the company, so `origin = company` and never a signal; all 10 companies P7.3 looked up have one. Its use is the second document a category needs: in P7.17's coverage table most labour and human-rights categories have exactly one document (the WBA page), which RUBRIC §2 calls not enough. Reading PDF text may need a dependency (a reason in DECISIONS).
+  - LDA: exact client name, 15 anonymous requests a minute, Crawl-delay 4; context only.
+- **Files:** `pipeline/src/sources/evidence/`, `pipeline/src/sources/index.ts`, `pipeline/package.json`, `package-lock.json`, `docs/`.
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** the P7.16 checks per source; SCORING_LIST's coverage table again.

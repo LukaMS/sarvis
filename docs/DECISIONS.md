@@ -1801,3 +1801,22 @@ The 13 tasks sessions had added through the Control Center sat at the end of `PL
 - **Keurig's $3 million penalty is in politics and tax**, because it was paid under the Competition Act, although the claims were about recycling. It is a serious finding by its amount.
 - **A merger that was challenged and dropped is context** (Nortera): the Tribunal never ruled.
 - **One matter, one key** (`matter:<title>`): all releases on it count once, and so does a company event with the same title.
+
+## D-199 Supply Chains Act reports and US lobbying filings: context, and how they are read — Accepted (P7.40)
+
+**Both**
+- **Context, fixed as such** (`signal = C`, `origin = company`): the company or its lobbyist wrote them, and RUBRIC §3 gives neither a signal. They can be the second document a category needs, never the reason for a rating.
+- **Who files is a list in the code** (`filers.ts` in each folder), read by hand once: neither register has a company number, and the filer is often a subsidiary. Names are compared whole. Left out: an independent bottler (Coca-Cola Canada Bottling), units that filed before their present owner had them (Kellanova), and a unit since spun off (Canada Packers).
+
+**S-211 reports**
+- **New dependency: `unpdf` 3.1** (MIT, 2.5 MB, no dependencies of its own), in the pipeline only. It is pdf.js without a canvas. `pdfjs-dist` is 37.6 MB with an optional native canvas, and a PDF reader isn't something to write ourselves.
+- **One report per company: the newest that has text.** English before French, a revision before what it replaces. A scan or a missing file gives way to the next older one. No OCR.
+- **The passages are picked by rules, not by a model:** for each topic the Act asks about (what was found, what was done, where the risk is, how it checks, training), the one whole sentence with the most to hold the company to. Sentences about lost income, signatures and the law itself are skipped, because every report has them and they say nothing. The rules were set on the filers' real reports.
+- **The text of the report is stored, not the PDF** (15 kB against up to 5 MB); the file's hash is kept, and the PDF stays public at its URL.
+- **The licence is the dataset's** (Open Government Licence – Canada, D-173). We fetch no page of canada.ca, whose terms are narrower.
+
+**US lobbying (LDA.gov)**
+- **Joined on the registrant ID and the exact client name.** Three companies only hire firms and are found by client name: Ferrero, Campbell's and Lactalis.
+- **One document per company and year, for the last full year.** A new quarter would otherwise change the evidence set, and with it start a paid re-score, four times a year. An amendment replaces the report it amends.
+- **The document's link is the API's own URL:** opened in a browser it shows a page with the same filings.
+- **No person is stored.** Filings name lobbyists, contacts and who posted them; the envelope leaves those out.
