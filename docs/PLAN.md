@@ -257,18 +257,6 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - The Phase 4 rules (idempotent, decisions don't get overwritten, gold sets are real data split into tune and test halves), the Phase 5 rules (admin writes go through audited RPCs; the admin look; tests never decide real rows) and the Phase 6 rules for workflows and purges (in `docs/PLAN_ARCHIVE.md` once Phase 6 closes) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [~] P7.34 Merge: first evidence source, GDELT and the AI category measurement
-- **Slice:** merge.
-- **Goal:** P7.16, P7.23 and P7.27 are on `main` together, with their records in the shared documents. P7.15 comes along if it is finished; it waits for the owner, so nothing here waits for it.
-- **Deps:** P7.16, P7.23, P7.27.
-- **Origin:** the parallel plan (D-180).
-- **In:** the steps under **Merge tasks** in "How this file works".
-- **Out:** new features. A gap it finds becomes a task.
-- **Load:** high memory
-- **Parallel:** no
-- **Model:** opus
-- **Verification:** `typecheck`, `lint`, `test` and `test:sql` on the merged code; on a fresh local stack the evidence source and `run gdelt` twice each, the second run writing 0 rows; `raw cleanup --dry-run` still keeps a cited file. No finished `cc/*` branch is left unmerged, `docs/notes/` is empty, and the push's `CI` is green.
-
 ### [ ] P7.17 Evidence (b): the other automated sources
 - **Slice:** evidence.
 - **Goal:** each of the five categories has automated evidence for the scoring list, wherever P7.3 found a source.
@@ -932,6 +920,7 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P7.16 Evidence (a): the evidence record and the first source
 - [x] P7.27 AI categories: measure on the gold sample
 - [x] P7.23 GDELT: articles for the scoring list
+- [x] P7.34 Merge: first evidence source, GDELT and the AI category measurement
 
 ## Added via Control Center
 
@@ -939,3 +928,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [ ] Give owners to the brands next to the first 40 scoring targets (Magnum, Bonduelle, Flora, Arctic Gardens, Old Dutch spellings)
 - [ ] Let BBFAW and Mercy For Animals scores be entered as external ratings
 - [ ] GDELT: measure its volume again before the weekly runs depend on it
+- [ ] GDELT: a dropped connection to robots.txt shouldn't end the run

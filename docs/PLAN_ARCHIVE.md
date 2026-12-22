@@ -3521,3 +3521,15 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - **Files:** `pipeline/src/jobs/categorize-ai.ts`, `pipeline/src/jobs/categorize-ai.test.ts`, `pipeline/src/eval/category-ai.ts`, `pipeline/src/eval/category-ai.test.ts`, `docs/catalog/TAXONOMY.md`, `docs/notes/P7.27.md`.
 - **Model:** opus
 - **Verification:** the precision table for both halves with intervals; the spend so far and the projected cost of the full run; unit tests on the mock (a slug off the list is rejected; "unknown" writes nothing).
+
+### P7.34 Merge: first evidence source, GDELT and the AI category measurement
+- **Slice:** merge.
+- **Goal:** P7.16, P7.23 and P7.27 are on `main` together, with their records in the shared documents. P7.15 comes along if it is finished; it waits for the owner, so nothing here waits for it.
+- **Deps:** P7.16, P7.23, P7.27.
+- **Origin:** the parallel plan (D-180).
+- **In:** the steps under **Merge tasks** in "How this file works".
+- **Out:** new features. A gap it finds becomes a task.
+- **Load:** high memory
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** `typecheck`, `lint`, `test` and `test:sql` on the merged code; on a fresh local stack the evidence source and `run gdelt` twice each, the second run writing 0 rows; `raw cleanup --dry-run` still keeps a cited file. No finished `cc/*` branch is left unmerged, `docs/notes/` is empty, and the push's `CI` is green.
