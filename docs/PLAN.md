@@ -257,25 +257,6 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - The Phase 4 rules (idempotent, decisions don't get overwritten, gold sets are real data split into tune and test halves), the Phase 5 rules (admin writes go through audited RPCs; the admin look; tests never decide real rows) and the Phase 6 rules for workflows and purges (in `docs/PLAN_ARCHIVE.md` once Phase 6 closes) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P7.33 Groundwork: the shared schema and registrations for evidence, articles and AI categories
-- **Slice:** groundwork.
-- **Goal:** what P7.16 to P7.18, P7.23, P7.25 and P7.27 would each add to a shared file is on `main` first, so they can run at the same time.
-- **Deps:** P7.3, P7.4, P7.7, P7.13, P7.14, P7.32, P6.16.
-- **Origin:** split out of the tasks above (D-180).
-- **In:**
-  - **Evidence text** (from P7.16): decide and record how it is kept. `documents` holds no full text (D-014); the raw response is stored compressed before parsing; the citation check needs the text when a company is scored, and the reviewer needs the quote and the link afterwards. Recommended: the text stays in the raw file, and a new link table says which company and category a document is evidence for, with a few short passages each (about 1,000 characters), so scoring reads passages and not whole files. Size it for 100 companies. A merge of two company rows must carry the links over.
-  - **Article candidates** (from P7.23): a link is only a candidate until the tagging job decides (P7.25), and `document_entities` requires a stance and a relevance. Choose where a candidate waits (a small staging table, or nullable columns with a check) and record why. P7.13's and P7.14's reads must never return one.
-  - **AI bookkeeping:** `classify_category` in `ai_calls.purpose` (from P7.27), and a `sources` row for facts the AI module makes (from P7.18; none exists).
-  - **`sources` rows** for the automated evidence sources on P7.3's list, each with its terms URL and check date. Re-export the local seed afterwards (`sources` is replaced whole by the seed loader, D-166).
-  - **Registrations:** a file with a placeholder for `run gdelt`, the jobs `score-companies`, `tag-articles` and `categorize-ai`, and the gold sets `eval company_scores`, `eval article_tags` and `eval category_ai`, registered in `sources/index.ts`, `jobs/index.ts` or `cli.ts`. It stops with "not built yet (P7.xx)", and its task then edits only that file. Evidence sources get their own folder and list, `pipeline/src/sources/evidence/index.ts`, which `registerAllSources` calls.
-  - `packages/core/src/index.ts` exports `scoring/` from here on.
-  - The migrations applied to the hosted project, the types regenerated, RLS on every new table.
-- **Out:** fetching, scoring or tagging anything. A later task that finds the schema wrong adds its own small migration file, and its merge task applies it.
-- **Files:** `supabase/`, `packages/core/src/`, `pipeline/src/`, `docs/`.
-- **Parallel:** no
-- **Model:** opus
-- **Verification:** SQL tests for each new table and column (as `anon`: nothing readable; `ai_audit.sql` accepts `classify_category` and still refuses an unknown purpose); `npm run test:sql` on a fresh stack; each placeholder exits with its message and code 1; `run off --sample 5 --dry-run` and `chain derived` still work on the local stack (the scheduled jobs load these files); `list_migrations` matches the local files; the hosted tables exist with 0 rows.
-
 ### [ ] P7.15 🟡 Apply the scoring-list corrections
 - **Slice:** scoring.
 - **Goal:** the first 40 scoring targets are the right companies under the right names before a rating is attached to them.
@@ -283,7 +264,7 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **In:**
   - 🟡 The owner approves the corrections in `docs/catalog/SCORING_LIST.md`, as with the brand audit (P4.25).
   - Apply them the way the earlier audits did: the `brand-fix` list for brand and owner corrections; a merge of a legacy twin into its Wikidata row where the pair is one company (say per pair which slug survives: `/company/<slug>` is public); country and name fixes with `manual` provenance and a citation. Every change has an `audit_log` row, and a lock where the next Wikidata run would undo it.
-  - If evidence is already linked to a company that a merge removes (P7.16 may have run), the merge moves the links to the surviving row.
+  - A merge moves `company_evidence` and `article_candidates` to the surviving row by itself (trigger on `companies.merged_into_id`, D-186). `document_entities`, scores, certifications and the other company tables are this task's to move.
   - Run `admin_scoring_targets()` again and update SCORING_LIST: each of the 40 is `ready`, or the reason it stays out.
 - **Out:** companies beyond the 40.
 - **Files:** `pipeline/src/jobs/brand-fix-list.ts`, `pipeline/src/jobs/brand-fix.ts`, `pipeline/src/jobs/brand-fix.test.ts`, `docs/catalog/SCORING_LIST.md`, `docs/catalog/BRAND_AUDIT.md`, `docs/notes/P7.15.md`.
@@ -385,7 +366,7 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **In:**
   - `job tag-articles`: for each untagged candidate, a call (or a small batch per call, if a test shows that costs no accuracy) with the headline, the feed's description when the raw file has one, the publisher, and the company's name and brands, all as quoted material. The answer: whether the article is about this company (relevance 0 to 1), the stance toward it (`good`, `bad`, `neutral`), the rubric categories it touches. No model-written text is shown to users. `purpose = 'tag_document'`.
   - Everything is written `pending` in this task: `document_entities` rows with `method = ai`, the model, the prompt version and `ai_call_id`. A candidate under a relevance floor isn't written at all (it is counted), so the table holds only plausible links.
-  - The D-070 cap, at write time and as a `rows cleanup` rule: at most 30 links per company or brand, the most relevant and then the newest kept; a link a person approved, rejected or hid is never removed by it. And the rule for `documents` nothing links to (no entity, citation, certification, rating, event or company) after 30 days.
+  - The D-070 cap, at write time and as a `rows cleanup` rule: at most 30 links per company or brand, the most relevant and then the newest kept; a link a person approved, rejected or hid is never removed by it. And the rule for `documents` nothing links to (no entity, citation, `company_evidence`, undecided `article_candidates` row, certification, rating, event or company) after 30 days.
   - A headline is third-party text: delimited and schema-checked, and a headline that addresses the model changes nothing (tested).
   - Cost: tokens and dollars per 100 articles on a sample of 200, and the monthly cost at the measured weekly volume.
 - **Out:** showing anything (P7.26). The schedule (P7.29).
@@ -1002,3 +983,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P7.13 Article review: RPCs and the admin screen
 - [x] P7.14 App: articles on the company page
 - [x] P7.32 Local stack: a lock, so two tasks can share it
+- [x] P7.33 Groundwork: the shared schema and registrations for evidence, articles and AI categories

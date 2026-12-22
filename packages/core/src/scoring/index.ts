@@ -1,4 +1,4 @@
-// Score logic (P7.7). Imported by path until P7.16 exports it from the core barrel.
+// Score logic (P7.7), exported by the core barrel since P7.33.
 
 export * from './answer.ts';
 export * from './citations.ts';
