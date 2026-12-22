@@ -34,7 +34,7 @@ Hand-labelled data for measuring the catalog and the matchers. The repo is publi
 - **Sample:** `order by md5(id::text) limit 200` over active, non-generic products with no category on 2026-12-08, before any name rule ran. Public product names and barcodes only.
 - **Labels:** Claude's reading of each name (and brand), no page fetched. A rule is right when its slug and the truth lie on one path (equal, or one an ancestor of the other).
 - **Split:** `sha1(pair_id)`, as `brand_company.csv`.
-- **Scoring:** `npm run pipeline -- eval category` prints precision per rule code for the tune half, the test half and all rows, the wrong rows, and agreement with the 37k tag-categorised products. `eval category-calibrate` prints the calibration file.
+- **Scoring:** `npm run pipeline -- eval category` prints precision per rule code for the tune half, the test half and all rows, the wrong rows, and agreement with the 37k tag-categorised products. `eval category-calibrate` prints the calibration file. `eval category_ai` scores the AI categoriser on the rows still uncategorised (P7.27: 153 of the 200).
 
 ## `product_catalog.csv`
 

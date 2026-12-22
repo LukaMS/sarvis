@@ -10,6 +10,176 @@ Newest entry first.
 
 ---
 
+## 2026-12-21 — P7.23 GDELT: articles for the scoring list (done)
+
+- `run gdelt` asks the DOC 2.0 API one question per scoring-list company and writes `documents` (kind `news`, no text) and `article_candidates`. Nothing is shown to users: the tagging job (P7.25) reads the candidates.
+- **Hosted sample** (`--sample 10`, SCORING_LIST's first batch; dry run first, 0 validation failures in both): 135 articles, 136 links (one article names two companies), 10 raw files (80 kB). A second hosted sample the same night **failed**: GDELT answered the first company's question with a 429 for 12 minutes, so the run stopped with nothing written. That a re-run changes nothing is therefore proven only on the local stack, with a stubbed API (below).
+- **Size:** the database grew by 172 kB (154.72 to 154.89 MB), about 1.3 kB per article with its link. 40 companies at the cap of 50 would be at most 2.6 MB for the first run.
+
+| Company | GDELT returned | Headline doesn't name it | Repeats | Over the cap | Kept |
+|---|---|---|---|---|---|
+| Costco | 250 | 55 | 48 | 97 | 50 |
+| Coca-Cola | 250 | 128 | 38 | 32 | 50 |
+| Lindt | 45 | 30 | 2 | 0 | 13 |
+| Hershey | 64 | 53 | 3 | 0 | 8 |
+| Mondelez | 54 | 46 | 0 | 0 | 8 |
+| Saputo | 5 | 2 | 0 | 0 | 3 |
+| Empire | 17 | 15 | 0 | 0 | 2 (neither is about the grocer) |
+| Metro | 7 | 5 | 0 | 0 | 2 (one is Metro Aviation) |
+| Agropur | 2 | 2 | 0 | 0 | 0 |
+| Nature's Path | 7 | 7 | 0 | 0 | 0 |
+
+Coca-Cola's other 2 were unusable (no headline, date, address or known language). No company was skipped for a common name.
+
+**Example records** (company, date seen, domain, headline):
+
+| Company | Seen | Domain | Headline |
+|---|---|---|---|
+| costco | 2026-11-27 | thepeterboroughexaminer.com | Costco return policy pushed a Toronto rug supplier to the brink, lawsuit alleges |
+| the-coca-cola-company | 2026-11-26 | express.co.uk | Coca-Cola issues urgent recall after cans filled with wrong drink |
+| saputo | 2026-11-19 | niagarafallsreview.ca | Saputo announces $600-million investment in certain dairy segments |
+| lindt-and-sprungli | 2026-10-19 | just-food.com | Lindt CEO Lechner departs chocolate maker |
+| mondelez-international | 2026-09-28 | just-food.com | Mondelez hands control of Harmony wheat scheme to ProTerra |
+
+**Domains seen (for the allow-list):** aol.com 16, fool.com 14, dailypolitical.com 6, 247wallst.com 5, thedailymeal.com 5, tickerreport.com 4, insidermonkey.com 3, just-food.com 3, and 2 each from foodbev.com, foodmanufacture.co.uk, newsday.com, prnewswire.com and themarketsdaily.com. 69 more domains have one article each. **Of the three allow-listed domains only `cbc.ca` appears, once.** Canadian ones with one each: abbynews.com, bnnbloomberg.ca, courrierlaval.com, nationalpost.com, niagarafallsreview.ca, ottawasun.com, theifp.ca, thepeterboroughexaminer.com, timminspress.com, winnipegfreepress.com. 134 articles are English, 1 French.
+
+**Local stack:** `gdelt.localdb.ts` (a stubbed API, the real source row, the seeded scoring list): the first run writes 10 rows and 3 files, the second 0 rows and 0 files, and a decided candidate stays decided.
+
+**GDELT is in poor shape, and it is the only article source (D-174).**
+
+- **Its index is thin.** The daily total of all articles it holds, whatever the topic: 59,000 to 175,000 from 24 September to 2 October and again from 15 to 24 October, but only 1,500 to 9,000 since 5 December. 18 of the 89 days have none. Three answers over 40 minutes were identical, so this is not load. The sample's counts are therefore low, and few articles are recent.
+- **It is overloaded.** On the evening of 2026-12-21 it refused most requests with a 429 however far apart they were, sometimes took over 10 seconds to accept a connection, and at times answered from a sliver of its index with a normal HTTP 200 (3 months of "canada" came from one quarter of an hour).
+
+---
+
+## 2026-12-21 — P7.27 AI categories: measured on the gold sample (done)
+
+- **Result: over the bar, so P7.28 can apply it.** On the test half, 50 of 52 answers are right: 96.2%, with a 95% interval of 87 to 99. 76.5% of the products got an answer. The tune half: 56 of 57 (98.2%), 85.1% answered.
+- **The interval is wide**, because the test half has only 52 answered rows. A second check, 300 answers on real uncategorised products read by hand, gave 293 right (97.7%, 95 to 99), counting 7 doubtful ones as wrong. Claude wrote the gold labels and did this reading.
+- **Built:** `job categorize-ai` (two passes of `openai/gpt-6-luna`; a category only where both name the same leaf) and `eval category_ai`. The job can write, but it was only run with `--dry-run`: 0 products have rule 50.
+- **Spend:** US$0.1149 in 68 calls, all logged in `ai_calls` as `classify_category` (Luna US$0.0670, Haiku US$0.0479). The estimate before starting was under US$0.15.
+- **Full run:** about US$2.50 for 47,763 products; about US$3.90 if nothing were cached. With the US$0.11 spent, that stays under the US$5 cap.
+- **Hosted project:** two dry-run rows in `ingestion_runs` (`669af681`, `e19daf2d`), 68 `ai_calls` rows and their stored replies. No product changed.
+- **Verified:** 2,000 unit tests, typecheck and ESLint on `pipeline`, `packages` and `supabase` pass. Not run: the SQL tests and the e2e (no schema or app change), and a write on the local stack (the write path is tested with in-memory rows only).
+
+---
+
+## 2026-12-21 — P7.16 Evidence (a): the evidence record and the first source (done)
+
+- `run wba` (WBA company pages, S35) and `job catalog-evidence` (what the catalog already holds) write `company_evidence` for the scoring list's 14 `ready` top parents and their subsidiaries. `--sample N` takes the first N top parents; the first 10 are the gold set.
+- **Hosted project:** `run wba --sample 10` wrote 8 documents and 20 evidence rows (0 validation failures); `job catalog-evidence` wrote 43 rows (40 Wikipedia, 3 Exhibit 21) for all 14 top parents (44 companies). A second run of each wrote 0 rows. `company_evidence` is 200 kB with 63 rows, `documents` 1.5 MB, the database 147 MB; the 8 WBA files are 327 kB. Passages: 554 characters per row on average, 1,249 at most.
+- **Documents per top parent (evidence rows):** Empire 7 (9), Metro 4 (4), Costco 2 (3), Mondelez 8 (10), Coca-Cola 7 (9), Lindt 3 (5), Hershey 5 (7), Saputo 3 (4), Agropur 2 (3), Nature's Path 1 (1). Not in the WBA sample: Conagra 4 (4), Bimbo 3 (3), Bob's Red Mill 1 (1), Biscuits Leclerc 0.
+- **WBA signals (environment / labour / human rights):** Sobeys P M –, Costco P P –, Mondelez M G G, Coca-Cola P M P, Lindt M M G, Hershey M G G, Saputo P P –, Agropur P P –. Nature's Path has no page. Metro's only candidate was Metro AG, refused on its website.
+- **Local stack:** the second `run wba` and the second `job catalog-evidence` wrote 0 rows and stored 0 files. `raw cleanup --dry-run` on an older copy of a page: would go when nothing cites it, stays with a pending score citing its document, would go again once that score is rejected.
+- On the hosted project `raw cleanup --dry-run` keeps 3 Wikipedia files that would have gone (evidence was copied from them); 65 others would go.
+
+**Example records:**
+
+| Company | Category | Signal | Counted as | Matched on | Passages |
+|---|---|---|---|---|---|
+| sobeys | labour | M | `wba-social` | website: sobeys.com; name: Sobey's | "Social Benchmark 21.8/100"; "Social Benchmark =797/2000 Global Rank Position 21.8/100 Benchmark total score"; "Providing and promoting decent work 15.3 This measurement area assesses…"; "Respecting human rights 31.3 …" |
+| costco | environment | P | `wba-food-agriculture` | website: costco.com; name: Costco | "Food and Agriculture Benchmark 10.7/100"; "… =224/350 Global Rank Position …"; "Sustainable food systems 12.5 …"; "Governance 25.0 …" |
+| mondelez-international | human_rights | G | `wba-chrb` | website: mondelezinternational.com; name: Mondelez International | "Corporate Human Rights Benchmark 54.6/100"; "… 53/105 Global Rank Position …"; "Human rights due diligence 45.0 …"; "Remedies and grievance mechanisms 70.8 …" |
+| the-hershey-company | politics_tax | C | `company:the-hershey-company` | cik: 0000047111 | "Hershey Trading GmbH Switzerland"; "Hershey Asia Pacific Pte. Ltd. Singapore" |
+| saputo | environment | C | `wikipedia` | wikidata_qid: Q1352708 | "Saputo Inc. is a Canadian dairy company based in Montreal, Quebec, founded in 1954 …" |
+
+**Known limits:**
+
+- The other 4 `ready` companies have no WBA evidence yet: `run wba --mode full` collects them. A company added to SCORING_LIST as `ready` must be added to `EVIDENCE_COMPANIES` too (P7.15 changes that list).
+- If WBA drops a benchmark from a page, that evidence row stays until someone removes it.
+- Approved hand-entered facts: none exist yet (all 20 certifications and 7 events are pending), so that path is covered by unit tests only.
+- The number of listed subsidiaries in an Exhibit 21 isn't stored, only the quoted lines (at most 5 passages, about 1,000 characters), so a long list is cut short.
+- `external_ratings.scheme` allows only `knowthechain`, so BBFAW and MFA can't be entered as ratings (follow-up task added).
+
+---
+
+## 2026-12-21 — P7.15 Apply the scoring-list corrections (done)
+
+**What changed:** the first 40 scoring targets are all `ready` (`SCORING_LIST.md`). `brand-fix` 1.4.0 applied the 17 rows P715-1 to P715-17 of `BRAND_AUDIT.md` on the hosted project. It has three new abilities: set and lock a company's website or legal name, merge a duplicate company, and close a parent edge together with its pending twin.
+
+**Owner's decisions:** all 15 listed corrections approved; Kellogg's goes under WK Kellogg Co (Ferrero); the ratings go on the grocery arms, and Wittington is added above George Weston.
+
+**Runs (hosted):**
+
+| Run | Id | Result |
+|---|---|---|
+| dry run | `13a8f47d` | 42 items, exactly the approved rows |
+| real run | `a8933aa9` | 42 items: 17 inserted (3 companies, 7 parent edges, 7 owner edges), 36 updated |
+| second run | `7a5b98d8` | 0 items, 0 changed |
+
+An earlier dry run (`b86994c5`) failed before any change: Wikidata had renamed the `kellanova` brand to "Kellogg's", so the old fix that dropped that alias (row #19) could no longer apply. That entry is gone from the list; `IGNORED_KEYS` keeps the name off the brand.
+
+**Brands, before and after** (owner; the old edge is `rejected`, the new one `approved`, `manual`):
+
+| Brand | Products | Before | After |
+|---|---:|---|---|
+| `del-monte-foods` | 125 | `del-monte-foods` | `nortera` (new) |
+| `old-dutch` | 123 | `old-dutch` (a Dutch restaurant) | `old-dutch-foods` |
+| `7-up` | 15 | `keurig-dr-pepper` | `pepsico-2` |
+| `popsicle` | 8 | `unilever-2` | `the-magnum-ice-cream-company` |
+| `cornetto` | 1 | `unilever-2` | `the-magnum-ice-cream-company` |
+| `pg-tips` | 1 | `unilever-2` | `lipton-teas-and-infusions` (new) |
+| `i-cant-believe-its-not-butter` | 2 | `unilever-2` | `flora-food-group` |
+
+**Parents, before and after:**
+
+| Company | Products | Before | After |
+|---|---:|---|---|
+| `george-weston-limited` | 4,570 (with its chain) | none | `wittington-investments-ca` (new), 59.2% |
+| `kelloggs` | 271 | none current (2 pending) | `wk-kellogg-co` → `ferrero-spa` |
+| `kibon` | 10 | `unilever-2` | `the-magnum-ice-cream-company` |
+| `algida` | 1 | `unilever-2` | `the-magnum-ice-cream-company` |
+| `tazo` | 16 | `unilever-2` | `lipton-teas-and-infusions` |
+| `lipton-teas-and-infusions` | new | - | `cvc-capital-partners` |
+| `urban-fare` | 8 | `jim-pattison-group` | `pattison-food-group` |
+| `asda` | 3 | `walmart` | none |
+| `arnotts-biscuits` | 1 | `campbells` | none |
+| `tropicana-products` | 0 | `pepsico-2` (approved and pending) | none |
+| `sabra` | 28 | `pepsico-2` majority, plus `strauss-group-ltd` and `pepsico-2` minority | `pepsico-2` majority only |
+
+**Company fields** (each locked):
+
+| Company | Field | Before | After |
+|---|---|---|---|
+| `pepsico-2`, `kraft-heinz-2`, `mccormick-and-company`, `old-dutch-foods` | country | empty | US |
+| `unilever-2` | country | empty | GB |
+| `dare-foods` | country | empty | CA |
+| `ferrero-spa` | country | empty | IT |
+| `danone-es` | country | ES | FR |
+| `federated-co-operatives` | website | empty | `https://www.fcl.crs` |
+| `summerhill-market` | website | empty | `https://www.summerhillmarket.com` |
+| `costco` | legal name | empty | Costco Wholesale Corporation |
+
+**Merges** (legacy row → surviving Wikidata row; each was `pending` and `active`, now `merged` and `approved`):
+
+| Merged | Into | Rows moved |
+|---|---|---|
+| `coca-cola` | `the-coca-cola-company` | 6 scores, 3 events, 1 story, 6 brand edges |
+| `danone` | `danone-es` | 6 scores, 1 certification, 1 story, 5 brand edges |
+| `general-mills` | `general-mills-us` | 6 scores, 1 certification, 1 story, 5 brand edges |
+| `kraft-heinz` | `kraft-heinz-2` | 6 scores, 1 event, 5 brand edges (the Capri Sun edge stays: the survivor has the same one) |
+| `mars` | `mars-incorporated` | 6 scores, 1 certification, 6 brand edges |
+| `nestle` | `nestle-ch` | 6 scores, 2 events, 1 story, 6 brand edges |
+| `pepsico` | `pepsico-2` | 6 scores, 1 event, 6 brand edges |
+| `unilever` | `unilever-2` | 6 scores, 5 brand edges |
+
+The legacy scores stay `rejected`, and the events, certifications and brand edges stay `pending`. The merged rows' unreviewed legacy text (description, head office, legal name and so on) was cleared, because an approved row can be read by anyone; the old values are in each `merge` audit row.
+
+**Checked on the hosted project after the run:**
+- Every change has an `audit_log` row under run `a8933aa9` (8 merges, 11 company fields, 106 moved rows, 34 edge and company reviews).
+- As an anonymous user, `get_company` of each of the 8 old slugs returns the surviving company, and no legacy score, event or certification is visible.
+- No edge had been decided by a person (`reviewed_by` is empty on every edge), so none was changed.
+- `admin_scoring_targets()`: Wittington is rank 2, Ferrero went from 327 to 598 products, The Magnum Ice Cream Company entered at 37.
+- The derived chain changes nothing unexpected. `chain derived` takes no `--dry-run`, so its six jobs were dry-run one by one: `link-brands`, `categorize-tags`, `categorize-names`, `apply-brand-links` and `price-bounds` read 0. `brand-candidates` would refresh the evidence of 6 existing suggestions (Flora, Magnum, Pepsica, PepsiCo Canada, Old Dutch Canada, Old Dutch Restaurante), with no owner changed.
+
+**Checked locally:** `check:admin-decisions` on a fresh local stack 6/6, with a new test that merges a duplicate company, closes a parent with its pending twin, reads the old slug as an anonymous user and finds 0 items on the second run; 1,982 unit tests, typecheck, ESLint and `format:check` pass.
+
+**Corrected from P7.5's list:** Loblaw, Pattison Food Group, Whole Foods Market and Recipe Unlimited already existed with the right links; Del Monte in Canada is Nortera's, not Bonduelle's; Old Dutch Foods' head office is in the US.
+
+**Outside the task's Files:** `brand-list.ts` and `brand-seed.ts` (an optional `read_at` on a seed row, so `fetched_at` is the day its source was read) and `admin-decisions.localdb.ts` (the new check).
+
+---
+
 ## 2026-12-21 — P7.33 Groundwork for evidence, articles and AI categories (done)
 
 **What changed** (D-186):

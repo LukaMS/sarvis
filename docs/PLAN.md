@@ -257,65 +257,6 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - The Phase 4 rules (idempotent, decisions don't get overwritten, gold sets are real data split into tune and test halves), the Phase 5 rules (admin writes go through audited RPCs; the admin look; tests never decide real rows) and the Phase 6 rules for workflows and purges (in `docs/PLAN_ARCHIVE.md` once Phase 6 closes) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [x] P7.15 🟡 Apply the scoring-list corrections
-- **Slice:** scoring.
-- **Goal:** the first 40 scoring targets are the right companies under the right names before a rating is attached to them.
-- **Deps:** P7.5, P6.16.
-- **In:**
-  - 🟡 The owner approves the corrections in `docs/catalog/SCORING_LIST.md`, as with the brand audit (P4.25).
-  - Apply them the way the earlier audits did: the `brand-fix` list for brand and owner corrections; a merge of a legacy twin into its Wikidata row where the pair is one company (say per pair which slug survives: `/company/<slug>` is public); country and name fixes with `manual` provenance and a citation. Every change has an `audit_log` row, and a lock where the next Wikidata run would undo it.
-  - A merge moves `company_evidence` and `article_candidates` to the surviving row by itself (trigger on `companies.merged_into_id`, D-186). `document_entities`, scores, certifications and the other company tables are this task's to move.
-  - Run `admin_scoring_targets()` again and update SCORING_LIST: each of the 40 is `ready`, or the reason it stays out.
-- **Out:** companies beyond the 40.
-- **Files:** `pipeline/src/jobs/brand-fix-list.ts`, `pipeline/src/jobs/brand-fix.ts`, `pipeline/src/jobs/brand-fix.test.ts`, `docs/catalog/SCORING_LIST.md`, `docs/catalog/BRAND_AUDIT.md`, `docs/notes/P7.15.md`.
-- **Model:** opus
-- **Verification:** `job brand-fix --dry-run`, the run, then a second run that changes 0; each corrected row before and after in PROGRESS; the derived chain with `--dry-run` reports nothing unexpected; no edge a person decided is changed.
-
-### [x] P7.16 Evidence (a): the evidence record and the first source
-- **Slice:** evidence.
-- **Goal:** evidence about a company is fetched once, stored with its provenance, and readable by the scorer and by the citation check.
-- **Deps:** P7.3, P7.7, P7.33, P6.16.
-- **In:**
-  - The evidence table and how its text is kept come from P7.33: use them as decided there.
-  - A pipeline source for the first automated source on P7.3's list, in the Phase 3 pattern (polite client, robots, cache, raw store, validation, an idempotent upsert on `documents.url_normalized`, provenance), run for the scoring list only, with `--sample` and `--dry-run`.
-  - Joining a register's entity to our company uses the key P7.3 named (a registry number, a CIK, the exact legal name). A fuzzy name match is never accepted alone. A subsidiary's evidence attaches to the subsidiary and counts toward its top parent's score.
-  - What the catalog holds already becomes evidence the same way: Wikipedia summaries (context only), SEC filings, and approved `certifications`, `external_ratings` and `company_events` with their documents.
-  - Raw retention for evidence files (DATA_MODEL §5 has no line for them): kept while a pending or published score cites the document.
-- **Out:** the other sources (P7.17). Scoring (P7.18).
-- **Files:** `pipeline/src/sources/evidence/`, `pipeline/src/db/writers/`, `pipeline/src/raw/`, `packages/core/src/records/`, `docs/notes/P7.16.md`.
-- **Model:** opus
-- **Verification:** unit tests on recorded responses; on the local stack the source runs twice and the second run writes 0 rows; on the hosted project `--sample 10 --dry-run`, then the 10 gold companies (all `ready`, so P7.15 needn't be done): documents per company, 5 example records with their passages, validation failures; `raw cleanup --dry-run` keeps a cited file; table sizes.
-
-### [x] P7.23 GDELT: articles for the scoring list
-- **Slice:** articles.
-- **Goal:** recent news links about the scoring-list companies are in `documents`, from GDELT.
-- **Deps:** P7.4, P7.5, P7.33, P6.16.
-- **In:**
-  - A pipeline source `gdelt` (its `sources` row exists): one DOC 2.0 query per company for the days since the last run (the API searches a rolling 3 months, so the weekly schedule must not skip; the first run takes the 3 months), with the country and language limits and the rate P7.4 recorded. A raw response is stored only when its content hash changed (DATA_MODEL §5).
-  - Stored per article: URL, title, date seen, domain, language, `kind = 'news'`. No text. Upsert on `url_normalized`.
-  - The query per company: its name and the aliases that are distinctive. A name that is a common word ("Metro", "Mars", "Empire") needs a qualifier or is skipped, with a count. Measure hits per company on a sample before the full list.
-  - The link to a company is written to the candidate stage from P7.33. Its writer lives in the source's own folder.
-  - A cap of 50 new articles per company per run, newest first, so one news storm can't fill the table.
-- **Out:** fetching an article's page (never). The schedule (P7.29).
-- **Files:** `pipeline/src/sources/gdelt/`, `docs/notes/P7.23.md`.
-- **Model:** opus
-- **Verification:** unit tests on recorded responses; on the local stack two runs, the second writing 0 rows; on the hosted project `run gdelt --sample 10 --dry-run`, then the sample (companies marked `ready` in SCORING_LIST): articles per company, 5 example records, the domains seen with counts (for the allow-list), validation failures; table bytes.
-
-### [x] P7.27 AI categories: measure on the gold sample
-- **Slice:** ai-categories.
-- **Goal:** know whether a model can categorise the products the rules left out at 95% precision, and what the full run would cost, before anything is applied.
-- **Deps:** P7.2, P7.33, P6.16.
-- **In:**
-  - 47,613 active products have no category (2026-12-15). The owner approved a one-off run with a hard cap of US$5 (D-080), applied only at 95% precision on `docs/catalog/gold/category.csv` (200 rows), the bar the name rules met.
-  - `classify_category` is in `ai_calls.purpose` since P7.33. `category_rule` 50 is the AI's code (TAXONOMY §4).
-  - `job categorize-ai`: batches of product names (with brand and quantity text) and the taxonomy's leaf list, as quoted material; the answer per product is a leaf slug from the list or "unknown", checked against the list. A shorter leaf list per aisle, or prompt caching, if the documentation shows it cuts the cost.
-  - Measure on the gold rows the rules leave without a category, tune half then test half: precision of the answered rows, the share answered, and both by aisle. "Unknown" isn't an error. Try an agreement filter (two cheap runs must agree) if it lifts precision over the bar.
-  - The cost of the full run from the measured tokens per product, against the US$5 and the monthly US$10.
-- **Out:** writing categories (P7.28).
-- **Files:** `pipeline/src/jobs/categorize-ai.ts`, `pipeline/src/jobs/categorize-ai.test.ts`, `pipeline/src/eval/category-ai.ts`, `pipeline/src/eval/category-ai.test.ts`, `docs/catalog/TAXONOMY.md`, `docs/notes/P7.27.md`.
-- **Model:** opus
-- **Verification:** the precision table for both halves with intervals; the spend so far and the projected cost of the full run; unit tests on the mock (a slug off the list is rejected; "unknown" writes nothing).
-
 ### [~] P7.34 Merge: first evidence source, GDELT and the AI category measurement
 - **Slice:** merge.
 - **Goal:** P7.16, P7.23 and P7.27 are on `main` together, with their records in the shared documents. P7.15 comes along if it is finished; it waits for the owner, so nothing here waits for it.
@@ -335,7 +276,7 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **In:**
   - The remaining automated sources from P7.3, each built as P7.16's was: terms re-read on the day, SOURCES updated, a sample, then the first 40 companies.
   - One session holds about two sources. If P7.3 listed more than three automated sources, add a task per further pair before starting, and keep this one to the first two.
-  - If P7.15 isn't applied yet, fetch only the companies marked `ready`; P7.22 fetches the rest.
+  - All 40 are `ready` since P7.15, but `EVIDENCE_COMPANIES` (`companies.ts`) still names only the first 14: add the other 26 top parents, then run `run wba --mode full` and `job catalog-evidence` for them. GDELT's sample order (`READY`) needs no change.
   - A coverage table for SCORING_LIST: for each of the 40 companies and each category, how many independent documents exist. A category with no automated source gets manual evidence (the Manual entry page, P5.14) or stays unrated.
 - **Out:** sources P7.3 marked manual only or avoid.
 - **Files:** `pipeline/src/sources/evidence/`, `pipeline/src/db/writers/evidence.ts`, `pipeline/src/db/writers/evidence.test.ts`, `docs/notes/P7.17.md`.
@@ -347,13 +288,12 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Goal:** `job score-companies` turns a company's stored evidence into five cited category ratings and an overall score, pending review, with its cost logged.
 - **Deps:** P7.2, P7.7, P7.10, P7.16, P7.34, P6.16.
 - **In:**
-  - A derived job (the P4.7 runner). It takes the next companies from `admin_scoring_targets` that have evidence and no pending or current score for this rubric version and evidence set (a hash of the documents offered, kept in the score rows' provenance), or `--company <slug>`. `--sample N`; `--dry-run` calls the model and writes no catalog row; `--mock` calls nothing; `--out <dir>` saves the answers for the gold runs.
-  - The `sources` row for facts the AI module makes exists since P7.33.
+  - A derived job (the P4.7 runner). It takes the next companies from `admin_scoring_targets` that have evidence and no pending or current score for this rubric version and evidence set (a hash of the documents offered, kept in the score rows' provenance), or `--company <slug>`. Four groups are rated on their arm (SCORING_LIST, D-188). `--sample N`; `--dry-run` calls the model and writes no catalog row; `--mock` calls nothing; `--out <dir>` saves the answers for the gold runs.
   - Per category: pick the passages (the company's and its subsidiaries', the most independent and newest first, inside a token budget), build the prompt (P7.7), call the module (P7.2), validate, run the citation check and compute the confidence. A category with too little evidence makes no call.
   - One transaction per company: the `company_scores` rows (`pending`, `method = ai`, the model, the prompt version, the rubric, `ai_call_id`, confidence), their `score_citations`, the overall row from the roll-up, and one `review_queue` row. Per D-178 (P7.10): the `score_events` row first, `event_id` on every score row, and the queue row on the event (`item_table = 'score_events'`); the pipeline's queue writer (`review.ts`) maps only `company_scores` today. Nothing is approved here (D-006).
   - Decisions stand: a company whose last event an admin rejected isn't scored again until its evidence set changes, and a published score is never touched (a new event is a new pending version).
   - No partial company: the event is written only when every category either scored or was skipped for evidence. A `budget_blocked` call stops the batch with exit code 2.
-  - The first real runs: 3 `ready` companies, with tokens, dollars and seconds per company, and the projected cost of 40 and of 97. This is the exit line "cost per company is logged".
+  - The first real runs: 3 `ready` companies, with tokens, dollars and seconds per company, and the projected cost of 40 and of 97.
 - **Out:** publishing (the owner, P7.20). The second run and the agreement numbers (P7.19). Re-scoring (P7.21).
 - **Files:** `pipeline/src/jobs/score-companies.ts`, `pipeline/src/jobs/score-companies.test.ts`, `pipeline/src/jobs/score-companies.localdb.ts`, `pipeline/src/ai/`, `pipeline/src/db/writers/scoring.ts`, `pipeline/src/db/writers/review.ts`, `pipeline/src/db/writers/review.test.ts`, `packages/core/src/scoring/`, `docs/notes/P7.18.md`.
 - **Model:** opus
@@ -368,7 +308,8 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
   - Everything is written `pending` in this task: `document_entities` rows with `method = ai`, the model, the prompt version and `ai_call_id`. A candidate under a relevance floor isn't written at all (it is counted), so the table holds only plausible links.
   - The D-070 cap, at write time and as a `rows cleanup` rule: at most 30 links per company or brand, the most relevant and then the newest kept; a link a person approved, rejected or hid is never removed by it. And the rule for `documents` nothing links to (no entity, citation, `company_evidence`, undecided `article_candidates` row, certification, rating, event or company) after 30 days.
   - A headline is third-party text: delimited and schema-checked, and a headline that addresses the model changes nothing (tested).
-  - Cost: tokens and dollars per 100 articles on a sample of 200, and the monthly cost at the measured weekly volume.
+  - Many Costco and Coca-Cola candidates are investor notes and shopping lists (domains in PROGRESS, P7.23): about the company, but in no rubric category. Empire's and one of Metro's are about something else.
+  - Cost: tokens and dollars per 100 articles on a sample of 200 (P7.23 left 136 candidates; take all if there are fewer than 200), and the monthly cost at the measured weekly volume.
 - **Out:** showing anything (P7.26). The schedule (P7.29).
 - **Files:** `pipeline/src/jobs/tag-articles.ts`, `pipeline/src/jobs/tag-articles.test.ts`, `pipeline/src/jobs/tag-articles.localdb.ts`, `pipeline/src/rows/`, `packages/core/src/articles/`, `packages/core/src/index.ts`, `docs/notes/P7.25.md`.
 - **Model:** opus
@@ -379,7 +320,9 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Goal:** the products the rules left out get a category from the model, where P7.27 proved it safe.
 - **Deps:** P7.27, P7.34.
 - **In:**
-  - If P7.27's test half was under 95%: tick this task as not applied, with the numbers, and stop.
+  - P7.27 passed: 96.2% on the test half (50 of 52), 76.5% answered. Expect about US$2.50 and 80 minutes for the full run: `job categorize-ai --run-budget 4.5` (the default of US$0.25 stops early).
+  - **Before the run:** the stored replies would add about 50 MB to Storage for 13 months (BUDGET §5). Decide, for example, on a shorter retention for them.
+  - Look hardest at `prepared-meals` in the hand check: 2 of the 3 wrong gold answers.
   - Run `job categorize-ai` in batches under a per-run budget, at most US$5 in total across P7.27 and this task (the job refuses past it). `category_rule = 50`. `categorize-tags` already replaces an AI category when OFF tags map and never a manual one; `categorize-names` leaves it alone; a locked field is never written.
   - Resumable: the job reads only products with no category, so a stopped run continues.
   - The bulk-write rules (Phase 4): batches that don't time out, dead tuples and table size afterwards, a vacuum if needed, the budget check.
@@ -387,7 +330,7 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Out:** new products from the daily OFF delta (P7.37).
 - **Files:** `pipeline/src/jobs/categorize-ai.ts`, `pipeline/src/jobs/categorize-ai.test.ts`, `docs/catalog/TAXONOMY.md`, `docs/notes/P7.28.md`.
 - **Model:** sonnet
-- **Verification:** a sample of 500 first, 30 of them checked by hand; then the run: products categorised and left unknown, the share of active products with a category before and after, the spend from `ai_calls` (under US$5); `npm run --silent pipeline -- eval category`; `check:taxonomy`; a second run writes 0.
+- **Verification:** a sample of 500 first, 30 of them checked by hand; then the run: products categorised and left unknown, the share of active products with a category before and after, the spend from `ai_calls` (under US$5); `npm run --silent pipeline -- eval category`; `check:taxonomy`; a second run with a small `--sample` changes no product that has a category (a full second run would pay about US$0.60 to ask about the "unknown" ones again).
 
 ### [ ] P7.35 Merge: evidence sources, the scoring job, the tagging job and AI categories
 - **Slice:** merge.
@@ -486,8 +429,9 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
   - The Phase 6 workflow rules (`docs/PLAN_ARCHIVE.md`): schedule and dispatch only, the `dev-db` queue, the permissions, the HTTP cache, a failure issue per job, exit code 2 fails the job, and a text-level workflow test.
   - In `Pipeline sources`, or a new workflow (say why): GDELT weekly, the feeds daily (none is approved, D-174, so none is scheduled), `tag-articles` after each, `score-companies --due` monthly. Each AI job runs under a per-run budget well inside the monthly cap.
   - The secret `OPENROUTER_API_KEY` and the repository variable `OPENROUTER_MONTHLY_CAP_USD=10`, set from `.env` with `gh` and never printed. From then the budget monitor measures the OpenRouter line (D-161). A `budget_blocked` job ends with a clear message and leaves the alarm to the monitor; it doesn't open a failure issue.
+  - GDELT is slow and often refuses (P7.23: 28 minutes for 10 companies), and a runner has no saved answers to go on from: give its job a timeout, count the minutes, and expect some weekly runs to fail. First see what "GDELT: measure its volume again" found.
   - Rows in the stale-schedule table (`pipeline/src/budget/stale.ts`): GDELT 15 days, the feeds 2 days, re-scoring 62 days.
-  - CI: the module's Deno check (P7.1) and the AI write checks (P7.2, P7.18, P7.25) in the `local-stack` job, each with an npm script. No real call in CI: `ci.yml` has no key.
+  - CI: the module's Deno check (P7.1) and the AI write checks (P7.2, P7.18, P7.25) and `check:gdelt` in the `local-stack` job, each with an npm script. No real call in CI: `ci.yml` has no key.
   - Proof by dispatch (Phase 6): one dispatch per new job with its run URL and rows, and a second that writes nothing.
   - RUNBOOK: what to do when the cap is reached, the key's credit runs out, or a model is retired.
 - **Out:** the daily AI categoriser (P7.37). Receipts.
@@ -506,7 +450,7 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
   - **Measured 2026-12-21:** of 228 products added from 16 to 21 December, 182 (80%) have no category: 28 got one from OFF's tags, 18 from a name rule. `categorize-names` works; only 66 of its 221 rules are applied, because the others missed 95% ("Hot Italian Sausage" and "Russet Potatoes" match only dropped rules). Don't loosen them.
   - Run `job categorize-ai` with P7.28's model, prompt and filter, as its own job in `Pipeline OFF` after `chain derived`, not inside the chain: `runChain` stops at the first job that fails, and an AI failure must not stop `price-bounds`.
   - **Only new products.** The job reads every product with no category, so a daily run would pay again for each one it answered "unknown". Add an option that reads only products created since its last completed run (the first time, since P7.28's run). A failed or `budget_blocked` run leaves its products to the next one.
-  - **Cost:** about 900 products a month. At P7.28's worst case (US$5 for 47,613) that is about US$0.10 a month. Proposed limits: US$0.05 a run and US$0.50 a month, inside the US$10 cap. If the measured cost doesn't fit, stop and ask the owner. This spend doesn't count towards the one-off's US$5.
+  - **Cost:** about 900 products a month. At P7.28's worst case (US$5 for 47,613) that is about US$0.10 a month. Proposed limits: US$0.05 a run and US$0.50 a month, inside the US$10 cap. If the measured cost doesn't fit, stop and ask the owner. This spend doesn't count towards the one-off's US$5, but the job adds up every `classify_category` call ever made and stops at US$4.90: change that check (D-192).
   - The Phase 6 workflow rules and P7.29's `budget_blocked` handling; a row in the stale table (`pipeline/src/budget/stale.ts`), 2 days.
 - **Out:** asking again about "unknown" products, a new model or prompt, changing the name rules.
 - **Files:** `pipeline/src/jobs/categorize-ai.ts`, `pipeline/src/jobs/categorize-ai.test.ts`, `pipeline/src/cli.ts`, `pipeline/src/budget/stale.ts`, `pipeline/src/budget/stale.test.ts`, `.github/workflows/pipeline-off.yml`, `pipeline/test/`, `docs/`.
@@ -984,6 +928,10 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P7.14 App: articles on the company page
 - [x] P7.32 Local stack: a lock, so two tasks can share it
 - [x] P7.33 Groundwork: the shared schema and registrations for evidence, articles and AI categories
+- [x] P7.15 🟡 Apply the scoring-list corrections
+- [x] P7.16 Evidence (a): the evidence record and the first source
+- [x] P7.27 AI categories: measure on the gold sample
+- [x] P7.23 GDELT: articles for the scoring list
 
 ## Added via Control Center
 
