@@ -1688,3 +1688,51 @@ Migrations `evidence_and_candidates`, `ai_purpose_classify_category` and `eviden
 - **A job's or eval's own options are declared in its own file**, so P7.18 and the others don't edit `cli.ts`.
 
 **Why:** P7.16, P7.23 and P7.27 run at the same time, and each would otherwise have added these to a shared file.
+
+## D-187 A legacy duplicate company is merged into its Wikidata row — Accepted (owner, 2026-12-21, P7.15)
+
+- **The Wikidata row survives and keeps its slug**, also when it is the odder one (`danone-es`, `pepsico-2`): it holds the brands, the parents and the import keys, and slugs never change. The old slug opens the survivor.
+- **The merged row becomes `approved`**, because `get_company` can only redirect from a row anonymous users may read. Its unreviewed legacy text is cleared for the same reason; the `merge` audit row keeps it.
+- **What moves:** brand edges, certifications, events, scores, document links, external ratings, source rows, score events, stories and banners, one audit row each; evidence and article candidates by D-186's trigger. A row the survivor already has stays on the merged one. Review states don't change.
+- **Refused:** a duplicate that has parent or child companies, or that something else was merged into. Settle those first.
+- **Closing a parent edge also rejects its pending twin.** Otherwise the next Wikidata run approves the twin, since the pair has no approved parent any more.
+
+## D-188 Ratings of four holding groups go on the grocery or restaurant arm — Accepted (owner, 2026-12-21, P7.15)
+
+- **Decision:** rate Loblaw Companies (not Wittington or George Weston), Pattison Food Group (not Jim Pattison Group), Whole Foods Market (not Amazon) and Recipe Unlimited (not Fairfax). The Keg sits directly under Fairfax and needs its own rating or Fairfax's.
+- **No data change:** a product shows the nearest rated company on its chain. P7.18 and the batches must take the arm's slug where `admin_scoring_targets()` gives the group.
+- **Wittington Investments, Limited (Canada)** is the top parent of George Weston. Its slug is `wittington-investments-ca`, to keep it apart from the British company.
+- **Rejected:** rating the group, which would judge insurance, cloud or billboards on a grocery product.
+
+## D-189 Kellogg's products lead to WK Kellogg Co (Ferrero) — Accepted (owner, 2026-12-21, P7.15)
+
+- Most of the 271 are cereal, which WK Kellogg Canada names as its own. About 35 are Kellanova snacks (Mars) and show the wrong parent until the brand is split by category (follow-up task).
+
+## D-190 Evidence: how a page is joined, and what the catalog's own facts become — Accepted (P7.16)
+
+- **Join:** WBA has no shared identifier, so a page is a company's only when its official website *and* its name are both ours. A slug that reads like a name is only a reason to look. A page that isn't joined is a `wba_not_matched` event.
+- **Edition:** WBA's pages print the year but no date. The 2026 results were presented on 27 January 2026, and that date is `published_at`. A page of another year fails to parse until `EDITION` is updated, so a new edition can't be stored under the old date.
+- **Only the rubric's benchmarks** are collected: Food and Agriculture, Social, CHRB. WBA's Nature, Gender and climate benchmarks are in no RUBRIC v1 table.
+- **Wikipedia** is evidence under environment only, as context: the one category whose table lists it.
+- **Exhibit 21:** the lines of subsidiaries in GAO-09-157's jurisdictions, as politics and tax context.
+- **Hand-entered facts** (certifications, ratings, events) need `approved` and a document. Nothing is stored of their page, so the passage is the entry itself and starts "Entered by hand from the cited page:". Events carry no signal (the model classifies them); two entries with the same title are one `counted_as` matter (D-176); recalls are skipped; a fact that fits no category is reported as `catalog_evidence_unplaced`.
+- **A withdrawn fact's row is deleted** by the next `job catalog-evidence`; only the job's own rows are ever removed. The run counts them under `updated` and names the number in its summary event.
+- **A response is stored only when the evidence in it changed.** Cleanup keeps the file each current evidence row was copied from, and every version of a page a pending or approved score cites.
+
+## D-191 GDELT: what is asked, what is kept, and when a run is refused — Accepted (P7.23)
+
+- **Names.** A company is searched by its name and the aliases that share its first word, without the legal form. Brands, former names and tickers are not searched. A common word, place or surname (Metro, Mars, Saputo, Ferrero …) is searched in its legal form ("Metro Inc"), else beside words from its trade, else skipped and counted. The list is `COMMON_NAMES` in `terms.ts`. GDELT drops possessives and accents from much of its text, so those spellings are asked for too ("Nature Path").
+- **The arm that is scored.** Loblaw, Pattison Food Group, Whole Foods Market and Recipe Unlimited are searched instead of the group above them, following the owner's decision (D-188). `SCORED_ON` in `index.ts` holds the list, so a change there must be made here too.
+- **The headline must name the company.** GDELT matches the whole text, so most hits are passing mentions ("Christmas closures"). Only the headline is ever read, by the tagging job and by users, so an article whose headline doesn't name the company can't be judged. Cost: a story that only says "grocer" is missed.
+- **By relevance, then the newest 50.** The newest 250 hits of a big company are a few hours of passing mentions, so GDELT sorts by relevance and the cap is applied to what is left.
+- **English and French; outlets in Canada, the US and the UK.** P7.4 recorded that the limits exist, not which to use.
+- **A stored article is never rewritten**, whichever source wrote it: its headline is what a person approved.
+- **Coverage check.** Each run first asks how many days of its window GDELT has articles for. Under half stops a full or weekly run, because a completed run marks its window as searched. A sample or dry run goes on with a warning. A stricter bar would stop every run while the lasting holes are there.
+- **A week of overlap** between weekly runs, so each day is asked for twice.
+
+## D-192 AI categories: two passes of GPT-6 Luna that must name the same leaf — Accepted (P7.27)
+
+- **Decision:** `openai/gpt-6-luna` asked twice, the second time in reverse order; a category only on the same leaf; 50 products a call. `category_rule = 50`.
+- **Why:** of the pairs over 95% on the tune half it answers the most products, and it costs the least. A single pass fell under 95% on the test half (94.7% and 91.8%).
+- **Rejected:** Haiku 5.5 + Luna (49 of 49 on the tune half, but 73% answered and about 1.7 times the cost); accepting two leaves of one group (1.5 to 4.4 points more answers, with vaguer categories); a shorter leaf list per aisle (it needs a first call to pick the aisle, and the list is already cached at a tenth of the price); translating category names into slugs (the list check stays strict).
+- **The US$5 cap is in the job:** it adds up every `classify_category` call ever made, and never budgets a run past US$4.90. P7.37's daily spend must not count towards it (D-185), so P7.37 has to change that check.

@@ -458,7 +458,7 @@ bigint id · `document_id` (delete restricted) · `company_id` · `category` (th
 
 bigint id · `document_id` · `company_id` · `outcome` null (`linked`, `not_relevant`) · `decided_at` null · `relevance` numeric(3,2) null · `ai_call_id` null · +prov (how it was found). Unique on `(document_id, company_id)`. Decided rows stay.
 
-When a company is merged (`companies.merged_into_id` is set), a trigger moves its rows in these two tables to the survivor. Other tables are the merge's own work.
+When a company is merged (`companies.merged_into_id` is set), a trigger moves its rows in these two tables to the survivor. Other tables are the merge's own work: `brand-fix`'s `COMPANY_LINKS` lists them, and a new table that references `companies` needs a line there.
 
 **`certifications`**: B Corp, Fairtrade, organic … Manual-only sources per D-013 D6, plus legacy. RLS **public** (`approved`).
 
@@ -542,6 +542,7 @@ This finalizes D-010.
 | S19 Wikipedia | Extracts responses (gz), up to 20 changed pages per file; nothing is stored for a page whose revision id didn't change (D-071). | The last 3 runs that stored a file. |
 | S20 SEC EDGAR | Exhibit 21 documents and submission JSON (gz). | The last 3 filings per company (small, and they're evidence). |
 | S23 GDELT, S24 RSS | API/feed responses (gz), written only when the content hash changed. | 30 days. |
+| Evidence sources (SOURCES §8.8) | One response per page (gz), written only when the evidence in it changed (D-190). | The newest file per page. Whatever the source, a file also stays while a current `company_evidence` row was copied from it, or while a `pending` or `approved` score cites its document (then every stored version of that page). |
 | OpenRouter | Full model responses for scoring and tagging (gz). Receipt-parse responses are stored under the receipt's lifetime instead. | Scoring and tagging: 13 months (evidence for reviews). Receipts: deleted with the receipt image. |
 
 **General rule:** keep the last 3 runs per source and at most 30 days, except where the table says otherwise. A weekly cleanup job (`npm run pipeline -- raw cleanup`, P6.3, D-092) deletes the files past any limit and sets `raw_objects.deleted_at`. It never deletes the files of a running run or of each source's newest completed full run.

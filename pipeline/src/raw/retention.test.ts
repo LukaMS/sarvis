@@ -36,6 +36,12 @@ describe('retentionFor', () => {
     expect(DEFAULT_RETENTION).toMatchObject({ maxAge: { days: 30 }, keepRuns: 3 });
   });
 
+  it('keeps the newest file per page of every evidence source', () => {
+    for (const key of ['wba', 'npri', 'sbti']) {
+      expect(retentionFor(key)).toMatchObject({ maxAge: null, keepRuns: null, keepPerSubject: 1 });
+    }
+  });
+
   it('ignores the delta flag for sources other than OFF', () => {
     expect(retentionFor('off-api', { delta: true })).toBe(retentionFor('off-api'));
   });

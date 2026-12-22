@@ -537,6 +537,10 @@ The P3.19 widths, split by column. Rows are the same 75 runs as P3.19.
 | **Subtotal** | | **288** |
 | **With 15% margin** | | **≈ 331** |
 
+**OpenRouter replies are larger than estimated (P7.27, 2026-12-21).** Luna returns its encrypted reasoning with each reply: about 27 kB gzipped a call, against 8 kB for Haiku. P7.28's full run (about 1,950 calls) would add about 50 MB, kept 13 months, against the 35 MB of that row. P7.28 decides what to do about it before it runs.
+
+**News links (P7.23):** 135 articles with their candidates took 172 kB in the database, about 1.3 kB each. 40 companies at the cap of 50 are at most 2.6 MB for the first run.
+
 **Not stored:** full OFF and Wikidata dumps (processed on the Actions runner; URL and sha256 only), product images (hotlinked from OFF with attribution) and brand logos (Wikimedia Commons links).
 
 ### Actuals: weekly backup (P6.4, 2026-12-13, dev project)
