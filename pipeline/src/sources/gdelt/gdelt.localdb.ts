@@ -24,6 +24,8 @@ const quiet = createLogger({}, (level, line) => {
 const http: HttpClient = {
   async request({ url }) {
     const query = new URL(url).searchParams.get('query') ?? '';
+    // Every article must name its company in the headline: the first words of the query do.
+    const named = query.replace(/ \(?source.*/, '');
     const own = [...query].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
     const item = (path: string, title: string) => ({
       url: `http://${HOST}/${path}?utm_source=gdelt`,
@@ -37,7 +39,9 @@ const http: HttpClient = {
       url,
       status: 200,
       headers: {},
-      body: JSON.stringify({ articles: [item(`${own}`, `Story ${own}`), item('all', 'Shared')] }),
+      body: JSON.stringify({
+        articles: [item(`${own}`, `Story ${own}: ${named}`), item('all', `Shared: ${named}`)],
+      }),
       fetchedAt: new Date().toISOString(),
       cache: null,
     } as HttpResponse;

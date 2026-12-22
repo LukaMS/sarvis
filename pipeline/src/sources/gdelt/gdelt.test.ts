@@ -1,3 +1,8 @@
+// `run gdelt` on answers saved from the real API on 2026-12-21 (fixture.answers.json: "Walmart" over a week,
+// "Saputo" and "Costco" over two, and the coverage of 3 months), all from an evening when GDELT searched only a
+// part of its index, and on made-up articles where a test needs a certain mix.
+import { readFileSync } from 'node:fs';
+
 import { type RecordKind, validateBatch } from '@sarvis/core';
 import { describe, expect, it } from 'vitest';
 
@@ -13,6 +18,8 @@ import {
   type GdeltCompany,
   MAX_PER_COMPANY,
   articleListUrl,
+  coverageOf,
+  coverageUrl,
   normalizeUrl,
   parseAnswer,
   queryFor,
@@ -22,9 +29,12 @@ import {
   tidyTitle,
   windowFor,
 } from './map.ts';
-import { type CompanyNames, termsFor } from './terms.ts';
+import { type CompanyNames, headlineNames, termsFor, titleNames } from './terms.ts';
 
 const NOW = new Date('2026-12-21T15:30:00Z');
+const ANSWERS = JSON.parse(
+  readFileSync(new URL('./fixture.answers.json', import.meta.url), 'utf8'),
+) as Record<'walmart' | 'saputo' | 'costco' | 'coverage', unknown>;
 const FETCHED_AT = '2026-12-21T15:30:05.000Z';
 const silent = createLogger({}, () => {});
 
@@ -40,7 +50,7 @@ const company = (slug: string, name: string, aliases: string[] = []): GdeltCompa
 const article = (n: number, o: Record<string, unknown> = {}) => ({
   url: `https://www.example.com/story-${n}`,
   url_mobile: '',
-  title: `Story number ${n}`,
+  title: `Costco and Agropur, story ${n}`,
   seendate: `20261220T${String(23 - (n % 24)).padStart(2, '0')}0000Z`,
   socialimage: '',
   domain: 'example.com',
@@ -51,7 +61,7 @@ const article = (n: number, o: Record<string, unknown> = {}) => ({
 
 describe('gdelt: what is searched per company', () => {
   it.each<[string, CompanyNames, string[]]>([
-    ['drops the legal form', names('Saputo', ['Groupe Saputo', 'Saputo Inc.']), ['Saputo']],
+    ['drops the legal form', names('Agropur', [], 'AGROPUR INC.'), ['Agropur']],
     [
       'keeps the shortest distinctive form',
       names('The Coca-Cola Company', ['Coca-Cola', 'KO']),
@@ -105,14 +115,14 @@ describe('gdelt: the request', () => {
   });
 
   it('carries the language and country limits', () => {
-    const url = new URL(articleListUrl(queryFor(names('Saputo')) as string, windowFor(NOW, null)));
+    const url = new URL(articleListUrl(queryFor(names('Costco')) as string, windowFor(NOW, null)));
     expect(Object.fromEntries(url.searchParams)).toEqual({
       query:
-        '"Saputo" (sourcelang:english OR sourcelang:french) ' +
+        '"Costco" (sourcelang:english OR sourcelang:french) ' +
         '(sourcecountry:CA OR sourcecountry:US OR sourcecountry:UK)',
       mode: 'ArtList',
       format: 'json',
-      sort: 'DateDesc',
+      sort: 'HybridRel',
       maxrecords: '250',
       startdatetime: '20260923000000',
       enddatetime: '20261221000000',
@@ -142,6 +152,9 @@ describe('gdelt: the answer', () => {
     expect(tidyTitle(" Saputo ' s profit , sales rise ( again ) :  what next ? ")).toBe(
       "Saputo's profit, sales rise (again): what next?",
     );
+    expect(tidyTitle('U . S . stock up $1 . 8 billion , No . 1 in L . A . ')).toBe(
+      'U.S. stock up $1.8 billion, No. 1 in L.A.',
+    );
     expect(tidyTitle('x'.repeat(600))).toHaveLength(500);
     expect(seenAt('20261215T101500Z')).toBe('2026-12-15T10:15:00Z');
     expect(seenAt('2026')).toBeNull();
@@ -151,33 +164,74 @@ describe('gdelt: the answer', () => {
     const many = Array.from({ length: 60 }, (_, i) =>
       article(i, { seendate: `202612${String(20 - Math.floor(i / 6)).padStart(2, '0')}T120000Z` }),
     );
-    const { articles, counts } = selectArticles({
-      articles: [
-        ...many.reverse(),
-        article(1, { url: 'https://other.example/copy', seendate: '20261101T000000Z' }),
-        article(900, { title: ' ' }),
-        article(901, { language: 'Spanish' }),
-      ],
-    });
+    const { articles, counts } = selectArticles(
+      {
+        articles: [
+          ...many.reverse(),
+          article(1, { url: 'https://other.example/copy', seendate: '20261101T000000Z' }),
+          article(900, { title: ' ' }),
+          article(901, { language: 'Spanish' }),
+          article(902, { title: 'What is open on Christmas Day' }),
+        ],
+      },
+      ['costco'],
+    );
     expect(counts).toEqual({
-      returned: 63,
+      returned: 64,
       unusable: 2,
+      notNamed: 1,
       repeated: 1,
       overCap: 10,
       kept: MAX_PER_COMPANY,
     });
     const dates = articles.map((a) => a.seenAt);
     expect(dates).toEqual([...dates].sort().reverse());
-    expect(selectArticles({}).articles).toEqual([]);
+    expect(selectArticles({}, ['costco']).articles).toEqual([]);
+  });
+
+  it('drops passing mentions in a real answer', () => {
+    const walmart = selectArticles(ANSWERS.walmart, headlineNames(names('Walmart')));
+    expect(walmart.counts.returned).toBe(55);
+    expect(walmart.articles.length).toBeGreaterThan(0);
+    for (const a of walmart.articles) expect(a.title).toMatch(/walmart/i);
+    const titles = selectArticles(ANSWERS.costco, headlineNames(names('Costco'))).articles;
+    expect(titles.map((a) => a.title)).toEqual([
+      'Costco, Sprouts competition forces Bay Area butcher to close',
+      'The Costco Return Policy That Sam Club Simply Cant Beat',
+      '8 Costco Side Dishes Shoppers Say Are Worth Buying Again and Again',
+      'Woman Humiliated After Waiting Outside Costco in Cold Demands Executive Membership',
+    ]);
+    const saputo = selectArticles(ANSWERS.saputo, headlineNames(names('Saputo', ['Saputo Inc.'])));
+    expect(saputo.articles).toEqual([
+      {
+        url: expect.stringContaining('tickerreport.com'),
+        urlNormalized: expect.stringMatching(/^https:/),
+        title: 'Saputo Q2 Earnings Call Highlights',
+        domain: 'tickerreport.com',
+        seenAt: '2026-11-09T00:30:00Z',
+        language: 'en',
+      },
+    ]);
+  });
+
+  it('knows a headline by the short name too', () => {
+    const named = (title: string, c: CompanyNames) => titleNames(title, headlineNames(c));
+    expect(named('Sobeys owner Empire raises its dividend', names('Empire Company'))).toBe(true);
+    expect(named("Hershey's raises prices", names('The Hershey Company'))).toBe(true);
+    expect(named('Metro strike ends in Toronto', names('Metro', ['Metro Inc.']))).toBe(true);
+    expect(named('Lindt recalls bars', names('Lindt & Sprüngli', ['Lindt']))).toBe(true);
+    expect(named('Coca - Cola moves bottling', names('The Coca-Cola Company'))).toBe(true);
+    expect(named('Metropolitan news', names('Metro', ['Metro Inc.']))).toBe(false);
   });
 
   it('makes valid records, without a document that is stored already', () => {
     const env = {
-      format: ENVELOPE_FORMAT,
-      company: 'saputo',
-      query: '"Saputo"',
+      format: ENVELOPE_FORMAT as typeof ENVELOPE_FORMAT,
+      company: 'agropur',
+      query: '"Agropur"',
+      names: ['agropur'],
       result: { articles: [article(1), article(2)] },
-    } as const;
+    };
     const out = recordsOf(env, {
       fetchedAt: FETCHED_AT,
       requestUrl: 'https://api.gdeltproject.org/api/v2/doc/doc?query=x',
@@ -190,7 +244,7 @@ describe('gdelt: the answer', () => {
       {
         url_normalized: 'https://www.example.com/story-2',
         kind: 'news',
-        title: 'Story number 2',
+        title: 'Costco and Agropur, story 2',
         domain: 'example.com',
         language: 'en',
         source_key: 'gdelt',
@@ -201,6 +255,34 @@ describe('gdelt: the answer', () => {
       'https://www.example.com/story-1',
       'https://www.example.com/story-2',
     ]);
+  });
+});
+
+describe('gdelt: coverage', () => {
+  const window = windowFor(NOW, null);
+  const days = (n: number) => ({
+    timeline: [
+      {
+        data: Array.from({ length: n }, (_, i) => ({
+          date: `${new Date(window.start.getTime() + i * 86_400_000).toISOString().slice(0, 10).replace(/-/g, '')}T000000Z`,
+          value: 900,
+          norm: 200_000,
+        })),
+      },
+    ],
+  });
+
+  it('asks how much GDELT holds per day of the window', () => {
+    const url = new URL(coverageUrl(window));
+    expect(url.searchParams.get('mode')).toBe('TimelineVolRaw');
+    expect(url.searchParams.get('startdatetime')).toBe('20260923000000');
+  });
+
+  it('tells a partial index from a whole one', () => {
+    expect(coverageOf(ANSWERS.coverage, window)).toEqual({ days: 1, of: 89, ok: false });
+    expect(coverageOf({}, window)).toEqual({ days: 0, of: 89, ok: false });
+    expect(coverageOf(days(90), window)).toEqual({ days: 89, of: 89, ok: true });
+    expect(coverageOf(days(80), window).ok).toBe(false);
   });
 });
 
@@ -215,18 +297,43 @@ describe('gdelt: a run', () => {
   const COMPANIES = [
     company('amazon', 'Amazon'),
     company('costco', 'Costco'),
-    company('saputo', 'Saputo'),
+    company('agropur', 'Agropur'),
   ];
+
+  /** Articles on every day from the window's start to NOW. */
+  function wholeCoverage(start: string) {
+    const from = Date.parse(`${start.slice(0, 4)}-${start.slice(4, 6)}-${start.slice(6, 8)}`);
+    const data = [];
+    for (let t = from; t < NOW.getTime(); t += 86_400_000)
+      data.push({
+        date: new Date(t).toISOString().slice(0, 10).replace(/-/g, ''),
+        value: 9,
+        norm: 99,
+      });
+    return { timeline: [{ data }] };
+  }
 
   async function run(
     opts: Partial<RunOptions> = {},
-    o: { busy?: number; reads?: Partial<GdeltReads> } = {},
+    o: { busy?: number; partial?: boolean; reads?: Partial<GdeltReads> } = {},
   ) {
     const urls: URL[] = [];
     let busy = o.busy ?? 0;
     const http: HttpClient = {
       async request({ url }) {
         if (busy-- > 0) throw new SourceBlockedError(429, url);
+        if (url.includes('TimelineVolRaw')) {
+          const at = new URL(url).searchParams;
+          const body = o.partial ? ANSWERS.coverage : wholeCoverage(at.get('startdatetime') ?? '');
+          return {
+            url,
+            status: 200,
+            headers: {},
+            body: JSON.stringify(body),
+            fetchedAt: FETCHED_AT,
+            cache: null,
+          };
+        }
         urls.push(new URL(url));
         return {
           url,
@@ -287,7 +394,7 @@ describe('gdelt: a run', () => {
     expect(result.status).toBe('completed');
     expect(urls.map((u) => u.searchParams.get('query')?.split(' (')[0])).toEqual([
       '"Costco"',
-      '"Saputo"',
+      '"Agropur"',
     ]);
     expect(raws).toHaveLength(2);
     expect(written.map((w) => [w.kind, w.records.length])).toEqual([
@@ -297,7 +404,7 @@ describe('gdelt: a run', () => {
       ['article_candidate', 2],
     ]);
     expect(events.find((e) => e.event_type === 'gdelt_articles')?.details).toMatchObject({
-      companies: { costco: { kept: 2 }, saputo: { kept: 2 } },
+      companies: { costco: { kept: 2 }, agropur: { kept: 2 } },
       skipped: [{ company: 'amazon' }],
     });
   });
@@ -320,6 +427,18 @@ describe('gdelt: a run', () => {
     const { raws, written } = await run({}, { reads: { storedRaw: async () => rawObjectId } });
     expect(raws).toEqual([]);
     expect(written[0]?.records[0]).toMatchObject({ raw_object_id: rawObjectId });
+  });
+
+  it('stops a full or delta run when GDELT answers only in part, but not a sample', async () => {
+    for (const mode of ['full', 'delta'] as const) {
+      const { result, written, urls } = await run({ mode }, { partial: true });
+      expect(result.status).toBe('failed');
+      expect(result.errorSummary).toContain('its index is only partly available');
+      expect([written, urls]).toEqual([[], []]);
+    }
+    const sample = await run({ mode: 'sample', sampleSize: 3 }, { partial: true });
+    expect(sample.result.status).toBe('completed');
+    expect(sample.urls.map((u) => u.hash)).toEqual(['#partial', '#partial']);
   });
 
   it('waits out a 429 a few times, then stops', async () => {

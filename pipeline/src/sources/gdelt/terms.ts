@@ -39,6 +39,8 @@ const COMMON_NAMES: Readonly<Record<string, readonly string[]>> = {
   mccormick: ['spices', 'seasoning'],
   metro: ['grocer', 'supermarket'],
   'old dutch': ['chips', 'snacks'],
+  // The family owns a football club, whose stadium carries the name.
+  saputo: ['dairy', 'cheese', 'milk'],
   weston: ['loblaw'],
 };
 
@@ -94,7 +96,11 @@ const ownWords = (s: string): string[] =>
 export function termsFor(company: CompanyNames): CompanyTerms {
   const dropped: CompanyTerms['dropped'] = [];
   const first = ownWords(withoutLegalForm(phraseOf(company.name)))[0];
+  /** By searchKey, spelled as first met: the name comes before the register's capitals. */
   const found = new Map<string, string>();
+  const add = (phrase: string) => {
+    if (!found.has(searchKey(phrase))) found.set(searchKey(phrase), phrase);
+  };
   const common = new Map<string, string>();
 
   for (const raw of [company.name, company.legalName, ...company.aliases]) {
@@ -112,9 +118,9 @@ export function termsFor(company: CompanyNames): CompanyTerms {
       dropped.push({ alias: raw, why: 'too_short' });
     else {
       const short = withoutLegalForm(phrase);
-      if (!isCommon(short)) found.set(searchKey(short), short);
+      if (!isCommon(short)) add(short);
       // "Metro Inc" is as good as a name of its own; a bare "Metro" is not.
-      else if (PRESS_FORM.test(phrase)) found.set(searchKey(phrase), phrase);
+      else if (PRESS_FORM.test(phrase)) add(phrase);
       else {
         if (!common.has(searchKey(short))) common.set(searchKey(short), short);
         dropped.push({ alias: raw, why: 'common_word' });
@@ -132,10 +138,27 @@ export function termsFor(company: CompanyNames): CompanyTerms {
   return { terms: [], context: [], dropped };
 }
 
-/** Whether a headline names the company: any term, or its bare name, on word boundaries. */
-export function titleNames(title: string, company: CompanyNames): boolean {
-  const names = [company.name, company.legalName, ...termsFor(company).terms]
-    .filter((n): n is string => !!n)
-    .map((n) => withoutLegalForm(phraseOf(n)));
-  return names.some((n) => contains(title, n));
+/** What a headline may leave off a name: "Empire" for Empire Company, "Hershey" for The Hershey Company. */
+const HEADLINE_FORM =
+  /\s+(?:company|co|group|international|foods?|brands|financial|market|cooperative|stores|wholesale)$/i;
+
+/**
+ * The names a headline can call the company by, in searchKey form. Common names count here: the query has
+ * already found the company in the article, and the headline only has to be about it.
+ */
+export function headlineNames(company: CompanyNames): string[] {
+  const { terms, dropped } = termsFor(company);
+  const short = (s: string) => withoutLegalForm(phraseOf(s)).replace(HEADLINE_FORM, '');
+  const names = [
+    company.name,
+    ...terms,
+    ...dropped.filter((d) => d.why === 'common_word').map((d) => d.alias),
+  ].map((n) => searchKey(short(n)));
+  return [...new Set(names)].filter((n) => n !== '');
+}
+
+/** Whether a headline holds one of `headlineNames`, on word boundaries ("Hershey's" holds "Hershey"). */
+export function titleNames(title: string, names: readonly string[]): boolean {
+  const words = ` ${searchKey(title)} `;
+  return names.some((n) => words.includes(` ${n} `) || words.includes(` ${n}s `));
 }
