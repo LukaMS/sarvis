@@ -1337,6 +1337,7 @@ export type Database = {
           created_at: string
           document_id: string
           fetched_at: string
+          finding: string | null
           id: number
           ingestion_run_id: string | null
           matched_on: string
@@ -1358,6 +1359,7 @@ export type Database = {
           created_at?: string
           document_id: string
           fetched_at: string
+          finding?: string | null
           id?: never
           ingestion_run_id?: string | null
           matched_on: string
@@ -1378,6 +1380,7 @@ export type Database = {
           created_at?: string
           document_id?: string
           fetched_at?: string
+          finding?: string | null
           id?: never
           ingestion_run_id?: string | null
           matched_on?: string

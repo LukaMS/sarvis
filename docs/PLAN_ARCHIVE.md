@@ -3665,3 +3665,22 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - **Parallel:** no
 - **Model:** sonnet
 - **Verification:** the approved ratings are `company_evidence` rows with the signals of ANIMAL_WELFARE_ENTRIES; SCORING_LIST's animal welfare column.
+
+### P7.42 🟡 Scoring: which record counts when one source has two, and matters named by two sources
+- **Slice:** scoring.
+- **Goal:** the same evidence always gives the same rating, and one matter counts once.
+- **Deps:** P7.18, P7.35, P7.39.
+- **Origin:** found in P7.35 (merging P7.17 and P7.18). Runs before P7.19: four of the gold companies file with the SEC, and P7.39 can give them a regulator document on the same matter.
+- **In:**
+  1. `rateCategory` (`packages/core/src/scoring/rule.ts`) keeps one signal per source, the newest; between equal dates "the first cited wins", so the order the model cites in decides. Ferrero has two WBA pages with one `counted_as` (`wba-food-agriculture`) and one date (2026-01-27): its own says M, WK Kellogg Co's says P. Make it a fixed rule: the rated company's own record before a subsidiary's (check RUBRIC §1), then a stable tie-break.
+  2. All matters in a 10-K share `counted_as` `company:<slug>`. When a regulator's document on the same matter arrives (Competition Bureau, P7.39), it counts as a second source, although D-176 says one matter counts once. Decide how the two are recognised as one matter.
+     - P7.39 gives every Bureau row a `matter:<title>` key (`competition-bureau/matters.ts`); a 10-K row has `company:<slug>`. Today no matter is in both: the only company with both is Keurig Dr Pepper, whose 10-K passages are about antitrust suits and a Superfund site, not the recycling penalty.
+     - A Bureau row's second passage is Sarvis's own summary ("Sarvis's summary of the release: …"). A citation that quotes it must not read as the Bureau's words: decide whether the citation check accepts it, and how the claim is worded.
+     - A finding reaches the scorer without a signal (D-198), so the model decides lesser or serious. `matters.ts` already says which: consider passing it on.
+  3. 🟡 Amazon: tax G, human rights G and labour M sit on `amazon`, but the rating goes on Whole Foods Market (D-188), which has only a Wikipedia summary and its own Supply Chains Act report (P7.40), so no signal. Ask the owner whether a rated arm may use evidence about the group above it.
+  - A changed rule makes a new rubric version (RUBRIC §9), which the owner approves. A new version also takes up D-200's reading of a partial policy in the text of §3.2, which the model sees.
+- **Files:** `packages/core/src/scoring/`, `pipeline/src/jobs/score-companies.ts`, `pipeline/src/jobs/score-companies.test.ts`, `supabase/migrations/`, `docs/`.
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** unit tests for the tie in both citation orders; `npm run check:score-companies`.
+- **Done (2026-12-22):** the owner approved rubric v2 and kept a rated arm to its own evidence (D-201). A fixed order among a source's records; a finding and the company's own filing count once; `company_evidence.finding`; labelled quotes of Sarvis's own words; prompt `score-category-v3`.

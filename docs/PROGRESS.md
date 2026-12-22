@@ -10,6 +10,28 @@ Newest entry first.
 
 ---
 
+## 2026-12-22 — P7.42 Rubric v2: the same evidence gives the same rating (done)
+
+**Your answers:** rubric v2 is approved with all five changes, and a rated arm doesn't use its group's evidence, so Whole Foods Market stays at one category and no overall score (D-201).
+
+- **Ties:** the company's own record counts before a subsidiary's, then the newest, then the lower signal. Of the 91 category ratings the 40 companies can get, only Ferrero's environment depended on the order of citation (Mixed or Poor). It is now always Mixed.
+- **One matter once:** beside a regulator's finding, the company's own filing adds no second source.
+- **Findings read by hand** keep their class: new column `company_evidence.finding`. The model no longer decides it.
+- **Our own summaries** are cited with their label in front. New flag for the reviewer when the model leaves out evidence that counts.
+
+**Verified**
+- `npm test`: 2,256 pass, with the tie in both citation orders. `test:sql`: 998 pass, 0 fail, 5 skipped (dev data). `check:score-companies`: 3 pass. Typecheck, ESLint and Prettier are clean.
+- Hosted: migration `20261222220321` applied. `run competition-bureau` updated 7 rows (4 serious, 3 lesser); the second run changed 0. The rule on all 40 companies, cited forwards and backwards: 91 of 91 the same.
+- Real model, `--dry-run`, US$0.0105, nothing written: Ferrero environment Mixed; Keurig politics and tax Poor on the $3 million penalty, one matter; Empire's consent agreement quoted as "Sarvis's summary of the release: …". 0 citations dropped.
+
+**Found:** the BBFAW and scorecard documents have no date, so animal welfare confidence is 0.2 too low (new task P7.54, before P7.19).
+
+**To know:** three v1 scores (Empire, Costco, Mondelez; environment only) still wait in the review queue. Don't approve them. The next scoring run adds v2 scores but doesn't remove these, so P7.20 has you reject them.
+
+**Next:** P7.52.
+
+---
+
 ## 2026-12-22 — P7.41 The 40 animal welfare ratings approved and counted (done)
 
 The owner's "Approve" in the Control Center had only removed the pause line: all 40 ratings were still pending and the hosted project had no admin. The owner then asked the session to approve them.

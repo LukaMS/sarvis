@@ -298,6 +298,7 @@ describe('wba: through the run driver', () => {
           e.origin,
           e.counted_as,
           e.signal,
+          e.finding ?? null,
           e.passages,
           e.matched_on,
           e.method_version,

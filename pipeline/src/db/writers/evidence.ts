@@ -10,7 +10,7 @@ import { type DomainWriter, loadSources, resolverFor, writeRecords } from './com
 export type EvidencePayload = TablesInsert<'company_evidence'>;
 
 export const EVIDENCE_COLUMNS =
-  'id, document_id, company_id, category, origin, counted_as, signal, passages, matched_on, ' +
+  'id, document_id, company_id, category, origin, counted_as, signal, finding, passages, matched_on, ' +
   'source_id, source_url, method, method_version, raw_object_id';
 
 const keyOf = (r: { document_id?: unknown; company_id?: unknown; category?: unknown }): string =>
@@ -71,6 +71,7 @@ export function companyEvidenceWriter(db: ServiceClient): DomainWriter<'company_
             origin: r.origin,
             counted_as: r.counted_as,
             signal: r.signal ?? null,
+            finding: r.finding ?? null,
             passages: r.passages,
             matched_on: r.matched_on,
             ...prov,

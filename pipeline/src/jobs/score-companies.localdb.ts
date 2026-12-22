@@ -80,6 +80,7 @@ describe('score-companies on the local stack', () => {
     company: string,
     category: string,
     signal: string | null,
+    finding: 'lesser' | 'serious' | null = null,
   ): Promise<string> {
     const url = `${HOST}/${n}`;
     const doc = must(
@@ -106,6 +107,7 @@ describe('score-companies on the local stack', () => {
           origin: 'independent',
           counted_as: `${TAG}-${n}`,
           signal,
+          finding,
           passages: [`Passage one of document ${n}.`, `Passage two of document ${n}.`],
           matched_on: 'made up for a check',
           ...prov,
@@ -198,7 +200,7 @@ describe('score-companies on the local stack', () => {
     // Three categories that can be rated (one through the subsidiary) and one with a single document.
     await addEvidence(1, top, 'environment', 'G');
     await addEvidence(2, top, 'environment', 'C');
-    await addEvidence(3, top, 'labour', 'P');
+    await addEvidence(3, top, 'labour', null, 'lesser');
     await addEvidence(4, sub, 'labour', 'P');
     await addEvidence(5, sub, 'human_rights', 'M');
     await addEvidence(6, sub, 'human_rights', null);
@@ -229,7 +231,7 @@ describe('score-companies on the local stack', () => {
         ingestion_run_id: first.runId,
         company_id: top,
       });
-      expect(r.method_version).toMatch(/^score-category-v2\|evidence:[0-9a-f]{16}$/);
+      expect(r.method_version).toMatch(/^score-category-v3\|evidence:[0-9a-f]{16}$/);
       expect(r.model).toBeTruthy();
       expect(r.confidence).toBeGreaterThan(0);
       if (r.category === 'overall') continue;
@@ -288,7 +290,7 @@ describe('score-companies on the local stack', () => {
 
   it('leaves no half-written event', async () => {
     const before = await events();
-    const rubric = must(await db.from('rubrics').select('id').eq('version', 'v1').single());
+    const rubric = must(await db.from('rubrics').select('id').eq('version', 'v2').single());
     const sourceId = await aiFactSourceId(db);
     const event = (documentId: string) => ({
       companyId: top,
