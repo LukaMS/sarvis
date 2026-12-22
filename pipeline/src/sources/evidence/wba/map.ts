@@ -33,7 +33,7 @@ export interface Benchmark {
 }
 
 /**
- * The benchmarks RUBRIC v1 §3 gives a signal, one per category. The page's others (ACT Core, Just
+ * The benchmarks RUBRIC §3 gives a signal, one per category. The page's others (ACT Core, Just
  * Transition, Nature, Ocean, Gender) are in no table, so they are not collected.
  */
 export const BENCHMARKS: readonly Benchmark[] = [

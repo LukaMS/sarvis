@@ -83,6 +83,22 @@ begin
   exception when others then state := sqlstate; end;
   res := res || format('an unknown signal is rejected|%s|%s', state = '23514', state);
   begin
+    insert into public.company_evidence (document_id, company_id, category, origin, counted_as, finding, passages, matched_on, source_id, fetched_at, method, method_version)
+    values (v_d3, v_old, 'labour', 'independent', 's', 'grave', array['Text.'], 'm', v_src, now(), 'import', 'x@test');
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('an unknown finding is rejected|%s|%s', state = '23514', state);
+  begin
+    insert into public.company_evidence (document_id, company_id, category, origin, counted_as, signal, finding, passages, matched_on, source_id, fetched_at, method, method_version)
+    values (v_d3, v_old, 'labour', 'independent', 's', 'P', 'serious', array['Text.'], 'm', v_src, now(), 'import', 'x@test');
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('a finding beside a signal is rejected|%s|%s', state = '23514', state);
+  select count(*) into n from public.rubrics
+   where version = 'v2' and published_at is not null and approved_by_owner_at = date '2026-12-22'
+     and grade_thresholds = (select grade_thresholds from public.rubrics where version = 'v1');
+  res := res || format('rubric v2 is published with v1''s grades|%s|%s', n = 1, n);
+  begin
     insert into public.company_evidence (document_id, company_id, category, origin, counted_as, passages, matched_on, source_id, fetched_at, method, method_version)
     values (v_d3, v_old, 'labour', 'independent', 's', array['Text.'], 'm', v_src, now(), 'ai', 'x@test');
     state := 'none';

@@ -1,6 +1,6 @@
 // The Competition Bureau source on entries as the feed gives them (api.io.canada.ca, 2026-12-22): headlines,
 // dates and links are real; the teasers are placeholders, because D-173 allows no more than those three.
-import { type RecordKind, canonicalJson, validateBatch } from '@sarvis/core';
+import { type RecordKind, SUMMARY_LABEL, canonicalJson, validateBatch } from '@sarvis/core';
 import { describe, expect, it } from 'vitest';
 
 import type { HttpClient, HttpResponse } from '../../../http/client.ts';
@@ -15,7 +15,6 @@ import {
   ENVELOPE_FORMAT,
   type Envelope,
   type FeedEntry,
-  OWN_SUMMARY,
   parseFeed,
   recordsOf,
   releaseUrl,
@@ -143,12 +142,33 @@ describe('competition-bureau: evidence', () => {
       FETCHED_AT,
     );
     expect(
-      evidence.map((e) => [e.company_slug, e.category, e.origin, e.counted_as, e.signal]),
+      evidence.map((e) => [
+        e.company_slug,
+        e.category,
+        e.origin,
+        e.counted_as,
+        e.signal,
+        e.finding,
+      ]),
     ).toEqual(
       expect.arrayContaining([
-        ['maple-leaf-foods', 'politics_tax', 'independent', 'matter:bread-price-fixing', null],
-        ['metro', 'politics_tax', 'independent', 'matter:bread-price-fixing', 'C'],
-        ['empire-company', 'politics_tax', 'independent', 'matter:grocery-property-controls', null],
+        [
+          'maple-leaf-foods',
+          'politics_tax',
+          'independent',
+          'matter:bread-price-fixing',
+          null,
+          'serious',
+        ],
+        ['metro', 'politics_tax', 'independent', 'matter:bread-price-fixing', 'C', null],
+        [
+          'empire-company',
+          'politics_tax',
+          'independent',
+          'matter:grocery-property-controls',
+          null,
+          'lesser',
+        ],
       ]),
     );
     expect(documents).toHaveLength(2);
@@ -162,14 +182,18 @@ describe('competition-bureau: evidence', () => {
     const { evidence } = recordsOf(envelope('maple-leaf-foods'), FETCHED_AT);
     expect(evidence[0]?.passages).toHaveLength(2);
     expect(evidence[0]?.passages[0]).toBe(FEED[0]?.title);
-    expect(evidence[0]?.passages[1]?.startsWith(OWN_SUMMARY)).toBe(true);
+    expect(evidence[0]?.passages[1]?.startsWith(SUMMARY_LABEL)).toBe(true);
   });
 
   it('turns a finding into context once its years are over', () => {
     expect(findingCounts('lesser', '2021-07-07', '2026-07-07T00:00:00Z')).toBe(true);
     expect(findingCounts('lesser', '2021-07-07', FETCHED_AT)).toBe(false);
-    const signalAt = (company: string, at: string) =>
-      recordsOf(envelope(company), at).evidence[0]?.signal;
+    const signalAt = (company: string, at: string) => {
+      const row = recordsOf(envelope(company), at).evidence[0]!;
+      // The class goes with the finding: a row has one or the other.
+      expect(row.finding === null).toBe(row.signal === 'C');
+      return row.signal;
+    };
     expect(signalAt('federated-co-operatives', '2026-07-01T00:00:00.000Z')).toBeNull();
     expect(signalAt('federated-co-operatives', FETCHED_AT)).toBe('C');
     expect(signalAt('maple-leaf-foods', '2033-06-01T00:00:00.000Z')).toBeNull();
@@ -282,6 +306,7 @@ describe('competition-bureau: through the run driver', () => {
           e.origin,
           e.counted_as,
           e.signal,
+          e.finding ?? null,
           e.passages,
           e.matched_on,
           e.method_version,

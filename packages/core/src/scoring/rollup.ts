@@ -1,4 +1,4 @@
-// RUBRIC v1 §4 and §5: the overall score, its grade and the overall confidence. The SQL roll-up
+// RUBRIC §4 and §5: the overall score, its grade and the overall confidence. The SQL roll-up
 // (P7.10) must give the same numbers from the approved categories.
 
 import type { GRADES } from '../records/scoring.ts';

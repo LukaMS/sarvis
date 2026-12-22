@@ -24,8 +24,8 @@ import {
   PASSAGE_SEPARATOR,
   type PromptMessage,
   RATED_CATEGORIES,
-  RUBRIC_V1_CATEGORIES,
-  RUBRIC_V1_VERSION,
+  RUBRIC_CATEGORIES,
+  RUBRIC_VERSION,
   type RatedCategory,
   type RollUp,
   SCORE_PROMPT_VERSION,
@@ -62,7 +62,7 @@ import { parseBudget } from './categorize-ai.ts';
 import type { CommandOptions, Job, JobSetup } from './job.ts';
 
 export const SCORE_COMPANIES_JOB_NAME = 'score-companies';
-export const SCORE_COMPANIES_JOB_VERSION = '1.0.0';
+export const SCORE_COMPANIES_JOB_VERSION = '1.1.0';
 
 /** A run's budget when `--run-budget` isn't given. */
 export const DEFAULT_SCORE_BUDGET_USD = 0.5;
@@ -116,7 +116,16 @@ export function offerEvidence(evidence: EvidenceByCategory): EvidenceByCategory 
 export function evidenceSetOf(offered: EvidenceByCategory): string {
   const categories = RATED_CATEGORIES.map((category) =>
     (offered[category] ?? [])
-      .map((d) => [d.id, d.source, d.origin, d.date, d.signal ?? null, d.title, d.text])
+      .map((d) => [
+        d.id,
+        d.source,
+        d.origin,
+        d.date,
+        d.signal ?? null,
+        d.finding ?? null,
+        d.title,
+        d.text,
+      ])
       .sort((a, b) => (a[0]! < b[0]! ? -1 : 1)),
   );
   return contentHash({ categories }).slice(0, 16);
@@ -155,7 +164,7 @@ export function standingEvent(
   const last = events[0];
   if (last?.status === 'rejected' && last.evidenceSet === evidenceSet) return 'rejected';
   for (const e of events) {
-    if (e.rubricVersion !== RUBRIC_V1_VERSION || e.evidenceSet !== evidenceSet) continue;
+    if (e.rubricVersion !== RUBRIC_VERSION || e.evidenceSet !== evidenceSet) continue;
     if (e.status === 'pending' || e.status === 'approved') return e.status;
   }
   return null;
@@ -218,7 +227,7 @@ async function scoreCategory(
     const result = await ai.call({
       purpose: 'score_company',
       promptVersion: SCORE_PROMPT_VERSION,
-      rubricVersion: RUBRIC_V1_VERSION,
+      rubricVersion: RUBRIC_VERSION,
       messages,
       schema: CategoryAnswerSchema,
       schemaName: ANSWER_SCHEMA_NAME,
@@ -270,7 +279,7 @@ export interface CompanyResult {
   spent: Spent;
 }
 
-const label = (category: RatedCategory) => RUBRIC_V1_CATEGORIES[category].label;
+const label = (category: RatedCategory) => RUBRIC_CATEGORIES[category].label;
 
 /** The flags a reviewer should look at. The others say what the rule does with every claim or table. */
 const WORTH_A_LOOK: ReadonlySet<FlagCode> = new Set([
@@ -279,6 +288,7 @@ const WORTH_A_LOOK: ReadonlySet<FlagCode> = new Set([
   'unoffered_document_cited',
   'admission_against_interest',
   'finding_out_of_window',
+  'counting_evidence_not_cited',
 ]);
 const MAX_REASON_CHARS = 2_000;
 
@@ -295,7 +305,7 @@ export function reviewReason(result: CompanyResult): string {
       .map((f) => `${label(c.category)}: ${f.detail}`),
   );
   return [
-    `AI ratings, rubric ${RUBRIC_V1_VERSION}: ${ratings.join(', ')}.`,
+    `AI ratings, rubric ${RUBRIC_VERSION}: ${ratings.join(', ')}.`,
     ...(unrated.length ? [`Not enough evidence: ${unrated.join(', ')}.`] : []),
     ...(checks.length ? [`Check: ${checks.join(' ')}`] : []),
   ]
@@ -393,7 +403,7 @@ export function createScoreCompaniesJob(deps: ScoreCompaniesDeps): Job<Todo, New
     batchSize: 1,
 
     async prepare(ctx) {
-      rubricId = await deps.loadRubricId(RUBRIC_V1_VERSION);
+      rubricId = await deps.loadRubricId(RUBRIC_VERSION);
       ai = deps.createAi(ctx.runId);
       const removed = ctx.dryRun ? 0 : await deps.removeUnqueued();
       const { candidates, missing } = await deps.loadCandidates();
@@ -550,7 +560,7 @@ export function createScoreCompaniesJob(deps: ScoreCompaniesDeps): Job<Todo, New
             cost_per_company_usd: done > 0 ? total.costUsd / done : null,
             model: ai?.model ?? null,
             prompt_version: SCORE_PROMPT_VERSION,
-            rubric_version: RUBRIC_V1_VERSION,
+            rubric_version: RUBRIC_VERSION,
           },
         },
       ];
@@ -568,6 +578,7 @@ export interface StoredEvidenceRow {
   origin: 'independent' | 'company';
   counted_as: string;
   signal: EvidenceDocument['signal'];
+  finding: EvidenceDocument['finding'];
   passages: string[];
   document: { id: string; title: string | null; publisher: string | null; url: string };
   /** `YYYY-MM-DD`. */
@@ -614,6 +625,7 @@ export function evidenceFor(
       date: r.date,
       text: r.passages.join(PASSAGE_SEPARATOR),
       signal: r.signal ?? null,
+      finding: r.finding ?? null,
     });
   }
   return out;
@@ -656,7 +668,7 @@ export async function loadCandidates(
     const { data, error } = await db
       .from('company_evidence')
       .select(
-        'id, company_id, category, origin, counted_as, signal, passages, documents(id, title, publisher, url, published_at)',
+        'id, company_id, category, origin, counted_as, signal, finding, passages, documents(id, title, publisher, url, published_at)',
       )
       .order('id')
       .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
@@ -791,7 +803,7 @@ function recordTo(dir: string): (result: CompanyResult) => void {
   return (result) =>
     writeFileSync(
       resolve(dir, `${result.company.slug}.json`),
-      `${JSON.stringify({ rubric: RUBRIC_V1_VERSION, prompt: SCORE_PROMPT_VERSION, ...result }, null, 2)}\n`,
+      `${JSON.stringify({ rubric: RUBRIC_VERSION, prompt: SCORE_PROMPT_VERSION, ...result }, null, 2)}\n`,
       'utf8',
     );
 }

@@ -95,7 +95,7 @@ function setup(
           const events = new Map(past);
           for (const w of written) {
             const evidenceSet = /evidence:(\w+)$/.exec(w.methodVersion)![1]!;
-            const e: PastEvent = { rubricVersion: 'v1', evidenceSet, status: 'pending' };
+            const e: PastEvent = { rubricVersion: 'v2', evidenceSet, status: 'pending' };
             events.set(w.companyId, [e, ...(events.get(w.companyId) ?? [])]);
           }
           return events;
@@ -147,15 +147,15 @@ describe('score-companies job', () => {
     expect(t.calls).toHaveLength(5);
     expect(t.calls[0]).toMatchObject({
       purpose: 'score_company',
-      prompt_version: 'score-category-v2',
-      rubric_version: 'v1',
+      prompt_version: 'score-category-v3',
+      rubric_version: 'v2',
       status: 'ok',
     });
 
     const [event] = t.written;
     expect(event).toMatchObject({
       companyId: 'id-acme',
-      rubricId: 'rubric-v1',
+      rubricId: 'rubric-v2',
       model: 'anthropic/claude-haiku-5.5',
       scoredAt: NOW.toISOString(),
       methodVersion: methodVersionOf(evidenceSetOf(FIVE)),
@@ -324,7 +324,7 @@ describe('score-companies job', () => {
   it('leaves a rejected company alone until its evidence changes', async () => {
     const rejected = (evidence: EvidenceByCategory): PastEvent[] => [
       {
-        rubricVersion: 'v1',
+        rubricVersion: 'v2',
         evidenceSet: evidenceSetOf(offerEvidence(evidence)),
         status: 'rejected',
       },
@@ -371,6 +371,7 @@ describe('evidenceSetOf', () => {
     for (const labour of [
       [{ ...first!, text: 'Other words.' }, second!],
       [{ ...first!, signal: 'M' as const }, second!],
+      [{ ...first!, finding: 'lesser' as const }, second!],
       [first!, second!, doc('new')],
     ]) {
       expect(evidenceSetOf({ ...FIVE, labour })).not.toBe(base);
@@ -379,7 +380,7 @@ describe('evidenceSetOf', () => {
 });
 
 describe('standingEvent', () => {
-  const e = (status: PastEvent['status'], evidenceSet = 'a', rubricVersion = 'v1'): PastEvent => ({
+  const e = (status: PastEvent['status'], evidenceSet = 'a', rubricVersion = 'v2'): PastEvent => ({
     rubricVersion,
     evidenceSet,
     status,
@@ -390,7 +391,7 @@ describe('standingEvent', () => {
     [[e('approved')], 'approved'],
     [[e('superseded')], null],
     [[e('pending', 'b')], null],
-    [[e('approved', 'a', 'v0')], null],
+    [[e('approved', 'a', 'v1')], null],
     [[e('rejected')], 'rejected'],
     [[e('rejected', 'b')], null],
     // Rejected before the version that is published now.
@@ -422,6 +423,7 @@ describe('evidenceFor', () => {
     origin: 'independent' as const,
     counted_as: `source-${id}`,
     signal: null,
+    finding: null,
     passages: [`Passage of ${id}.`],
     document: { id, title: `Title ${id}`, publisher: null, url: `https://example.com/${id}` },
     date: null,
@@ -447,6 +449,13 @@ describe('evidenceFor', () => {
       ['d-sub', 'sub'],
     ]);
     expect(of('top', rows).map((d) => d.id)).toEqual(['d-top', 'd-arm', 'd-sub']);
+  });
+
+  it('takes the finding a release was read as', () => {
+    expect(of('arm', [row('arm', 'release', { finding: 'serious' })])[0]).toMatchObject({
+      signal: null,
+      finding: 'serious',
+    });
   });
 
   it('makes one document of a page stored for two companies of the group', () => {

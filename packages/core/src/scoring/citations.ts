@@ -3,7 +3,8 @@
 // left under the least evidence becomes "not enough evidence", and the rule, not the model, gives
 // the rating. Whatever the model answers, nothing here trusts it beyond what the evidence shows.
 
-import type { CategoryAnswer, CitationAnswer } from './answer.ts';
+import { MAX_QUOTE_CHARS, type CategoryAnswer, type CitationAnswer } from './answer.ts';
+import { OWN_WORDS_LABELS, PASSAGE_SEPARATOR } from './evidence.ts';
 import {
   findingInWindow,
   rateCategory,
@@ -44,6 +45,26 @@ export function quoteNeedle(quote: string): string {
   return normaliseForQuote(quote).replace(EDGE, '');
 }
 
+/**
+ * The quote as it is stored: one that stands only in a passage of Sarvis's own wording gets that
+ * passage's label, so it can't read as the publisher's words (RUBRIC §6.2). Cut to the length a
+ * citation may have.
+ */
+export function labelOwnWords(quote: string, documentText: string): string {
+  const needle = quoteNeedle(quote);
+  const holding = documentText
+    .split(PASSAGE_SEPARATOR)
+    .filter((p) => normaliseForQuote(p).includes(needle));
+  const labels = holding.map((p) => OWN_WORDS_LABELS.find((l) => p.startsWith(l)));
+  const label = labels[0];
+  if (label === undefined || labels.includes(undefined)) return quote;
+  if (needle.startsWith(normaliseForQuote(label))) return quote;
+  const labelled = `${label} ${quote}`;
+  return labelled.length <= MAX_QUOTE_CHARS
+    ? labelled
+    : `${labelled.slice(0, MAX_QUOTE_CHARS - 1).trimEnd()}…`;
+}
+
 export type DropReason =
   /** The citation names a document the prompt never offered. */
   | 'not_offered'
@@ -69,7 +90,7 @@ export type DroppedCitation = {
 export type FlagCode =
   /** The rule's rating differs from the model's; the rule's is kept (RUBRIC §6.3). */
   | 'rating_overridden'
-  /** Structured evidence: the code's signal from the tables replaced the model's (RUBRIC §6.3). */
+  /** The code's signal from the tables, or a finding read by hand, replaced the model's (RUBRIC §6.3). */
   | 'signal_overridden'
   /** A company's own document given G or M: a claim, so context (RUBRIC §1). */
   | 'claim_not_counted'
@@ -79,6 +100,8 @@ export type FlagCode =
   | 'finding_out_of_window'
   /** A finding with a signal other than P: counted as P. */
   | 'finding_signal_mismatch'
+  /** A document whose signal or finding is known counts, and no citation stands for its source. */
+  | 'counting_evidence_not_cited'
   /** A citation was dropped, so the rationale's citation numbers may point at nothing. */
   | 'citations_dropped'
   /** A citation named a document the prompt never offered: the answer may be manipulated. */
@@ -90,6 +113,7 @@ export type CheckedCitation = {
   /** 1-based index in the model's answer. */
   index: number;
   documentId: string;
+  /** As the model gave it, with a label where it is Sarvis's own wording (`labelOwnWords`). */
   quote: string;
   /** The model's signal and finding. */
   modelSignal: Signal;
@@ -100,6 +124,7 @@ export type CheckedCitation = {
   stance: Stance;
   source: string;
   origin: 'independent' | 'company';
+  about: string | null;
   date: string | null;
 };
 
@@ -143,7 +168,7 @@ function effective(
   flags: Flag[],
 ): { signal: Signal; finding: Finding } {
   let signal: Signal = c.signal;
-  const finding: Finding = c.finding;
+  let finding: Finding = c.finding;
 
   if (doc.signal != null) {
     // Structured evidence: the table decides; a benchmark row is not a finding.
@@ -155,6 +180,18 @@ function effective(
       });
     }
     return { signal: doc.signal, finding: 'none' };
+  }
+
+  if (doc.finding != null) {
+    if (signal !== 'P' || finding !== doc.finding) {
+      flags.push({
+        code: 'signal_overridden',
+        citation: index,
+        detail: `Model gave ${signal} (finding: ${finding}); read by hand as a ${doc.finding} finding.`,
+      });
+    }
+    signal = 'P';
+    finding = doc.finding;
   }
 
   if (finding !== 'none' && signal !== 'P') {
@@ -250,7 +287,7 @@ export function checkCategoryAnswer(
     citations.push({
       index,
       documentId: id,
-      quote: c.quote,
+      quote: labelOwnWords(c.quote, doc.text),
       modelSignal: c.signal,
       modelFinding: c.finding,
       signal,
@@ -258,6 +295,7 @@ export function checkCategoryAnswer(
       stance: stanceOf(signal, finding),
       source: doc.source,
       origin: doc.origin,
+      about: doc.about ?? null,
       date: doc.date,
     });
   });
@@ -273,11 +311,28 @@ export function checkCategoryAnswer(
     documentId: c.documentId,
     source: c.source,
     origin: c.origin,
+    about: c.about,
     date: c.date,
     signal: c.signal,
     finding: c.finding,
   }));
   const ruling = rateCategory(counted, scoredOn);
+
+  // What code knows to count but the answer left out: the rating would be another with it cited.
+  const cited = new Set(citations.filter((c) => c.signal !== 'C').map((c) => c.source));
+  const left = evidence.filter(
+    (d) =>
+      !cited.has(d.source) &&
+      (d.finding != null
+        ? findingInWindow(d.finding, d.date, scoredOn)
+        : d.signal != null && d.signal !== 'C'),
+  );
+  if (left.length) {
+    flags.push({
+      code: 'counting_evidence_not_cited',
+      detail: `Counts but isn't cited, so the rating leaves it out: ${left.map((d) => `${d.title.slice(0, 100)} (${d.finding ? `${d.finding} finding` : d.signal})`).join('; ')}.`,
+    });
+  }
 
   if (ruling.outcome !== answer.rating) {
     flags.push({

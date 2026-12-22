@@ -1,4 +1,4 @@
-// Shared types of the score logic (P7.7, RUBRIC v1). Pure: no I/O, no model.
+// Shared types of the score logic (P7.7, RUBRIC). Pure: no I/O, no model.
 
 import type { ScoreCategory } from '../records/scoring.ts';
 
@@ -33,6 +33,7 @@ export type EvidenceDocument = {
   /**
    * Which source the document belongs to, counted once per category (RUBRIC §1): one benchmark,
    * one dataset, one regulator matter, one company. Two documents with the same key are one source.
+   * A company's own filings and reports have the key `company:<slug>` (COMPANY_SOURCE_PREFIX).
    */
   source: string;
   /** RUBRIC §1. `company`: anything the company wrote, filed about itself or paid for. */
@@ -54,4 +55,9 @@ export type EvidenceDocument = {
    * BBFAW tier, an SBTi status, a tax rate; RUBRIC §6.3). It wins over the model's. Null otherwise.
    */
   signal?: Signal | null;
+  /**
+   * What a person who read the document found it to be (a regulator's release). It wins over the
+   * model's, and its signal is P. Never beside a `signal`.
+   */
+  finding?: Exclude<Finding, 'none'> | null;
 };
