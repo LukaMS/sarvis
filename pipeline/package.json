@@ -25,6 +25,7 @@
   "dependencies": {
     "@sarvis/core": "*",
     "@supabase/supabase-js": "^2.118.0",
+    "unpdf": "^3.1.0",
     "zod": "^4.6.7"
   }
 }

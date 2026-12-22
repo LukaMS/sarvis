@@ -1,0 +1,678 @@
+{
+  "mondelez": {
+    "count": 6,
+    "next": null,
+    "results": [
+      {
+        "filing_uuid": "0d251c80-f863-494e-ab6c-f2686edea4a3",
+        "filing_type": "Q1",
+        "filing_year": 2025,
+        "filing_period": "first_quarter",
+        "income": null,
+        "expenses": "250000.00",
+        "dt_posted": "2025-04-21T17:46:27-04:00",
+        "posted_by_name": "A Person",
+        "registrant": {
+          "id": 401003839,
+          "name": "MONDELEZ GLOBAL, LLC",
+          "contact_name": "A PERSON"
+        },
+        "client": {
+          "name": "MONDELEZ GLOBAL LLC"
+        },
+        "lobbying_activities": [
+          {
+            "general_issue_code": "FOO",
+            "general_issue_code_display": "Food Industry (safety, labeling, etc.)",
+            "description": "Issues related to SNAP, Thrifty Food Plan, Labeling, Dietary Guidelines, Nutrition, Ingredients and Food Safety.",
+            "lobbyists": [
+              {
+                "lobbyist": {
+                  "first_name": "A",
+                  "last_name": "PERSON"
+                }
+              }
+            ]
+          },
+          {
+            "general_issue_code": "AGR",
+            "general_issue_code_display": "Agriculture",
+            "description": "Issues related to SNAP Choice, Farm Bill, sugar, healthy food and nutrition.",
+            "lobbyists": [
+              {
+                "lobbyist": {
+                  "first_name": "A",
+                  "last_name": "PERSON"
+                }
+              }
+            ]
+          },
+          {
+            "general_issue_code": "TAR",
+            "general_issue_code_display": "Tariff (miscellaneous tariff bills)",
+            "description": "Issues related to impacts of tariffs on the food industry.",
+            "lobbyists": [
+              {
+                "lobbyist": {
+                  "first_name": "A",
+                  "last_name": "PERSON"
+                }
+              }
+            ]
+          },
+          {
+            "general_issue_code": "TAX",
+            "general_issue_code_display": "Taxation/Internal Revenue Code",
+            "description": "Issues related to tax reform and reauthorization of the Tax Cuts and Jobs Act of 2017.",
+            "lobbyists": [
+              {
+                "lobbyist": {
+                  "first_name": "A",
+                  "last_name": "PERSON"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "filing_uuid": "7c76c5e6-a0eb-40b9-9da9-269e5cf590b3",
+        "filing_type": "Q2",
+        "filing_year": 2025,
+        "filing_period": "second_quarter",
+        "income": null,
+        "expenses": "160000.00",
+        "dt_posted": "2025-07-21T12:05:27-04:00",
+        "posted_by_name": "A Person",
+        "registrant": {
+          "id": 401003839,
+          "name": "MONDELEZ GLOBAL, LLC",
+          "contact_name": "A PERSON"
+        },
+        "client": {
+          "name": "MONDELEZ GLOBAL LLC"
+        },
+        "lobbying_activities": [
+          {
+            "general_issue_code": "FOO",
+            "general_issue_code_display": "Food Industry (safety, labeling, etc.)",
+            "description": "H.R.479 - Healthy SNAP Act of 2025: Provisions related to SNAP access and impact on consumers. Issues related to cannabis edibles, food and nutrition policy, dietary guidelines, front of pack labeling, sugar reform, trade and tariff policy, FDA preemption on labeling, ingredients, Generally Recognized as Safe designation, synthetic dyes, FDA chemical food additive restrictions & post-market safety",
+            "lobbyists": [
+              {
+                "lobbyist": {
+                  "first_name": "A",
+                  "last_name": "PERSON"
+                }
+              }
+            ]
+          },
+          {
+            "general_issue_code": "TAX",
+            "general_issue_code_display": "Taxation/Internal Revenue Code",
+            "description": "H.R.1 - One Big Beautiful Bill Act: Provisions related to Tax Policy. Issues related to U.S. trade policy.",
+            "lobbyists": [
+              {
+                "lobbyist": {
+                  "first_name": "A",
+                  "last_name": "PERSON"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "filing_uuid": "97903fb6-5176-4a11-a1e9-6c5847ebf214",
+        "filing_type": "Q3",
+        "filing_year": 2025,
+        "filing_period": "third_quarter",
+        "income": null,
+        "expenses": "150000.00",
+        "dt_posted": "2025-10-20T08:50:48-04:00",
+        "posted_by_name": "A Person",
+        "registrant": {
+          "id": 401003839,
+          "name": "MONDELEZ GLOBAL, LLC",
+          "contact_name": "A PERSON"
+        },
+        "client": {
+          "name": "MONDELEZ GLOBAL LLC"
+        },
+        "lobbying_activities": [
+          {
+            "general_issue_code": "FOO",
+            "general_issue_code_display": "Food Industry (safety, labeling, etc.)",
+            "description": "Issues related to food and nutrition policy, dietary guidelines, front of pack labeling, sugar reform, tax reform, trade and tariff policy, FDA preemption on labeling, ingredients, Generally Recognized as Safe designation.",
+            "lobbyists": [
+              {
+                "lobbyist": {
+                  "first_name": "A",
+                  "last_name": "PERSON"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "filing_uuid": "d6d7fc4a-ee68-4a61-86db-570a72af707a",
+        "filing_type": "Q4",
+        "filing_year": 2025,
+        "filing_period": "fourth_quarter",
+        "income": null,
+        "expenses": "330000.00",
+        "dt_posted": "2026-01-20T21:24:34-05:00",
+        "posted_by_name": "A Person",
+        "registrant": {
+          "id": 401003839,
+          "name": "MONDELEZ GLOBAL, LLC",
+          "contact_name": "A PERSON"
+        },
+        "client": {
+          "name": "MONDELEZ GLOBAL LLC"
+        },
+        "lobbying_activities": [
+          {
+            "general_issue_code": "FOO",
+            "general_issue_code_display": "Food Industry (safety, labeling, etc.)",
+            "description": "Issues related to food and nutrition policy, dietary guidelines, front of pack labeling, sugar reform, tax reform, trade and tariff policy, product education, FDA preemption on labeling, ingredients, Generally Recognized as Safe designation.",
+            "lobbyists": [
+              {
+                "lobbyist": {
+                  "first_name": "A",
+                  "last_name": "PERSON"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "filing_uuid": "49c3a196-18b0-422f-ab36-1b31cfe84da7",
+        "filing_type": "2A",
+        "filing_year": 2025,
+        "filing_period": "second_quarter",
+        "income": null,
+        "expenses": "180000.00",
+        "dt_posted": "2026-01-20T21:33:23-05:00",
+        "posted_by_name": "A Person",
+        "registrant": {
+          "id": 401003839,
+          "name": "MONDELEZ GLOBAL, LLC",
+          "contact_name": "A PERSON"
+        },
+        "client": {
+          "name": "MONDELEZ GLOBAL LLC"
+        },
+        "lobbying_activities": [
+          {
+            "general_issue_code": "FOO",
+            "general_issue_code_display": "Food Industry (safety, labeling, etc.)",
+            "description": "H.R.479 - Healthy SNAP Act of 2025: Provisions related to SNAP access and impact on consumers. Issues related to cannabis edibles, food and nutrition policy, dietary guidelines, front of pack labeling, sugar reform, trade and tariff policy, FDA preemption on labeling, ingredients, Generally Recognized as Safe designation, synthetic dyes, FDA chemical food additive restrictions & post-market safety",
+            "lobbyists": [
+              {
+                "lobbyist": {
+                  "first_name": "A",
+                  "last_name": "PERSON"
+                }
+              }
+            ]
+          },
+          {
+            "general_issue_code": "TAX",
+            "general_issue_code_display": "Taxation/Internal Revenue Code",
+            "description": "H.R.1 - One Big Beautiful Bill Act: Provisions related to Tax Policy. Issues related to U.S. trade policy.",
+            "lobbyists": [
+              {
+                "lobbyist": {
+                  "first_name": "A",
+                  "last_name": "PERSON"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "filing_uuid": "1b13a34d-e6b2-4388-a0f5-361434e6f362",
+        "filing_type": "4A",
+        "filing_year": 2025,
+        "filing_period": "fourth_quarter",
+        "income": null,
+        "expenses": "370000.00",
+        "dt_posted": "2026-04-20T14:52:37-04:00",
+        "posted_by_name": "A Person",
+        "registrant": {
+          "id": 401003839,
+          "name": "MONDELEZ GLOBAL, LLC",
+          "contact_name": "A PERSON"
+        },
+        "client": {
+          "name": "MONDELEZ GLOBAL LLC"
+        },
+        "lobbying_activities": [
+          {
+            "general_issue_code": "FOO",
+            "general_issue_code_display": "Food Industry (safety, labeling, etc.)",
+            "description": "Issues related to food and nutrition policy, dietary guidelines, front of pack labeling, sugar reform, tax reform, trade and tariff policy, product education, FDA preemption on labeling, ingredients, Generally Recognized as Safe designation.",
+            "lobbyists": [
+              {
+                "lobbyist": {
+                  "first_name": "A",
+                  "last_name": "PERSON"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "campbells": {
+    "count": 9,
+    "next": null,
+    "results": [
+      {
+        "filing_uuid": "9c0ef420-0144-4962-9f67-66ca2e471710",
+        "filing_type": "Q1",
+        "filing_year": 2025,
+        "filing_period": "first_quarter",
+        "income": "50000.00",
+        "expenses": null,
+        "dt_posted": "2025-04-21T15:17:27-04:00",
+        "posted_by_name": "A Person",
+        "registrant": {
+          "id": 314237,
+          "name": "INVARIANT LLC",
+          "contact_name": "A PERSON"
+        },
+        "client": {
+          "name": "THE CAMPBELL'S COMPANY"
+        },
+        "lobbying_activities": [
+          {
+            "general_issue_code": "AGR",
+            "general_issue_code_display": "Agriculture",
+            "description": "Educate Members and staff about The Campbell's Company business and economic footprint; Monitor the Farm Bill reauthorization process.",
+            "lobbyists": [
+              {
+                "lobbyist": {
+                  "first_name": "A",
+                  "last_name": "PERSON"
+                }
+              }
+            ]
+          },
+          {
+            "general_issue_code": "FOO",
+            "general_issue_code_display": "Food Industry (safety, labeling, etc.)",
+            "description": "Monitor and discuss proposals impacting the consumer packaged goods industry.",
+            "lobbyists": [
+              {
+                "lobbyist": {
+                  "first_name": "A",
+                  "last_name": "PERSON"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "filing_uuid": "547b7af5-322d-4611-acc6-878bdce36153",
+        "filing_type": "RR",
+        "filing_year": 2025,
+        "filing_period": "second_quarter",
+        "income": null,
+        "expenses": null,
+        "dt_posted": "2025-07-11T16:08:11-04:00",
+        "posted_by_name": "A Person",
+        "registrant": {
+          "id": 401105551,
+          "name": "CAPITOL 6 ADVISORS",
+          "contact_name": "A PERSON"
+        },
+        "client": {
+          "name": "THE CAMPBELLS COMPANY"
+        },
+        "lobbying_activities": [
+          {
+            "general_issue_code": "FOO",
+            "general_issue_code_display": "Food Industry (safety, labeling, etc.)",
+            "description": "Educate Members and staff about Campbell Soup Company business and economic footprint; monitor and discuss proposals impacting the consumer packaged goods industry.",
+            "lobbyists": [
+              {
+                "lobbyist": {
+                  "first_name": "A",
+                  "last_name": "PERSON"
+                }
+              }
+            ]
+          },
+          {
+            "general_issue_code": "TRD",
+            "general_issue_code_display": "Trade (domestic/foreign)",
+            "description": "Educate Members and staff about Campbell Soup Company business and economic footprint; monitor and discuss proposals impacting the consumer packaged goods industry.",
+            "lobbyists": [
+              {
+                "lobbyist": {
+                  "first_name": "A",
+                  "last_name": "PERSON"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "filing_uuid": "89b59fae-9606-4133-916d-106390f956e0",
+        "filing_type": "Q2",
+        "filing_year": 2025,
+        "filing_period": "second_quarter",
+        "income": "50000.00",
+        "expenses": null,
+        "dt_posted": "2025-07-16T08:46:16-04:00",
+        "posted_by_name": "A Person",
+        "registrant": {
+          "id": 314237,
+          "name": "INVARIANT LLC",
+          "contact_name": "A PERSON"
+        },
+        "client": {
+          "name": "THE CAMPBELL'S COMPANY"
+        },
+        "lobbying_activities": [
+          {
+            "general_issue_code": "AGR",
+            "general_issue_code_display": "Agriculture",
+            "description": "Educate Members and staff about The Campbell's Company business and economic footprint; Monitor the Farm Bill reauthorization process.",
+            "lobbyists": [
+              {
+                "lobbyist": {
+                  "first_name": "A",
+                  "last_name": "PERSON"
+                }
+              }
+            ]
+          },
+          {
+            "general_issue_code": "FOO",
+            "general_issue_code_display": "Food Industry (safety, labeling, etc.)",
+            "description": "Monitor and discuss proposals impacting the consumer packaged goods industry.",
+            "lobbyists": [
+              {
+                "lobbyist": {
+                  "first_name": "A",
+                  "last_name": "PERSON"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "filing_uuid": "f0d1d56f-11b8-4275-ae16-c0e97614322b",
+        "filing_type": "Q2",
+        "filing_year": 2025,
+        "filing_period": "second_quarter",
+        "income": "20000.00",
+        "expenses": null,
+        "dt_posted": "2025-07-21T15:26:31-04:00",
+        "posted_by_name": "A Person",
+        "registrant": {
+          "id": 401105551,
+          "name": "CAPITOL 6 ADVISORS",
+          "contact_name": "A PERSON"
+        },
+        "client": {
+          "name": "THE CAMPBELLS COMPANY"
+        },
+        "lobbying_activities": [
+          {
+            "general_issue_code": "FOO",
+            "general_issue_code_display": "Food Industry (safety, labeling, etc.)",
+            "description": "Educate Members and staff about Campbell Soup Company business and economic footprint; monitor and discuss proposals impacting the consumer packaged goods industry",
+            "lobbyists": [
+              {
+                "lobbyist": {
+                  "first_name": "A",
+                  "last_name": "PERSON"
+                }
+              }
+            ]
+          },
+          {
+            "general_issue_code": "TRD",
+            "general_issue_code_display": "Trade (domestic/foreign)",
+            "description": "Educate Members and staff about Campbell Soup Company business and economic footprint; monitor and discuss proposals impacting the consumer packaged goods industry",
+            "lobbyists": [
+              {
+                "lobbyist": {
+                  "first_name": "A",
+                  "last_name": "PERSON"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "filing_uuid": "12f000c9-4348-4dd5-9c99-9c980ddc7044",
+        "filing_type": "Q3",
+        "filing_year": 2025,
+        "filing_period": "third_quarter",
+        "income": "50000.00",
+        "expenses": null,
+        "dt_posted": "2025-10-20T15:01:25-04:00",
+        "posted_by_name": "A Person",
+        "registrant": {
+          "id": 314237,
+          "name": "INVARIANT LLC",
+          "contact_name": "A PERSON"
+        },
+        "client": {
+          "name": "THE CAMPBELL'S COMPANY"
+        },
+        "lobbying_activities": [
+          {
+            "general_issue_code": "AGR",
+            "general_issue_code_display": "Agriculture",
+            "description": "Educate Members and staff about The Campbell's Company business and economic footprint; Monitor the Farm Bill reauthorization process. Monitor agriculture-related provisions in P.L.119-21, the One Big Beautiful Bill Act.",
+            "lobbyists": [
+              {
+                "lobbyist": {
+                  "first_name": "A",
+                  "last_name": "PERSON"
+                }
+              }
+            ]
+          },
+          {
+            "general_issue_code": "FOO",
+            "general_issue_code_display": "Food Industry (safety, labeling, etc.)",
+            "description": "Monitor and discuss proposals impacting the consumer packaged goods industry.",
+            "lobbyists": [
+              {
+                "lobbyist": {
+                  "first_name": "A",
+                  "last_name": "PERSON"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "filing_uuid": "8442f50d-c1f1-4388-bf59-8d118d567ce3",
+        "filing_type": "Q3",
+        "filing_year": 2025,
+        "filing_period": "third_quarter",
+        "income": "60000.00",
+        "expenses": null,
+        "dt_posted": "2025-10-20T16:56:30-04:00",
+        "posted_by_name": "A Person",
+        "registrant": {
+          "id": 401105551,
+          "name": "CAPITOL 6 ADVISORS",
+          "contact_name": "A PERSON"
+        },
+        "client": {
+          "name": "THE CAMPBELLS COMPANY"
+        },
+        "lobbying_activities": [
+          {
+            "general_issue_code": "FOO",
+            "general_issue_code_display": "Food Industry (safety, labeling, etc.)",
+            "description": "Educate Members and staff about Campbell Soup Company business and economic footprint; monitor and discuss proposals impacting the consumer packaged goods industry",
+            "lobbyists": [
+              {
+                "lobbyist": {
+                  "first_name": "A",
+                  "last_name": "PERSON"
+                }
+              }
+            ]
+          },
+          {
+            "general_issue_code": "TRD",
+            "general_issue_code_display": "Trade (domestic/foreign)",
+            "description": "Educate Members and staff about Campbell Soup Company business and economic footprint; monitor and discuss proposals impacting the consumer packaged goods industry",
+            "lobbyists": [
+              {
+                "lobbyist": {
+                  "first_name": "A",
+                  "last_name": "PERSON"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "filing_uuid": "6499eb75-cca0-4f6f-920d-a9878a827f61",
+        "filing_type": "Q4",
+        "filing_year": 2025,
+        "filing_period": "fourth_quarter",
+        "income": "50000.00",
+        "expenses": null,
+        "dt_posted": "2026-01-20T16:38:27-05:00",
+        "posted_by_name": "A Person",
+        "registrant": {
+          "id": 314237,
+          "name": "INVARIANT LLC",
+          "contact_name": "A PERSON"
+        },
+        "client": {
+          "name": "THE CAMPBELL'S COMPANY"
+        },
+        "lobbying_activities": [
+          {
+            "general_issue_code": "AGR",
+            "general_issue_code_display": "Agriculture",
+            "description": "Educate Members and staff about The Campbell's Company business and economic footprint; Monitor the Farm Bill reauthorization process.",
+            "lobbyists": [
+              {
+                "lobbyist": {
+                  "first_name": "A",
+                  "last_name": "PERSON"
+                }
+              }
+            ]
+          },
+          {
+            "general_issue_code": "FOO",
+            "general_issue_code_display": "Food Industry (safety, labeling, etc.)",
+            "description": "Monitor and discuss proposals impacting the consumer packaged goods industry.",
+            "lobbyists": [
+              {
+                "lobbyist": {
+                  "first_name": "A",
+                  "last_name": "PERSON"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "filing_uuid": "a13a6050-dddc-4654-a3aa-49cfa26c9d32",
+        "filing_type": "Q4",
+        "filing_year": 2025,
+        "filing_period": "fourth_quarter",
+        "income": "60000.00",
+        "expenses": null,
+        "dt_posted": "2026-01-20T17:26:09-05:00",
+        "posted_by_name": "A Person",
+        "registrant": {
+          "id": 401105551,
+          "name": "CAPITOL 6 ADVISORS",
+          "contact_name": "A PERSON"
+        },
+        "client": {
+          "name": "THE CAMPBELLS COMPANY"
+        },
+        "lobbying_activities": [
+          {
+            "general_issue_code": "FOO",
+            "general_issue_code_display": "Food Industry (safety, labeling, etc.)",
+            "description": "Educate Members and staff about Campbell Soup Company business and economic footprint; monitor and discuss proposals impacting the consumer packaged goods industry",
+            "lobbyists": [
+              {
+                "lobbyist": {
+                  "first_name": "A",
+                  "last_name": "PERSON"
+                }
+              }
+            ]
+          },
+          {
+            "general_issue_code": "TRD",
+            "general_issue_code_display": "Trade (domestic/foreign)",
+            "description": "Educate Members and staff about Campbell Soup Company business and economic footprint; monitor and discuss proposals impacting the consumer packaged goods industry",
+            "lobbyists": [
+              {
+                "lobbyist": {
+                  "first_name": "A",
+                  "last_name": "PERSON"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "filing_uuid": "93f9cde7-a7c2-4cef-9dbe-ab7a89f21ed8",
+        "filing_type": "Q4",
+        "filing_year": 2025,
+        "filing_period": "fourth_quarter",
+        "income": "30000.00",
+        "expenses": null,
+        "dt_posted": "2026-01-20T21:54:23-05:00",
+        "posted_by_name": "A Person",
+        "registrant": {
+          "id": 12516,
+          "name": "DORSEY & WHITNEY LLP",
+          "contact_name": "A PERSON"
+        },
+        "client": {
+          "name": "CAMPBELL SCIENTIFIC"
+        },
+        "lobbying_activities": [
+          {
+            "general_issue_code": "AVI",
+            "general_issue_code_display": "Aviation/Airlines/Airports",
+            "description": "Mr. Flitton lobbied the house and senate regarding air traffic control systems and National Weather Service programs.",
+            "lobbyists": [
+              {
+                "lobbyist": {
+                  "first_name": "A",
+                  "last_name": "PERSON"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

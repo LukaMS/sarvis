@@ -10,6 +10,42 @@ Newest entry first.
 
 ---
 
+## 2026-12-22 — P7.40 Evidence (e): S-211 reports and US lobbying filings (done)
+
+Two new sources under `pipeline/src/sources/evidence/`: `s211-reports` and `us-lda` (D-199), and `pdf.ts` for reading PDFs. One new dependency in the pipeline (`unpdf`, MIT). No migration. Terms of both re-read today.
+
+| Check | `s211-reports` | `us-lda` |
+|---|---|---|
+| Local stack, full twice | 45 rows, then 0 | 22 rows, then 0 |
+| Hosted `--sample 10 --dry-run` | 29 valid, 0 invalid | 6 valid, 0 invalid |
+| Hosted `--sample 10`, then full | 29, then 86 written | 6, then 34 written |
+| Hosted full again | 0 written, 115 unchanged | 0 written, 40 unchanged |
+| Stored | 40 documents, 75 rows: labour 40, human rights 35 | 20 documents, 20 rows |
+
+- **Tests:** 2,233 pass; typecheck and Prettier are clean, ESLint is clean outside `.cache/`.
+- **`raw cleanup --dry-run`:** protects the newest full run of both. Database 154 MB, Storage 40 MB, as before.
+
+**Examples**
+
+| Company | Record |
+|---|---|
+| Metro, labour | "In 2025, while METRO identified risks, no confirmed case of forced or child labour was detected in its supply chain." |
+| Danone, labour | "No cases were identified related to child or forced labor in Danone's own workforce." |
+| Maple Leaf Foods, human rights | "The audits did not identify any adverse human rights impacts within our business activities." |
+| Leclerc, labour (French) | "En conséquence, aucune mesure de remédiation n'a été requise au cours de cette période." |
+| Lactalis, politics and tax | Hired ACG Advocacy in 2025: USD 50,000 in Q2 and in Q3, on "Dairy industry merger." |
+
+**Coverage** (SCORING_LIST): labour can be rated for 26 companies (was 6), human rights for 8 (was 0), politics and tax for 15 (was 13). An overall score is possible for 17 of the 40 (was 3), 5 of them gold companies. These are the companies' own words, so no company gained a signal: 10 still have none.
+
+**For the owner to know**
+- Dare and Old Dutch file scans without text, so they have no labour or human rights evidence.
+- Keurig Dr Pepper, Nortera and Nature's Path filed scans for 2025; their 2024 reports are used.
+- P7.51 (the credits) now also covers these two sources; LDA.gov requires a fixed sentence next to its data.
+
+**Next:** P7.41 (needs the owner's entries) or P7.42.
+
+---
+
 ## 2026-12-22 — P7.39 Evidence (c): SBTi climate targets and Competition Bureau findings (done)
 
 Two new sources under `pipeline/src/sources/evidence/`: `sbti` and `competition-bureau` (D-198). No new dependency and no migration. Terms of both re-read today, unchanged.
