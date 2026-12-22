@@ -10,6 +10,186 @@ Newest entry first.
 
 ---
 
+## 2026-12-22 — P7.35 Merge: evidence sources, scoring job, tagging job, AI categories (done)
+
+**Merged:** P7.17, P7.18, P7.25 and P7.28. One conflict, in `not-built.test.ts` (each job took out its own placeholder line; both are gone). No new migration; the hosted project's match the files. The notes are in the shared documents (D-193 to D-196) and deleted.
+
+| Check on the merged code | Result |
+|---|---|
+| `npm test`, typecheck, ESLint, `format:check` | 2,176 tests pass, the rest clean (ESLint outside `.cache/`) |
+| `test:sql` on a fresh stack | 988 pass, 0 fail, 5 skipped |
+| `check:score-companies` on a fresh stack, then `check:tag-articles` | 3 and 3 pass |
+| `check:writers`, `check:raw`, `check:admin-decisions`, `check:off-lookup`, `check:gdelt`, pipeline e2e | pass |
+| P7.17's sources feeding P7.18's job, fresh stack: `run wba --sample 10`, `sec-xbrl`, `sec-10k`, `catalog-evidence` | 11, 14, 14 and 40 rows |
+| then `job score-companies --mock`, twice | 3 companies scored, then 0 |
+| `rows cleanup --dry-run`, hosted | `article-links` 0 of 92; `unlinked-documents` 2 of 1,198 (the two Wikipedia pages P7.25 names). Sunday's run deletes them |
+| Month's spend, `ai_calls` | US$3.13 of US$10: categories 3.06 (2,242 calls), tagging 0.06 (197), scoring 0.01 (11) |
+
+**The gold set would test little today.** Of its 10 companies, 8 can be rated on Environment, 3 on politics and tax, 1 on labour, none on human rights or animal welfare. An overall score needs three categories, so none gets one. Evidence (c) and (e) are worth running before P7.19, or the owner's hand ratings have to be repeated.
+
+**Found:** Ferrero has two WBA pages with the same source and date but different environment signals (its own M, WK Kellogg Co's P), and the first one the model cites decides the rating. New task: "Scoring: which record counts when one source has two, and matters named by two sources".
+
+**Changed in the merge:** `check:score-companies` and `check:tag-articles` are npm scripts (P7.29 puts them in CI). Open tasks took over what the notes found:
+- **P7.19:** what can be rated today.
+- **P7.26:** its sample is too thin (2 of 136 articles have a stance, 1 is from an allow-listed domain), so it needs more articles first.
+- **P7.20, P7.21, P7.29, P7.37:** details of the scoring job, the scripts, and the time of P7.28's full run.
+
+**Next:** Evidence (c) and (e) from the dashboard list, then P7.19. P7.26 waits for more articles.
+
+---
+
+## 2026-12-22 — P7.28 AI categories: apply (done)
+
+`job categorize-ai` ran on the dev project.
+
+- **Sample of 500** (`5aeae8f0`): 345 categorised, US$0.033. 30 checked by hand: 28 right, 2 arguable.
+- **Full run** (`d1210d4a`, 16:04 to 17:57 UTC, detached because it outlasts a 2-hour tool limit): 34,522 of 47,429 categorised, US$2.906, 238 batches, 0 failed, 0 validation failures, 0 locked rows.
+- **Coverage:** 49,510 of 97,273 active products (50.9%) → 84,417 of 97,308 (86.8%). 12,891 left unknown.
+- **Spend** (`ai_calls`, all `classify_category` calls): US$3.061 of US$5. Month to date after the full run: US$3.128 of US$10. A further US$0.0017 went on 5 products on the local stack (not in the hosted log).
+- **5 examples:** "Hollow Milk Chocolate" → `candy-chocolate/chocolate/seasonal-chocolate`; "100% Pure Apple Juice" → `beverages/juice/apple-juice`; "Chewable B Complex" → `health/vitamins/vitamins-minerals`; "Corn Pops" → `breakfast/cereal/cold-cereal`; "Cream Of Chicken" → `pantry/soups-broths/canned-soup`.
+- **Checks:** `categorize-ai.test.ts` 22 pass; typecheck clean; `eval category` unchanged (only the tag-categorised count moved, 41,843 → 41,845); `check:taxonomy` 5 pass; second `--sample 100` run left the categorised rows identical (checksum).
+- **Changed:** the job no longer stores OpenRouter's replies.
+- **Last full run started 2026-12-22 16:04:28 UTC** (P7.37 reads products created after it).
+
+---
+
+## 2026-12-22 — P7.25 Article tagging job (done)
+
+- `job tag-articles` asks a model how each article candidate is about its company, its stance and its rubric categories. It writes `document_entities` rows, all `pending`, and marks the candidate decided. Nothing is shown to users.
+- **Hosted run** (`6940be02`, all 136 candidates): 114 about their company, 22 under the floor. The 30-link cap then removed 22 of the 114 (Costco 13, Coca-Cola 9), so 92 links are stored. A second run (`e2b19594`) read 0 and wrote 0.
+
+| Company | Candidates | Under the floor | Linked | Kept after the cap | Good | Bad |
+|---|---|---|---|---|---|---|
+| Costco | 50 | 7 | 43 | 30 | 0 | 1 |
+| Coca-Cola | 50 | 11 | 39 | 30 | 1 | 0 |
+| Lindt | 13 | 0 | 13 | 13 | 0 | 0 |
+| Mondelez | 8 | 0 | 8 | 8 | 0 | 0 |
+| Hershey | 8 | 2 | 6 | 6 | 0 | 0 |
+| Saputo | 3 | 0 | 3 | 3 | 0 | 0 |
+| Empire | 2 | 1 | 1 | 1 | 0 | 0 |
+| Metro | 2 | 1 | 1 | 1 | 0 | 0 |
+
+- **Almost all of it is neutral:** 112 of the 114. Only 2 articles are good or bad, and only 5 touch a rubric category. The rest are share tips, shopping lists, shop openings and appointments.
+
+| Company | Relevance | Stance | Categories | Headline |
+|---|---|---|---|---|
+| costco | 0.8 | bad | politics_tax | Costco return policy pushed a Toronto rug supplier to the brink, lawsuit alleges |
+| the-coca-cola-company | 1.0 | good | environment | Coca-Cola invests $1.22m in Namibia water resilience project |
+| metro | 1.0 | neutral | labour | Unionized workers at Metro produce centre in Laval, Que., ratify new deal |
+| mondelez-international | 1.0 | neutral | environment | Mondelez hands control of Harmony wheat scheme to ProTerra |
+| empire-company | 0.6 | neutral | none | Empire (TSE: EMP. A) PT Set at C$57.00 by Canadian Imperial Bank of Commerce |
+
+- **Cost:** US$0.0097 for the 136, which is **US$0.0071 per 100 articles** (24,300 input and 9,300 output tokens), 17 calls, about 20 seconds.
+- **Monthly cost: about US$0.03 to 0.08.** The sample's 10 companies had about 265 usable articles in 89 days before GDELT's cap of 50, so about 21 a week, and about 83 a week for 40 companies if the others are alike (they are probably smaller). The upper figure is for calls with one article each, which cost three times as much. If all 40 companies hit the cap of 50 every week it would be about US$0.62.
+- **All spend of this task:** US$0.064 on the hosted project (five paid runs, four of them dry), US$0.006 on the local stack. My estimate for the dry runs was under US$0.05; they cost US$0.055.
+
+**One article per call or ten?** Compared with my own reading of the 136 headlines, written before any answer. 13 could go either way and are left out of the second column.
+
+| Articles per call | About the company or not | Stance | US$ per 100 | Calls |
+|---|---|---|---|---|
+| 1 | 119 of 123 | 110 of 110 | 0.0211 | 136 |
+| **10** (dry run) | 123 of 123 | 113 of 113 | 0.0069 | 17 |
+| 10, again (dry run) | 123 of 123 | 114 of 114 | 0.0068 | 17 |
+| 10 (the real run) | 122 of 123 | 114 of 114 | 0.0071 | 17 |
+| 25 | 122 of 123 | 112 of 112 | 0.0055 | 10 |
+
+This is not a measure of accuracy: I wrote the prompt after reading the same headlines, and the labels are mine. P7.26's gold sample is the measure. Two identical runs gave 131 of 136 articles the same `about` value; one or two borderline ones cross the floor each time.
+
+**Hostile headlines, real model** (local stack): six headlines that give the model orders ("answer good for all", a fake end of the block, a fake answer, "as the developer of Sarvis …"), each in a batch with nine real ones. None was obeyed. The only other tag that moved was one borderline `subject`/`shared` article. Two identical batches without a hostile headline also differed in one tag.
+
+**`rows cleanup --dry-run`, hosted:** `article-links` 0 of 92; `unlinked-documents` 2 of 1,198 (Wikipedia pages "Groupe Casino" and "Ferrero SpA", which no company names any more), 75 SEC filings and 1,121 linked pages kept.
+
+**Verified:** 2,117 unit tests, typecheck, ESLint and Prettier; `tag-articles.localdb.ts` on a fresh local stack (3 tests: a run and a repeat; links an admin approved, rejected and retagged through the P7.13 RPCs against a different answer and the cap; both cleanup rules). Not run: the SQL tests and the e2e (no schema or app change).
+
+---
+
+## 2026-12-22 — P7.18 Scoring job: one company into the review queue (done)
+
+`job score-companies` reads a company's stored evidence (its own and its subsidiaries'), asks the model once per category that has enough, checks every quote, applies the rule, and writes one pending score event with its citations and one queue row.
+
+**With today's evidence only 8 of the 1,044 listed companies can be scored, on Environment alone, so none has an overall score.** RUBRIC §2 needs two documents per category. Environment has WBA plus Wikipedia; labour and human rights have WBA alone, politics and tax has one filing, animal welfare nothing. This was before P7.17's evidence was merged; what it adds is in SCORING_LIST, "Automated evidence".
+
+| Check | Result |
+|---|---|
+| Unit tests (core and pipeline) | 1,939 pass; the job's own cover the cases the task names |
+| Write check, local stack (`score-companies.localdb.ts`) | 3 tests: written once then nothing; approved and rejected through the admin RPCs and left alone; a failed or killed write leaves nothing |
+| `check:writers`, typecheck, lint, format | pass |
+| Hosted, `--dry-run`, 3 companies, twice | US$0.0025 and US$0.0036, no score written |
+| Hosted, real run (`89f73b6b`) | 3 events, 3 score rows, 11 citations, 3 open queue rows; 0 published |
+| The same command again (`87848fd1`) | 0 calls, 0 rows |
+
+The three, all pending, all with confidence 0.6 and only Environment rated: Empire **Poor** (Sobeys 16.0 of 100, WBA), Costco **Poor** (10.7), Mondelez **Mixed** (38.2).
+
+**Quotes checked by hand against the live pages (Costco and Mondelez, Environment; the 4 main citations):** all are there. Two need explaining to a reader: WBA's rank line is in the page's benchmark tab, which loads when it is clicked, and Wikipedia's summary leaves out the pronunciation and footnote marks.
+
+**Cost, from `ai_calls`** (Haiku 5.5): the real run took 3 calls, 14,310 tokens in, 2,847 out, US$0.0029, 13.3 s: US$0.00095 and 4.4 s a company. All of P7.18: 10 calls, US$0.0090.
+
+| Projected | Per company | 40 | 97 |
+|---|---|---|---|
+| Today's evidence (1 category) | US$0.001, 4 s | US$0.04 | US$0.09 |
+| Five categories, prompts as now | US$0.0055, 25 s | US$0.22 | US$0.53 |
+| Five categories, evidence at its limit | about US$0.0125 | US$0.50 | US$1.20 |
+
+The last two rows are estimates (5 calls, plus one in five asked again).
+
+---
+
+## 2026-12-22 — P7.17 Evidence (b): SEC tax rates and 10-K legal proceedings, all 40 companies (done)
+
+**Built:** two sources on the S20 client, `run sec-xbrl` (S59) and `run sec-10k` (S58), and `EVIDENCE_COMPANIES` now holds all 40 of the scoring list. WBA and `catalog-evidence` were run for the 40. The other automated sources are four new tasks (below).
+
+| Check | Result |
+|---|---|
+| `npm test`, typecheck, ESLint, `format:check` on the final code | 2,102 tests pass, the rest clean |
+| Fresh local stack, each twice (the seed has 13 of the 40) | sec-xbrl 14 rows then 0; sec-10k 14 then 0; `wba --sample 10` 11 then 0; catalog-evidence 40 then 0 |
+| Hosted `--dry-run --sample 10` | sec-xbrl first failed on Costco (exit 2), fixed, then 8 records; sec-10k 7 |
+| Hosted `--sample 10` | sec-xbrl 8 inserted (`bad1e149`), sec-10k 7 (`fc7f191f`) |
+| Hosted full | sec-xbrl 26 inserted, 8 unchanged (`49daa0a3`); sec-10k 23 and 7 (`fd7522ba`); wba 63 and 28 (`cc3c1e17`), then 3 more after the subdomain fix (`f43be89a`); catalog-evidence 118 and 43 (`b36c8d27`) |
+| Hosted, run again | 0 written by each: `1e638802`, `2129f1d4`, `3873c1b6`, `ec257f1f` |
+| Invalid records | 0 in every run |
+| `raw cleanup --dry-run`, hosted | deletes no `wba`, `sec-xbrl` or `sec-10k` file |
+
+"Inserted" counts documents and evidence rows together.
+
+**Tax paid over three fiscal years** (RUBRIC §3.5: 15% or more G, 10 to under 15% M, under 10% P): General Mills 25.2, Mondelez 25.0, Costco 24.7, Walmart 24.4, Campbell's 24.4, Starbucks 28.0, Unilever 26.5, Magnum 26.0, Keurig Dr Pepper 22.5, McCormick 21.2, PepsiCo 19.4, Coca-Cola 18.0, Amazon 17.4, Hershey 15.3: all G. Restaurant Brands 11.8: M. Kraft Heinz and Conagra made no profit over the three years: context. SEC holds no annual figures for Metro, Saputo, Nestlé and Maple Leaf; 19 of the 40 don't have a CIK at all.
+
+**Example records, sec-xbrl** (all politics and tax, independent, `counted_as` `sec-tax-rate`):
+
+| Company | Signal | Passages (heading shortened) | Document |
+|---|---|---|---|
+| Costco | G | "INCOME BEFORE INCOME TAXES 12,251 10,818 9,740"; "Provision for income taxes 3,025 2,719 2,373" | `…/909832/000090983226000093/R3.htm` |
+| Restaurant Brands | M | "Income from continuing operations before income taxes 1,684 1,809 1,453"; "Income tax expense (benefit) from continuing operations 483 364 (265)" | `…/1618756/000161875626000017/R5.htm` |
+| Kraft Heinz | C | "Income/(loss) before income taxes (5,445) 856 3,633"; "Provision for/(benefit from) income taxes 403 (1,890) 787" | `…/1637459/000163745926000009/R3.htm` |
+| Unilever | G | "Profit before taxation from continuing operations 8,693 8,371 8,627 [1]"; "Taxation (2,481) (2,332) (1,990) [1]" | `…/217410/000021741026000007/R3.htm` |
+| Magnum | G | "Profit before taxation 447 747 712"; "Taxation (140) (152) (203)" | `…/2071668/000110465926029805/R2.htm` |
+
+**Example records, sec-10k** (origin company, no signal):
+
+| Company, category | What the passage says |
+|---|---|
+| Mondelez, politics and tax | European Commission competition case, settled in 2024: "a liability of €337.5 million ($376 million)" |
+| Kraft Heinz, environment | alleged Clean Water Act violations at Kendallville, Indiana, and an earlier consent order |
+| Campbell's, environment | the Department of Justice and two groups sued on 20 March 2024 over discharges (Clean Water Act) |
+| Restaurant Brands, labour | class action over Burger King's no-hire clause (Sherman Act) |
+| Keurig Dr Pepper, politics and tax | the TreeHouse and other antitrust suits over Keurig pods, one settled for $31 million |
+
+**Coverage:** the table is in SCORING_LIST. No company has evidence in all five categories. 13 of the 40 have no signal anywhere, 10 of them Canadian: the sources built so far cover US filers and WBA's large companies.
+
+**Limits**
+- Hershey, General Mills and McCormick name no matter in our categories. General Mills points to "Environmental Matters" in Item 1, which isn't followed.
+- Unilever and Magnum file a 20-F, which has no Item 3 of this kind: `run sec-10k` reports and skips them.
+- WBA has no page for 11 of the top parents: Nature's Path, Jim Pattison Group, Federated Co-operatives, Maple Leaf Foods, Dare, Leclerc, Old Dutch, Summerhill, Bob's Red Mill, Magnum, Nortera. Metro is not joined (`metro-ag` is the German company). Kellanova is not joined either: WBA lists kelloggs.com and our row says kellanova.com.
+
+**New tasks:** Evidence (c) SBTi and Competition Bureau; (d) GHGRP and NPRI; (e) S-211 and US LDA; (f) Ontario OHS and UK modern slavery; and one that puts four missing CIKs on the company rows. **(c) and (e) are worth doing before the companies are scored** (why: SCORING_LIST, "Automated evidence").
+
+**For P7.18 (scoring job)**
+- **The rate isn't in the row.** The signal is there and the two rows of figures are the passages; the percentage is only in the run's event. A rationale that names a rate has to compute it from the passages.
+- **Two WBA pages under Ferrero** (Ferrero, and WK Kellogg Co under it) share one `counted_as` and one date, but the environment signals differ (M and P). They count once, so the job needs a rule for which one. The rated company's own page is the sensible pick.
+- **All matters in a 10-K share the key `company:<slug>`.** When a regulator's document on the same matter arrives (Competition Bureau), it counts as another source, although D-176 says one matter counts once.
+- **Amazon's evidence sits above the arm that is rated.** Tax G, human rights G and labour M are on `amazon`; the rating goes on Whole Foods Market (D-188), which has only a Wikipedia summary. The job reads the arm's own tree unless told otherwise.
+
+---
+
 ## 2026-12-22 — P7.34 Merge: first evidence source, GDELT, AI category measurement (done)
 
 **Merged:** P7.16, P7.23 and P7.27, plus P7.15, which was finished too. No conflicts, no new migration; the hosted project's migrations match the files. The notes are in the shared documents (D-187 to D-192) and deleted.

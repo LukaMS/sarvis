@@ -2,30 +2,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { main, parseCliArgs } from './cli.ts';
-import type { ServiceClient } from './db/client.ts';
-import { NotBuiltYetError } from './errors.ts';
-import { createJob, listJobNames } from './jobs/index.ts';
 import type { Logger } from './log.ts';
-
-/** No placeholder may touch the database: any use of this client throws. */
-const noDb = new Proxy({} as ServiceClient, {
-  get() {
-    throw new Error('A placeholder used the database.');
-  },
-});
 
 afterEach(() => vi.restoreAllMocks());
 
 describe('registered, not built yet', () => {
-  it.each([
-    ['score-companies', 'P7.18'],
-    ['tag-articles', 'P7.25'],
-  ])('job %s names its task', (name, task) => {
-    expect(listJobNames()).toContain(name);
-    expect(() => createJob(name, noDb)).toThrow(NotBuiltYetError);
-    expect(() => createJob(name, noDb)).toThrow(`job ${name} is not built yet (${task}).`);
-  });
-
   it.each([
     ['company_scores', 'P7.19'],
     ['article_tags', 'P7.26'],

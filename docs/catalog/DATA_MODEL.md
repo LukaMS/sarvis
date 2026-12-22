@@ -456,7 +456,7 @@ bigint id · `document_id` (delete restricted) · `company_id` · `category` (th
 
 **`article_candidates`** (P7.33, D-186): an article found for a company that the tagging job hasn't decided. RLS **admin** (read; the service role writes). No user read touches it.
 
-bigint id · `document_id` · `company_id` · `outcome` null (`linked`, `not_relevant`) · `decided_at` null · `relevance` numeric(3,2) null · `ai_call_id` null · +prov (how it was found). Unique on `(document_id, company_id)`. Decided rows stay.
+bigint id · `document_id` · `company_id` · `outcome` null (`linked`, `not_relevant`) · `decided_at` null · `relevance` numeric(3,2) null · `ai_call_id` null · +prov (how it was found). Unique on `(document_id, company_id)`. Decided rows stay, until their document is purged. `linked` means the article passed the relevance floor (P7.25): the 30-link cap or a cleanup may have removed its link since.
 
 When a company is merged (`companies.merged_into_id` is set), a trigger moves its rows in these two tables to the survivor. Other tables are the merge's own work: `brand-fix`'s `COMPANY_LINKS` lists them, and a new table that references `companies` needs a line there.
 

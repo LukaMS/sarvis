@@ -59,7 +59,7 @@ export const LIST_SIZE = 40;
  * Groups whose rating goes on the arm that sells the products (owner, 2026-12-21; SCORING_LIST, "Score on the
  * arm"), so the arm's news is what counts. The top parent is what admin_scoring_targets() gives.
  */
-const SCORED_ON: Readonly<Record<string, string>> = {
+export const SCORED_ON: Readonly<Record<string, string>> = {
   'wittington-investments-ca': 'loblaw-companies',
   'george-weston-limited': 'loblaw-companies',
   'jim-pattison-group': 'pattison-food-group',

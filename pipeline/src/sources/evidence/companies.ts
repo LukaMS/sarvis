@@ -1,5 +1,5 @@
 // Whose evidence is collected: the companies on the scoring list (SCORING_LIST.md) and the companies
-// they control. Until P7.15 applies the list's corrections, only the companies marked `ready`.
+// they control.
 import type { ServiceClient } from '../../db/client.ts';
 import { from, selectIn } from '../../db/query.ts';
 import { DatabaseError } from '../../errors.ts';
@@ -20,11 +20,37 @@ export const EVIDENCE_COMPANIES: readonly string[] = [
   'saputo',
   'agropur',
   'natures-path',
-  // Also `ready`:
+  // The other 30, in the list's order:
+  'wittington-investments-ca',
+  'walmart',
+  'jim-pattison-group',
+  'pepsico-2',
+  'nestle-ch',
+  'kraft-heinz-2',
+  'mars-incorporated',
+  'ferrero-spa',
+  'general-mills-us',
+  'federated-co-operatives',
+  'amazon',
+  'maple-leaf-foods',
+  'campbells',
+  'dare-foods',
   'biscuits-leclerc',
+  'lactalis',
+  'mccormick-and-company',
+  'unilever-2',
   'grupo-bimbo',
+  'danone-es',
+  'fairfax-financial',
   'conagra-brands-inc',
+  'starbucks',
+  'old-dutch-foods',
+  'summerhill-market',
   'bobs-red-mill',
+  'restaurant-brands-international',
+  'the-magnum-ice-cream-company',
+  'nortera',
+  'keurig-dr-pepper',
 ];
 
 export interface EvidenceCompany {

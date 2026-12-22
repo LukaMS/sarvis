@@ -22,17 +22,33 @@ function decodeEntities(text: string): string {
   });
 }
 
+/** Out of the text altogether: comments, scripts, styles, drawings, and an SEC filing's hidden facts. */
+function visible(html: string): string {
+  return html
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<(script|style|svg|head|ix:header)\b[\s\S]*?<\/\1\s*>/gi, ' ')
+    .replace(/<\/?(a|abbr|b|code|em|font|i|small|span|strong|sub|sup|u|ix:[a-z]+)\b[^>]*>/gi, '');
+}
+
+const plain = (html: string): string =>
+  decodeEntities(html.replace(/<[^>]+>/g, ' '))
+    .replace(/\s+/g, ' ')
+    .trim();
+
 /**
  * HTML as a reader sees it: scripts, styles, comments and drawings out, inline tags joined ("18<span>/100"
  * reads "18/100"), every other tag a space, entities decoded once, whitespace collapsed.
  */
 export function textOfHtml(html: string): string {
-  const plain = html
-    .replace(/<!--[\s\S]*?-->/g, ' ')
-    .replace(/<(script|style|svg|head)\b[\s\S]*?<\/\1\s*>/gi, ' ')
-    .replace(/<\/?(a|abbr|b|code|em|font|i|small|span|strong|sub|sup|u)\b[^>]*>/gi, '')
-    .replace(/<[^>]+>/g, ' ');
-  return decodeEntities(plain).replace(/\s+/g, ' ').trim();
+  return plain(visible(html));
+}
+
+/** The same text cut at its block tags: paragraphs, cells and headings, each word for word in it. */
+export function textBlocks(html: string): string[] {
+  return visible(html)
+    .split(/<\/?(?:div|p|table|tr|td|th|li|ul|ol|h[1-6]|br|hr)\b[^>]*>/gi)
+    .map(plain)
+    .filter((t) => t !== '');
 }
 
 /** Throws unless every passage stands word for word in `text`. */

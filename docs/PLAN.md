@@ -257,87 +257,14 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - The Phase 4 rules (idempotent, decisions don't get overwritten, gold sets are real data split into tune and test halves), the Phase 5 rules (admin writes go through audited RPCs; the admin look; tests never decide real rows) and the Phase 6 rules for workflows and purges (in `docs/PLAN_ARCHIVE.md` once Phase 6 closes) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P7.17 Evidence (b): the other automated sources
-- **Slice:** evidence.
-- **Goal:** each of the five categories has automated evidence for the scoring list, wherever P7.3 found a source.
-- **Deps:** P7.16, P7.34, P6.16.
-- **In:**
-  - The remaining automated sources from P7.3, each built as P7.16's was: terms re-read on the day, SOURCES updated, a sample, then the first 40 companies.
-  - One session holds about two sources. If P7.3 listed more than three automated sources, add a task per further pair before starting, and keep this one to the first two.
-  - All 40 are `ready` since P7.15, but `EVIDENCE_COMPANIES` (`companies.ts`) still names only the first 14: add the other 26 top parents, then run `run wba --mode full` and `job catalog-evidence` for them. GDELT's sample order (`READY`) needs no change.
-  - A coverage table for SCORING_LIST: for each of the 40 companies and each category, how many independent documents exist. A category with no automated source gets manual evidence (the Manual entry page, P5.14) or stays unrated.
-- **Out:** sources P7.3 marked manual only or avoid.
-- **Files:** `pipeline/src/sources/evidence/`, `pipeline/src/db/writers/evidence.ts`, `pipeline/src/db/writers/evidence.test.ts`, `docs/notes/P7.17.md`.
-- **Model:** opus
-- **Verification:** per source, the P7.16 checks (recorded responses, a second run that writes 0, sample counts and 5 records); the coverage table; Storage and DB sizes against BUDGET.
-
-### [ ] P7.18 Scoring job: one company into the review queue
-- **Slice:** scoring.
-- **Goal:** `job score-companies` turns a company's stored evidence into five cited category ratings and an overall score, pending review, with its cost logged.
-- **Deps:** P7.2, P7.7, P7.10, P7.16, P7.34, P6.16.
-- **In:**
-  - A derived job (the P4.7 runner). It takes the next companies from `admin_scoring_targets` that have evidence and no pending or current score for this rubric version and evidence set (a hash of the documents offered, kept in the score rows' provenance), or `--company <slug>`. Four groups are rated on their arm (SCORING_LIST, D-188). `--sample N`; `--dry-run` calls the model and writes no catalog row; `--mock` calls nothing; `--out <dir>` saves the answers for the gold runs.
-  - Per category: pick the passages (the company's and its subsidiaries', the most independent and newest first, inside a token budget), build the prompt (P7.7), call the module (P7.2), validate, run the citation check and compute the confidence. A category with too little evidence makes no call.
-  - One transaction per company: the `company_scores` rows (`pending`, `method = ai`, the model, the prompt version, the rubric, `ai_call_id`, confidence), their `score_citations`, the overall row from the roll-up, and one `review_queue` row. Per D-178 (P7.10): the `score_events` row first, `event_id` on every score row, and the queue row on the event (`item_table = 'score_events'`); the pipeline's queue writer (`review.ts`) maps only `company_scores` today. Nothing is approved here (D-006).
-  - Decisions stand: a company whose last event an admin rejected isn't scored again until its evidence set changes, and a published score is never touched (a new event is a new pending version).
-  - No partial company: the event is written only when every category either scored or was skipped for evidence. A `budget_blocked` call stops the batch with exit code 2.
-  - The first real runs: 3 `ready` companies, with tokens, dollars and seconds per company, and the projected cost of 40 and of 97.
-- **Out:** publishing (the owner, P7.20). The second run and the agreement numbers (P7.19). Re-scoring (P7.21).
-- **Files:** `pipeline/src/jobs/score-companies.ts`, `pipeline/src/jobs/score-companies.test.ts`, `pipeline/src/jobs/score-companies.localdb.ts`, `pipeline/src/ai/`, `pipeline/src/db/writers/scoring.ts`, `pipeline/src/db/writers/review.ts`, `pipeline/src/db/writers/review.test.ts`, `packages/core/src/scoring/`, `docs/notes/P7.18.md`.
-- **Model:** opus
-- **Verification:** unit tests on the mock (five categories; a skipped category; a failed citation dropped; a blocked call; a rejected company skipped; a second run that writes nothing); the write check on the local stack; on the hosted project `--dry-run` for 3 companies, then the real run: the rows and queue rows, 2 categories whose quotes are checked by hand against the source pages, and the cost per company from `ai_calls`.
-
-### [ ] P7.25 Article tagging job
-- **Slice:** articles.
-- **Goal:** each candidate article gets a relevance and a stance for its company, pending review, at a known cost.
-- **Deps:** P7.2, P7.13, P7.23, P7.34, P6.16.
-- **In:**
-  - `job tag-articles`: for each untagged candidate, a call (or a small batch per call, if a test shows that costs no accuracy) with the headline, the feed's description when the raw file has one, the publisher, and the company's name and brands, all as quoted material. The answer: whether the article is about this company (relevance 0 to 1), the stance toward it (`good`, `bad`, `neutral`), the rubric categories it touches. No model-written text is shown to users. `purpose = 'tag_document'`.
-  - Everything is written `pending` in this task: `document_entities` rows with `method = ai`, the model, the prompt version and `ai_call_id`. A candidate under a relevance floor isn't written at all (it is counted), so the table holds only plausible links.
-  - The D-070 cap, at write time and as a `rows cleanup` rule: at most 30 links per company or brand, the most relevant and then the newest kept; a link a person approved, rejected or hid is never removed by it. And the rule for `documents` nothing links to (no entity, citation, `company_evidence`, undecided `article_candidates` row, certification, rating, event or company) after 30 days.
-  - A headline is third-party text: delimited and schema-checked, and a headline that addresses the model changes nothing (tested).
-  - Many Costco and Coca-Cola candidates are investor notes and shopping lists (domains in PROGRESS, P7.23): about the company, but in no rubric category. Empire's and one of Metro's are about something else.
-  - Cost: tokens and dollars per 100 articles on a sample of 200 (P7.23 left 136 candidates; take all if there are fewer than 200), and the monthly cost at the measured weekly volume.
-- **Out:** showing anything (P7.26). The schedule (P7.29).
-- **Files:** `pipeline/src/jobs/tag-articles.ts`, `pipeline/src/jobs/tag-articles.test.ts`, `pipeline/src/jobs/tag-articles.localdb.ts`, `pipeline/src/rows/`, `packages/core/src/articles/`, `packages/core/src/index.ts`, `docs/notes/P7.25.md`.
-- **Model:** opus
-- **Verification:** unit tests on the mock (relevant, irrelevant, under the floor, the cap with a decided row kept, an injection headline, a second run that tags nothing); the write check on the local stack; the 200 on the hosted project: rows by stance, candidates dropped under the floor, the cost; `rows cleanup --dry-run` counts.
-
-### [ ] P7.28 AI categories: apply
-- **Slice:** ai-categories.
-- **Goal:** the products the rules left out get a category from the model, where P7.27 proved it safe.
-- **Deps:** P7.27, P7.34.
-- **In:**
-  - P7.27 passed: 96.2% on the test half (50 of 52), 76.5% answered. Expect about US$2.50 and 80 minutes for the full run: `job categorize-ai --run-budget 4.5` (the default of US$0.25 stops early).
-  - **Before the run:** the stored replies would add about 50 MB to Storage for 13 months (BUDGET §5). Decide, for example, on a shorter retention for them.
-  - Look hardest at `prepared-meals` in the hand check: 2 of the 3 wrong gold answers.
-  - Run `job categorize-ai` in batches under a per-run budget, at most US$5 in total across P7.27 and this task (the job refuses past it). `category_rule = 50`. `categorize-tags` already replaces an AI category when OFF tags map and never a manual one; `categorize-names` leaves it alone; a locked field is never written.
-  - Resumable: the job reads only products with no category, so a stopped run continues.
-  - The bulk-write rules (Phase 4): batches that don't time out, dead tuples and table size afterwards, a vacuum if needed, the budget check.
-  - Record the time of the last full run: products that arrive after it are P7.37's.
-- **Out:** new products from the daily OFF delta (P7.37).
-- **Files:** `pipeline/src/jobs/categorize-ai.ts`, `pipeline/src/jobs/categorize-ai.test.ts`, `docs/catalog/TAXONOMY.md`, `docs/notes/P7.28.md`.
-- **Model:** sonnet
-- **Verification:** a sample of 500 first, 30 of them checked by hand; then the run: products categorised and left unknown, the share of active products with a category before and after, the spend from `ai_calls` (under US$5); `npm run --silent pipeline -- eval category`; `check:taxonomy`; a second run with a small `--sample` changes no product that has a category (a full second run would pay about US$0.60 to ask about the "unknown" ones again).
-
-### [ ] P7.35 Merge: evidence sources, the scoring job, the tagging job and AI categories
-- **Slice:** merge.
-- **Goal:** P7.17, P7.18, P7.25 and P7.28 are on `main` together, with their records in the shared documents.
-- **Deps:** P7.17, P7.18, P7.25, P7.28.
-- **Origin:** the parallel plan (D-180).
-- **In:** the steps under **Merge tasks** in "How this file works".
-- **Out:** new features. A gap it finds becomes a task.
-- **Load:** high memory
-- **Parallel:** no
-- **Model:** opus
-- **Verification:** `typecheck`, `lint`, `test` and `test:sql` on the merged code; the write checks of P7.18 and P7.25 on a fresh local stack; `rows cleanup --dry-run` and `job score-companies --mock` run; the month's spend from `ai_calls` against the cap. No finished `cc/*` branch is left unmerged, `docs/notes/` is empty, and the push's `CI` is green.
-
 ### [ ] P7.19 🟡 Score gold set: the owner's ratings, two runs, agreement
 - **Slice:** scoring.
 - **Goal:** know how far the scorer agrees with a person and with itself, per category, before any score is published.
 - **Deps:** P7.17, P7.18, P7.35, P6.16.
 - **🟡 Owner action:** rate the 10 gold companies (P7.5) by hand, Good, Mixed, Poor or "not enough evidence" in each category, from the same evidence the job sees and before seeing its answers. About 10 minutes a company.
 - **In:**
+  - **What can be rated today** (SCORING_LIST, "Automated evidence"): of the 10, Environment for 8 (not Metro and Nature's Path), politics and tax for Mondelez, Coca-Cola and Hershey, labour for Costco, human rights and animal welfare for none. An overall score needs three categories, so none of the 10 gets one. The dashboard tasks Evidence (c) and (e) add documents: if they aren't done, say so to the owner before they rate, because a rating given on this evidence has to be repeated on more.
+  - `--company` takes the 10 slugs with commas; give each run its own `--out` folder. A saved file has the evidence, the answer, the checked result and, where the wording was asked again, `firstAnswer`.
   - The pack and the saved answers stay in the work folder's `.cache/`: give the owner the full path.
   - An evidence pack per company for the owner: the passages per category with their sources, as a local file under `.cache/` (third-party text stays out of the public repository) or an evidence-only mode of the P7.11 screen that hides the scores. Say which.
   - The owner's labels go in `docs/catalog/gold/company_scores.csv` (company slug, category, rating, note, date), with a README entry.
@@ -354,7 +281,9 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Goal:** the owner's rule goes live at a relevance threshold that was measured.
 - **Deps:** P7.14, P7.25, P7.35, P6.16.
 - **In:**
-  - Label 150 tagged pairs from P7.25's sample (company, headline, link): is it about this company, and the stance. Stratified by relevance band and by how ambiguous the name is. `docs/catalog/gold/article_tags.csv`, split into tune and test halves like the other gold sets.
+  - **P7.25's sample is too thin for this:** 136 pairs, of which 2 have a stance and 1 comes from an allow-listed domain (`cbc.ca`, under the floor). Stance agreement can't be measured on it, and the show rule would show nothing. First get articles for the other 30 companies (`run gdelt`, after the dashboard task "GDELT: measure its volume again"; then `job tag-articles`), and choose some candidates for conflict. If GDELT can't supply them, measure "about this company" only, leave stance unmeasured and say so.
+  - Draw the pairs from `article_candidates` joined to `documents`: that includes the ones under the floor and those the cap removed. `askArticles` and `readTagAnswers` are the functions to measure. Relevance has five values (D-195), so the threshold is a choice between them.
+  - Label 150 tagged pairs (company, headline, link): is it about this company, and the stance. Stratified by relevance band and by how ambiguous the name is. `docs/catalog/gold/article_tags.csv`, split into tune and test halves like the other gold sets.
   - `eval article_tags`: precision and recall of "about this company" by threshold, with intervals, and stance agreement. Pick the threshold on the tune half for at least 95% precision and report the test half.
   - The rule (owner, 2026-12-15): a link is approved by rule (`decision_method = auto`) when its stance is `neutral`, its domain is on the allow-list (P7.4) and its relevance is at or over the threshold. A `good` or `bad` link goes to the review queue, from any domain. A `neutral` link from a domain off the list stays `pending` and isn't queued.
   - If the test half is under 95%, the rule stays off, every link stays pending, and the gap is a task.
@@ -385,7 +314,7 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
   - Run `job score-companies` for the 10, in the categories P7.19 cleared.
   - The owner approves, edits or rejects each one on `/admin/review/score/<company>`. A session never approves a real score.
   - After the review, on the hosted project: the company pages, and a product page per company, show the rating with its sources and date on web and Android, and a subsidiary shows "Rated as part of". Count the products that now show a rating.
-  - Report: approved, edited and rejected per category; the owner's minutes per company; the cost per company; whatever the screen made hard, as tasks.
+  - Report: approved, edited and rejected per category; the owner's minutes per company; the cost per company (from the run's `company_scored` events: the review screen leaves out a call that was asked again); whatever the screen made hard, as tasks.
 - **Out:** the rest of the list (P7.22).
 - **Files:** `docs/PROGRESS.md`, `docs/catalog/SCORING_LIST.md`.
 - **Load:** high memory
@@ -400,6 +329,7 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **In:**
   - The P7.6 rule in the job: a company is due when the evidence set of one of its categories changed, the rubric version changed, or its published score is past the age limit. `job score-companies --due` scores only those. A due company keeps its published rating until the new event is reviewed.
   - A new event that says the same thing (the same ratings on the same citations) is recorded as checked and not queued: the reviewer isn't asked to approve an unchanged rating.
+  - A real run deletes events that have no queue row and no decided row (a killed run left them, D-194), so an event recorded as checked must be told apart from those. A company where no quote held writes nothing and is asked again on every run: stop that too.
   - What users see while a rating is old: the stale wording from P7.9, checked on an aged fixture.
   - The D-070 rule in `rows cleanup`: per company and category, keep the published version and the one before it, with their citations. Never delete a pending event, the current or previous published version, or the last rejected event (the job reads it to avoid queuing the same thing again). As every purge (Phase 6): a `--dry-run` count, batches, and a test that a decided row survives.
   - `ai_calls` rows and stored model responses after 13 months (DATA_MODEL §3.8, §5): add both rules if nothing purges them.
@@ -419,7 +349,7 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
   - The secret `OPENROUTER_API_KEY` and the repository variable `OPENROUTER_MONTHLY_CAP_USD=10`, set from `.env` with `gh` and never printed. From then the budget monitor measures the OpenRouter line (D-161). A `budget_blocked` job ends with a clear message and leaves the alarm to the monitor; it doesn't open a failure issue.
   - GDELT is slow and often refuses (P7.23: 28 minutes for 10 companies), and a runner has no saved answers to go on from: give its job a timeout, count the minutes, and expect some weekly runs to fail. First see what "GDELT: measure its volume again" found.
   - Rows in the stale-schedule table (`pipeline/src/budget/stale.ts`): GDELT 15 days, the feeds 2 days, re-scoring 62 days.
-  - CI: the module's Deno check (P7.1) and the AI write checks (P7.2, P7.18, P7.25) and `check:gdelt` in the `local-stack` job, each with an npm script. No real call in CI: `ci.yml` has no key.
+  - CI: the module's Deno check (P7.1) and the AI write checks (P7.2, P7.18, P7.25) and `check:gdelt` in the `local-stack` job, each with an npm script (`check:score-companies` and `check:tag-articles` exist since P7.35). No real call in CI: `ci.yml` has no key.
   - Proof by dispatch (Phase 6): one dispatch per new job with its run URL and rows, and a second that writes nothing.
   - RUNBOOK: what to do when the cap is reached, the key's credit runs out, or a model is retired.
 - **Out:** the daily AI categoriser (P7.37). Receipts.
@@ -437,8 +367,8 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
   - If P7.28 was not applied (P7.27's test half under 95%): tick this task as not applied, with the reason, and tell the owner that new products stay at about 20%.
   - **Measured 2026-12-21:** of 228 products added from 16 to 21 December, 182 (80%) have no category: 28 got one from OFF's tags, 18 from a name rule. `categorize-names` works; only 66 of its 221 rules are applied, because the others missed 95% ("Hot Italian Sausage" and "Russet Potatoes" match only dropped rules). Don't loosen them.
   - Run `job categorize-ai` with P7.28's model, prompt and filter, as its own job in `Pipeline OFF` after `chain derived`, not inside the chain: `runChain` stops at the first job that fails, and an AI failure must not stop `price-bounds`.
-  - **Only new products.** The job reads every product with no category, so a daily run would pay again for each one it answered "unknown". Add an option that reads only products created since its last completed run (the first time, since P7.28's run). A failed or `budget_blocked` run leaves its products to the next one.
-  - **Cost:** about 900 products a month. At P7.28's worst case (US$5 for 47,613) that is about US$0.10 a month. Proposed limits: US$0.05 a run and US$0.50 a month, inside the US$10 cap. If the measured cost doesn't fit, stop and ask the owner. This spend doesn't count towards the one-off's US$5, but the job adds up every `classify_category` call ever made and stops at US$4.90: change that check (D-192).
+  - **Only new products.** The job reads every product with no category, so a daily run would pay again for each one it answered "unknown". Add an option that reads only products created since its last completed run (the first time, since P7.28's full run started: 2026-12-22 16:04:28 UTC). 12,891 products were left unknown then. A failed or `budget_blocked` run leaves its products to the next one.
+  - **Cost:** about 900 products a month. P7.28 paid US$2.91 for 47,429, so that is about US$0.06 a month. Proposed limits: US$0.05 a run and US$0.50 a month, inside the US$10 cap. If the measured cost doesn't fit, stop and ask the owner. This spend doesn't count towards the one-off's US$5, but the job adds up every `classify_category` call ever made (US$3.06 so far) and stops at US$4.90: change that check (D-192).
   - The Phase 6 workflow rules and P7.29's `budget_blocked` handling; a row in the stale table (`pipeline/src/budget/stale.ts`), 2 days.
 - **Out:** asking again about "unknown" products, a new model or prompt, changing the name rules.
 - **Files:** `pipeline/src/jobs/categorize-ai.ts`, `pipeline/src/jobs/categorize-ai.test.ts`, `pipeline/src/cli.ts`, `pipeline/src/budget/stale.ts`, `pipeline/src/budget/stale.test.ts`, `.github/workflows/pipeline-off.yml`, `pipeline/test/`, `docs/`.
@@ -921,6 +851,11 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P7.27 AI categories: measure on the gold sample
 - [x] P7.23 GDELT: articles for the scoring list
 - [x] P7.34 Merge: first evidence source, GDELT and the AI category measurement
+- [x] P7.17 Evidence (b): the other automated sources
+- [x] P7.18 Scoring job: one company into the review queue
+- [x] P7.25 Article tagging job
+- [x] P7.28 AI categories: apply
+- [x] P7.35 Merge: evidence sources, the scoring job, the tagging job and AI categories
 
 ## Added via Control Center
 
@@ -929,3 +864,10 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [ ] Let BBFAW and Mercy For Animals scores be entered as external ratings
 - [ ] GDELT: measure its volume again before the weekly runs depend on it
 - [ ] GDELT: a dropped connection to robots.txt shouldn't end the run
+- [ ] Article cap: keep links tagged good or bad before neutral ones
+- [ ] Evidence (c): SBTi climate targets and Competition Bureau findings
+- [ ] Evidence (d): GHGRP and NPRI facility records
+- [ ] Evidence (e): S-211 reports and US lobbying filings
+- [ ] Evidence (f): Ontario OHS orders and UK modern slavery statements (low value)
+- [ ] Put the missing SEC CIKs on four company rows (Unilever, Restaurant Brands, Magnum, Keurig Dr Pepper)
+- [ ] Scoring: which record counts when one source has two, and matters named by two sources

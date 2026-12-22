@@ -115,6 +115,25 @@ export type CheckedCategory = {
   confidence: number | null;
 };
 
+/**
+ * The rationale with its citation numbers pointing into the kept citations, which are stored and
+ * shown as [1], [2] and so on in their order. A number whose citation was dropped is taken out.
+ */
+export function renumberRationale(
+  rationale: string,
+  kept: readonly Pick<CheckedCitation, 'index'>[],
+): string {
+  const place = new Map(kept.map((c, i) => [c.index, i + 1]));
+  let removed = false;
+  const text = rationale.replace(/\[(\d+(?:\s*,\s*\d+)*)\]/g, (_, list: string) => {
+    const numbers = list.split(',').flatMap((n) => place.get(Number(n)) ?? []);
+    if (numbers.length === 0) removed = true;
+    return numbers.length ? `[${numbers.join(', ')}]` : '';
+  });
+  // Close the gaps a removed number leaves.
+  return removed ? text.replace(/ +(?=[.,;:]|$)/g, '').replace(/ {2,}/g, ' ') : text;
+}
+
 /** What a citation counts as once the rubric's rules on structure, claims and windows are applied. */
 function effective(
   c: CitationAnswer,

@@ -27,6 +27,8 @@ const ITEM_TYPES: Partial<Record<TableName, ItemType>> = {
   brand_ownership: 'brand_ownership',
   company_ownership: 'company_ownership',
   company_scores: 'company_score',
+  // An AI or manual score is decided per event, so the event is queued, never its rows (D-178).
+  score_events: 'company_score',
   certifications: 'certification',
   company_events: 'company_event',
   products: 'product',
@@ -68,6 +70,16 @@ export class ReviewNotes {
       ];
     });
   }
+}
+
+/** The queue item of one scoring event (P7.18). */
+export function scoreEventItem(eventId: string, reason: string): ReviewItem {
+  return {
+    item_type: ITEM_TYPES.score_events as string,
+    item_table: 'score_events',
+    item_id: eventId,
+    reason,
+  };
 }
 
 /** Inserts the items that have no queue row yet. Returns how many were queued. */
