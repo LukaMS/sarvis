@@ -10,6 +10,36 @@ Newest entry first.
 
 ---
 
+## 2026-12-22 — P7.34 Merge: first evidence source, GDELT, AI category measurement (done)
+
+**Merged:** P7.16, P7.23 and P7.27, plus P7.15, which was finished too. No conflicts, no new migration; the hosted project's migrations match the files. The notes are in the shared documents (D-187 to D-192) and deleted.
+
+| Check on the merged code | Result |
+|---|---|
+| `npm test`, typecheck, ESLint, `format:check` | 2,082 tests pass, the rest clean (ESLint outside `.cache/`) |
+| `test:sql` on a fresh stack | 988 pass, 0 fail, 5 skipped |
+| `check:writers`, `check:raw`, `check:admin-decisions`, `check:off-lookup`, pipeline e2e | pass |
+| `run wba --sample 10` twice, fresh stack | 11 rows, then 0 |
+| `job catalog-evidence` twice, fresh stack | 5 rows, then 0 |
+| `check:gdelt` (stubbed API) | 10 rows and 3 files, then 0 |
+| `run gdelt`, live | **partly**, see below |
+| `raw cleanup --dry-run`, hosted | keeps the 3 cited Wikipedia files, would delete 65 others |
+| CI | `CI` (51082952747) and `E2E` (51082952744) green |
+
+**GDELT live: the second run on the local stack was never reached.** GDELT refused most requests for the half hour I tried. `--sample 10` was stopped after 13 minutes with one company answered. With `--sample 1` (Empire) the first run on the fresh stack wrote 4 rows (2 articles, 2 links), and no later try got an answer. The live proof of a repeat is on the hosted project, where Empire's 2 articles were stored already: 0 inserted, 0 updated, 2 unchanged (run `62204382`). The hosted `--sample 10` repeat that P7.23 asked for is still to do; "GDELT: measure its volume again" is the place for it.
+
+**Found:** when GDELT drops the connection to its robots.txt, the run ends at once instead of waiting. That happened in 5 of the tries. New task: "GDELT: a dropped connection to robots.txt shouldn't end the run", to do before P7.29.
+
+**Changed in the merge:** `check:gdelt` is an npm script (P7.29 puts it in CI). The open tasks took over what the notes found:
+- **P7.17:** WBA and catalog evidence cover only the first 14 companies. All 40 are `ready` now, so it adds the other 26.
+- **P7.18:** four groups are rated on their arm (D-188).
+- **P7.28:** the run's budget, and a decision about 50 MB of stored replies before it starts. Its "second run writes 0" check is reworded, because a full second run would pay to ask about the "unknown" products again.
+- **P7.29 and P7.37:** GDELT's slowness; the US$5 cap check that P7.37 has to change.
+
+**Next:** P7.17, P7.18, P7.25 and P7.28 can run together, then P7.35 merges them. P8.0 can start too.
+
+---
+
 ## 2026-12-21 — P7.23 GDELT: articles for the scoring list (done)
 
 - `run gdelt` asks the DOC 2.0 API one question per scoring-list company and writes `documents` (kind `news`, no text) and `article_candidates`. Nothing is shown to users: the tagging job (P7.25) reads the candidates.
