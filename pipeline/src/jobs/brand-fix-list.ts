@@ -1,6 +1,6 @@
 // The approved brand corrections (P4.25, D-100): rows of docs/catalog/BRAND_AUDIT.md the owner
 // approved on 2026-12-07. Source of truth for what `pipeline job brand-fix` writes; bump
-// BRAND_FIX_JOB_VERSION when it changes. Rows 1 to 255 are here (P4.25a-2 and P4.25a-3), plus P4.43's P43-1 to P43-4, P43-6 and P43-7. Every `citation` is an https URL read during the audit.
+// BRAND_FIX_JOB_VERSION when it changes. Rows 1 to 255 are here (P4.25a-2 and P4.25a-3), plus P4.43's P43-1 to P43-4, P43-6 and P43-7, and P7.15's scoring-list corrections (P715-1 to P715-17, approved 2026-12-21). Every `citation` is an https URL read during the audit.
 //
 // New companies, new brands and parent edges reuse brand-seed's seed shapes (they are written
 // by the embedded brand-seed logic and approved the same way).
@@ -24,6 +24,8 @@ export interface AddOwnerFix {
   owner: string;
   relation: 'owner' | 'private_label_of';
   citation: string;
+  /** When the citation was read, if not with the first list. */
+  read_at?: string;
   row: string;
 }
 
@@ -54,6 +56,25 @@ export interface MergeBrandFix {
   row: string;
 }
 
+/** A missing or wrong company field is set and locked (P7.15). */
+export interface SetFieldFix {
+  kind: 'setField';
+  company: string;
+  field: 'website' | 'legal_name';
+  value: string;
+  citation: string;
+  row: string;
+}
+
+/** A duplicate company is marked `merged` into the right one, and its rows move there (P7.15). */
+export interface MergeCompanyFix {
+  kind: 'mergeCompany';
+  company: string;
+  into: string;
+  citation: string;
+  row: string;
+}
+
 /** A wrong company → parent edge: set to `rejected`, never deleted (P4.43). */
 export interface CloseParentFix {
   kind: 'closeParent';
@@ -61,6 +82,8 @@ export interface CloseParentFix {
   child: string;
   /** The slug of the parent the wrong edge points at. */
   parent: string;
+  /** Close only edges of this relation, when the pair has a right one too (P7.15). */
+  relation?: string;
   citation: string;
   row: string;
 }
@@ -78,11 +101,21 @@ export type BrandFix =
   | AddOwnerFix
   | DropAliasFix
   | SetCountryFix
+  | SetFieldFix
   | MergeBrandFix
+  | MergeCompanyFix
   | CloseParentFix
   | ActivateBrandFix;
 
 const WP = 'https://en.wikipedia.org/wiki/';
+/** When P7.15's citations were read. */
+const P715_READ_AT = '2026-12-21T00:00:00.000Z';
+const NORTERA =
+  'https://www.newswire.ca/news-releases/bonduelle-americas-long-life-becomes-nortera-a-new-era-and-a-new-brand-image-for-the-company-819957054.html';
+const WITTINGTON =
+  'https://www.newswire.ca/news-releases/george-weston-limited-announces-amendment-to-normal-course-issuer-bid-865129520.html';
+const WK_CANADA =
+  'https://www.wkkellogg.ca/content/dam/wkkellogg-migration/PDF/Legal/Canada_Modern_Slavery_Report_April_2026.pdf';
 
 /** Companies the corrections add (written and approved before any edge that uses them). */
 export const FIX_COMPANIES: readonly CompanySeed[] = [
@@ -334,6 +367,44 @@ export const FIX_COMPANIES: readonly CompanySeed[] = [
     citation:
       'https://www.foodbusinessnews.net/articles/29251-hormel-foods-gives-up-control-of-justins',
   },
+  // P7.15, approved by the owner 2026-12-21.
+  {
+    slug: 'nortera',
+    name: 'Nortera',
+    legal_name: null,
+    kind: 'company',
+    ownership_type: 'private',
+    country: 'CA',
+    headquarters: 'Brossard, Quebec',
+    wikipedia_title: null,
+    citation: NORTERA,
+    read_at: P715_READ_AT,
+  },
+  {
+    slug: 'lipton-teas-and-infusions',
+    name: 'Lipton Teas and Infusions',
+    legal_name: 'Lipton Teas and Infusions B.V.',
+    kind: 'company',
+    ownership_type: 'private',
+    country: 'NL',
+    headquarters: 'Amsterdam, Netherlands',
+    wikipedia_title: 'Lipton Teas and Infusions',
+    citation: `${WP}Lipton_Teas_and_Infusions`,
+    read_at: P715_READ_AT,
+  },
+  {
+    // The Canadian company. No Wikipedia title: that article describes the British one first.
+    slug: 'wittington-investments-ca',
+    name: 'Wittington Investments, Limited',
+    legal_name: 'Wittington Investments, Limited',
+    kind: 'company',
+    ownership_type: 'private',
+    country: 'CA',
+    headquarters: 'Toronto, Ontario',
+    wikipedia_title: null,
+    citation: WITTINGTON,
+    read_at: P715_READ_AT,
+  },
 ];
 
 const brand = (slug: string, name: string, owner: string, citation: string): BrandSeed => ({
@@ -370,6 +441,17 @@ const parent = (child: string, parentSlug: string, citation: string): ParentEdge
   share_pct: null,
   valid_from: null,
   citation,
+});
+
+const parent715 = (
+  child: string,
+  parentSlug: string,
+  citation: string,
+  sharePct: number | null = null,
+): ParentEdgeSeed => ({
+  ...parent(child, parentSlug, citation),
+  share_pct: sharePct,
+  read_at: P715_READ_AT,
 });
 
 /** Parent edges the corrections add. */
@@ -425,6 +507,14 @@ export const FIX_PARENTS: readonly ParentEdgeSeed[] = [
     'forward-consumer-partners',
     'https://www.foodbusinessnews.net/articles/29251-hormel-foods-gives-up-control-of-justins',
   ),
+  // P7.15, approved by the owner 2026-12-21.
+  parent715('kibon', 'the-magnum-ice-cream-company', `${WP}Kibon`),
+  parent715('algida', 'the-magnum-ice-cream-company', `${WP}The_Magnum_Ice_Cream_Company`),
+  parent715('lipton-teas-and-infusions', 'cvc-capital-partners', `${WP}Lipton_Teas_and_Infusions`),
+  parent715('tazo', 'lipton-teas-and-infusions', `${WP}Tazo`),
+  parent715('urban-fare', 'pattison-food-group', 'https://pattisonfoodgroup.com/'),
+  parent715('kelloggs', 'wk-kellogg-co', WK_CANADA),
+  parent715('george-weston-limited', 'wittington-investments-ca', WITTINGTON, 59.2),
 ];
 
 const close = (brandSlug: string, owner: string, row: string, citation: string): BrandFix => ({
@@ -470,14 +560,56 @@ const activate = (brandSlug: string, row: string, citation: string): BrandFix =>
   row,
 });
 
+const repoint715 = (
+  brandSlug: string,
+  from: string,
+  to: string,
+  row: string,
+  citation: string,
+): BrandFix[] => [
+  { kind: 'closeOwner', brand: brandSlug, owner: from, citation, row },
+  {
+    kind: 'addOwner',
+    brand: brandSlug,
+    owner: to,
+    relation: 'owner',
+    citation,
+    read_at: P715_READ_AT,
+    row,
+  },
+];
+const country715 = (company: string, country: string, page: string): BrandFix => ({
+  kind: 'setCountry',
+  company,
+  country,
+  citation: `${WP}${page}`,
+  row: 'P715-13 Countries',
+});
+const field715 = (
+  company: string,
+  field: 'website' | 'legal_name',
+  value: string,
+  citation: string,
+): BrandFix => ({
+  kind: 'setField',
+  company,
+  field,
+  value,
+  citation,
+  row: 'P715-14 Missing fields',
+});
+/** The legacy row goes; the Wikidata row keeps its slug, which the old address then opens. */
+const twin715 = (company: string, into: string, page: string): BrandFix => ({
+  kind: 'mergeCompany',
+  company,
+  into,
+  citation: `${WP}${page}`,
+  row: 'P715-15 Legacy duplicates',
+});
+
 export const FIXES: readonly BrandFix[] = [
-  // Split: no owner until P4.13 sets it by product category.
-  dropAlias(
-    'kellanova',
-    "Kellogg's",
-    "#19 Kellogg's",
-    'https://www.ferrero.com/us/en/news-stories/news/ferrero-completes-acquisition-of-wk-kellogg-co',
-  ),
+  // Row #19 dropped the alias "Kellogg's" from `kellanova` (2026-12-07). Wikidata has since made it
+  // the brand's name, which no alias fix can drop, so IGNORED_KEYS keeps the key off that brand.
   {
     kind: 'mergeBrand',
     brand: 'lays-2',
@@ -688,6 +820,100 @@ export const FIXES: readonly BrandFix[] = [
     'P43-6 Halo Top',
     'https://www.ferrero.com/ie/en/news-stories/news/ferrero-group-to-acquire-wells-enterprises',
   ),
+  // P7.15, approved by the owner 2026-12-21.
+  ...repoint715('del-monte-foods', 'del-monte-foods', 'nortera', 'P715-1 Del Monte', NORTERA),
+  ...repoint715(
+    'old-dutch',
+    'old-dutch',
+    'old-dutch-foods',
+    'P715-2 Old Dutch',
+    `${WP}Old_Dutch_Foods`,
+  ),
+  {
+    kind: 'setCountry',
+    company: 'old-dutch-foods',
+    country: 'US',
+    citation: `${WP}Old_Dutch_Foods`,
+    row: 'P715-2 Old Dutch',
+  },
+  ...repoint715('7-up', 'keurig-dr-pepper', 'pepsico-2', 'P715-3 7 Up', `${WP}7_Up`),
+  ...repoint715(
+    'popsicle',
+    'unilever-2',
+    'the-magnum-ice-cream-company',
+    'P715-4 Popsicle',
+    `${WP}The_Magnum_Ice_Cream_Company`,
+  ),
+  ...repoint715(
+    'cornetto',
+    'unilever-2',
+    'the-magnum-ice-cream-company',
+    'P715-4 Cornetto',
+    `${WP}Cornetto_(frozen_dessert)`,
+  ),
+  closeParent('kibon', 'unilever-2', 'P715-5 Kibon', `${WP}Kibon`),
+  closeParent('algida', 'unilever-2', 'P715-5 Algida', `${WP}The_Magnum_Ice_Cream_Company`),
+  closeParent('tazo', 'unilever-2', 'P715-6 Tazo', `${WP}Tazo`),
+  ...repoint715(
+    'pg-tips',
+    'unilever-2',
+    'lipton-teas-and-infusions',
+    'P715-6 PG Tips',
+    `${WP}PG_Tips`,
+  ),
+  ...repoint715(
+    'i-cant-believe-its-not-butter',
+    'unilever-2',
+    'flora-food-group',
+    "P715-7 I Can't Believe It's Not Butter!",
+    `${WP}I_Can%27t_Believe_It%27s_Not_Butter!`,
+  ),
+  closeParent('asda', 'walmart', 'P715-8 Asda', `${WP}Asda`),
+  closeParent('arnotts-biscuits', 'campbells', "P715-9 Arnott's", `${WP}Arnott%27s_Group`),
+  closeParent(
+    'tropicana-products',
+    'pepsico-2',
+    'P715-10 Tropicana Products',
+    `${WP}Tropicana_Brands_Group`,
+  ),
+  closeParent('sabra', 'strauss-group-ltd', 'P715-11 Sabra', `${WP}Sabra_(company)`),
+  {
+    kind: 'closeParent',
+    child: 'sabra',
+    parent: 'pepsico-2',
+    relation: 'minority_stake',
+    citation: `${WP}Sabra_(company)`,
+    row: 'P715-11 Sabra',
+  },
+  closeParent(
+    'urban-fare',
+    'jim-pattison-group',
+    'P715-12 Urban Fare',
+    'https://pattisonfoodgroup.com/',
+  ),
+  country715('pepsico-2', 'US', 'PepsiCo'),
+  country715('kraft-heinz-2', 'US', 'Kraft_Heinz'),
+  country715('mccormick-and-company', 'US', 'McCormick_%26_Company'),
+  country715('unilever-2', 'GB', 'Unilever'),
+  country715('dare-foods', 'CA', 'Dare_Foods'),
+  country715('ferrero-spa', 'IT', 'Ferrero'),
+  country715('danone-es', 'FR', 'Danone'),
+  field715('federated-co-operatives', 'website', 'https://www.fcl.crs', 'https://www.fcl.crs'),
+  field715(
+    'summerhill-market',
+    'website',
+    'https://www.summerhillmarket.com',
+    'https://www.summerhillmarket.com',
+  ),
+  field715('costco', 'legal_name', 'Costco Wholesale Corporation', `${WP}Costco`),
+  twin715('pepsico', 'pepsico-2', 'PepsiCo'),
+  twin715('kraft-heinz', 'kraft-heinz-2', 'Kraft_Heinz'),
+  twin715('unilever', 'unilever-2', 'Unilever'),
+  twin715('danone', 'danone-es', 'Danone'),
+  twin715('nestle', 'nestle-ch', 'Nestl%C3%A9'),
+  twin715('general-mills', 'general-mills-us', 'General_Mills'),
+  twin715('coca-cola', 'the-coca-cola-company', 'The_Coca-Cola_Company'),
+  twin715('mars', 'mars-incorporated', 'Mars_Inc.'),
 ];
 
 /**

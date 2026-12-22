@@ -8,9 +8,12 @@ import { FIXES, IGNORED_KEYS } from './brand-fix-list.ts';
 import {
   type BrandFixDeps,
   type FixCompanyRow,
+  type CompanyLink,
   aliasPatch,
   checkFixes,
   createBrandFixJob,
+  fieldOf,
+  splitLinks,
 } from './brand-fix.ts';
 import type { BrandEdgeRow, BrandRow } from './brand-seed.ts';
 import { listJobNames } from './index.ts';
@@ -43,7 +46,11 @@ const company = (slug: string, over: Partial<FixCompanyRow> = {}): FixCompanyRow
   id: `c-${slug}`,
   slug,
   review_status: 'approved',
+  status: 'active',
+  merged_into_id: null,
   country: 'US',
+  website: null,
+  legal_name: null,
   locked_fields: [],
   ...over,
 });
@@ -96,6 +103,8 @@ function memory() {
     ],
     edges: [edge('e1', 'rockstar', 'rockstar-games')],
     audits: [] as string[],
+    links: [] as CompanyLink[],
+    withEdges: [] as string[],
     /** Fields a person edited, by row id (audit_log rows with an actor). */
     edits: new Map<string, Set<string>>(),
   };
@@ -150,10 +159,20 @@ function memory() {
       );
       return true;
     },
-    patchCountry: async (c: FixCompanyRow, f: { country: string }) => {
+    patchField: async (c: FixCompanyRow, f: Parameters<BrandFixDeps['patchField']>[1]) => {
       const row = db.companies.find((x) => x.id === c.id)!;
-      row.country = f.country;
-      row.locked_fields = [...row.locked_fields, 'country'];
+      const { field, value } = fieldOf(f);
+      row[field] = value;
+      row.locked_fields = [...row.locked_fields, field];
+      return true;
+    },
+    loadCompanyLinks: async (ids: readonly string[]) =>
+      db.links.filter((l) => ids.includes(l.company_id)).map((l) => ({ ...l })),
+    companiesWithEdges: async () => new Set(db.withEdges),
+    mergeCompany: async (item: Parameters<BrandFixDeps['mergeCompany']>[0]) => {
+      for (const l of item.move) db.links.find((x) => x.id === l.id)!.company_id = item.into.id;
+      const row = db.companies.find((x) => x.id === item.company.id)!;
+      Object.assign(row, { status: 'merged', merged_into_id: item.into.id });
       return true;
     },
     mergeBrand: async (b: BrandRow) => {
@@ -252,6 +271,163 @@ describe('brand-fix closeParent', () => {
     expect(first.counts.fetched).toBe(1);
     expect(cEdges[0]!.review_status).toBe('rejected');
     expect((await run(deps, fixes)).counts.fetched).toBe(0);
+  });
+});
+
+type CEdge = Awaited<ReturnType<BrandFixDeps['loadCompanyEdges']>>[number];
+const cEdge = (id: string, child: string, parent: string, over: Partial<CEdge> = {}): CEdge => ({
+  id,
+  parent_company_id: `c-${parent}`,
+  child_company_id: `c-${child}`,
+  relation: 'subsidiary',
+  share_pct: null,
+  valid_from: null,
+  valid_to: null,
+  review_status: 'approved',
+  decision_method: 'auto',
+  reviewed_by: null,
+  source_url: 'https://old',
+  ...over,
+});
+const withCompanyEdges = (cEdges: CEdge[], ...slugs: string[]) => {
+  const { db, deps } = memory();
+  db.companies.push(...slugs.map((s) => company(s)));
+  deps.loadCompanyEdges = async () => cEdges;
+  deps.closeCompanyEdge = async (e) => {
+    cEdges.find((x) => x.id === e.id)!.review_status = 'rejected';
+    return true;
+  };
+  return deps;
+};
+const closeFix = (child: string, parent: string, relation?: string): BrandFix => ({
+  kind: 'closeParent',
+  child,
+  parent,
+  relation,
+  citation: 'https://a',
+  row: 'P715',
+});
+
+describe('brand-fix closeParent on a pair with several edges (P7.15)', () => {
+  it('rejects the pending twin too, so the next Wikidata run cannot approve it', async () => {
+    const cEdges = [
+      cEdge('dated', 'tropicana', 'pepsi', { valid_from: '1998-01-01' }),
+      cEdge('twin', 'tropicana', 'pepsi', { review_status: 'pending', decision_method: null }),
+      cEdge('ended', 'tropicana', 'pepsi', { valid_from: '1990-01-01', valid_to: '1995-01-01' }),
+    ];
+    const deps = withCompanyEdges(cEdges, 'tropicana', 'pepsi');
+    const fixes = [closeFix('tropicana', 'pepsi')];
+    expect((await run(deps, fixes)).counts).toMatchObject({ fetched: 2, updated: 2 });
+    expect(cEdges.map((e) => e.review_status)).toEqual(['rejected', 'rejected', 'approved']);
+    expect((await run(deps, fixes)).counts.fetched).toBe(0);
+  });
+
+  it('closes only the named relation', async () => {
+    const cEdges = [
+      cEdge('whole', 'sabra', 'pepsi', { relation: 'majority_stake', decision_method: 'admin' }),
+      cEdge('half', 'sabra', 'pepsi', { relation: 'minority_stake' }),
+    ];
+    const deps = withCompanyEdges(cEdges, 'sabra', 'pepsi');
+    await run(deps, [closeFix('sabra', 'pepsi', 'minority_stake')]);
+    expect(cEdges.map((e) => e.review_status)).toEqual(['approved', 'rejected']);
+  });
+
+  it('leaves the pair alone, twin included, when a person approved the parent', async () => {
+    const cEdges = [
+      cEdge('mine', 'tropicana', 'pepsi', { decision_method: 'admin', reviewed_by: 'u-admin' }),
+      cEdge('twin', 'tropicana', 'pepsi', { review_status: 'pending', decision_method: null }),
+    ];
+    const deps = withCompanyEdges(cEdges, 'tropicana', 'pepsi');
+    expect((await run(deps, [closeFix('tropicana', 'pepsi')])).counts.fetched).toBe(0);
+    expect(cEdges.map((e) => e.review_status)).toEqual(['approved', 'pending']);
+  });
+});
+
+describe('brand-fix setField (P7.15)', () => {
+  const fix: BrandFix = {
+    kind: 'setField',
+    company: 'alter-eco',
+    field: 'website',
+    value: 'https://alter.test',
+    citation: 'https://a',
+    row: 'P715',
+  };
+  it('sets and locks the field once', async () => {
+    const { db, deps } = memory();
+    expect((await run(deps, [fix])).counts.updated).toBe(1);
+    expect(db.companies.find((c) => c.slug === 'alter-eco')).toMatchObject({
+      website: 'https://alter.test',
+      country: 'FR',
+      locked_fields: ['website'],
+    });
+    expect((await run(deps, [fix])).counts.fetched).toBe(0);
+  });
+  it('keeps a value a person entered', async () => {
+    const { db, deps } = memory();
+    const c = db.companies.find((x) => x.slug === 'alter-eco')!;
+    Object.assign(c, { website: 'https://person.test', locked_fields: ['website'] });
+    db.edits.set(c.id, new Set(['website']));
+    expect((await run(deps, [fix])).counts.fetched).toBe(0);
+    expect(c.website).toBe('https://person.test');
+  });
+});
+
+describe('brand-fix mergeCompany (P7.15)', () => {
+  const fix: BrandFix = {
+    kind: 'mergeCompany',
+    company: 'pepsico',
+    into: 'pepsico-2',
+    citation: 'https://a',
+    row: 'P715',
+  };
+  const link = (id: string, slug: string, key: string | null): CompanyLink => ({
+    table: 'certifications',
+    id,
+    company_id: `c-${slug}`,
+    key,
+  });
+  const twins = () => {
+    const m = memory();
+    m.db.companies.push(company('pepsico', { review_status: 'pending' }));
+    m.db.links.push(link('l1', 'pepsico', 'a'), link('l2', 'pepsico', 'b'));
+    m.db.links.push(link('l3', 'pepsico-2', 'b'), link('l4', 'pepsico', null));
+    return m;
+  };
+
+  it('splits the links by what the survivor already holds', () => {
+    const { move, stay } = splitLinks(twins().db.links, 'c-pepsico', 'c-pepsico-2');
+    expect(move.map((l) => l.id)).toEqual(['l1', 'l4']);
+    expect(stay.map((l) => l.id)).toEqual(['l2']);
+  });
+  it('merges a pending duplicate once; a kept clash does not reopen it', async () => {
+    const { db, deps } = twins();
+    expect((await run(deps, [fix])).counts).toMatchObject({ fetched: 1, updated: 1 });
+    expect(db.companies.find((c) => c.slug === 'pepsico')).toMatchObject({
+      status: 'merged',
+      merged_into_id: 'c-pepsico-2',
+    });
+    expect((await run(deps, [fix])).counts.fetched).toBe(0);
+  });
+  it('finishes a merge that stopped before its links moved', async () => {
+    const { db, deps } = twins();
+    const from = db.companies.find((c) => c.slug === 'pepsico')!;
+    Object.assign(from, { status: 'merged', merged_into_id: 'c-pepsico-2' });
+    expect((await run(deps, [fix])).counts.fetched).toBe(1);
+    expect(db.links.find((l) => l.id === 'l1')!.company_id).toBe('c-pepsico-2');
+  });
+  it('refuses a duplicate with ownership edges, or one merged elsewhere', async () => {
+    const a = twins();
+    a.db.withEdges.push('c-pepsico');
+    expect((await run(a.deps, [fix])).errorSummary).toMatch(/edges/);
+    const b = twins();
+    Object.assign(
+      b.db.companies.find((c) => c.slug === 'pepsico')!,
+      {
+        status: 'merged',
+        merged_into_id: 'c-alter-eco',
+      },
+    );
+    expect((await run(b.deps, [fix])).errorSummary).toMatch(/merged/);
   });
 });
 
