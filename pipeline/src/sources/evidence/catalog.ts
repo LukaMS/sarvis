@@ -4,7 +4,8 @@
 //   Wikipedia summary     environment, context (RUBRIC §3.1 is the one category that lists it)
 //   SEC Exhibit 21        politics and tax, context: the subsidiaries in GAO-09-157's jurisdictions (§10)
 //   certifications        context, never a signal (§3.2, §3.4). The approved ones with a document
-//   external ratings      KnowTheChain: labour, with the benchmark band's signal; the newest edition
+//   external ratings      KnowTheChain: labour; BBFAW and the Mercy For Animals Canada scorecard: animal
+//                         welfare. Each with its table's signal; the newest edition of each
 //   company events        approved, with a document: the categories their words name; the model
 //                         classifies them (finding, allegation). A recall is not evidence (§1)
 //
@@ -23,11 +24,17 @@ import { readRaw } from '../../raw/store.ts';
 import type { SourceEvent } from '../source.ts';
 import { isEnvelope, nameKey, parseEnvelope, parseExhibit21 } from '../sec-edgar/map.ts';
 import { type EvidenceCompany, loadEvidenceTargets } from './companies.ts';
-import { benchmarkSignal, editionCounts } from './signals.ts';
+import {
+  type PolicyCover,
+  bbfawSignal,
+  benchmarkSignal,
+  editionCounts,
+  scorecardSignal,
+} from './signals.ts';
 import { PASSAGE_TARGET_CHARS, leadingSentences, textOfHtml } from './text.ts';
 
 export const CATALOG_EVIDENCE_JOB_NAME = 'catalog-evidence';
-export const CATALOG_EVIDENCE_JOB_VERSION = '1.0.0';
+export const CATALOG_EVIDENCE_JOB_VERSION = '1.1.0';
 export const CATALOG_METHOD_VERSION = `${CATALOG_EVIDENCE_JOB_NAME}@${CATALOG_EVIDENCE_JOB_VERSION}`;
 
 /** The +prov columns and the text a document brings to its evidence. */
@@ -62,8 +69,12 @@ export interface CatalogFacts {
     document: CatalogDocument;
     scheme: string;
     period: string;
-    score: number;
+    /** KnowTheChain: the score. BBFAW: the tier. The scorecard: the cage-free percentage, if reported. */
+    score: number | null;
     max_score: number;
+    cage_free_policy: PolicyCover | null;
+    cage_free_deadline: number | null;
+    better_chicken_policy: PolicyCover | null;
   }[];
   events: {
     document: CatalogDocument;
@@ -170,6 +181,72 @@ const BY_HAND = 'Entered by hand from the cited page:';
 const periodStart = (period: string): string =>
   `${period.length === 4 ? `${period}-01` : period}-01`;
 
+/** BBFAW's words for its tiers (report 2025, figure 1.1). Tier 6 is ours: "not disclosed" (RUBRIC §3.2). */
+const BBFAW_TIERS = [
+  'leadership',
+  'integral to business strategy',
+  'established but work to be done',
+  'making progress on implementation',
+  'on the business agenda but limited evidence of implementation',
+  'not disclosed (BBFAW Tier 6)',
+];
+
+const POLICY_WORDS: Record<PolicyCover, string> = {
+  full: 'has a policy',
+  partial: 'has a partial policy',
+  none: 'no policy',
+};
+
+/** What a rating says and where it counts, or null when no category takes its scheme. */
+function readRating(r: CatalogFacts['ratings'][number]): {
+  category: RatedCategory;
+  countedAs: string;
+  signal: Signal;
+  text: string;
+} | null {
+  if (r.scheme === 'knowthechain' && r.score !== null) {
+    return {
+      category: 'labour',
+      countedAs: 'knowthechain',
+      signal: benchmarkSignal((100 * r.score) / r.max_score),
+      text: `KnowTheChain ${r.period}, score ${r.score} of ${r.max_score}.`,
+    };
+  }
+  if (r.scheme === 'bbfaw' && r.score !== null) {
+    const words = BBFAW_TIERS[r.score - 1];
+    return {
+      category: 'animal_welfare',
+      countedAs: 'bbfaw',
+      signal: bbfawSignal(r.score),
+      text:
+        `Business Benchmark on Farm Animal Welfare (BBFAW) ${r.period}, Tier ${r.score} ` +
+        `(1 is the best, 6 the lowest): ${words}.`,
+    };
+  }
+  if (r.scheme === 'mfa_canada' && r.cage_free_policy && r.better_chicken_policy) {
+    const deadline = r.cage_free_deadline;
+    return {
+      category: 'animal_welfare',
+      countedAs: 'mfa-canada-scorecard',
+      signal: scorecardSignal(
+        {
+          cageFreePolicy: r.cage_free_policy,
+          cageFreeDeadline: deadline,
+          cageFreePercent: r.score,
+          betterChickenPolicy: r.better_chicken_policy,
+        },
+        Number(r.period.slice(0, 4)),
+      ),
+      text:
+        `Mercy For Animals Canada Animal Welfare Scorecard ${r.period}. ` +
+        `Cage-free eggs: ${POLICY_WORDS[r.cage_free_policy]}${deadline ? ` with a ${deadline} deadline` : ''}, ` +
+        `${r.score === null ? 'no percentage reported' : `${r.score}% cage-free`}. ` +
+        `Better Chicken Commitment: ${POLICY_WORDS[r.better_chicken_policy]}.`,
+    };
+  }
+  return null;
+}
+
 export interface CatalogEvidence {
   rows: EvidencePayload[];
   /** Approved facts no category fits, for the run's log. */
@@ -265,16 +342,16 @@ export function evidenceOf(facts: CatalogFacts, now: Date): CatalogEvidence {
     if (!best || periodStart(r.period) > periodStart(best.period)) newest.set(r.scheme, r);
   }
   for (const r of newest.values()) {
-    if (r.scheme !== 'knowthechain') {
+    const read = readRating(r);
+    if (!read) {
       unplaced.push(`rating ${r.scheme} ${r.period}`);
       continue;
     }
-    const counts = editionCounts(periodStart(r.period), now.toISOString());
-    add(r.document, 'labour', {
+    add(r.document, read.category, {
       origin: 'independent',
-      counted_as: 'knowthechain',
-      signal: counts ? benchmarkSignal((100 * r.score) / r.max_score) : 'C',
-      passages: [`${BY_HAND} KnowTheChain ${r.period}, score ${r.score} of ${r.max_score}.`],
+      counted_as: read.countedAs,
+      signal: editionCounts(periodStart(r.period), now.toISOString()) ? read.signal : 'C',
+      passages: [`${BY_HAND} ${read.text}`],
       matched_on: 'entered for this company',
     });
   }
@@ -518,7 +595,7 @@ export async function loadCatalogFacts(
         (r: AnyRow) =>
           ({
             ...r,
-            score: Number(r.score),
+            score: r.score === null ? null : Number(r.score),
             max_score: Number(r.max_score),
           }) as unknown as CatalogFacts['ratings'][number],
       ),

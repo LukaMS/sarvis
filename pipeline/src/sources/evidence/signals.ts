@@ -17,6 +17,38 @@ export function editionCounts(publishedOn: string, at: string): boolean {
   return Date.parse(at) <= last.getTime();
 }
 
+/** BBFAW tier (§3.2), 1 is the best: G at 1 or 2, M at 3 or 4, P at 5 or 6. */
+export function bbfawSignal(tier: number): Signal {
+  if (tier <= 2) return 'G';
+  return tier <= 4 ? 'M' : 'P';
+}
+
+export type PolicyCover = 'full' | 'partial' | 'none';
+
+/** What the Mercy For Animals Canada scorecard says about a company. It checks each one on both policies. */
+export interface ScorecardFacts {
+  cageFreePolicy: PolicyCover;
+  /** The year of the company's own cage-free deadline, when the scorecard gives one. */
+  cageFreeDeadline: number | null;
+  /** The share of its eggs that is cage-free, or null when it reports none. */
+  cageFreePercent: number | null;
+  betterChickenPolicy: PolicyCover;
+}
+
+/**
+ * The scorecard's facts (§3.2). P without any policy, or under 25% cage-free after the company's own
+ * deadline; G with both policies and 75% cage-free or more; else M. A partial policy is a policy for P, but
+ * not enough for G. The deadline has passed when its year is before the edition's, so a signal never
+ * changes without a new edition.
+ */
+export function scorecardSignal(f: ScorecardFacts, editionYear: number): Signal {
+  const { cageFreePercent: percent, cageFreeDeadline: deadline } = f;
+  if (f.cageFreePolicy === 'none' && f.betterChickenPolicy === 'none') return 'P';
+  if (percent !== null && percent < 25 && deadline !== null && deadline < editionYear) return 'P';
+  const both = f.cageFreePolicy === 'full' && f.betterChickenPolicy === 'full';
+  return both && percent !== null && percent >= 75 ? 'G' : 'M';
+}
+
 /** The fiscal years a tax rate is taken over (RUBRIC §3.5: one year's rate is context). */
 export const TAX_YEARS = 3;
 

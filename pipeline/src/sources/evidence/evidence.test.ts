@@ -2,7 +2,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { looseNameKey, websiteHost } from './companies.ts';
-import { benchmarkSignal, editionCounts } from './signals.ts';
+import {
+  type PolicyCover,
+  bbfawSignal,
+  benchmarkSignal,
+  editionCounts,
+  scorecardSignal,
+} from './signals.ts';
 import { assertVerbatim, leadingSentences, textOfHtml } from './text.ts';
 
 describe('evidence: text', () => {
@@ -43,6 +49,34 @@ describe('evidence: signals (RUBRIC v1)', () => {
   it('counts an edition for four years', () => {
     expect(editionCounts('2026-01-27', '2030-01-27T00:00:00Z')).toBe(true);
     expect(editionCounts('2026-01-27', '2030-01-28T00:00:00Z')).toBe(false);
+  });
+
+  it('bands a BBFAW tier', () => {
+    expect([1, 2, 3, 4, 5, 6].map(bbfawSignal)).toEqual(['G', 'G', 'M', 'M', 'P', 'P']);
+  });
+
+  it('reads the scorecard facts of the 2026 edition', () => {
+    const signal = (
+      cageFreePolicy: PolicyCover,
+      cageFreeDeadline: number | null,
+      cageFreePercent: number | null,
+      betterChickenPolicy: PolicyCover,
+    ) =>
+      scorecardSignal(
+        { cageFreePolicy, cageFreeDeadline, cageFreePercent, betterChickenPolicy },
+        2026,
+      );
+    expect(signal('full', 2025, 81.7, 'full')).toBe('G'); // Nestlé
+    expect(signal('full', null, 100, 'partial')).toBe('M'); // Campbell's: a partial policy isn't enough for G
+    expect(signal('full', null, 100, 'none')).toBe('M'); // Starbucks
+    expect(signal('full', 2025, 67, 'none')).toBe('M'); // Kraft Heinz
+    expect(signal('full', 2025, 74, 'full')).toBe('M');
+    expect(signal('partial', 2025, 17.5, 'none')).toBe('P'); // Sobeys: its own deadline has passed
+    expect(signal('partial', 2025, 25, 'none')).toBe('M');
+    expect(signal('partial', 2026, 14, 'none')).toBe('M'); // Metro: its deadline hasn't
+    expect(signal('none', null, 22.6, 'none')).toBe('P'); // Costco
+    expect(signal('none', null, null, 'none')).toBe('P'); // Federated Co-operatives
+    expect(signal('full', 2025, null, 'full')).toBe('M');
   });
 });
 
