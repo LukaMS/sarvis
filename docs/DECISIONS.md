@@ -1782,3 +1782,22 @@ The 13 tasks sessions had added through the Control Center sat at the end of `PL
 - **Before the article rule (P7.26):** P7.43 to P7.45. **Before the rest of the list (P7.22):** P7.46 to P7.48.
 - **They run alone** (`Parallel: no`). Most share the evidence folder or the shared documents and build on each other's code; a group would need a merge task for little time saved.
 - **Parked:** P7.49 (GHGRP and NPRI) and P7.50 (Ontario OHS, UK statements). Both are context only in RUBRIC v1. All 26 companies with an environment signal already have a second document, so P7.49 changes no rating today. They come back if a rubric version gives them a signal, or a category lacks a second document they could be.
+
+## D-198 SBTi and Competition Bureau: how a row finds its company, and who classes a release — Accepted (P7.39)
+
+**SBTi**
+- **Keys are a list in the code** (`sbti/identifiers.ts`): the LEI from GLEIF, the ISIN from Wikidata, each checked by hand. A column would need a migration and an editor for two values that one source uses.
+- **A row joins on LEI or ISIN and on its name.** The key alone isn't enough: SBTi's row for McCain Foods carries Danone's ISIN. Lactalis has a row with neither key, so it isn't joined.
+- **Top parents and rated arms only.** Subsidiaries' rows (Kellanova, Clif Bar) mostly date from before their owner had them.
+- **The document's date is the company's newest target or commitment**, which is what SBTi's `date_updated` means. A removal has no date in the file, so the title says what the date is.
+- **Any removed or expired commitment makes it P**, also beside a validated target (RUBRIC's Walmart and Empire examples).
+- **Our own XLSX reader, no dependency.** The file is a zip with two XML parts, and `node:zlib` does the unzipping; we need one sheet's values and nothing else. On the real file it gives the same 16,335 rows as an independent parse.
+- **Only the joined rows are stored**, not the 2.4 MB workbook.
+
+**Competition Bureau**
+- **Each release is read and classed in the code, not by a model at run time** (`competition-bureau/matters.ts`): company, finding or context, and our one-line summary. A headline doesn't say who is named or who owned the unit at the time, and D-173 forbids storing the text a model would need. There are 20 such releases in ten years.
+- **A finding has no signal in the row.** The scorer marks it lesser or serious (RUBRIC §1), and a set signal would rule that out. Once its 5 or 10 years are over it becomes context. Everything that isn't a finding is fixed as context, so a model can't turn an investigation into one.
+- **Conduct belongs to the owner of the time:** Canada Bread's plea is Maple Leaf Foods', not Grupo Bimbo's. Loblaw and George Weston get a finding from the same release, through their own admission (RUBRIC's worked example).
+- **Keurig's $3 million penalty is in politics and tax**, because it was paid under the Competition Act, although the claims were about recycling. It is a serious finding by its amount.
+- **A merger that was challenged and dropped is context** (Nortera): the Tribunal never ruled.
+- **One matter, one key** (`matter:<title>`): all releases on it count once, and so does a company event with the same title.

@@ -14,7 +14,7 @@ const NAMED: Record<string, string> = {
   amp: '&',
 };
 
-function decodeEntities(text: string): string {
+export function decodeEntities(text: string): string {
   return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, e: string) => {
     if (e[0] !== '#') return NAMED[e.toLowerCase()] ?? whole;
     const code = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : Number(e.slice(1));

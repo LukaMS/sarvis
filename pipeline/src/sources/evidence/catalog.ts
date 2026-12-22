@@ -162,7 +162,7 @@ function certificationCategories(scheme: string, name: string | null): RatedCate
 }
 
 /** A stable name for a matter, from its title: two entries with one title are one source (D-176). */
-const matterOf = (title: string): string =>
+export const matterOf = (title: string): string =>
   `matter:${nameKey(title).replace(/[^\p{L}\p{N}]+/gu, '-')}`.slice(0, 100);
 
 const BY_HAND = 'Entered by hand from the cited page:';
