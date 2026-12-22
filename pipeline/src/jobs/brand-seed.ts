@@ -715,6 +715,7 @@ export function supabaseBrandSeedDeps(db: ServiceClient): BrandSeedDeps {
           wikipedia_title: s.wikipedia_title,
           source_url: s.citation,
           ...prov,
+          fetched_at: s.read_at ?? CITATIONS_READ_AT,
         }),
       );
       throwRejected('Company', await companyWriter(db).upsert(records, writeCtx(ctx)));
@@ -730,6 +731,7 @@ export function supabaseBrandSeedDeps(db: ServiceClient): BrandSeedDeps {
           valid_from: s.valid_from,
           source_url: s.citation,
           ...prov,
+          fetched_at: s.read_at ?? CITATIONS_READ_AT,
         }),
       );
       throwRejected('Parent edge', await companyOwnershipWriter(db).upsert(records, writeCtx(ctx)));
@@ -744,6 +746,7 @@ export function supabaseBrandSeedDeps(db: ServiceClient): BrandSeedDeps {
           is_private_label: s.isPrivateLabel,
           source_url: s.citation,
           ...prov,
+          fetched_at: s.read_at ?? CITATIONS_READ_AT,
         }),
       );
       throwRejected('Brand', await brandWriter(db).upsert(records, writeCtx(ctx)));
@@ -757,6 +760,7 @@ export function supabaseBrandSeedDeps(db: ServiceClient): BrandSeedDeps {
           relation: s.relation,
           source_url: s.citation,
           ...prov,
+          fetched_at: s.read_at ?? CITATIONS_READ_AT,
         }),
       );
       throwRejected('Brand edge', await brandOwnershipWriter(db).upsert(records, writeCtx(ctx)));

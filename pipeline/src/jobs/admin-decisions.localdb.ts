@@ -11,6 +11,8 @@
 //   3. The database halves of the other fixes: the guarded alias patch (a stale read writes
 //      nothing), superseding a candidate dismisses its open queue row and reviving it makes it
 //      pending, and a rejected legacy product gives its GTIN up with an audit row.
+//   4. brand-fix merges a duplicate company (P7.15): its rows move with an audit row each, a clash
+//      stays, the old slug opens the survivor for an anonymous user, and a second run reads 0.
 //
 //   npm run check:admin-decisions --workspace @sarvis/pipeline
 import { randomUUID } from 'node:crypto';
@@ -29,7 +31,8 @@ import type { WriteContext } from '../runs/driver.ts';
 import { createSupabaseRunStore } from '../runs/store.ts';
 import type { SourceRow } from '../sources/source.ts';
 import { supabaseBrandCandidatesDeps } from './brand-candidates.ts';
-import { supabaseBrandFixDeps } from './brand-fix.ts';
+import type { BrandFix } from './brand-fix-list.ts';
+import { createBrandFixJob, supabaseBrandFixDeps } from './brand-fix.ts';
 import type { BrandSeed, CompanySeed } from './brand-list.ts';
 import { createBrandSeedJob, supabaseBrandSeedDeps } from './brand-seed.ts';
 import { createLinkBrandsJob, supabaseLinkBrandsDeps } from './link-brands.ts';
@@ -42,6 +45,10 @@ const REJECTED = `${TAG}-rejected`;
 const REJECTED_NAME = 'P5B15 Rejected Check';
 const PRODUCT_IDS = [`${TAG}-p1`, `${TAG}-p2`];
 const LEGACY_ID = `${TAG}-legacy`;
+const TWIN = `${TAG}-twin`;
+const SURVIVOR = `${TAG}-survivor`;
+const PARENT = `${TAG}-parent`;
+const DOC_URL = 'https://example.test/p5b15/doc';
 const full: JobOptions = { mode: 'full', trigger: 'cli' };
 const silent = createLogger({}, () => {});
 /**
@@ -387,13 +394,185 @@ describe('admin decisions on the local stack (P5B.15)', () => {
     expect(await releaseLegacyGtins(db, [{ held, payload }])).toHaveLength(0);
   });
 
+  it('brand-fix merges a duplicate company and closes a parent with its pending twin', async () => {
+    const prov = {
+      source_id: ctx.source.id,
+      fetched_at: new Date().toISOString(),
+      method: 'legacy-import',
+      method_version: 'p5b15-check@1.0.0',
+    };
+    const must = <T>(r: { data: T; error: { message: string } | null }): NonNullable<T> => {
+      if (r.error || r.data === null) throw new Error(r.error?.message ?? 'no row');
+      return r.data as NonNullable<T>;
+    };
+    const co = (slug: string, name: string, over: object = {}) => ({
+      slug,
+      name,
+      review_status: 'approved',
+      reviewed_at: prov.fetched_at,
+      decision_method: 'auto',
+      ...prov,
+      ...over,
+    });
+    const legacy = {
+      review_status: 'pending',
+      reviewed_at: null,
+      decision_method: null,
+      description: 'Unreviewed text',
+    };
+    const cos = must(
+      await db
+        .from('companies')
+        .insert([
+          co(TWIN, 'P5B15 Twin', legacy),
+          co(SURVIVOR, 'P5B15 Survivor', { description: null }),
+          co(PARENT, 'P5B15 Parent', { description: null }),
+        ])
+        .select('id, slug'),
+    );
+    const id = (slug: string) => cos.find((c) => c.slug === slug)!.id;
+    const [twin, survivor] = [id(TWIN), id(SURVIVOR)];
+    const doc = must(
+      await db
+        .from('documents')
+        .insert({ url: DOC_URL, url_normalized: DOC_URL, kind: 'news', ...prov })
+        .select('id')
+        .single(),
+    );
+    const link = { document_id: doc.id, relevance: 1, stance: 'neutral', ...prov };
+    must(
+      await db
+        .from('document_entities')
+        .insert({ company_id: twin, ...link })
+        .select('id'),
+    );
+    must(
+      await db
+        .from('company_scores')
+        .insert({ company_id: twin, category: 'overall', rating: 'Mixed', ...prov })
+        .select('id'),
+    );
+    const event = { kind: 'award', title: 'P5B15 event', ...prov };
+    must(
+      await db
+        .from('company_events')
+        .insert([
+          { company_id: twin, ...event },
+          { company_id: survivor, ...event },
+          { company_id: twin, ...event, title: 'P5B15 other event' },
+        ])
+        .select('id'),
+    );
+    const cert = { company_id: twin, scheme: 'fairtrade', ...prov };
+    must(await db.from('certifications').insert(cert).select('id'));
+    must(
+      await db
+        .from('review_queue')
+        .insert({ item_type: 'legacy_fact', item_table: 'companies', item_id: twin })
+        .select('id'),
+    );
+    const edge = {
+      parent_company_id: id(PARENT),
+      child_company_id: survivor,
+      relation: 'subsidiary',
+      ...prov,
+    };
+    const approved = {
+      review_status: 'approved',
+      reviewed_at: prov.fetched_at,
+      decision_method: 'auto',
+    };
+    must(
+      await db
+        .from('company_ownership')
+        .insert({ ...edge, ...approved, valid_from: '1998-01-01' })
+        .select('id'),
+    );
+    must(await db.from('company_ownership').insert(edge).select('id'));
+
+    const by = { citation: 'https://example.test/p5b15', row: 'check' };
+    const fixes: BrandFix[] = [
+      { kind: 'mergeCompany', company: TWIN, into: SURVIVOR, ...by },
+      { kind: 'closeParent', child: SURVIVOR, parent: PARENT, ...by },
+      {
+        kind: 'setField',
+        company: SURVIVOR,
+        field: 'website',
+        value: 'https://survivor.test',
+        ...by,
+      },
+    ];
+    const fix = async () => {
+      const r = await runJob(
+        createBrandFixJob(supabaseBrandFixDeps(db), {
+          fixes,
+          companies: [],
+          brands: [],
+          parents: [],
+        }),
+        full,
+        { store, log: silent },
+      );
+      runIds.push(r.runId);
+      return r;
+    };
+    const first = await fix();
+    expect(first.errorSummary).toBeNull();
+    expect(first.counts).toMatchObject({ fetched: 4, updated: 4 });
+
+    const rows = must(await db.from('companies').select('*').in('id', [twin, survivor]));
+    expect(rows.find((r) => r.id === twin)).toMatchObject({
+      status: 'merged',
+      merged_into_id: survivor,
+      review_status: 'approved',
+      description: null,
+    });
+    expect(rows.find((r) => r.id === survivor)).toMatchObject({
+      website: 'https://survivor.test',
+      locked_fields: ['website'],
+    });
+    const moved = async (table: 'document_entities' | 'company_scores' | 'certifications') =>
+      must(await db.from(table).select('id').eq('company_id', survivor)).length;
+    expect(await moved('document_entities')).toBe(1);
+    expect(await moved('company_scores')).toBe(1);
+    expect(await moved('certifications')).toBe(1);
+    // The clashing event stays on the merged row; the other one moved.
+    const events = must(
+      await db.from('company_events').select('company_id').like('title', 'P5B15%'),
+    );
+    expect(events.filter((e) => e.company_id === survivor)).toHaveLength(2);
+    expect(events.filter((e) => e.company_id === twin)).toHaveLength(1);
+    const edges = must(
+      await db.from('company_ownership').select('review_status').eq('child_company_id', survivor),
+    );
+    expect(edges.map((e) => e.review_status)).toEqual(['rejected', 'rejected']);
+    const queue = must(await db.from('review_queue').select('status').eq('item_id', twin));
+    expect(queue).toEqual([{ status: 'dismissed' }]);
+    const audit = must(await db.from('audit_log').select('action, changes').eq('row_id', twin));
+    expect(audit).toHaveLength(1);
+    expect(audit[0]).toMatchObject({
+      action: 'merge',
+      changes: { description: ['Unreviewed text', null] },
+    });
+
+    const anon = createClient<Database>(loadEnv().supabaseUrl, loadEnv().anonKey ?? '', {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const page = await anon.rpc('get_company', { p_slug: TWIN });
+    expect(page.error).toBeNull();
+    expect(JSON.stringify(page.data)).toContain(SURVIVOR);
+    expect(JSON.stringify(page.data)).not.toContain('Unreviewed text');
+
+    expect((await fix()).counts.fetched).toBe(0);
+  });
+
   afterAll(async () => {
     const brandIds = (
       await db.from('brands').select('id').in('slug', [SEEDED, REJECTED])
     ).data!.map((r) => r.id);
-    const companyIds = (await db.from('companies').select('id').eq('slug', CO)).data!.map(
-      (r) => r.id,
-    );
+    const companyIds = (
+      await db.from('companies').select('id').in('slug', [CO, TWIN, SURVIVOR, PARENT])
+    ).data!.map((r) => r.id);
     const productIds = (
       await db
         .from('products')
@@ -406,7 +585,22 @@ describe('admin decisions on the local stack (P5B.15)', () => {
     const candIds = (
       await db.from('match_candidates').select('id').in('subject_id', brandIds)
     ).data!.map((r) => String(r.id));
-    const rowIds = [...brandIds, ...companyIds, ...productIds, ...edgeIds, ...candIds];
+    const ofCompanies = async (
+      table: 'document_entities' | 'company_scores' | 'company_events' | 'certifications',
+    ) =>
+      (await db.from(table).select('id').in('company_id', companyIds)).data!.map((r) =>
+        String(r.id),
+      );
+    const linkIds = [
+      ...(await ofCompanies('document_entities')),
+      ...(await ofCompanies('company_scores')),
+      ...(await ofCompanies('company_events')),
+      ...(await ofCompanies('certifications')),
+      ...(
+        await db.from('company_ownership').select('id').in('child_company_id', companyIds)
+      ).data!.map((r) => String(r.id)),
+    ];
+    const rowIds = [...linkIds, ...brandIds, ...companyIds, ...productIds, ...edgeIds, ...candIds];
     const steps = [
       await db.from('review_queue').delete().in('item_id', rowIds),
       await db.from('audit_log').delete().in('row_id', rowIds),
@@ -415,6 +609,13 @@ describe('admin decisions on the local stack (P5B.15)', () => {
       await db.from('products').delete().in('id', productIds),
       await db.from('brand_ownership').delete().in('brand_id', brandIds),
       await db.from('brands').delete().in('id', brandIds),
+      await db.from('document_entities').delete().in('company_id', companyIds),
+      await db.from('documents').delete().eq('url', DOC_URL),
+      await db.from('company_scores').delete().in('company_id', companyIds),
+      await db.from('company_events').delete().in('company_id', companyIds),
+      await db.from('certifications').delete().in('company_id', companyIds),
+      await db.from('company_ownership').delete().in('child_company_id', companyIds),
+      await db.from('companies').delete().eq('slug', TWIN),
       await db.from('companies').delete().in('id', companyIds),
       await db.from('ingestion_runs').delete().in('id', runIds),
     ];
