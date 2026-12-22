@@ -4,7 +4,7 @@
 // brand-seed doesn't have. Items, in id order (so a close always comes before the add that
 // replaces it, which the one-current-owner index needs): `1:` to `5:` brand-seed's items,
 // `6:<brand>` closeOwner, `7:<brand>` addOwner, `8:<brand>:<key>` dropAlias, `9:<company>`
-// setCountry, `a:<brand>` mergeBrand. `prepare` keeps only the items that still need work, so a
+// setCountry, `a:<brand>` mergeBrand, `c:<company>:<field>` setField, `d:<company>` mergeCompany. `prepare` keeps only the items that still need work, so a
 // second run reads nothing.
 //
 // A wrong edge is set to `rejected` (never deleted) with an `audit_log` row; new edges go through
@@ -16,10 +16,19 @@
 // edited and that is still locked (aliases, country, status) keeps its value. Each is reported
 // (`admin_decision_kept`). A brand's close and its replacement add are one item, and so are a
 // parent close and the seed's new parent edge, so a `--sample` run never stops between them.
+//
+// A parent close also rejects the pair's `pending` twins (P7.15): Wikidata often states a parent
+// twice, with and without a start date, and the next Wikidata run would approve the twin the moment
+// the one-controlling-parent index has room.
+//
+// A company merge (P7.15) moves what hangs on the duplicate (COMPANY_LINKS) before it sets `merged`,
+// so an interrupted run finishes on the next one. The row becomes `approved`, because get_company
+// redirects only what anonymous users may read; its unreviewed profile text is cleared for the same
+// reason, and the `merge` audit row keeps the old values.
 import { brandKeyRaw } from '@sarvis/core';
 
 import type { ServiceClient } from '../db/client.ts';
-import { selectIn } from '../db/query.ts';
+import { type AnyRow, from, selectIn } from '../db/query.ts';
 import { DatabaseError, ConfigurationError } from '../errors.ts';
 import { type UpsertCounts, emptyUpsertCounts } from '../runs/progress.ts';
 import type { SourceEvent } from '../sources/source.ts';
@@ -28,6 +37,7 @@ import {
   MANUAL_SOURCE_KEY,
   adminFields,
   adminKeptEvent,
+  approveAsAdmin,
   personDecided,
   personEditedFields,
   writeAudit,
@@ -44,7 +54,9 @@ import {
   FIX_COMPANIES,
   FIX_PARENTS,
   type MergeBrandFix,
+  type MergeCompanyFix,
   type SetCountryFix,
+  type SetFieldFix,
 } from './brand-fix-list.ts';
 import {
   type BrandEdgeRow,
@@ -60,16 +72,66 @@ import type { BrandSeed, CompanySeed, ParentEdgeSeed } from './brand-list.ts';
 import type { Job, JobContext } from './job.ts';
 
 export const BRAND_FIX_JOB_NAME = 'brand-fix';
-export const BRAND_FIX_JOB_VERSION = '1.3.0';
+export const BRAND_FIX_JOB_VERSION = '1.4.0';
 export const BRAND_FIX_METHOD_VERSION = `brand-fix@${BRAND_FIX_JOB_VERSION}`;
 const NOTE = 'P4.25: the owner approved the brand correction list on 2026-12-07 (D-100).';
+const NOTE_P715 = 'P7.15: the owner approved the scoring-list corrections on 2026-12-21.';
+const noteOf = (fix: BrandFix) => (fix.row.startsWith('P715-') ? NOTE_P715 : NOTE);
 
 export interface FixCompanyRow {
   id: string;
   slug: string;
   review_status: string;
+  status: string;
+  merged_into_id: string | null;
   country: string | null;
+  website: string | null;
+  legal_name: string | null;
   locked_fields: string[];
+}
+
+/** A row that hangs on a company: `key` is what its unique index holds beside the company. */
+export interface CompanyLink {
+  table: CompanyLinkTable;
+  id: string;
+  company_id: string;
+  key: string | null;
+}
+
+/**
+ * What a company merge moves, and the columns that make a row unique per company (null: none).
+ * `company_evidence` and `article_candidates` move by trigger (D-186). `company_ownership` isn't
+ * here: an edge can clash with the survivor's own chain, so the job refuses such a merge.
+ */
+export const COMPANY_LINKS = {
+  brand_ownership: { column: 'company_id', key: ['brand_id', 'relation', 'valid_from'] },
+  certifications: {
+    column: 'company_id',
+    key: ['brand_id', 'product_id', 'scheme', 'scheme_name'],
+  },
+  company_events: { column: 'company_id', key: ['kind', 'title', 'event_date'] },
+  company_scores: { column: 'company_id', key: ['category', 'method', 'review_status'] },
+  document_entities: { column: 'company_id', key: ['document_id', 'brand_id'] },
+  external_ratings: { column: 'company_id', key: ['scheme', 'period'] },
+  company_sources: { column: 'company_id', key: ['source_id'] },
+  score_events: { column: 'company_id', key: null },
+  stories: { column: 'company_id', key: null },
+  banners: { column: 'operator_company_id', key: null },
+} as const satisfies Record<string, { column: string; key: readonly string[] | null }>;
+export type CompanyLinkTable = keyof typeof COMPANY_LINKS;
+
+/** The links a merge moves, and those that stay because the survivor holds the same key. */
+export function splitLinks(
+  links: readonly CompanyLink[],
+  from: string,
+  into: string,
+): { move: CompanyLink[]; stay: CompanyLink[] } {
+  const held = new Set(
+    links.flatMap((l) => (l.company_id === into && l.key !== null ? [`${l.table}|${l.key}`] : [])),
+  );
+  const mine = links.filter((l) => l.company_id === from);
+  const clash = (l: CompanyLink) => l.key !== null && held.has(`${l.table}|${l.key}`);
+  return { move: mine.filter((l) => !clash(l)), stay: mine.filter(clash) };
 }
 
 type CloseItem = { kind: 'close'; id: string; fix: CloseOwnerFix; edge: BrandEdgeRow };
@@ -95,7 +157,15 @@ export type BrandFixItem =
     }
   | CloseParentItem
   | { kind: 'activate'; id: string; fix: ActivateBrandFix; brand: BrandRow }
-  | { kind: 'country'; id: string; fix: SetCountryFix; company: FixCompanyRow }
+  | { kind: 'field'; id: string; fix: SetCountryFix | SetFieldFix; company: FixCompanyRow }
+  | {
+      kind: 'mergeCompany';
+      id: string;
+      fix: MergeCompanyFix;
+      company: FixCompanyRow;
+      into: FixCompanyRow;
+      move: CompanyLink[];
+    }
   | { kind: 'merge'; id: string; fix: MergeBrandFix; brand: BrandRow; into: BrandRow };
 
 export interface BrandFixDeps extends BrandSeedDeps {
@@ -114,7 +184,21 @@ export interface BrandFixDeps extends BrandSeedDeps {
     fix: DropAliasFix,
     ctx: JobContext,
   ): Promise<boolean>;
-  patchCountry(company: FixCompanyRow, fix: SetCountryFix, ctx: JobContext): Promise<boolean>;
+  /** Sets and locks one company field, with an audit row; false when the row changed meanwhile. */
+  patchField(
+    company: FixCompanyRow,
+    fix: SetCountryFix | SetFieldFix,
+    ctx: JobContext,
+  ): Promise<boolean>;
+  /** Everything in COMPANY_LINKS that hangs on these companies. */
+  loadCompanyLinks(companyIds: readonly string[]): Promise<CompanyLink[]>;
+  /** Companies among these with any company_ownership edge, or that another company merged into. */
+  companiesWithEdges(companyIds: readonly string[]): Promise<Set<string>>;
+  /** Moves the links, then marks the company merged, each with an audit row. */
+  mergeCompany(
+    item: Extract<BrandFixItem, { kind: 'mergeCompany' }>,
+    ctx: JobContext,
+  ): Promise<boolean>;
   mergeBrand(
     brand: BrandRow,
     into: BrandRow,
@@ -126,6 +210,14 @@ export interface BrandFixDeps extends BrandSeedDeps {
 const OWNER_RELATIONS = new Set(['owner', 'private_label_of']);
 const isCurrentOwner = (e: BrandEdgeRow) =>
   OWNER_RELATIONS.has(e.relation) && e.valid_to === null && e.review_status === 'approved';
+
+/** The company column a field fix writes, and its value. */
+export const fieldOf = (
+  f: SetCountryFix | SetFieldFix,
+): { field: 'country' | 'website' | 'legal_name'; value: string } =>
+  f.kind === 'setCountry'
+    ? { field: 'country', value: f.country }
+    : { field: f.field, value: f.value };
 
 /** The aliases and locks a brand needs once `alias` is dropped; null when it already has them. */
 export function aliasPatch(
@@ -167,13 +259,17 @@ function fixId(f: BrandFix): string {
       return `8:${f.brand}:${brandKeyRaw(f.alias)}`;
     case 'setCountry':
       return `9:${f.company}`;
+    case 'setField':
+      return `c:${f.company}:${f.field}`;
     case 'mergeBrand':
       return `a:${f.brand}`;
+    case 'mergeCompany':
+      return `d:${f.company}`;
     case 'activateBrand':
       return `b:${f.brand}`;
     case 'closeParent':
       // Sorts before every seed item: the one-controlling-parent index needs the close first.
-      return `0:${f.child}:${f.parent}`;
+      return `0:${f.child}:${f.parent}${f.relation ? `:${f.relation}` : ''}`;
   }
 }
 
@@ -234,14 +330,15 @@ export function createBrandFixJob(
               `Company ${f.child} or ${f.parent} (${f.row}) is missing.`,
             );
           }
-          const edge = cEdges.find(
+          const pair = cEdges.filter(
             (e) =>
               e.child_company_id === child.id &&
               e.parent_company_id === parent.id &&
               e.valid_to === null &&
-              e.review_status === 'approved',
+              (f.relation === undefined || e.relation === f.relation),
           );
-          if (edge && personDecided(edge)) {
+          const approved = pair.filter((e) => e.review_status === 'approved');
+          if (approved.some(personDecided)) {
             // An admin approved this parent since the list: it stays, and so does the child.
             keptChildren.add(f.child);
             kept.push({
@@ -250,9 +347,13 @@ export function createBrandFixJob(
               stored: 'approved',
               list: 'rejected',
             });
-          } else if (edge) {
-            closingEdgeIds.add(edge.id);
-            parentCloses.push({ kind: 'closeParent', id: fixId(f), fix: f, edge });
+          } else {
+            const open = [...approved, ...pair.filter((e) => e.review_status === 'pending')];
+            for (const [i, edge] of open.entries()) {
+              closingEdgeIds.add(edge.id);
+              const id = i === 0 ? fixId(f) : `${fixId(f)}#${edge.id}`;
+              parentCloses.push({ kind: 'closeParent', id, fix: f, edge });
+            }
           }
         }
       }
@@ -282,9 +383,11 @@ export function createBrandFixJob(
       const companySlugs = fixes.flatMap((f) =>
         f.kind === 'closeOwner' || f.kind === 'addOwner'
           ? [f.owner]
-          : f.kind === 'setCountry'
+          : f.kind === 'setCountry' || f.kind === 'setField'
             ? [f.company]
-            : [],
+            : f.kind === 'mergeCompany'
+              ? [f.company, f.into]
+              : [],
       );
       const companies = new Map(
         (await deps.loadFixCompanies(companySlugs)).map((c) => [c.slug, c]),
@@ -312,6 +415,15 @@ export function createBrandFixJob(
         }
         return c ?? null;
       };
+
+      const mergeIds = fixes.flatMap((f) =>
+        f.kind === 'mergeCompany'
+          ? [companies.get(f.company)?.id ?? [], companies.get(f.into)?.id ?? []].flat()
+          : [],
+      );
+      const links = mergeIds.length > 0 ? await deps.loadCompanyLinks(mergeIds) : [];
+      const withEdges =
+        mergeIds.length > 0 ? await deps.companiesWithEdges(mergeIds) : new Set<string>();
 
       const edges = await deps.loadBrandEdges(
         [...brands.values()].filter((b) => brandSlugs.includes(b.slug)).map((b) => b.id),
@@ -424,13 +536,47 @@ export function createBrandFixJob(
           if (patch && patch.aliases.length < b.aliases.length && brandAdmin(b).has('aliases')) {
             kept.push({ row: f.brand, field: 'aliases', stored: b.aliases, list: patch.aliases });
           } else if (patch) out.push({ kind: 'alias', id, fix: f, brand: b, patch });
-        } else if (f.kind === 'setCountry') {
+        } else if (f.kind === 'setCountry' || f.kind === 'setField') {
           const c = companyOf(f.company, f.row);
           if (!c) throw new ConfigurationError(`Company ${f.company} (${f.row}) is missing.`);
-          if (c.country !== f.country && companyAdmin(c).has('country')) {
-            kept.push({ row: f.company, field: 'country', stored: c.country, list: f.country });
-          } else if (c.country !== f.country || !c.locked_fields.includes('country')) {
-            out.push({ kind: 'country', id, fix: f, company: c });
+          const { field, value } = fieldOf(f);
+          if (c[field] !== value && companyAdmin(c).has(field)) {
+            kept.push({ row: f.company, field, stored: c[field], list: value });
+          } else if (c[field] !== value || !c.locked_fields.includes(field)) {
+            out.push({ kind: 'field', id, fix: f, company: c });
+          }
+        } else if (f.kind === 'mergeCompany') {
+          const into = companyOf(f.into, f.row);
+          const c = companies.get(f.company);
+          if (!c || !into) {
+            throw new ConfigurationError(
+              `Company ${f.company} or ${f.into} (${f.row}) is missing.`,
+            );
+          }
+          const merged = c.status === 'merged' && c.merged_into_id === into.id;
+          if ((!merged && c.status !== 'active') || into.status !== 'active') {
+            throw new ConfigurationError(
+              `Company ${f.company} is ${c.status} and ${f.into} is ${into.status} (${f.row}).`,
+            );
+          }
+          if (c.review_status === 'rejected') {
+            throw new ConfigurationError(`Company ${f.company} (${f.row}) is rejected.`);
+          }
+          if (withEdges.has(c.id)) {
+            throw new ConfigurationError(
+              `Company ${f.company} (${f.row}) has parent or child edges; settle them first.`,
+            );
+          }
+          const { move, stay } = splitLinks(links, c.id, into.id);
+          if (!merged || move.length > 0) {
+            out.push({ kind: 'mergeCompany', id, fix: f, company: c, into, move });
+            for (const l of stay) {
+              ctx.log.warn('A link stays on the merged company: the survivor has the same one.', {
+                company: f.company,
+                table: l.table,
+                id: l.id,
+              });
+            }
           }
         } else {
           const b = brands.get(f.brand);
@@ -511,6 +657,7 @@ export function createBrandFixJob(
             existing: true,
             spellings: [],
             citation: a.fix.citation,
+            read_at: a.fix.read_at,
           })),
           ctx,
         );
@@ -546,12 +693,16 @@ export function createBrandFixJob(
         if (await deps.patchAliases(x.brand, x.patch, x.fix, ctx)) counts.updated++;
         else counts.unchanged++;
       }
-      for (const x of of('country')) {
-        if (await deps.patchCountry(x.company, x.fix, ctx)) counts.updated++;
+      for (const x of of('field')) {
+        if (await deps.patchField(x.company, x.fix, ctx)) counts.updated++;
         else counts.unchanged++;
       }
       for (const x of of('merge')) {
         if (await deps.mergeBrand(x.brand, x.into, x.fix, ctx)) counts.updated++;
+        else counts.unchanged++;
+      }
+      for (const x of of('mergeCompany')) {
+        if (await deps.mergeCompany(x, ctx)) counts.updated++;
         else counts.unchanged++;
       }
       return counts;
@@ -564,7 +715,8 @@ export function createBrandFixJob(
         message:
           `${tally.get('seed') ?? 0} seed item(s), ${tally.get('close') ?? 0} edge(s) to close, ` +
           `${tally.get('add') ?? 0} to add, ${tally.get('alias') ?? 0} alias(es) to drop, ` +
-          `${tally.get('country') ?? 0} country(ies) to set and ${tally.get('merge') ?? 0} merge(s), ` +
+          `${tally.get('field') ?? 0} company field(s) to set, ${tally.get('merge') ?? 0} brand merge(s) ` +
+          `and ${tally.get('mergeCompany') ?? 0} company merge(s), ` +
           `${tally.get('closeParent') ?? 0} parent edge(s) to close and ` +
           `${tally.get('activate') ?? 0} brand(s) to reactivate.`,
         details: Object.fromEntries(tally),
@@ -591,16 +743,51 @@ function auditChanges(fix: BrandFix, ctx: JobContext, changes: Record<string, un
   };
 }
 
+/** A merged legacy row's unreviewed profile: cleared, since the approved row is publicly readable. */
+const CLEARED_ON_MERGE = [
+  'legal_name',
+  'headquarters',
+  'founded_year',
+  'ownership_type',
+  'stock_ticker',
+  'description',
+  'logo_url',
+  'ceo',
+  'revenue_range',
+] as const;
+
+/** Closes a settled row's open review_queue items. */
+async function dismissQueue(db: ServiceClient, table: string, id: string): Promise<void> {
+  const { error } = await db
+    .from('review_queue')
+    .update({ status: 'dismissed', resolved_at: new Date().toISOString() })
+    .eq('item_table', table)
+    .eq('item_id', id)
+    .eq('status', 'open');
+  if (error) throw fail(error);
+}
+
 export function supabaseBrandFixDeps(db: ServiceClient): BrandFixDeps {
   const seedDeps = supabaseBrandSeedDeps(db);
   return {
     ...seedDeps,
 
+    // brand-seed's own approval names its list (P4.12); these rows come from this one.
+    approve: (table, ids, ctx) =>
+      approveAsAdmin(db, table, ids, {
+        changes: {
+          source: MANUAL_SOURCE_KEY,
+          method_version: BRAND_FIX_METHOD_VERSION,
+          ingestion_run_id: ctx.runId,
+        },
+        note: 'The owner approved the brand-fix list with this row (P4.25 to P7.15, D-100).',
+      }),
+
     async loadFixCompanies(slugs) {
       const rows = await selectIn(
         db,
         'companies',
-        'id, slug, review_status, country, locked_fields',
+        'id, slug, review_status, status, merged_into_id, country, website, legal_name, locked_fields',
         'slug',
         [...new Set(slugs)],
       );
@@ -630,7 +817,7 @@ export function supabaseBrandFixDeps(db: ServiceClient): BrandFixDeps {
           row_id: edge.id,
           action: 'review',
           changes: auditChanges(fix, ctx, { review_status: ['approved', 'rejected'] }),
-          note: `${NOTE} Wrong owner edge closed (${fix.row}).`,
+          note: `${noteOf(fix)} Wrong owner edge closed (${fix.row}).`,
         },
       ]);
       return true;
@@ -645,7 +832,7 @@ export function supabaseBrandFixDeps(db: ServiceClient): BrandFixDeps {
           reviewed_at: new Date().toISOString(),
         })
         .eq('id', edge.id)
-        .eq('review_status', 'approved')
+        .eq('review_status', edge.review_status)
         .is('reviewed_by', null)
         .select('id');
       if (error) throw fail(error);
@@ -655,10 +842,11 @@ export function supabaseBrandFixDeps(db: ServiceClient): BrandFixDeps {
           table_name: 'company_ownership',
           row_id: edge.id,
           action: 'review',
-          changes: auditChanges(fix, ctx, { review_status: ['approved', 'rejected'] }),
-          note: `${NOTE} Out-of-date parent edge closed (${fix.row}).`,
+          changes: auditChanges(fix, ctx, { review_status: [edge.review_status, 'rejected'] }),
+          note: `${noteOf(fix)} Out-of-date parent edge closed (${fix.row}).`,
         },
       ]);
+      await dismissQueue(db, 'company_ownership', edge.id);
       return true;
     },
 
@@ -684,7 +872,7 @@ export function supabaseBrandFixDeps(db: ServiceClient): BrandFixDeps {
             status: [brand.status, 'active'],
             locked_fields: [brand.locked_fields, locked],
           }),
-          note: `${NOTE} Brand reactivated: the defunct same-name business is not this brand (${fix.row}).`,
+          note: `${noteOf(fix)} Brand reactivated: the defunct same-name business is not this brand (${fix.row}).`,
         },
       ]);
       return true;
@@ -710,19 +898,20 @@ export function supabaseBrandFixDeps(db: ServiceClient): BrandFixDeps {
             aliases: [brand.aliases, patch.aliases],
             locked_fields: [brand.locked_fields, patch.locked_fields],
           }),
-          note: `${NOTE} Misleading alias dropped and locked (${fix.row}).`,
+          note: `${noteOf(fix)} Misleading alias dropped and locked (${fix.row}).`,
         },
       ]);
       return true;
     },
 
-    async patchCountry(company, fix, ctx) {
-      const locked = company.locked_fields.includes('country')
+    async patchField(company, fix, ctx) {
+      const { field, value } = fieldOf(fix);
+      const locked = company.locked_fields.includes(field)
         ? company.locked_fields
-        : [...company.locked_fields, 'country'];
+        : [...company.locked_fields, field];
       const { data, error } = await db
         .from('companies')
-        .update({ country: fix.country, locked_fields: locked })
+        .update({ [field]: value, locked_fields: locked } as { locked_fields: string[] })
         .eq('id', company.id)
         .filter('locked_fields', 'eq', pgTextArray(company.locked_fields))
         .select('id');
@@ -734,12 +923,127 @@ export function supabaseBrandFixDeps(db: ServiceClient): BrandFixDeps {
           row_id: company.id,
           action: 'update',
           changes: auditChanges(fix, ctx, {
-            country: [company.country, fix.country],
+            [field]: [company[field], value],
             locked_fields: [company.locked_fields, locked],
           }),
-          note: `${NOTE} Country corrected and locked (${fix.row}).`,
+          note: `${noteOf(fix)} Company ${field} corrected and locked (${fix.row}).`,
         },
       ]);
+      return true;
+    },
+
+    async loadCompanyLinks(companyIds) {
+      const out: CompanyLink[] = [];
+      for (const [table, { column, key }] of Object.entries(COMPANY_LINKS)) {
+        const rows = (await selectIn(
+          db,
+          table as CompanyLinkTable,
+          ['id', column, ...(key ?? [])].join(', '),
+          column,
+          [...new Set(companyIds)],
+        )) as unknown as AnyRow[];
+        for (const r of rows) {
+          out.push({
+            table: table as CompanyLinkTable,
+            id: String(r.id),
+            company_id: r[column] as string,
+            key: key === null ? null : JSON.stringify(key.map((k) => r[k] ?? null)),
+          });
+        }
+      }
+      return out;
+    },
+
+    async companiesWithEdges(companyIds) {
+      const ids = [...new Set(companyIds)];
+      const out = new Set<string>();
+      for (const col of ['parent_company_id', 'child_company_id'] as const) {
+        for (const r of await selectIn(db, 'company_ownership', `id, ${col}`, col, ids)) {
+          out.add((r as AnyRow)[col] as string);
+        }
+      }
+      for (const r of await selectIn(
+        db,
+        'companies',
+        'id, merged_into_id',
+        'merged_into_id',
+        ids,
+      )) {
+        out.add((r as AnyRow).merged_into_id as string);
+      }
+      return out;
+    },
+
+    async mergeCompany({ company, into, fix, move }, ctx) {
+      // Read first: these unreviewed values go to the audit row, then off the public row.
+      const { data: before, error: readError } = await db
+        .from('companies')
+        .select(CLEARED_ON_MERGE.join(', '))
+        .eq('id', company.id)
+        .single();
+      if (readError) throw fail(readError);
+      for (const l of move) {
+        const { column } = COMPANY_LINKS[l.table];
+        const { data, error } = await from(db, l.table)
+          .update({ [column]: into.id })
+          .eq('id', l.id)
+          .eq(column, company.id)
+          .select('id');
+        if (error) throw fail(error);
+        if (!data?.[0]) continue;
+        await writeAudit(db, [
+          {
+            table_name: l.table,
+            row_id: l.id,
+            action: 'update',
+            changes: auditChanges(fix, ctx, { [column]: [company.id, into.id] }),
+            note: `${noteOf(fix)} Moved from ${company.slug} to ${into.slug} (${fix.row}).`,
+          },
+        ]);
+      }
+      if (company.status === 'merged') return move.length > 0;
+
+      const old = before as unknown as AnyRow;
+      const cleared = CLEARED_ON_MERGE.filter((c) => old[c] !== null);
+      const approve = company.review_status === 'pending';
+      const { data, error } = await from(db, 'companies')
+        .update({
+          status: 'merged',
+          merged_into_id: into.id,
+          ...Object.fromEntries(cleared.map((c) => [c, null])),
+          ...(approve
+            ? {
+                review_status: 'approved',
+                decision_method: 'admin',
+                reviewed_at: new Date().toISOString(),
+              }
+            : {}),
+        })
+        .eq('id', company.id)
+        .eq('status', 'active')
+        .eq('review_status', company.review_status)
+        .select('id');
+      if (error) throw fail(error);
+      if (!data?.[0]) return false;
+      const counts: Record<string, number> = {};
+      for (const l of move) counts[l.table] = (counts[l.table] ?? 0) + 1;
+      await writeAudit(db, [
+        {
+          table_name: 'companies',
+          row_id: company.id,
+          action: 'merge',
+          changes: auditChanges(fix, ctx, {
+            status: [company.status, 'merged'],
+            merged_into_id: [null, into.id],
+            merged_into: into.slug,
+            ...(approve ? { review_status: ['pending', 'approved'] } : {}),
+            ...Object.fromEntries(cleared.map((c) => [c, [old[c], null]])),
+            moved: counts,
+          }),
+          note: `${noteOf(fix)} Duplicate company merged into ${into.slug} (${fix.row}).`,
+        },
+      ]);
+      await dismissQueue(db, 'companies', company.id);
       return true;
     },
 
@@ -761,7 +1065,7 @@ export function supabaseBrandFixDeps(db: ServiceClient): BrandFixDeps {
             status: ['active', 'merged'],
             merged_into_id: [null, into.id],
           }),
-          note: `${NOTE} Duplicate brand merged into ${into.slug} (${fix.row}).`,
+          note: `${noteOf(fix)} Duplicate brand merged into ${into.slug} (${fix.row}).`,
         },
       ]);
       return true;
