@@ -107,6 +107,14 @@ describe('wba: finding the page', () => {
       mismatch: 'name "Nestle" is not one of ours',
     });
     expect(matchPage(NESTLE, { ...page, website: null })).toHaveProperty('mismatch');
+    // A part of the company's own site is its site; another site that ends alike is not.
+    const corporate = { ...page, website: 'https://corporate.nestle.com' };
+    expect(matchPage(NESTLE, corporate)).toEqual({
+      matchedOn: 'website: corporate.nestle.com; name: Nestle',
+    });
+    expect(matchPage(NESTLE, { ...page, website: 'https://notnestle.com' })).toHaveProperty(
+      'mismatch',
+    );
     const metro = company({ slug: 'metro', names: ['Metro'], website: 'https://www.metro.ca' });
     const metroAg = { ...page, name: 'Metro AG', website: 'https://www.metroag.de' };
     expect(matchPage(metro, metroAg)).toEqual({ mismatch: 'website metroag.de is not metro.ca' });

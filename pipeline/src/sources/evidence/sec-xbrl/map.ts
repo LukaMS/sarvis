@@ -131,23 +131,6 @@ export function statementPages(summaryXml: string): string[] {
   return pages.sort((a, b) => comprehensive(a) - comprehensive(b)).map((r) => r.file);
 }
 
-/** The table row of a tagged figure on a rendered statement, or null. */
-function rowOf(html: string, prefix: string, tag: string): string | null {
-  const at = html.indexOf(`'defref_${prefix}_${tag}'`);
-  if (at < 0) return null;
-  return html.slice(html.lastIndexOf('<tr', at), html.indexOf('</tr>', at) + 5);
-}
-
-export const hasRows = (html: string, t: { prefix: string; tax: string; pretax: string }) =>
-  rowOf(html, t.prefix, t.tax) !== null && rowOf(html, t.prefix, t.pretax) !== null;
-
-/** The figures of a row as printed, without their sign: a statement may print tax as a deduction. */
-function printed(row: string): number[] {
-  return [...row.matchAll(/<td class="nump?">([\s\S]*?)<\/td>/g)].map((m) =>
-    Number(textOfHtml(m[1] as string).replace(/[^\d.]/g, '')),
-  );
-}
-
 const SCALES: Record<string, number> = { thousands: 1e3, millions: 1e6, billions: 1e9 };
 
 export interface Statement {
@@ -157,35 +140,51 @@ export interface Statement {
   pretax: string;
 }
 
-/** The statement's heading and its two rows, once they show the tagged figures. */
+/** The table row of a tagged figure on a rendered statement, or null. */
+function rowOf(html: string, prefix: string, tag: string): string | null {
+  const at = html.indexOf(`'defref_${prefix}_${tag}'`);
+  if (at < 0) return null;
+  return html.slice(html.lastIndexOf('<tr', at), html.indexOf('</tr>', at) + 5);
+}
+
+/** Whether a row prints every figure. Signs aside: a statement may print tax as a deduction. */
+function shows(row: string, figures: readonly number[], scale: number): boolean {
+  const cells = [...row.matchAll(/<td class="nump?">([\s\S]*?)<\/td>/g)].map((m) =>
+    Number(textOfHtml(m[1] as string).replace(/[^\d.]/g, '')),
+  );
+  return figures.every((f) => cells.some((c) => Math.abs(c * scale - Math.abs(f)) < 1));
+}
+
+/**
+ * The statement's heading and its two rows, which must show the tagged figures. Null when the page has
+ * no such rows. Pre-tax income may carry another tag here than in the tax note (Costco): then the row
+ * that prints the same figures is it.
+ */
 export function statementPassages(
   html: string,
   t: Statement,
   years: readonly TaxYear[],
-): { title: string; passages: string[] } {
+): { title: string; passages: string[] } | null {
   const start = html.indexOf('<table class="report"');
-  const head = html.slice(start, html.indexOf('<tr class="r', start));
-  const heading = textOfHtml(head);
-  const pretax = rowOf(html, t.prefix, t.pretax);
-  const tax = rowOf(html, t.prefix, t.tax);
-  if (start < 0 || !pretax || !tax) {
-    throw new SchemaValidationError('Not an income statement with a tax and a pre-tax row.');
-  }
+  if (start < 0) return null;
+  const heading = textOfHtml(html.slice(start, html.indexOf('<tr class="r', start)));
   const unit = [...heading.matchAll(/(\S+) in (Thousands|Millions|Billions)/gi)].find(
     (m) => !/^shares$/i.test(m[1] as string),
   );
   const scale = SCALES[(unit?.[2] ?? '').toLowerCase()] ?? 1;
-  for (const [row, figure] of [
-    [pretax, (y: TaxYear) => y.pretax],
-    [tax, (y: TaxYear) => y.tax],
+  const pretaxFigures = years.map((y) => y.pretax);
+  const tax = rowOf(html, t.prefix, t.tax);
+  const pretax =
+    rowOf(html, t.prefix, t.pretax) ??
+    (html.match(/<tr class="r[\s\S]*?<\/tr>/g) ?? []).find((r) => shows(r, pretaxFigures, scale));
+  if (!pretax || !tax) return null;
+  for (const [row, figures] of [
+    [pretax, pretaxFigures],
+    [tax, years.map((y) => y.tax)],
   ] as const) {
-    const cells = printed(row);
-    const missing = years.find(
-      (y) => !cells.some((c) => Math.abs(c * scale - Math.abs(figure(y))) < 1),
-    );
-    if (missing) {
+    if (!shows(row, figures, scale)) {
       throw new SchemaValidationError(
-        `The statement doesn't show ${figure(missing)} for ${missing.end}: "${textOfHtml(row)}".`,
+        `The statement doesn't show ${figures.join(', ')}: "${textOfHtml(row)}".`,
       );
     }
   }
@@ -220,7 +219,9 @@ export function recordsOf(env: Envelope, fetchedAt: string): TaxRecords {
   if (!tax || !pretax) throw new SchemaValidationError('The stored SEC figures have no full year.');
   const years = taxYears(tax, pretax);
   const { signal, rate } = taxRateSignal(years);
-  const { title, passages } = statementPassages(env.page.html, env.statement, years);
+  const statement = statementPassages(env.page.html, env.statement, years);
+  if (!statement) throw new SchemaValidationError('The stored page is not the income statement.');
+  const { title, passages } = statement;
   const prov = {
     source_key: SEC_XBRL_KEY,
     source_url: env.page.url,

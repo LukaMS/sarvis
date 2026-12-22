@@ -120,16 +120,23 @@ describe('sec-xbrl: the income statement', () => {
     const wrong = envelope({
       page: { url: `${FOLDER}R3.htm`, html: FIXTURE.page.replace('7,199', '7,991') },
     });
-    expect(() => recordsOf(wrong, FETCHED_AT)).toThrow(/doesn't show 7199000000/);
-    expect(() => statementPassages('<p>Cover page</p>', STATEMENT, [])).toThrow(
-      /Not an income statement/,
+    expect(() => recordsOf(wrong, FETCHED_AT)).toThrow(/doesn't show 7199000000, /);
+    expect(statementPassages('<p>Cover page</p>', STATEMENT, [])).toBeNull();
+    expect(statementPassages(FIXTURE.page.replaceAll(GAAP.tax, 'Other'), STATEMENT, [])).toBeNull();
+  });
+
+  it('finds the pre-tax row by its figures when the statement tags it otherwise', () => {
+    const years = taxYears(annualFigures(TAX)!, annualFigures(PRETAX)!);
+    const html = FIXTURE.page.replaceAll(STATEMENT.pretax, 'IncomeLossAttributableToParent');
+    expect(statementPassages(html, STATEMENT, years)?.passages[1]).toBe(
+      'Income before income taxes 29,469 26,309 21,848',
     );
   });
 
   it('reads a tax printed as a deduction', () => {
     const years = taxYears(annualFigures(TAX)!, annualFigures(PRETAX)!);
     const html = FIXTURE.page.replace('>7,199<', '>$ (7,199)<');
-    expect(statementPassages(html, STATEMENT, years).passages[2]).toContain('$ (7,199)');
+    expect(statementPassages(html, STATEMENT, years)?.passages[2]).toContain('$ (7,199)');
   });
 });
 
