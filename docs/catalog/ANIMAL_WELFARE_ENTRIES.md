@@ -2,9 +2,9 @@
 
 Prepared on 2026-12-22 from the two reports RUBRIC §3.2 uses. Both are manual only (SOURCES S39, S40; D-173): read once, no script fetches them. The values were read from the rendered pages, not from the PDFs' text, which mixes the columns up.
 
-**Status:** all 40 are on the hosted project as **pending** (loaded 2026-12-22, the owner's choice). A pending rating is hidden and isn't evidence.
+**Status:** all 40 are **approved** on the hosted project and are `company_evidence` rows since 2026-12-22. The owner approved them in bulk, without comparing each with its report again (D-200).
 
-**How to approve one:** open `/admin/manual-entry` (it lists them), find the company by name, and press **Cite and approve** next to the rating. Compare the form with the report and save. **Dismiss** a wrong one. Afterwards: `npm run pipeline -- job catalog-evidence`.
+**How to correct one:** open `/admin/manual-entry`, find the company by name, compare the rating with the report, and edit or retract it. Afterwards: `npm run pipeline -- job catalog-evidence`.
 
 **A new one:** **Add rating** on the same page. Picking the benchmark fills in the edition and the report's link.
 

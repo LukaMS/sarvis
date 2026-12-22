@@ -8,8 +8,23 @@ Newest entry first.
 **From D-173 (P7.3's source terms, decided 2026-12-15):**
 - **BBFAW:** email the Secretariat asking for written authorisation to use the benchmark in Sarvis (it's used by hand with a citation meanwhile).
 
-**From P7.41 (2026-12-22):**
-- **Approve the 40 pending animal welfare ratings.** First `npm run admin:set-role -- --email <your email> --role admin`, then `npm run web` and `/admin/manual-entry`. The values and pages: `docs/catalog/ANIMAL_WELFARE_ENTRIES.md`. P7.19 waits for this.
+---
+
+## 2026-12-22 — P7.41 The 40 animal welfare ratings approved and counted (done)
+
+The owner's "Approve" in the Control Center had only removed the pause line: all 40 ratings were still pending and the hosted project had no admin. The owner then asked the session to approve them.
+
+- **Approved in bulk, in the owner's name.** The owner's account is now an admin on the hosted project. The 40 went through `admin_save_external_rating` unchanged; each audit note says it was a bulk approval by the session. Nobody compared them with the reports a second time: correct one in `/admin/manual-entry`.
+- **Evidence:** `job catalog-evidence` inserted 40 rows (23 BBFAW, 17 scorecard). The second run wrote 0 (40 unchanged).
+
+**Verified**
+- The stored values equal ANIMAL_WELFARE_ENTRIES before the approval; the 40 signals equal its Signal column after it.
+- 40 approved, 40 with the owner as reviewer, 40 audit rows.
+- No code changed, so no tests were run.
+
+**What it gives:** 14 companies can be rated on animal welfare, 12 have one source, 14 none. An overall score is possible for 20 of the 40 (was 17; new: Costco, Kraft Heinz, Mars), and for 6 of the gold 10.
+
+**Next:** P7.42.
 
 ---
 

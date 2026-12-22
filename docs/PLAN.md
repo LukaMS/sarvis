@@ -228,7 +228,7 @@ Planned in P7.0 (D-170).
 | 2 | P6.16, then P7.33 | one at a time |
 | 3 | **P7.15, P7.16, P7.23, P7.27** | together, then P7.34 merges |
 | 4 | **P7.17, P7.18, P7.25, P7.28** | together, then P7.35 merges |
-| 5 | P7.41, P7.42, P7.52 (before P7.19), P7.43 to P7.45 (before P7.26; P7.45 from 2026-12-28) | one at a time: most of them change the evidence folder or the shared documents, and each needs the last one's code |
+| 5 | P7.42, P7.52 (before P7.19), P7.43 to P7.45 (before P7.26; P7.45 from 2026-12-28) | one at a time: most of them change the evidence folder or the shared documents, and each needs the last one's code |
 | 6 | **P7.19, P7.26** | together, then P7.36 merges |
 | 7 | P7.51, P7.53, P7.20, P7.21, P7.29, P7.37, P7.46 to P7.48, P7.22, P7.30, P7.31 | one at a time: owner reviews, workflows and the exit check. P7.46 to P7.48 can run earlier, whenever the others wait for a date or an answer |
 
@@ -257,24 +257,6 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Real data only on the hosted project.** Tests, fixtures and test users run on the local stack (D-168); e2e and SQL tests make their own rows under the `fixture` source and remove them. A sample on the hosted project is a real import.
 - The Phase 4 rules (idempotent, decisions don't get overwritten, gold sets are real data split into tune and test halves), the Phase 5 rules (admin writes go through audited RPCs; the admin look; tests never decide real rows) and the Phase 6 rules for workflows and purges (in `docs/PLAN_ARCHIVE.md` once Phase 6 closes) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
-
-### [ ] P7.41 🟡 Let BBFAW and Mercy For Animals scores be entered as external ratings
-- ⏸ Waits on the owner since 2026-12-22: approve the 40 pending ratings. Everything else is built, tested and on `main`. When they are approved, delete this line and do "Left to do".
-- **Slice:** evidence.
-- **Goal:** the scoring list can have animal welfare evidence. Until the ratings are approved no company has any, and no automated source is allowed (SOURCES §8.2).
-- **Deps:** P7.17, P7.35.
-- **Origin:** found in P7.16.
-- **🟡 Owner action:**
-  1. Become an admin on the hosted project: `npm run admin:set-role -- --email <your email> --role admin` (once; P7.20 needs it too).
-  2. `npm run web`, then `/admin/manual-entry`. It lists the 40. Open each company, press **Cite and approve**, compare with the report, save; **Dismiss** a wrong one. The values and pages are in `docs/catalog/ANIMAL_WELFARE_ENTRIES.md`, the 9 of the gold companies first.
-- **Done (2026-12-22):** the migration (also on the hosted project), the admin form, the signals in `catalog.ts` (D-200), the list, and the 40 ratings loaded as pending (owner's choice).
-- **Left to do:**
-  - `npm run pipeline -- job catalog-evidence` on the hosted project, twice: the second run writes nothing.
-  - The animal welfare column and the counts under it in SCORING_LIST's coverage tables.
-- **Files:** `docs/`.
-- **Parallel:** no
-- **Model:** sonnet
-- **Verification:** the approved ratings are `company_evidence` rows with the signals of ANIMAL_WELFARE_ENTRIES; SCORING_LIST's animal welfare column.
 
 ### [ ] P7.42 🟡 Scoring: which record counts when one source has two, and matters named by two sources
 - **Slice:** scoring.
@@ -314,7 +296,7 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Deps:** P7.17, P7.18, P7.35, P7.39, P7.40, P7.41, P7.42, P6.16.
 - **🟡 Owner action:** rate the 10 gold companies (P7.5) by hand, Good, Mixed, Poor or "not enough evidence" in each category, from the same evidence the job sees and before seeing its answers. About 10 minutes a company.
 - **In:**
-  - **What could be rated on 2026-12-22** (SCORING_LIST, "Automated evidence"): of the 10, after P7.40: environment for 9 (not Nature's Path), labour for 8 (not Metro and Nature's Path), human rights for Mondelez, Coca-Cola, Lindt and Hershey, politics and tax for Empire, Mondelez, Coca-Cola and Hershey, animal welfare for none. An overall score needs three categories: Empire, Mondelez, Coca-Cola, Lindt and Hershey can get one. P7.41 adds evidence since then: read the new coverage table, and tell the owner what can be rated before they start.
+  - **What could be rated on 2026-12-22** (SCORING_LIST, "Evidence per company and category"): of the 10, after P7.41: environment for 9 (not Nature's Path), labour for 8 (not Metro and Nature's Path), human rights for Mondelez, Coca-Cola, Lindt and Hershey, politics and tax for Empire, Mondelez, Coca-Cola and Hershey, animal welfare for Empire, Metro and Costco. An overall score needs three categories: Empire, Costco, Mondelez, Coca-Cola, Lindt and Hershey can get one. P7.52 may add evidence since then: read the coverage table, and tell the owner what can be rated before they start.
   - `--company` takes the 10 slugs with commas; give each run its own `--out` folder. A saved file has the evidence, the answer, the checked result and, where the wording was asked again, `firstAnswer`.
   - The pack and the saved answers stay in the work folder's `.cache/`: give the owner the full path.
   - An evidence pack per company for the owner: the passages per category with their sources, as a local file under `.cache/` (third-party text stays out of the public repository) or an evidence-only mode of the P7.11 screen that hides the scores. Say which.
@@ -1037,3 +1019,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P7.38 CI: pull the types-check image from ghcr.io, not public.ecr.aws
 - [x] P7.39 Evidence (c): SBTi climate targets and Competition Bureau findings
 - [x] P7.40 Evidence (e): S-211 reports and US lobbying filings
+- [x] P7.41 🟡 Let BBFAW and Mercy For Animals scores be entered as external ratings
