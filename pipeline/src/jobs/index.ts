@@ -2,6 +2,11 @@
 // dev database.
 import type { ServiceClient } from '../db/client.ts';
 import { ConfigurationError } from '../errors.ts';
+import {
+  CATALOG_EVIDENCE_JOB_NAME,
+  createCatalogEvidenceJob,
+  supabaseCatalogEvidenceDeps,
+} from '../sources/evidence/catalog.ts';
 import { CATEGORIZE_AI_JOB_NAME, CATEGORIZE_AI_OPTIONS, categorizeAiJob } from './categorize-ai.ts';
 import {
   APPLY_BRAND_LINKS_JOB_NAME,
@@ -69,6 +74,7 @@ const JOBS: Record<string, (db: ServiceClient, setup: JobSetup) => Job<any, any>
   [BRAND_CANDIDATES_JOB_NAME]: (db) => createBrandCandidatesJob(supabaseBrandCandidatesDeps(db)),
   [BRAND_FIX_JOB_NAME]: (db) => createBrandFixJob(supabaseBrandFixDeps(db)),
   [BRAND_SEED_JOB_NAME]: (db) => createBrandSeedJob(supabaseBrandSeedDeps(db)),
+  [CATALOG_EVIDENCE_JOB_NAME]: (db) => createCatalogEvidenceJob(supabaseCatalogEvidenceDeps(db)),
   [CATEGORIZE_AI_JOB_NAME]: categorizeAiJob,
   [CATEGORIZE_NAMES_JOB_NAME]: (db) => createCategorizeNamesJob(supabaseCategorizeNamesDeps(db)),
   [CATEGORIZE_TAGS_JOB_NAME]: (db) => createCategorizeTagsJob(supabaseCategorizeTagsDeps(db)),

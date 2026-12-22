@@ -9,6 +9,7 @@ import {
   StoryRecordSchema,
   TransparencyStepRecordSchema,
 } from './editorial.ts';
+import { CompanyEvidenceRecordSchema } from './evidence.ts';
 import {
   BrandOwnershipEdgeRecordSchema,
   BrandRecordSchema,
@@ -33,6 +34,7 @@ export * from './articles.ts';
 export * from './common.ts';
 export * from './documents.ts';
 export * from './editorial.ts';
+export * from './evidence.ts';
 export * from './ownership.ts';
 export * from './products.ts';
 export * from './scoring.ts';
@@ -52,6 +54,7 @@ export const RECORD_SCHEMAS = {
   reference_price: ReferencePriceRecordSchema,
   document: DocumentRecordSchema,
   article_candidate: ArticleCandidateRecordSchema,
+  company_evidence: CompanyEvidenceRecordSchema,
   company_score: CompanyScoreRecordSchema,
   certification: CertificationRecordSchema,
   company_event: CompanyEventRecordSchema,
