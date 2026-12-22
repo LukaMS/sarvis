@@ -24,6 +24,7 @@ const certUrl = `https://www.bcorporation.net/en-us/find-a-b-corp/company/e2e-${
 const ktcUrl = `https://www.business-humanrights.org/e2e-${tag}-ktc`;
 const bbfawUrl = `https://example.org/e2e-bbfaw-${tag}`;
 const mfaUrl = `https://example.org/e2e-mfa-${tag}`;
+const ownUrl = `https://example.org/e2e-own-${tag}`;
 const eventUrl = `https://www.example-news.test/e2e-${tag}-recall`;
 
 async function ok<T>(
@@ -54,16 +55,20 @@ test.afterAll(async () => {
   const ids = [company, company2];
   const certs = await db.from('certifications').select('id').in('company_id', ids);
   const rates = await db.from('external_ratings').select('id').in('company_id', ids);
+  const says = await db.from('company_statements').select('id').in('company_id', ids);
   const evs = await db.from('company_events').select('id').in('company_id', ids);
-  const rowIds = [certs.data, rates.data, evs.data].flatMap((r) => (r ?? []).map((x) => x.id));
+  const rowIds = [certs.data, rates.data, says.data, evs.data].flatMap((r) =>
+    (r ?? []).map((x) => x.id),
+  );
   if (rowIds.length > 0) await db.from('audit_log').delete().in('row_id', rowIds);
   await db.from('certifications').delete().in('company_id', ids);
   await db.from('external_ratings').delete().in('company_id', ids);
+  await db.from('company_statements').delete().in('company_id', ids);
   await db.from('company_events').delete().in('company_id', ids);
   await db
     .from('documents')
     .delete()
-    .in('url', [certUrl, ktcUrl, bbfawUrl, mfaUrl, eventUrl, hubUrl]);
+    .in('url', [certUrl, ktcUrl, bbfawUrl, mfaUrl, ownUrl, eventUrl, hubUrl]);
   await db.from('companies').delete().in('id', ids);
 });
 
@@ -163,6 +168,24 @@ test.describe('admin manual entry', () => {
       'Mercy For Animals Canada 2026 · 17.5% cage-free',
       { timeout: 20_000 },
     );
+
+    // The company's own words (P7.52): one sentence, its page and the page's title.
+    await tap(page.getByTestId(`${P}-add-company_statements`));
+    await page.getByTestId(`${P}-form-quote`).fill('We source all our eggs from cage-free farms.');
+    await page.getByTestId(`${P}-form-source_url`).fill(ownUrl);
+    await tap(page.getByTestId(`${P}-form-save`));
+    await expect(page.getByTestId(`${P}-form-error`)).toContainText('title');
+    await page.getByTestId(`${P}-form-page_title`).fill('Animal welfare policy');
+    await page.getByTestId(`${P}-form-published_on`).fill('2025-05-21');
+    await page.screenshot({ path: '.screenshots/p752-statement-form.png' });
+    await tap(page.getByTestId(`${P}-form-save`));
+    const statements = page.getByTestId(`${P}-company_statements`);
+    await expect(statements).toContainText(
+      'Animal welfare · “We source all our eggs from cage-free farms.”',
+      { timeout: 20_000 },
+    );
+    await expect(statements).toContainText('Animal welfare policy · dated 2025-05-21');
+    await statements.screenshot({ path: '.screenshots/p752-statements.png' });
 
     await tap(page.getByTestId(`${P}-add-company_events`));
     await tap(page.getByTestId(`${P}-form-kind-recall`));

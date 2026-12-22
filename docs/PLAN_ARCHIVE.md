@@ -3684,3 +3684,18 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - **Model:** opus
 - **Verification:** unit tests for the tie in both citation orders; `npm run check:score-companies`.
 - **Done (2026-12-22):** the owner approved rubric v2 and kept a rated arm to its own evidence (D-201). A fixed order among a source's records; a finding and the company's own filing count once; `company_evidence.finding`; labelled quotes of Sarvis's own words; prompt `score-category-v3`.
+
+### P7.52 🟡 Evidence: a company's own animal welfare policy as the second document
+- **Slice:** evidence.
+- **Goal:** animal welfare can be rated for the companies that only BBFAW or only the Mercy For Animals scorecard covers.
+- **Deps:** P7.35.
+- **Origin:** found in P7.41. RUBRIC §2 asks for two documents. 12 companies have one: Mondelez, Saputo and Hershey (gold), Ferrero, Maple Leaf Foods, Lactalis, Grupo Bimbo, Danone, Conagra, Pattison Food Group, Federated Co-operatives, Recipe Unlimited. RUBRIC §3.2 accepts the company's own policy page as context.
+- **🟡 Owner action:** approve the prepared entries, as in P7.41.
+- **In:**
+  - The admin portal has no entry for a company's own page: a certification of the scheme "Other" would do it only by its name. Decide how it is entered (page, date, one quoted sentence) and make it context, `origin = company`.
+  - Prepare the pages, one per company, the three gold ones first. Read each site's terms first.
+- **Files:** `supabase/migrations/`, `supabase/tests/`, `packages/core/src/db/database.types.ts`, `app/src/lib/admin/`, `app/src/components/admin/entry/`, `pipeline/src/sources/evidence/`, `docs/`.
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** SQL tests; a unit test; the form on web (screenshot, 0 console errors); after the approvals, SCORING_LIST's animal welfare column.
+- **Done (2026-12-22):** table `company_statements`, its form and its evidence (D-202); 10 of the 12 pages entered and approved by the owner in one answer. 24 companies can now be rated on animal welfare. Conagra and Recipe Unlimited refuse automated readers and wait for the owner (PROGRESS.md, "Waiting on Luka").

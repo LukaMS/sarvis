@@ -13,8 +13,8 @@
 // them with ids of their own, so the loader replaces them by the dev ids the rows point at.
 //
 // Links to rows the seed leaves out (runs, raw objects, AI calls, people) are set to null, and no
-// `profiles`, `auth` or admin ids are exported. `company_evidence` stays out too: its passages are other
-// people's text, and this repository is public (D-186). Rows are in id order, one JSON object per line, so
+// `profiles`, `auth` or admin ids are exported. `company_evidence` and `company_statements` stay out too: they
+// hold other people's text, and this repository is public (D-186). Rows are in id order, one JSON object per line, so
 // two exports of the same data are the same bytes.
 import { createHash } from 'node:crypto';
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

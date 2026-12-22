@@ -1,4 +1,4 @@
-# Animal welfare ratings to enter by hand (P7.41)
+# Animal welfare evidence entered by hand (P7.41, P7.52)
 
 Prepared on 2026-12-22 from the two reports RUBRIC §3.2 uses. Both are manual only (SOURCES S39, S40; D-173): read once, no script fetches them. The values were read from the rendered pages, not from the PDFs' text, which mixes the columns up.
 
@@ -69,8 +69,33 @@ Page: Appendix 1, printed pages 24 to 26 (26 to 28 of the PDF), <https://file-cd
 - **Longo's (48%) isn't entered.** It belongs to Empire, whose own row is Sobeys; one source gives one signal per company.
 - **Maple Leaf Foods** is in the report only as a producer, not as a scored company, so it has no entry.
 
+## The company's own page: 10 entries (P7.52)
+
+One sentence per company, quoted from its own page and seen on 2026-12-22. It is the company's claim: context, never a signal. It is only the second document RUBRIC §2 asks for. All 10 were approved by the owner in one answer (D-202) and are `company_evidence` rows.
+
+**The sentences aren't in this file.** The repository is public and most of these sites forbid reproduction; the exact words are in `/admin/manual-entry`, on the company.
+
+| # | Company | Slug | What the sentence is about | Page |
+|---|---|---|---|---|
+| 10 | Mondelez International **(gold)** | `mondelez-international` | its commitment, starting with milk and eggs | <https://www.mondelezinternational.com/snacking-made-right/our-positions/animal-welfare/> |
+| 22 | Saputo **(gold)** | `saputo` | suppliers ending or changing painful practices | <https://www.saputo.com/en/our-promise/responsible-sourcing/animal-welfare> |
+| 23 | The Hershey Company **(gold)** | `the-hershey-company` | cage-free eggs, 100% as of 2022 | <https://www.thehersheycompany.com/en_us/home/sustainability/sustainability-issues/animal-welfare.html> |
+| 12 | Ferrero SpA | `ferrero-spa` | 89% of its eggs from European cage-free barns, 2024/25 | <https://www.ferrero.com/int/en/people-planet/source-our-ingredients-sustainably/other-key-ingredients> |
+| 17 | Maple Leaf Foods | `maple-leaf-foods` | the Five Domains as its standard | its Animal Care Commitment (PDF, 2025) |
+| 24 | Lactalis | `lactalis` | zero tolerance of cruelty | its Animal Welfare policy (PDF, May 2025), p. 7 |
+| 27 | Grupo Bimbo | `grupo-bimbo` | 42% cage-free eggs in 2025 | its Global Agricultural Policy progress report (PDF, December 2025), p. 5 |
+| 28 | Danone | `danone-es` | farm animal welfare as a priority | <https://www.danone.com/group/sustainability/our-approach/policies-positions-reports/policies-and-positions/animal-welfare.html> |
+| 5 | Save-On-Foods (in Pattison Food Group) | `save-on-foods` | cage-free share of sales, 38% in 2024 | <https://csr.saveonfoods.com/update-on-egg-and-pork-commitments/> |
+| 14 | Federated Co-operatives | `federated-co-operatives` | the Egg Quality Assurance mark on its eggs | <https://www.eggfarmers.ca/press/federated-co-operatives-egg-quality-assurance/> (2019-10-29) |
+
+- **Federated's is the weakest.** No welfare policy of its own was found, so this is its joint announcement with Egg Farmers of Canada, from 2019. Look for a better page when its rating is reviewed.
+- **Missing: Conagra and Recipe Unlimited.** Their sites refuse automated readers (403), so a person has to read them.
+
+**To add one:** `/admin/manual-entry`, find the company, **Add statement**: the category, one sentence copied as it stands (20 to 300 characters), the page's title, link and date. Recipe Unlimited's page is <https://www.recipeunlimited.com/en/corporateresponsibility/animalwelfare.html>; Conagra's is somewhere on conagrabrands.com. Then `npm run pipeline -- job catalog-evidence`.
+
 ## What it gives
 
-- **Both sources, so animal welfare can be rated (14):** Empire, Metro, Costco (gold), Loblaw, Walmart, Nestlé, Kraft Heinz, Mars, General Mills, Whole Foods Market, Campbell's, Unilever, Starbucks, Restaurant Brands.
-- **One source, so it stays "not enough evidence" (12)** until a second document exists (RUBRIC §2): Mondelez, Saputo, Hershey (gold), Ferrero, Maple Leaf, Lactalis, Grupo Bimbo, Danone, Conagra on BBFAW; Pattison Food Group, Federated Co-operatives, Recipe Unlimited on the scorecard. The company's own welfare policy page would do.
+- **Both benchmarks, so animal welfare can be rated (14):** Empire, Metro, Costco (gold), Loblaw, Walmart, Nestlé, Kraft Heinz, Mars, General Mills, Whole Foods Market, Campbell's, Unilever, Starbucks, Restaurant Brands.
+- **One benchmark and the company's own page, so it can be rated too (10, P7.52):** Mondelez, Saputo, Hershey (gold), Ferrero, Maple Leaf, Lactalis, Grupo Bimbo, Danone on BBFAW; Pattison Food Group, Federated Co-operatives on the scorecard.
+- **One source, so it stays "not enough evidence" (2)** until a second document exists (RUBRIC §2): Conagra (BBFAW), Recipe Unlimited (scorecard).
 - **No source (14):** the other companies of the 40, among them the gold companies Coca-Cola, Lindt, Agropur and Nature's Path.

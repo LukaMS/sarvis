@@ -1871,6 +1871,107 @@ export type Database = {
           },
         ]
       }
+      company_statements: {
+        Row: {
+          category: string
+          company_id: string
+          created_at: string
+          decision_method: string | null
+          document_id: string
+          fetched_at: string
+          id: string
+          method: string
+          method_version: string
+          quote: string
+          review_status: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          source_id: string
+          source_url: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          company_id: string
+          created_at?: string
+          decision_method?: string | null
+          document_id: string
+          fetched_at: string
+          id?: string
+          method: string
+          method_version: string
+          quote: string
+          review_status?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          source_id: string
+          source_url: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          company_id?: string
+          created_at?: string
+          decision_method?: string | null
+          document_id?: string
+          fetched_at?: string
+          id?: string
+          method?: string
+          method_version?: string
+          quote?: string
+          review_status?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          source_id?: string
+          source_url?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_statements_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "brand_current_owner"
+            referencedColumns: ["company_id"]
+          },
+          {
+            foreignKeyName: "company_statements_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_statements_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "product_ownership_chain"
+            referencedColumns: ["owner_company_id"]
+          },
+          {
+            foreignKeyName: "company_statements_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_statements_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_statements_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       document_entities: {
         Row: {
           ai_call_id: number | null
@@ -5098,6 +5199,17 @@ export type Database = {
           p_id: string
           p_note?: string
           p_page_kind?: string
+          p_seen_on: string
+          p_source_url: string
+          p_values: Json
+        }
+        Returns: Json
+      }
+      admin_save_company_statement: {
+        Args: {
+          p_company_id: string
+          p_id: string
+          p_note?: string
           p_seen_on: string
           p_source_url: string
           p_values: Json

@@ -68,6 +68,7 @@ A first pass with no cuts came to **≈ 425 MB of catalog** (over budget). The d
 | `score_citations` | 40,000 | 208 | 132 | 14.8 | about 3 citations per score row. Index projected (P3.13b) |
 | `certifications` | 4,000 | 178 | 210 | 1.7 | manual (D6) + legacy. Index projected (P3.13b) |
 | `external_ratings` | 1,000 | 148 | 197 | 0.4 | KnowTheChain etc. (manual). Index projected (P3.13b) |
+| `company_statements` | 500 | 450 | 220 | 0.3 | one sentence from a company's own page (P7.52, manual). **Estimated**; 10 rows on 2026-12-22 |
 | `company_events` | 3,000 | 428 | 253 | 2.2 | boycotts, controversies, recalls. Index projected (P3.13b) |
 | `product_features, transparency_steps` | 5,000 | 228 | 150 | 2.1 | legacy product-page content. Index projected (P3.13b) |
 | `stories` | 200 | 828 | 194 | 0.2 | editorial. Index projected (P3.13b) |

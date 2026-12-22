@@ -1,4 +1,5 @@
-// Manual entry's calls (P5.14, D-139): certifications, ratings and company events, each with the
+// Manual entry's calls (P5.14, D-139): certifications, ratings, company events and a company's own
+// statements, each with the
 // page it came from. The server checks the caller is an admin, stores the page as a document,
 // approves the entry as a manual one and writes one audit row; retracting rejects it (no delete).
 import { supabase } from '../supabase';
@@ -62,12 +63,18 @@ export async function saveEntry(i: SaveInput): Promise<DecisionResult> {
             p_id: id,
             p_company_id: i.subject.id,
           })
-        : await supabase.rpc('admin_save_company_event', {
-            ...common,
-            p_id: id,
-            p_company_id: i.subject.id,
-            p_page_kind: i.pageKind ?? 'news',
-          });
+        : i.table === 'company_statements'
+          ? await supabase.rpc('admin_save_company_statement', {
+              ...common,
+              p_id: id,
+              p_company_id: i.subject.id,
+            })
+          : await supabase.rpc('admin_save_company_event', {
+              ...common,
+              p_id: id,
+              p_company_id: i.subject.id,
+              p_page_kind: i.pageKind ?? 'news',
+            });
   if (error) throw toAdminError(error);
   return parseDecisionResult(data);
 }
