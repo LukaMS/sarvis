@@ -607,6 +607,20 @@ Measured with `pg_total_relation_size`, `pg_database_size` and `storage.objects`
 
 **§1 re-added:** no table with enough rows to measure is more than 20% over its §3 width, so §1 stands: catalog ≈ 331 MB and whole DB ≈ 422 MB at target coverage. Today's 128.8 MB is 31% of that. The tables still far below their §3 rows (`store_listings`, prices, scores, documents, users) are where the rest of the estimate lives.
 
+### Actuals: Phase 6 exit (P6.16, 2026-12-21, hosted project)
+
+| Measure | Now | First line |
+|---|---|---|
+| Whole DB | 154.0 MB (153.5 on 2026-12-14) | 330 MB |
+| Catalog tables | 128.5 MB (128.0) | 320 MB |
+| Storage | 35.8 MB: `raw` 20.4, `backups` 7.9, `public-exports` 7.5 (39.0) | 700 MB |
+
+Largest tables: `products` 81.2 MB (97,312 rows), `brands` 14.7 (18,245), `reference_prices` 10.9 (25,960), `raw_objects` 4.6 (6,307), `ingestion_run_events` 2.3 (957), `companies` 2.0 (1,846). No line is crossed.
+
+Bookkeeping rows written in the 7 days to 2026-12-22 00:22 UTC (they include the P6.15 dispatches): 71 runs, 176 events, 68 validation failures, 33 raw files. The database grew 0.5 MB between the two checks, so scheduled refreshes alone are nowhere near a line; new kinds of data (articles, evidence, users) are what will move it.
+
+GitHub Actions in the same week, as wall time with queueing: `E2E` 129 min, `CI` 70, `Dev DB checks` and `Hosted DB checks` 71, `Pipeline OFF` 62, `Pipeline sources` 11, about 340 min in all.
+
 ## 6. Thresholds and alarms (Phase 6 budget monitor)
 
 **Where measured, who acts (P6.10, D-161):** `npm run pipeline -- budget check`, weekly on Sundays after the rows cleanup (the `budget` job of `Pipeline OFF`), reads `public.budget_stats()` and `budget_snapshots`. A crossed line opens or updates one `budget-alarm` issue per metric (`Budget alarm: database`, `catalog`, `storage`, `openrouter`, `table-growth:<table>`) with the number, the line and the action below; the owner reads it, applies the action and closes it. The lines are one typed table in `pipeline/src/budget/lines.ts` (the test pins them to this table). Supabase egress isn't measurable from the database: it is the owner's monthly checklist (P6.11).
