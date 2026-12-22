@@ -25,8 +25,11 @@ const COUNTRIES = ['CA', 'US', 'UK'] as const;
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** The API refuses a start more than 3 months back; the shortest 3 months have 89 days. */
 export const WINDOW_DAYS = 89;
-/** GDELT may index an article a little late, so a window starts a day before the last one ended. */
-const OVERLAP_DAYS = 1;
+/**
+ * A window starts a week before the last one ended, so a weekly run asks for every day twice: GDELT can answer a
+ * single question from a part of its index, and one missed answer shouldn't lose the articles for good.
+ */
+const OVERLAP_DAYS = 7;
 
 export interface GdeltCompany extends CompanyNames {
   id: string;
@@ -84,10 +87,14 @@ export function articleListUrl(query: string, window: Window, api = GDELT_API): 
   return url.href;
 }
 
-/** A word in the news every day, so a day without it is a day GDELT isn't answering for. */
+/** A word in the news every day, so the days without it are the days GDELT has nothing for. */
 const CONTROL_QUERY = 'canada';
-/** The share of a window's days that must have articles before a run counts as having covered it. */
-export const MIN_COVERAGE = 0.9;
+/**
+ * The share of a window's days that must have articles before a run counts as having covered it. Measured on
+ * 2026-12-21: 1 day of 89 when GDELT was overloaded, 71 of 89 every time it wasn't (it has lasting holes in
+ * October and November, so asking for all of them would stop every run).
+ */
+export const MIN_COVERAGE = 0.5;
 
 /** The control question: how many articles GDELT holds per day of the window. */
 export function coverageUrl(window: Window, api = GDELT_API): string {
@@ -106,26 +113,23 @@ export interface Coverage {
   /** Days of the window with articles, and the days it has. */
   days: number;
   of: number;
+  /** Every article GDELT holds for the window, whatever it is about. */
+  articles: number;
   ok: boolean;
 }
 
-/**
- * How much of the window GDELT answers for. When it is overloaded it searches a fraction of its index and says
- * so nowhere: on 2026-12-21, 3 months of "canada" came from one quarter of an hour.
- */
+/** How much of the window GDELT answers for. Overloaded, it searches a part of its index and says so nowhere. */
 export function coverageOf(answer: unknown, window: Window): Coverage {
   const { timeline } = (answer ?? {}) as {
-    timeline?: { data?: { date?: unknown; norm?: unknown; value?: unknown }[] }[];
+    timeline?: { data?: { date?: unknown; norm?: unknown }[] }[];
   };
-  const days = new Set(
-    (timeline?.[0]?.data ?? [])
-      .filter((d) => Number(d.norm ?? d.value) > 0)
-      .map((d) => String(d.date).slice(0, 8)),
-  );
+  const steps = (timeline?.[0]?.data ?? []).filter((d) => Number(d.norm) > 0);
+  const days = new Set(steps.map((d) => String(d.date).slice(0, 8)));
   const of = Math.max(1, Math.round((window.end.getTime() - window.start.getTime()) / DAY_MS));
   // A timeline can name the day the window ends on too.
   const seen = Math.min(days.size, of);
-  return { days: seen, of, ok: seen / of >= MIN_COVERAGE };
+  const articles = steps.reduce((n, d) => n + Number(d.norm), 0);
+  return { days: seen, of, articles, ok: seen / of >= MIN_COVERAGE };
 }
 
 /**

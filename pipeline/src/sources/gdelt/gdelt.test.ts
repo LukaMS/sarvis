@@ -128,7 +128,7 @@ describe('gdelt: the request', () => {
       return [w.start.toISOString().slice(0, 10), w.end.toISOString().slice(0, 10)];
     };
     expect(iso(null)).toEqual(['2026-09-23', '2026-12-21']);
-    expect(iso('2026-12-14T09:00:00Z')).toEqual(['2026-12-13', '2026-12-21']);
+    expect(iso('2026-12-14T09:00:00Z')).toEqual(['2026-12-07', '2026-12-21']);
     expect(iso('2026-01-01T00:00:00Z')).toEqual(['2026-09-23', '2026-12-21']);
   });
 
@@ -303,10 +303,16 @@ describe('gdelt: coverage', () => {
   });
 
   it('tells a partial index from a whole one', () => {
-    expect(coverageOf(ANSWERS.coverage, window)).toEqual({ days: 1, of: 89, ok: false });
-    expect(coverageOf({}, window)).toEqual({ days: 0, of: 89, ok: false });
-    expect(coverageOf(days(90), window)).toEqual({ days: 89, of: 89, ok: true });
-    expect(coverageOf(days(80), window).ok).toBe(false);
+    expect(coverageOf(ANSWERS.coverage, window)).toEqual({
+      days: 1,
+      of: 89,
+      articles: 2301,
+      ok: false,
+    });
+    expect(coverageOf({}, window)).toMatchObject({ days: 0, ok: false });
+    expect(coverageOf(days(90), window)).toMatchObject({ days: 89, ok: true });
+    expect(coverageOf(days(71), window).ok).toBe(true);
+    expect(coverageOf(days(40), window).ok).toBe(false);
   });
 });
 
@@ -436,7 +442,7 @@ describe('gdelt: a run', () => {
 
   it('covers the days since the last run, and 3 months for a company with no article', async () => {
     expect(starts((await run({ mode: 'delta' })).urls)).toEqual([
-      '20261213000000',
+      '20261207000000',
       '20260923000000',
     ]);
     expect(starts((await run()).urls)).toEqual(['20260923000000', '20260923000000']);
