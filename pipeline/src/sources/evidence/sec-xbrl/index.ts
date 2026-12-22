@@ -23,13 +23,14 @@ import {
   SEC_XBRL_KEY,
   SEC_XBRL_VERSION,
   type Statement,
+  type TaxYear,
   TAXONOMIES,
   annualFigures,
   conceptUrl,
-  hasRows,
   isEnvelope,
   recordsOf,
   statementPages,
+  statementPassages,
   taxYears,
 } from './map.ts';
 
@@ -57,6 +58,7 @@ async function found(http: HttpClient, url: string): Promise<HttpResponse | null
 interface Figures {
   statement: Statement;
   tax: AnnualFigures;
+  years: TaxYear[];
   bodies: Envelope['concepts'];
 }
 
@@ -86,10 +88,12 @@ export function createSecXbrlSource(options: SecSourceOptions = {}): Source<'doc
       for (const pretax of t.pretax) {
         const body = (await found(http, conceptUrl(cik, t.prefix, pretax, data)))?.body;
         const p = body ? annualFigures(body, tax.accession) : null;
-        if (!body || !p || taxYears(tax, p).length < tax.byYear.size) continue;
+        const years = p ? taxYears(tax, p) : [];
+        if (!body || years.length < tax.byYear.size) continue;
         return {
           statement: { prefix: t.prefix, tax: t.tax, pretax },
           tax,
+          years,
           bodies: { tax: taxBody, pretax: body },
         };
       }
@@ -158,7 +162,7 @@ export function createSecXbrlSource(options: SecSourceOptions = {}): Source<'doc
       let page: HttpResponse | null = null;
       for (const file of statementPages(summary.body).slice(0, 3)) {
         const res = await ctx.http.request({ url: `${folder}${file}` });
-        if (!hasRows(res.body, figures.statement)) continue;
+        if (!statementPassages(res.body, figures.statement, figures.years)) continue;
         page = res;
         break;
       }
