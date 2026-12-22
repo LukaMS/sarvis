@@ -56,7 +56,7 @@ One `smallint` per product records which rule set `category_id`, in place of a `
 | 1 | OFF tags, by the pick rule above | P4.9 |
 | 10–26 | Name rules, one code per aisle family (10 meat and seafood, 11 sausages and deli, 12 dairy, 13 bakery, 14 pasta and rice, 15 canned, 16 baking, oils and spices, 17 condiments, 18 breakfast, 19 snacks, 20 candy, 21 frozen, 22 prepared meals, 23 beverages, 24 health, 25 produce, 26 household and personal care); 27–49 spare | P4.17 |
 | 30 | Brand majority (built, off: 91% agreement, D-108) | P4.17 |
-| 50 | AI: two passes of a model name the same leaf (measured, not applied yet, §9); 51–59 spare | P7.27, P7.28 |
+| 50 | AI: two passes of a model name the same leaf (applied 2026-12-22, §9); 51–59 spare | P7.27, P7.28 |
 | 90 | Manual (admin) | Phase 5 |
 
 The `categorize-names` job (P4.17, D-108) sets a name-rule category on active products with none, and replaces only its own codes. On 2026-12-08 it set 8,060 products, so 45,295 of 95,723 active products (47.3%) have a category (was 38.9%). Rules are in `packages/core/src/category-rules.ts` and calibrated against OFF's tags (`eval category-calibrate`); `eval category` prints precision on the gold set and agreement with the tags.
@@ -226,7 +226,7 @@ After 1.1.0 (P4.32): leaf 26,208, group 8,748, aisle 2,296, still 37,252 mapped 
 - Hair care (`hair`): shampoo, conditioner-styling
 - Body & skin (`body`): deodorant, soap-body-wash, skin-care
 
-## 9. AI categories (P7.27, measured 2026-12-21; nothing applied yet)
+## 9. AI categories (measured 2026-12-21, P7.27; applied 2026-12-22, P7.28)
 
 `job categorize-ai` asks a model about the products that tags and name rules left without a category (47,763 active products on 2026-12-21). It sends 50 products a call, with brand and size, and the 325 leaves. The answer is a leaf from the list or `unknown`; anything else is refused. Each batch is asked twice, the second time with the leaves and the products in reverse order. A product gets a category only when both answers name the same leaf.
 
@@ -285,3 +285,20 @@ The three wrong answers: an eggplant spread filed under dips, a potato gratin un
 **Off-list answers:** in 2 of 52 Luna calls the model answered the whole batch with category names ("Cakes") instead of slugs. They are refused, and such a call is now asked once more. That cost the first dry run a quarter of its answers (225 of 400). Neither gold half had an off-list answer, so the retry doesn't change the table. It has run only in unit tests: the second dry run didn't need it.
 
 **Cost of the full run:** about US$2.50 for 47,763 products (US$0.048 to 0.055 per 1,000, over 800 products, both passes). Luna's provider caches the leaf list by itself: 5,294 of about 6,300 input tokens a call were read from the cache, at a tenth of the price. With no caching at all it would be about US$3.90. Both fit the US$5 cap and the US$10 month.
+
+### Applied to the catalog (P7.28, 2026-12-22)
+
+| Run (dev project) | Asked | Categorised | US$ |
+|---|---|---|---|
+| Sample `5aeae8f0` | 500 | 345 (69%) | 0.033 |
+| Full `d1210d4a` (16:04 to 17:57 UTC) | 47,429 | 34,522 (73%) | 2.906 |
+| Second sample `e395d9bc` | 100 of the unknowns | 34 | 0.007 |
+
+- **Coverage:** active products with a category went from 49,510 of 97,273 (50.9%) to 84,417 of 97,308 (86.8%). 34,900 products have rule 50. 12,891 active, non-generic products still have none.
+- **Why some have none:** in the two main runs the passes named different leaves for 2,621 products. 2,771 of the answers (two per product asked) weren't on the list, and the rest of the unknowns were `unknown`. No batch failed.
+- **Spend:** US$3.06 in `ai_calls` for every `classify_category` call, P7.27 included, of the US$5 cap.
+- **Time:** about 29 products a second, so 113 minutes, not the 80 estimated.
+- **Hand check** (Claude, names and brands only, answers in view): 28 of 30 from the sample clearly right and 2 arguable; 29 of 30 from the full run right (a crostino filed under breadcrumbs); 49 of 50 `prepared-meals` answers from the full run right or reasonable (McCain beef taco Pockets under pizza snacks is arguable). This is a spot check, not a new precision measurement.
+- **A second run over categorised products changes nothing:** the job reads only products with no category. The 84,390 categorised rows outside the second sample's 34 answers had the same checksum before and after it.
+- **Replies weren't stored** in any of these runs, and the job no longer stores them: `ai_calls` keeps the model, tokens and cost, but not the answer text.
+- **Products that arrived during or after the full run** (it started 2026-12-22 16:04:28 UTC) may not have been asked about. They are P7.37's.
