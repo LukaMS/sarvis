@@ -1,7 +1,11 @@
+import { readFileSync, readdirSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
 
 import {
   type CandidateRow,
+  DOCUMENT_LINKS,
+  type DocumentRow,
   NEVER_PURGED,
   type QueueRow,
   ROW_RULES,
@@ -10,13 +14,15 @@ import {
   planMatchCandidates,
   planOffLookups,
   planReviewQueue,
+  planUnlinkedDocuments,
 } from './cleanup.ts';
+import { type SubjectLink, planLinkCap } from './links.ts';
 
 const NOW = new Date('2026-12-14T12:00:00Z');
 const daysAgo = (d: number) => new Date(NOW.getTime() - d * 86_400_000).toISOString();
 
 describe('the rule list', () => {
-  it('runs the seven rules in order and never names a table that is never purged', () => {
+  it('runs the nine rules in order and never names a table that is never purged', () => {
     expect(ROW_RULES.map((r) => r.name)).toEqual([
       'run-events',
       'validation-failures',
@@ -25,6 +31,8 @@ describe('the rule list', () => {
       'match-candidates',
       'review-queue',
       'budget-snapshots',
+      'article-links',
+      'unlinked-documents',
     ]);
     const never = new Set(NEVER_PURGED.map((t) => t.table));
     expect(['ingestion_runs', 'audit_log', 'raw_objects'].every((t) => never.has(t))).toBe(true);
@@ -181,6 +189,75 @@ describe('planReviewQueue', () => {
       'resolved by a person': 1,
       'its item exists (jobs queue an item once)': 1,
       'within 90 days': 1,
+    });
+  });
+});
+
+describe('planUnlinkedDocuments', () => {
+  const doc = (id: string, over: Partial<DocumentRow> = {}): DocumentRow => ({
+    id,
+    kind: 'news',
+    createdAt: daysAgo(31),
+    linkedBy: null,
+    ...over,
+  });
+
+  it('deletes an old document nothing links to, and keeps a linked or a new one', () => {
+    const plan = planUnlinkedDocuments(
+      [
+        doc('gone'),
+        doc('new', { createdAt: daysAgo(29) }),
+        doc('cited', { linkedBy: 'score_citations' }),
+        doc('waiting', { linkedBy: 'article_candidates' }),
+        doc('wiki', { kind: 'wikipedia' }),
+      ],
+      NOW,
+    );
+    expect(plan.delete).toEqual(['gone', 'wiki']);
+    expect(plan.kept).toEqual({
+      'within 30 days': 1,
+      'linked: score_citations': 1,
+      'linked: article_candidates': 1,
+    });
+  });
+
+  it('keeps every SEC filing: catalog-evidence finds them by CIK, not by a key', () => {
+    const plan = planUnlinkedDocuments([doc('10-K', { kind: 'sec_filing' })], NOW);
+    expect(plan.delete).toEqual([]);
+  });
+
+  it('looks at every column that references documents', () => {
+    const dir = new URL('../../../supabase/migrations/', import.meta.url);
+    const found = readdirSync(dir).flatMap((file) => {
+      const sql = readFileSync(new URL(file, dir), 'utf8');
+      return [...sql.matchAll(/(\w+) uuid[^,;]*? references public\.documents\b/g)].map((m) => {
+        const table = [...sql.slice(0, m.index).matchAll(/(?:create|alter) table public\.(\w+)/g)];
+        return `${table.at(-1)![1]}.${m[1]}`;
+      });
+    });
+    expect(DOCUMENT_LINKS.map((l) => `${l.table}.${l.column}`).sort()).toEqual(found.sort());
+  });
+});
+
+describe('planLinkCap', () => {
+  it('counts each company or brand on its own, and says what it keeps', () => {
+    const links = (subject: string, n: number, over: Partial<SubjectLink> = {}): SubjectLink[] =>
+      Array.from({ length: n }, (_, i) => ({
+        id: Number(`${subject}${String(i).padStart(3, '0')}`),
+        subject,
+        relevance: 0.6,
+        publishedAt: daysAgo(i),
+        reviewStatus: 'pending',
+        decisionMethod: null,
+        ...over,
+      }));
+    const rejected = links('3', 5, { reviewStatus: 'rejected', decisionMethod: 'admin' });
+    const plan = planLinkCap([...links('1', 32), ...links('2', 30), ...rejected]);
+    // Company 1's two oldest.
+    expect(plan).toEqual({
+      read: 67,
+      delete: [1030, 1031],
+      kept: { byPerson: 5, withinCap: 60 },
     });
   });
 });
