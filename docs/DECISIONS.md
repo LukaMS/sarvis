@@ -1718,6 +1718,7 @@ Migrations `evidence_and_candidates`, `ai_purpose_classify_category` and `eviden
 - **Hand-entered facts** (certifications, ratings, events) need `approved` and a document. Nothing is stored of their page, so the passage is the entry itself and starts "Entered by hand from the cited page:". Events carry no signal (the model classifies them); two entries with the same title are one `counted_as` matter (D-176); recalls are skipped; a fact that fits no category is reported as `catalog_evidence_unplaced`.
 - **A withdrawn fact's row is deleted** by the next `job catalog-evidence`; only the job's own rows are ever removed. The run counts them under `updated` and names the number in its summary event.
 - **A response is stored only when the evidence in it changed.** Cleanup keeps the file each current evidence row was copied from, and every version of a page a pending or approved score cites.
+- **A subdomain of the company's site is its site (added in P7.17).** WBA lists `corporate.walmart.com` for Walmart, our row says `walmart.com`. A subdomain now counts as the same website, whichever of the two has it; the name must still match.
 
 ## D-191 GDELT: what is asked, what is kept, and when a run is refused — Accepted (P7.23)
 
@@ -1736,3 +1737,39 @@ Migrations `evidence_and_candidates`, `ai_purpose_classify_category` and `eviden
 - **Why:** of the pairs over 95% on the tune half it answers the most products, and it costs the least. A single pass fell under 95% on the test half (94.7% and 91.8%).
 - **Rejected:** Haiku 5.5 + Luna (49 of 49 on the tune half, but 73% answered and about 1.7 times the cost); accepting two leaves of one group (1.5 to 4.4 points more answers, with vaguer categories); a shorter leaf list per aisle (it needs a first call to pick the aisle, and the list is already cached at a tenth of the price); translating category names into slugs (the list check stays strict).
 - **The US$5 cap is in the job:** it adds up every `classify_category` call ever made, and never budgets a run past US$4.90. P7.37's daily spend must not count towards it (D-185), so P7.37 has to change that check.
+
+## D-193 SEC evidence: whose filings, which page, and what a 10-K is worth — Accepted (P7.17)
+
+- **Top parents only.** A 10-K is consolidated, and a subsidiary with filings of its own made them before the parent owned it.
+- **The document for a tax rate is the filing's own income statement page** (`R<n>.htm`), so a person can open it and see the figures. The amounts come from the tagged XBRL facts. If page and tags disagree, that company's record fails and the run ends with errors. When a row can't be found by its label, it is found by its figures (Costco tags pre-tax income under another name).
+- **20-F filers through their IFRS tags** (Unilever, Magnum), so the tax rule covers them too.
+- **No profit over the three years, or fewer than three years: no signal**, stored as context.
+- **A 10-K matter is the company's claim** (`origin` company, no signal). An admission in it is a finding, which the scorer marks (RUBRIC §1).
+- **Only Item 3 and the notes it names** are read, and only paragraphs that carry both a category word and a legal word. Outcomes (fines, settlements, judgments) are chosen first. At most 5 passages and 2,000 characters a row: twice D-186's target, because a legal matter loses its outcome when cut shorter.
+- **Four CIKs are kept in `sec.ts`** (`MISSING_CIKS`), read from SEC's own ticker file, because the catalog lacks them. The catalog's value wins once it is set.
+
+## D-194 Scoring job: what counts as the same evidence, and how an event is written — Accepted (P7.18)
+
+- **Evidence set:** a 16-character hash of the documents offered (id, source, origin, date, signal, title, passages), for the categories that can be rated. It sits in `method_version`: `score-category-v2|evidence:<hash>`. A new document in a category that still can't be rated doesn't change it.
+- **No transaction.** The plan asks for one per company, but PostgREST has none over several tables, and an RPC needs a migration, which tasks in a group don't make (D-180). Instead the order is event, rows, citations, queue row. An event without its citations can't be approved, and reviewers reach an event by its queue row. A failed step deletes the event; one that a killed run left (no queue row, nobody decided it) is deleted when the next real run starts.
+- **The rule overrides the model, then asks once for new wording.** In 2 of 9 answers the model's own signals gave Poor and its rationale argued for something else. The text would have contradicted the rating beside it. The rating can't change in that second call: if its citations give another one, the first answer stays and is flagged in the queue reason.
+- **Prompt `score-category-v2`:** an "About" line names the subsidiary a document is about.
+- **`--dry-run` ignores earlier events,** so P7.19 can run the same companies twice. It makes paid calls.
+- **`--mock` is refused off the local stack** (D-168).
+- **Budget:** US$0.50 a run unless `--run-budget` says otherwise.
+
+## D-195 Article tags: what the model is asked, and what goes — Accepted (P7.25)
+
+- **The model names how the article is about the company; code turns that into the relevance.** `subject` 1.0 (what the company did, or what was done to it), `shared` 0.8 (another company as much), `market` 0.6 (its shares as an investment, its products as something to buy), `mention` 0.3, `other` 0 (a namesake, a separately owned bottler). The floor is 0.5. A number made up by the model would differ from one call to the next. So a threshold in P7.26 is a choice between these five, and at 0.8 share tips and shopping lists are left out.
+- **Stance is about conduct** toward people, animals, the environment or fair dealing. Results, share prices, appointments and **product recalls are neutral**, as in RUBRIC §1 (food safety isn't a category).
+- **Ten articles of one company per call.** No accuracy lost, a third of the price, and an eighth of the stored files.
+- **`anthropic/claude-haiku-5.5` is fixed in the job**, not read from `OPENROUTER_MODEL`, because P7.26 measures one model. `--model` asks another.
+- **Good and bad links get a queue row; neutral ones don't** (D-181's two views).
+- **The cap:** a link a person approved takes one of the 30 places. One a person rejected stays but takes none, or 30 rejections would shut every new article out.
+- **SEC filings are never purged as unlinked.** The plan's list of links missed them: `job catalog-evidence` finds a filing by the CIK in its URL, so no key names it. Without the exception the first weekly cleanup would have deleted 72 of the 80.
+- **A purged article takes its decided candidate along** (`on delete cascade`). After 30 days a new find is tagged again, which only a 3-month GDELT run can cause.
+- **A new column that references `documents` must be added to `DOCUMENT_LINKS`** (`rows/cleanup.ts`); a unit test compares the list with the migrations.
+
+## D-196 AI category replies aren't stored — Accepted (P7.28)
+
+A Luna reply is about 27 kB gzipped, mostly encrypted reasoning that nothing can read back; the full run would have added about 50 MB to Storage for 13 months. A category isn't review evidence, and `ai_calls` still logs model, prompt version, tokens and cost for every call. So `categorize-ai` passes `storeResponses: false`. Cost of the choice: a verdict can't be re-read later; asking again is the only way. Scoring and tagging keep their retention. No run on the hosted project stored a reply for this task.

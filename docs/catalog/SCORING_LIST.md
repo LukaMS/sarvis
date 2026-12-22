@@ -72,6 +72,72 @@ Checked on 2026-12-21: apart from The Keg and one Amazon Books product, every pr
 
 The rule reads right for all of them: Empire (Compliments, Farm Boy), Loblaw (President's Choice, No Name, PC Blue Menu, T&T), Metro (Selection, Irresistibles, Life Smart), Walmart (Great Value, Our Finest, Your Fresh Market), Pattison Food Group (Western Family, Only Goodness), Costco (Kirkland Signature), Federated Co-operatives (Co-op Gold), Whole Foods Market and Summerhill Market. Western Family is also a US trademark owned by a separate company; its Canadian owner is unverified.
 
+## Automated evidence per company and category (P7.17, 2026-12-22)
+
+How to read a cell: the number of **independent documents with a signal**, then their signals (G, M, P). `+1f` is a 10-K (the company's own claim), `+Nc` are context documents (Wikipedia, Exhibit 21, a tax rate without profit). "–" means nothing. The count covers the company and what it owns or controls; minority stakes are left out. For the four groups in D-188 it is the rated arm.
+
+| # | Company | Environment | Animal welfare | Labour | Human rights | Politics and tax |
+|---|---|---|---|---|---|---|
+| 1 | Empire | 1 P +6c | – | 1 M | – | – |
+| 2 | Wittington: Loblaw | 1 P +12c | – | 1 M | – | – |
+| 3 | Metro | 0 +4c | – | – | – | – |
+| 4 | Walmart | 1 P +1f +5c | – | 1 M +1f | – | 1 G +1f +1c |
+| 5 | Jim Pattison: Pattison Food Group | 0 +3c | – | – | – | – |
+| 6 | Costco | 1 P +1c | – | 1 P +1f | – | 1 G |
+| 7 | PepsiCo | 1 M +1f +9c | – | 1 M | 1 M | 1 G +1c |
+| 8 | Nestlé | 1 G +13c | – | 1 G | 1 G | – |
+| 9 | Kraft Heinz | 1 M +1f +5c | – | 1 M | – | 0 +2c |
+| 10 | Mondelez | 1 M +6c | – | 1 G | 1 G | 1 G +1f +1c |
+| 11 | Mars | 1 M +5c | – | 1 M | – | 0 +1c |
+| 12 | Ferrero | 2 M,P +9c | – | 2 M,M | – | – |
+| 13 | General Mills | 1 M +5c | – | 1 M | – | 1 G +1c |
+| 14 | Federated Co-operatives | – | – | – | – | – |
+| 15 | Coca-Cola | 1 P +1f +5c | – | 1 M | 1 P | 1 G +1f +1c |
+| 16 | Amazon: Whole Foods Market | 0 +1c | – | – | – | – |
+| 17 | Maple Leaf Foods | 0 +1c | – | – | – | – |
+| 18 | Lindt & Sprüngli | 1 M +2c | – | 1 M | 1 G | – |
+| 19 | Campbell's | 1 M +1f +4c | – | 1 P | – | 1 G |
+| 20 | Dare Foods | 0 +1c | – | – | – | – |
+| 21 | Biscuits Leclerc | – | – | – | – | – |
+| 22 | Saputo | 1 P +2c | – | 1 P | – | – |
+| 23 | Hershey | 1 M +3c | – | 1 G | 1 G | 1 G +1c |
+| 24 | Lactalis | 1 P +2c | – | 1 P | – | – |
+| 25 | McCormick | 1 P +2c | – | 1 M | – | 1 G +1c |
+| 26 | Unilever | 1 G +6c | – | 1 G | 1 G | 1 G |
+| 27 | Grupo Bimbo | 1 M +3c | – | 1 P | – | – |
+| 28 | Danone | 1 G +1c | – | 1 G | 1 G | – |
+| 29 | Fairfax: Recipe Unlimited | 0 +5c | – | – | – | – |
+| 30 | Agropur | 1 P +1c | – | 1 P | – | – |
+| 31 | Conagra | 1 P +1f +4c | – | 1 M +1f | – | 0 +1c |
+| 32 | Starbucks | 1 P +1c | – | 1 M +1f | – | 1 G +1c |
+| 33 | Old Dutch Foods | 0 +1c | – | – | – | – |
+| 34 | Summerhill Market | – | – | – | – | – |
+| 35 | Bob's Red Mill | 0 +1c | – | – | – | – |
+| 36 | Restaurant Brands Intl | 1 P +3c | – | 1 P +1f | – | 1 M +1f |
+| 37 | Magnum Ice Cream | 0 +3c | – | – | – | 1 G |
+| 38 | Nature's Path | 0 +1c | – | – | – | – |
+| 39 | Nortera | – | – | – | – | – |
+| 40 | Keurig Dr Pepper | 1 M +1f +3c | – | 1 P | – | 1 G +1f |
+
+Ferrero's two documents in a category are two pages of one source (its own and WK Kellogg Co's), so they count as one source, and the 6 in the labour row below includes Ferrero on that footing. Amazon itself, above the arm that is rated, has labour M, human rights G and tax G with a 10-K.
+
+**Against RUBRIC §2** (two documents, at least one independent with a signal):
+
+| Category | Companies with a signal | With a second document too | Nothing at all |
+|---|---|---|---|
+| Environment | 26 | 26 | 4 |
+| Labour | 26 | 6 | 14 |
+| Politics and tax | 14 | 10 | 23 |
+| Human rights | 8 | 0 | 32 |
+| Animal welfare | 0 | 0 | 40 |
+
+In environment the second document is mostly a Wikipedia summary; in politics and tax mostly the company's own 10-K or its Exhibit 21.
+
+**What that means for scoring**
+- **Labour and human rights: one document short.** 20 companies in labour (21 with Ferrero, whose two are both WBA pages) and all 8 in human rights rest on WBA alone. A Supply Chains Act report (Evidence (e)) would be the second document for those that file one in Canada.
+- **Animal welfare: manual evidence for everyone.** No automated source is allowed (§8.2). Enter BBFAW and similar pages by hand on the Manual entry page (P5.14), or the category stays unrated.
+- **No signal in any category (13):** Metro, Pattison Food Group, Federated Co-operatives, Whole Foods Market, Maple Leaf Foods, Dare, Leclerc, Recipe Unlimited, Old Dutch, Summerhill, Bob's Red Mill, Nature's Path, Nortera. They stay unrated without manual evidence. Metro is third on the list by products, so it matters most; Competition Bureau findings (Evidence (c)) may cover some of the Canadian ones.
+
 ## First batch and gold set (P7.19, P7.20)
 
 Ten companies, spread over three grocers, four multinationals and three Canadian manufacturers:
