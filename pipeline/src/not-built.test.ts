@@ -1,13 +1,11 @@
 // P7.33: the commands registered before they are built. A task that builds one takes its line out here.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { main, parseCliArgs, runCommand } from './cli.ts';
+import { main, parseCliArgs } from './cli.ts';
 import type { ServiceClient } from './db/client.ts';
-import { writerFor } from './db/writers/index.ts';
 import { NotBuiltYetError } from './errors.ts';
 import { createJob, listJobNames } from './jobs/index.ts';
 import type { Logger } from './log.ts';
-import { listSourceKeys, registerAllSources } from './sources/index.ts';
 
 /** No placeholder may touch the database: any use of this client throws. */
 const noDb = new Proxy({} as ServiceClient, {
@@ -27,17 +25,6 @@ describe('registered, not built yet', () => {
     expect(listJobNames()).toContain(name);
     expect(() => createJob(name, noDb)).toThrow(NotBuiltYetError);
     expect(() => createJob(name, noDb)).toThrow(`job ${name} is not built yet (${task}).`);
-  });
-
-  it('run gdelt names its task', async () => {
-    registerAllSources();
-    expect(listSourceKeys()).toContain('gdelt');
-    const cmd = parseCliArgs(['run', 'gdelt', '--sample', '5', '--dry-run']);
-    if (cmd.command !== 'run') throw new Error('not a run');
-    await expect(runCommand(cmd, { db: noDb })).rejects.toThrow(
-      'run gdelt is not built yet (P7.23).',
-    );
-    expect(() => writerFor(noDb, 'article_candidate')).toThrow(NotBuiltYetError);
   });
 
   it.each([
