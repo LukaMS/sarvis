@@ -1,4 +1,4 @@
-// RUBRIC v1 §2 and §5 in code: the least evidence, the rule that turns signals into a rating, and
+// RUBRIC §2 and §5 in code: the least evidence, the rule that turns signals into a rating, and
 // the confidence of a category. Pure; the model never decides these (D-175).
 
 import type { CategoryOutcome, Finding, Rating, Signal, Stance } from './types.ts';
@@ -8,6 +8,8 @@ export type CountedEvidence = {
   documentId: string;
   source: string;
   origin: 'independent' | 'company';
+  /** Set when the document is about a company the rated one controls. */
+  about?: string | null;
   date: string | null;
   signal: Signal;
   finding: Finding;
@@ -56,6 +58,27 @@ export function findingInWindow(
 
 const counts = (s: Signal, f: Finding) => f !== 'none' || s !== 'C';
 
+/** How the keys of a company's own filings and reports start (`EvidenceDocument.source`). */
+export const COMPANY_SOURCE_PREFIX = 'company:';
+
+const LOWEST_FIRST: Record<Signal, number> = { P: 0, M: 1, G: 2, C: 3 };
+
+/**
+ * Which of two counting records of one source stands (RUBRIC §1, Signal): the rated company's own
+ * before one about a company it controls, then the newest (an undated one is the oldest), then the
+ * lower signal. Negative when `a` stands. Zero means the two say the same, so the order in which a
+ * model cites them never decides.
+ */
+export function compareRecords(
+  a: Pick<CountedEvidence, 'about' | 'date' | 'signal'>,
+  b: Pick<CountedEvidence, 'about' | 'date' | 'signal'>,
+): number {
+  if (!a.about !== !b.about) return a.about ? 1 : -1;
+  const [x, y] = [a.date ?? '', b.date ?? ''];
+  if (x !== y) return x > y ? -1 : 1;
+  return LOWEST_FIRST[a.signal] - LOWEST_FIRST[b.signal];
+}
+
 /**
  * Applies the rubric to the kept citations of one category. Findings must already be in their
  * window (the citation check turns an old one into context).
@@ -66,23 +89,26 @@ export function rateCategory(
 ): CategoryRuling {
   const documents = new Set(evidence.map((e) => e.documentId)).size;
 
-  // One signal per independent source, from its newest record (RUBRIC §1). An undated record is
-  // the oldest; between equal dates the first cited wins.
-  const newest = new Map<string, CountedEvidence>();
+  // A finding by a court or regulator and what the company's own filings say against it may be one
+  // matter, so the filings add no second source beside it (RUBRIC §1, Source).
+  const ruledOn = evidence.some((e) => e.origin === 'independent' && e.finding !== 'none');
+
+  // One signal per independent source (RUBRIC §1).
+  const standing = new Map<string, CountedEvidence>();
   for (const e of evidence) {
     if (e.origin !== 'independent' && e.finding === 'none' && e.signal !== 'P') continue;
     if (!counts(e.signal, e.finding)) continue;
-    const seen = newest.get(e.source);
-    if (!seen || (e.date ?? '') > (seen.date ?? '')) newest.set(e.source, e);
+    if (ruledOn && e.source.startsWith(COMPANY_SOURCE_PREFIX)) continue;
+    const record: CountedEvidence = e.finding === 'none' ? e : { ...e, signal: 'P' };
+    const seen = standing.get(e.source);
+    if (!seen || compareRecords(record, seen) < 0) standing.set(e.source, record);
   }
-  const sources = [...newest.values()];
-  const signalOf = (e: CountedEvidence): 'G' | 'M' | 'P' =>
-    e.finding !== 'none' ? 'P' : (e.signal as 'G' | 'M' | 'P');
+  const sources = [...standing.values()];
   const c: SignalCounts = {
-    g: sources.filter((e) => signalOf(e) === 'G').length,
-    m: sources.filter((e) => signalOf(e) === 'M').length,
-    p: sources.filter((e) => signalOf(e) === 'P').length,
-    // Any serious finding decides, not only a source's newest record.
+    g: sources.filter((e) => e.signal === 'G').length,
+    m: sources.filter((e) => e.signal === 'M').length,
+    p: sources.filter((e) => e.signal === 'P').length,
+    // Any serious finding decides, not only the record that stands for its source.
     serious: new Set(evidence.filter((e) => e.finding === 'serious').map((e) => e.source)).size,
   };
 
@@ -105,7 +131,7 @@ export function rateCategory(
   const n = sources.length;
   const s = 20 * Math.min(n, 3);
   const match = rating === 'Good' ? 'G' : rating === 'Poor' ? 'P' : 'M';
-  const agreeing = conflict ? 0 : sources.filter((e) => signalOf(e) === match).length;
+  const agreeing = conflict ? 0 : sources.filter((e) => e.signal === match).length;
   const a = (20 * agreeing) / n;
   const dated = sources.map((e) => e.date).filter((d): d is string => d != null && d <= scoredOn);
   const latest = dated.length ? dated.reduce((x, y) => (y > x ? y : x)) : null;

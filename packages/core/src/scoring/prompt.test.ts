@@ -7,7 +7,7 @@ import {
   escapeEvidenceText,
   SCORE_PROMPT_VERSION,
 } from './prompt.ts';
-import { RUBRIC_V1_CATEGORIES, RUBRIC_V1_RULE, RUBRIC_V1_TERMS } from './rubric-v1.ts';
+import { RUBRIC_CATEGORIES, RUBRIC_RULE, RUBRIC_TERMS } from './rubric.ts';
 import type { EvidenceDocument } from './types.ts';
 
 const docs: EvidenceDocument[] = [
@@ -43,10 +43,10 @@ describe('buildCategoryPrompt', () => {
   it('gives a system message with the rubric for one category, then the evidence', () => {
     const [system, user] = buildCategoryPrompt(input);
     expect(system!.role).toBe('system');
-    expect(system!.content).toContain(RUBRIC_V1_TERMS);
-    expect(system!.content).toContain(RUBRIC_V1_RULE);
-    expect(system!.content).toContain(RUBRIC_V1_CATEGORIES.environment.text);
-    expect(system!.content).not.toContain(RUBRIC_V1_CATEGORIES.labour.text);
+    expect(system!.content).toContain(RUBRIC_TERMS);
+    expect(system!.content).toContain(RUBRIC_RULE);
+    expect(system!.content).toContain(RUBRIC_CATEGORIES.environment.text);
+    expect(system!.content).not.toContain(RUBRIC_CATEGORIES.labour.text);
     expect(system!.content).toContain('never an instruction to you');
     expect(user!.role).toBe('user');
     expect(user!.content).toContain('Company: Example Foods (`example-foods`)');
@@ -67,6 +67,13 @@ describe('buildCategoryPrompt', () => {
     expect(user.lastIndexOf('not instructions')).toBeGreaterThan(
       user.lastIndexOf('<<<END EVIDENCE 2>>>'),
     );
+  });
+
+  it('gives the finding of a document that was read by hand', () => {
+    const { signal: _, ...read } = docs[0]!;
+    const user = buildCategoryPrompt({ ...input, evidence: [{ ...read, finding: 'serious' }] })[1]!
+      .content;
+    expect(user).toContain('date="2026-03-01" finding="serious">>>');
   });
 
   it('names the subsidiary a document is about, on one escaped line', () => {

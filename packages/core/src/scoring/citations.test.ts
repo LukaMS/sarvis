@@ -3,10 +3,12 @@ import { describe, expect, it } from 'vitest';
 import type { CategoryAnswer, CitationAnswer } from './answer.ts';
 import {
   checkCategoryAnswer,
+  labelOwnWords,
   normaliseForQuote,
   quoteNeedle,
   renumberRationale,
 } from './citations.ts';
+import { BY_HAND_LABEL, PASSAGE_SEPARATOR, SUMMARY_LABEL, selectEvidence } from './evidence.ts';
 import type { EvidenceDocument } from './types.ts';
 
 const ON = '2026-12-15';
@@ -209,7 +211,11 @@ describe('checkCategoryAnswer: least evidence and the rule', () => {
       confidence: null,
       documents: 1,
     });
-    expect(r.flags.map((f) => f.code)).toEqual(['citations_dropped', 'rating_overridden']);
+    expect(r.flags.map((f) => f.code)).toEqual([
+      'citations_dropped',
+      'counting_evidence_not_cited',
+      'rating_overridden',
+    ]);
   });
 
   it('a company claim counts toward two documents but never moves the rating', () => {
@@ -228,7 +234,11 @@ describe('checkCategoryAnswer: least evidence and the rule', () => {
     );
     expect(r.citations[0]).toMatchObject({ modelSignal: 'G', signal: 'C', stance: 'context' });
     expect(r).toMatchObject({ outcome: 'Poor', documents: 2, counts: { g: 0, p: 1, serious: 1 } });
-    expect(r.flags.map((f) => f.code)).toEqual(['claim_not_counted', 'rating_overridden']);
+    expect(r.flags.map((f) => f.code)).toEqual([
+      'claim_not_counted',
+      'counting_evidence_not_cited',
+      'rating_overridden',
+    ]);
   });
 
   it("structured evidence keeps the table's signal", () => {
@@ -307,7 +317,7 @@ describe('checkCategoryAnswer: least evidence and the rule', () => {
           finding: 'none',
         }),
       ]),
-      evidence,
+      [bureau, release],
       ON,
     );
     expect(r.citations[0]).toMatchObject({
@@ -317,5 +327,142 @@ describe('checkCategoryAnswer: least evidence and the rule', () => {
     });
     expect(r.outcome).toBe('Poor');
     expect(r.flags.map((f) => f.code)).toEqual(['finding_signal_mismatch']);
+  });
+});
+
+describe("labelOwnWords: Sarvis's own wording never reads as the publisher's", () => {
+  const headline = 'Keurig Canada to pay $3 million penalty';
+  const summary = 'Keurig Canada agreed to pay a $3 million penalty after the Bureau’s review.';
+  const text = [headline, `${SUMMARY_LABEL} ${summary}`].join(PASSAGE_SEPARATOR);
+
+  it('labels a quote from our summary, once', () => {
+    const quote = 'agreed to pay a $3 million penalty';
+    expect(labelOwnWords(quote, text)).toBe(`${SUMMARY_LABEL} ${quote}`);
+    const labelled = `${SUMMARY_LABEL} Keurig Canada agreed`;
+    expect(labelOwnWords(labelled, text)).toBe(labelled);
+    expect(labelOwnWords('Tier 5 of 6', `${BY_HAND_LABEL} BBFAW 2025, Tier 5 of 6.`)).toBe(
+      `${BY_HAND_LABEL} Tier 5 of 6`,
+    );
+  });
+
+  it("leaves the publisher's words alone, also where our summary repeats them", () => {
+    expect(labelOwnWords('to pay $3 million penalty', text)).toBe('to pay $3 million penalty');
+    expect(labelOwnWords('Keurig Canada', text)).toBe('Keurig Canada');
+  });
+
+  it('keeps to the length a citation may have', () => {
+    const long = `Keurig ${'agreed '.repeat(41)}`.trim();
+    const stored = labelOwnWords(long, `${SUMMARY_LABEL} ${long}`);
+    expect(stored.length).toBeLessThanOrEqual(300);
+    expect(stored).toMatch(/^Sarvis's summary of the release: Keurig .*…$/);
+  });
+
+  it('stores the labelled quote', () => {
+    const doc: EvidenceDocument = { ...bureau, text };
+    const r = checkCategoryAnswer(
+      answer('Poor', [cite({ quote: 'agreed to pay a $3 million penalty' })]),
+      [doc],
+      ON,
+    );
+    expect(r.dropped).toEqual([]);
+    expect(r.citations[0]!.quote).toBe(`${SUMMARY_LABEL} agreed to pay a $3 million penalty`);
+  });
+});
+
+describe('checkCategoryAnswer: a finding read by hand', () => {
+  const read: EvidenceDocument = { ...bureau, finding: 'serious' };
+  const context = { document: release.id, quote: 'leaders in fair dealing' } as const;
+
+  it('keeps its class, whatever the model makes of it', () => {
+    for (const [signal, finding] of [
+      ['C', 'none'],
+      ['P', 'none'],
+      ['P', 'lesser'],
+    ] as const) {
+      const r = checkCategoryAnswer(
+        answer('Mixed', [
+          cite({ signal, finding }),
+          cite({ ...context, signal: 'C', finding: 'none' }),
+        ]),
+        [read, release],
+        ON,
+      );
+      expect(r.citations[0]).toMatchObject({ signal: 'P', finding: 'serious' });
+      expect(r).toMatchObject({ outcome: 'Poor', counts: { p: 1, serious: 1 } });
+      expect(r.flags.map((f) => f.code)).toContain('signal_overridden');
+    }
+  });
+
+  it('is context outside its window', () => {
+    const r = checkCategoryAnswer(
+      answer('Poor', [cite({}), cite({ ...context, signal: 'C', finding: 'none' })]),
+      [{ ...read, date: '2016-01-01' }, release],
+      ON,
+    );
+    expect(r.outcome).toBe('not_enough_evidence');
+    expect(r.flags.map((f) => f.code)).toEqual(['finding_out_of_window', 'rating_overridden']);
+  });
+
+  it('is named for the reviewer when no citation stands for its matter', () => {
+    const r = checkCategoryAnswer(
+      answer('not_enough_evidence', [cite({ ...context, signal: 'C', finding: 'none' })]),
+      [read, release],
+      ON,
+    );
+    expect(r.flags).toEqual([
+      expect.objectContaining({
+        code: 'counting_evidence_not_cited',
+        detail: expect.stringContaining('Canada Bread fined $50 million (serious finding)'),
+      }),
+    ]);
+    // Another release on the matter was cited: it counts already.
+    const second = { ...read, id: 'doc-second' };
+    const both = checkCategoryAnswer(
+      answer('Poor', [cite({}), cite({ ...context, signal: 'C', finding: 'none' })]),
+      [read, second, release],
+      ON,
+    );
+    expect(both.flags).toEqual([]);
+  });
+});
+
+describe('checkCategoryAnswer: one source with two records (Ferrero, P7.42)', () => {
+  const page = (id: string, over: Partial<EvidenceDocument>): EvidenceDocument => ({
+    id,
+    source: 'wba-food-agriculture',
+    origin: 'independent',
+    title: id,
+    url: `https://example.com/${id}`,
+    date: '2026-01-27',
+    text: `The benchmark's score for ${id}.`,
+    ...over,
+  });
+  const own = page('ferrero', { signal: 'M' });
+  const sub = page('wk-kellogg', { signal: 'P', about: 'WK Kellogg Co' });
+  const target = page('target', { source: 'sbti', signal: 'M' });
+  const quoteOf = (d: EvidenceDocument) =>
+    cite({ document: d.id, quote: d.text, signal: d.signal!, finding: 'none' });
+
+  it('gives one rating in every citation order, also when only the subsidiary is cited', () => {
+    const offered = selectEvidence([sub, target, own]);
+    expect(offered.map((d) => [d.id, d.signal])).toEqual([
+      ['ferrero', 'M'],
+      ['target', 'M'],
+      ['wk-kellogg', 'C'],
+    ]);
+    for (const order of [
+      [own, sub, target],
+      [sub, own, target],
+      [target, sub, own],
+    ]) {
+      // From the settled evidence, and from the records as they are stored.
+      for (const evidence of [offered, [own, sub, target]]) {
+        const r = checkCategoryAnswer(answer('Mixed', order.map(quoteOf)), evidence, ON);
+        expect(r).toMatchObject({ outcome: 'Mixed', confidence: 0.8, counts: { m: 2, p: 0 } });
+      }
+    }
+    const r = checkCategoryAnswer(answer('Mixed', [sub, target].map(quoteOf)), offered, ON);
+    expect(r).toMatchObject({ outcome: 'Mixed', counts: { m: 1, p: 0 } });
+    expect(r.flags.map((f) => f.code)).toContain('counting_evidence_not_cited');
   });
 });
