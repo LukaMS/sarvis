@@ -257,26 +257,6 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - The Phase 4 rules (idempotent, decisions don't get overwritten, gold sets are real data split into tune and test halves), the Phase 5 rules (admin writes go through audited RPCs; the admin look; tests never decide real rows) and the Phase 6 rules for workflows and purges (in `docs/PLAN_ARCHIVE.md` once Phase 6 closes) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P7.33 Groundwork: the shared schema and registrations for evidence, articles and AI categories
-⏸ 2026-12-21: waiting on you. The Supabase MCP asks to confirm the last two migrations, and only a terminal session can show that prompt. Everything else is done, on branch `cc/4a6d9dc81c-p7-33-groundwork-the-shared-schema-and-r`. To finish: open `claude` in this folder and say "finish P7.33"; the steps are in the top entry of PROGRESS.
-- **Slice:** groundwork.
-- **Goal:** what P7.16 to P7.18, P7.23, P7.25 and P7.27 would each add to a shared file is on `main` first, so they can run at the same time.
-- **Deps:** P7.3, P7.4, P7.7, P7.13, P7.14, P7.32, P6.16.
-- **Origin:** split out of the tasks above (D-180).
-- **In:**
-  - **Evidence text** (from P7.16): decide and record how it is kept. `documents` holds no full text (D-014); the raw response is stored compressed before parsing; the citation check needs the text when a company is scored, and the reviewer needs the quote and the link afterwards. Recommended: the text stays in the raw file, and a new link table says which company and category a document is evidence for, with a few short passages each (about 1,000 characters), so scoring reads passages and not whole files. Size it for 100 companies. A merge of two company rows must carry the links over.
-  - **Article candidates** (from P7.23): a link is only a candidate until the tagging job decides (P7.25), and `document_entities` requires a stance and a relevance. Choose where a candidate waits (a small staging table, or nullable columns with a check) and record why. P7.13's and P7.14's reads must never return one.
-  - **AI bookkeeping:** `classify_category` in `ai_calls.purpose` (from P7.27), and a `sources` row for facts the AI module makes (from P7.18; none exists).
-  - **`sources` rows** for the automated evidence sources on P7.3's list, each with its terms URL and check date. Re-export the local seed afterwards (`sources` is replaced whole by the seed loader, D-166).
-  - **Registrations:** a file with a placeholder for `run gdelt`, the jobs `score-companies`, `tag-articles` and `categorize-ai`, and the gold sets `eval company_scores`, `eval article_tags` and `eval category_ai`, registered in `sources/index.ts`, `jobs/index.ts` or `cli.ts`. It stops with "not built yet (P7.xx)", and its task then edits only that file. Evidence sources get their own folder and list, `pipeline/src/sources/evidence/index.ts`, which `registerAllSources` calls.
-  - `packages/core/src/index.ts` exports `scoring/` from here on.
-  - The migrations applied to the hosted project, the types regenerated, RLS on every new table.
-- **Out:** fetching, scoring or tagging anything. A later task that finds the schema wrong adds its own small migration file, and its merge task applies it.
-- **Files:** `supabase/`, `packages/core/src/`, `pipeline/src/`, `docs/`.
-- **Parallel:** no
-- **Model:** opus
-- **Verification:** SQL tests for each new table and column (as `anon`: nothing readable; `ai_audit.sql` accepts `classify_category` and still refuses an unknown purpose); `npm run test:sql` on a fresh stack; each placeholder exits with its message and code 1; `run off --sample 5 --dry-run` and `chain derived` still work on the local stack (the scheduled jobs load these files); `list_migrations` matches the local files; the hosted tables exist with 0 rows.
-
 ### [ ] P7.15 🟡 Apply the scoring-list corrections
 - **Slice:** scoring.
 - **Goal:** the first 40 scoring targets are the right companies under the right names before a rating is attached to them.
@@ -1003,3 +983,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P7.13 Article review: RPCs and the admin screen
 - [x] P7.14 App: articles on the company page
 - [x] P7.32 Local stack: a lock, so two tasks can share it
+- [x] P7.33 Groundwork: the shared schema and registrations for evidence, articles and AI categories
