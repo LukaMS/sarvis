@@ -208,13 +208,13 @@ Planned in P7.0 (D-170).
 | Milestone | What it covers | Tasks |
 |---|---|---|
 | M1 The AI module | one module in Deno and Node; real calls, the cost log and the spend guard | P7.1, P7.2 |
-| M2 Evidence and rubric | evidence sources researched; the scoring list and its corrections; rubric v1; evidence collected | P7.3, P7.5, P7.6, P7.15, P7.16, P7.17 |
+| M2 Evidence and rubric | evidence sources researched; the scoring list and its corrections; rubric v1; evidence collected | P7.3, P7.5, P7.6, P7.15 to P7.17, P7.39 to P7.41, P7.46 to P7.48 (P7.49 and P7.50 skipped) |
 | M3 Ratings in the app | the read model with inheritance; the rating block; the method page and dispute route | P7.8, P7.9, P7.12 |
 | M4 Score review | decision RPCs; one company per screen | P7.10, P7.11 |
-| M5 Scoring | score logic; the job; the gold set; the first batch; re-scoring; the 80% list; the auto-publish decision | P7.7, P7.18 to P7.22, P7.30 |
-| M6 Articles | the feed list; the review screen; the app section; GDELT; feeds; tagging; the gold sample and the show rule | P7.4, P7.13, P7.14, P7.23 to P7.26 |
+| M5 Scoring | score logic; the job; the gold set; the first batch; re-scoring; the 80% list; the auto-publish decision | P7.7, P7.18 to P7.22, P7.30, P7.42 |
+| M6 Articles | the feed list; the review screen; the app section; GDELT; feeds; tagging; the gold sample and the show rule | P7.4, P7.13, P7.14, P7.23 to P7.26, P7.43 to P7.45 |
 | M7 AI categories | measure on the gold sample, apply, then keep up with new products | P7.27, P7.28, P7.37 |
-| M8 Operations | schedules, the cap on GitHub, CI steps | P7.29 |
+| M8 Operations | schedules, the cap on GitHub, CI steps | P7.29, P7.38 |
 | M9 Running together (D-180) | the local-stack lock; the shared schema and registrations; the merge tasks | P7.32, P7.33, P7.34 to P7.36 |
 | Exit criteria | the exit check | P7.31 |
 
@@ -228,8 +228,9 @@ Planned in P7.0 (D-170).
 | 2 | P6.16, then P7.33 | one at a time |
 | 3 | **P7.15, P7.16, P7.23, P7.27** | together, then P7.34 merges |
 | 4 | **P7.17, P7.18, P7.25, P7.28** | together, then P7.35 merges |
-| 5 | **P7.19, P7.26** (and P7.15 if the owner's answer came late) | together, then P7.36 merges |
-| 6 | P7.20, P7.21, P7.29, P7.37, P7.22, P7.30, P7.31 | one at a time: owner reviews, workflows and the exit check |
+| 5 | P7.38 to P7.42 (before P7.19), P7.43 to P7.45 (before P7.26; P7.45 from 2026-12-28) | one at a time: most of them change the evidence folder or the shared documents, and each needs the last one's code |
+| 6 | **P7.19, P7.26** | together, then P7.36 merges |
+| 7 | P7.20, P7.21, P7.29, P7.37, P7.46 to P7.48, P7.22, P7.30, P7.31 | one at a time: owner reviews, workflows and the exit check. P7.46 to P7.48 can run earlier, whenever the others wait for a date or an answer |
 
 P7.29 runs before P7.22, so its monthly schedule has had a run by the time of the exit check. The AI tasks in one group share the monthly cap: each keeps to its own per-run budget and reads the month's spend first.
 
@@ -257,13 +258,84 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - The Phase 4 rules (idempotent, decisions don't get overwritten, gold sets are real data split into tune and test halves), the Phase 5 rules (admin writes go through audited RPCs; the admin look; tests never decide real rows) and the Phase 6 rules for workflows and purges (in `docs/PLAN_ARCHIVE.md` once Phase 6 closes) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
+### [ ] P7.38 CI: pull the types-check image from ghcr.io, not public.ecr.aws
+- **Slice:** test-infra.
+- **Goal:** the `db` job doesn't go red because a registry refuses an image.
+- **Deps:** P7.35.
+- **Origin:** found in P7.35: CI run 51132134421 went red because public.ecr.aws refused the postgres-meta image ("Data limit exceeded"); a re-run passed.
+- **In:** `scripts/db-types.mjs` names `public.ecr.aws/supabase/postgres-meta:v1.1.1` (`PG_META_IMAGE`), while the job's environment already has `SUPABASE_INTERNAL_IMAGE_REGISTRY=ghcr.io` for the Supabase CLI's own images. Use that variable when it is set (check first that ghcr.io has the same tag), or retry the pull a few times.
+- **Files:** `scripts/db-types.mjs`.
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** `node scripts/local-stack.mjs --fresh node scripts/db-types.mjs --check` with and without the variable, then a green CI.
+
+### [ ] P7.39 Evidence (c): SBTi climate targets and Competition Bureau findings
+- **Slice:** evidence.
+- **Goal:** the two remaining automated sources that give a signal under RUBRIC v1 are collected for the scoring list: SBTi target status (S33, environment) and Competition Bureau findings (S54, politics and tax).
+- **Deps:** P7.17, P7.35.
+- **Origin:** split off in P7.17 (one session holds about two sources).
+- **In:**
+  - Built as P7.16's and P7.17's sources were (`pipeline/src/sources/evidence/`): terms re-read on the day, a sample, then all 40, a second run that writes 0.
+  - SBTi: the weekly XLSX (D-173: credit "Science Based Targets initiative", non-commercial-only). It joins on LEI or ISIN, which the catalog doesn't hold: decide how the 40 get one, never by name alone. M for a validated or committed target, P for "Commitment Removed" or expired, never G. Reading XLSX may need a dependency (a reason in DECISIONS).
+  - Competition Bureau: the news JSON feed. Headline, date, link and our own one-line summary only, never the full text (D-173). Findings and consent agreements; an investigation is context. The Canada Bread plea belongs to Maple Leaf Foods (RUBRIC §3.5). A matter the company also admits keeps one `counted_as` key (D-176).
+- **Why before P7.19:** most Canadian companies have no politics and tax evidence, and Maple Leaf and Metro have no signal in any category. New evidence also changes the evidence set a score was made from.
+- **Files:** `pipeline/src/sources/evidence/`, `pipeline/src/sources/index.ts`, `pipeline/package.json`, `package-lock.json`, `docs/`.
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** the P7.16 checks per source; SCORING_LIST's coverage table again.
+
+### [ ] P7.40 Evidence (e): S-211 reports and US lobbying filings
+- **Slice:** evidence.
+- **Goal:** Supply Chains Act reports (S42, labour and human rights) and US LDA filings (S57, politics and tax) are stored as context for the scoring list.
+- **Deps:** P7.17, P7.35.
+- **Origin:** split off in P7.17.
+- **In:**
+  - Built as P7.17's sources were.
+  - S-211: the open-data CSV gives a PDF per report, written by the company, so `origin = company` and never a signal; all 10 companies P7.3 looked up have one. Its use is the second document a category needs: in P7.17's coverage table most labour and human-rights categories have exactly one document (the WBA page), which RUBRIC §2 calls not enough. Reading PDF text may need a dependency (a reason in DECISIONS).
+  - LDA: exact client name, 15 anonymous requests a minute, Crawl-delay 4; context only.
+- **Files:** `pipeline/src/sources/evidence/`, `pipeline/src/sources/index.ts`, `pipeline/package.json`, `package-lock.json`, `docs/`.
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** the P7.16 checks per source; SCORING_LIST's coverage table again.
+
+### [ ] P7.41 🟡 Let BBFAW and Mercy For Animals scores be entered as external ratings
+- **Slice:** evidence.
+- **Goal:** the scoring list can have animal welfare evidence. Today no company has any, and no automated source is allowed (SOURCES §8.2).
+- **Deps:** P7.17, P7.35.
+- **Origin:** found in P7.16.
+- **🟡 Owner action:** enter the prepared values on the Manual entry page. You need to be an admin on the hosted project (the `admin:set-role` command in P7.20's owner action). Saving an entry approves it, so a session never does this step.
+- **In:**
+  - `external_ratings.scheme` accepts only `knowthechain`. Add the two schemes RUBRIC v1 uses by hand with a citation (BBFAW, MFA) in a migration, and offer them in the admin form, which also has only KnowTheChain today.
+  - Map them to `animal_welfare` with the rubric's signal (§3.2) in `pipeline/src/sources/evidence/catalog.ts` (today any other scheme is reported as `catalog_evidence_unplaced`). BBFAW gives tiers, not a score of 100, and MFA gives policies and a cage-free percentage: decide how each is stored.
+  - Prepare the list for the owner: per company of the 40 that a benchmark covers, the value, its edition and the page it stands on. The 10 gold companies first. Then ask, and pause the task until the values are in.
+  - After the entries: `job catalog-evidence` on the hosted project.
+- **Files:** `supabase/migrations/`, `supabase/tests/`, `packages/core/src/db/database.types.ts`, `app/src/lib/admin/`, `app/src/components/admin/entry/`, `pipeline/src/sources/evidence/`, `docs/`.
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** SQL tests; a unit test; an approved rating becoming evidence on the local stack; the admin form on web (screenshot, 0 console errors); after the owner's entries, the animal welfare column of SCORING_LIST's coverage table.
+
+### [ ] P7.42 🟡 Scoring: which record counts when one source has two, and matters named by two sources
+- **Slice:** scoring.
+- **Goal:** the same evidence always gives the same rating, and one matter counts once.
+- **Deps:** P7.18, P7.35, P7.39.
+- **Origin:** found in P7.35 (merging P7.17 and P7.18). Runs before P7.19: four of the gold companies file with the SEC, and P7.39 can give them a regulator document on the same matter.
+- **In:**
+  1. `rateCategory` (`packages/core/src/scoring/rule.ts`) keeps one signal per source, the newest; between equal dates "the first cited wins", so the order the model cites in decides. Ferrero has two WBA pages with one `counted_as` (`wba-food-agriculture`) and one date (2026-01-27): its own says M, WK Kellogg Co's says P. Make it a fixed rule: the rated company's own record before a subsidiary's (check RUBRIC §1), then a stable tie-break.
+  2. All matters in a 10-K share `counted_as` `company:<slug>`. When a regulator's document on the same matter arrives (Competition Bureau, P7.39), it counts as a second source, although D-176 says one matter counts once. Decide how the two are recognised as one matter.
+  3. 🟡 Amazon: tax G, human rights G and labour M sit on `amazon`, but the rating goes on Whole Foods Market (D-188), which has only a Wikipedia summary. Ask the owner whether a rated arm may use evidence about the group above it.
+  - A changed rule makes a new rubric version (RUBRIC §9), which the owner approves.
+- **Files:** `packages/core/src/scoring/`, `pipeline/src/jobs/score-companies.ts`, `pipeline/src/jobs/score-companies.test.ts`, `supabase/migrations/`, `docs/`.
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** unit tests for the tie in both citation orders; `npm run check:score-companies`.
+
 ### [ ] P7.19 🟡 Score gold set: the owner's ratings, two runs, agreement
 - **Slice:** scoring.
 - **Goal:** know how far the scorer agrees with a person and with itself, per category, before any score is published.
-- **Deps:** P7.17, P7.18, P7.35, P6.16.
+- **Deps:** P7.17, P7.18, P7.35, P7.39, P7.40, P7.41, P7.42, P6.16.
 - **🟡 Owner action:** rate the 10 gold companies (P7.5) by hand, Good, Mixed, Poor or "not enough evidence" in each category, from the same evidence the job sees and before seeing its answers. About 10 minutes a company.
 - **In:**
-  - **What can be rated today** (SCORING_LIST, "Automated evidence"): of the 10, Environment for 8 (not Metro and Nature's Path), politics and tax for Mondelez, Coca-Cola and Hershey, labour for Costco, human rights and animal welfare for none. An overall score needs three categories, so none of the 10 gets one. The dashboard tasks Evidence (c) and (e) add documents: if they aren't done, say so to the owner before they rate, because a rating given on this evidence has to be repeated on more.
+  - **What could be rated on 2026-12-22** (SCORING_LIST, "Automated evidence"): of the 10, Environment for 8 (not Metro and Nature's Path), politics and tax for Mondelez, Coca-Cola and Hershey, labour for Costco, human rights and animal welfare for none. An overall score needs three categories, so none of the 10 gets one. P7.39 to P7.41 add evidence since then: read the new coverage table, and tell the owner what can be rated before they start.
   - `--company` takes the 10 slugs with commas; give each run its own `--out` folder. A saved file has the evidence, the answer, the checked result and, where the wording was asked again, `firstAnswer`.
   - The pack and the saved answers stay in the work folder's `.cache/`: give the owner the full path.
   - An evidence pack per company for the owner: the passages per category with their sources, as a local file under `.cache/` (third-party text stays out of the public repository) or an evidence-only mode of the P7.11 screen that hides the scores. Say which.
@@ -276,12 +348,54 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Model:** opus
 - **Verification:** the agreement table per category in PROGRESS; the categories cleared for publishing; the spend from `ai_calls`; `eval company_scores` rebuilds the table from the saved answers.
 
+### [ ] P7.43 GDELT: a dropped connection to robots.txt shouldn't end the run
+- **Slice:** articles.
+- **Goal:** one failed robots.txt request doesn't fail a whole GDELT run.
+- **Deps:** P7.23, P7.35.
+- **Origin:** found in P7.34 (2026-12-22).
+- **In:**
+  - `run gdelt` waits out 429s and failed connections on its own questions (`ask` in `pipeline/src/sources/gdelt/index.ts`), but the first request also fetches robots.txt. When that connection times out, the client treats the host as disallowed and the run fails at once with `robots_disallowed` ("robots.txt unreachable"). It happened twice in a row on 2026-12-22, seconds after other requests had worked.
+  - When robots.txt was unreachable (not when it was read and disallows), wait and try again with the same waits, then stop as today. Never fetch without a readable robots.txt answer (a 404 counts as readable). Check that the client doesn't keep the failed answer cached for the retry.
+- **Files:** `pipeline/src/sources/gdelt/`, `pipeline/src/http/`, `docs/`.
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** unit tests (robots.txt unreachable once, then readable: the run goes on; unreachable every time: it stops with no question sent; a real disallow: stops at once); `check:gdelt`; typecheck, lint.
+
+### [ ] P7.44 🟡 Article cap: keep links tagged good or bad before neutral ones
+- **Slice:** articles.
+- **Goal:** a company with a lot of news doesn't lose its critical and positive articles to newer neutral ones.
+- **Deps:** P7.25, P7.35.
+- **Origin:** found in P7.25. Runs before P7.26, whose tagging run applies the cap.
+- **In:**
+  - The cap of 30 article links per company (D-070) keeps the most relevant, then the newest. For a company with a lot of news (Costco, Coca-Cola), 30 newer neutral articles such as shop openings (relevance 1.0) push out an older critical or positive one, also while it still waits for review. Nothing was lost this way in the first hosted run (2 of 114 links have a stance; both were kept).
+  - 🟡 Which links stay when a company has more than 30: those tagged good or bad first, then neutral (default), or the most relevant and newest whatever the tag, as now.
+  - Change `linksOverCap` and its tests. `CapLink` has no stance today, so its two callers' queries (the tagging job and `rows cleanup`) read it too. Amend D-070.
+- **Files:** `packages/core/src/articles/`, `pipeline/src/rows/`, `pipeline/src/jobs/tag-articles.ts`, `pipeline/src/jobs/tag-articles.test.ts`, `pipeline/src/jobs/tag-articles.localdb.ts`, `docs/`.
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** unit tests; `check:tag-articles`; `rows cleanup --dry-run` on the hosted project, `article-links` before and after.
+
+### [ ] P7.45 🟡 GDELT: measure its volume again before the weekly runs depend on it
+- ⏸ Waits on a date, not on the owner: not before 2026-12-28, a week after P7.23 measured it. On or after that date, delete this line and the task is next. All of it is left to do.
+- **Slice:** articles.
+- **Goal:** we know whether GDELT, the only article source (D-174), holds enough news to fill the articles in P7.26 and to schedule in P7.29.
+- **Deps:** P7.23, P7.43.
+- **Origin:** found in P7.23. On 2026-12-21 its index had 1,500 to 9,000 articles a day since 5 December, against 59,000 to 175,000 on good days in September and October, and 18 of 89 days had none. It also refused most requests with a 429 and answered some from a sliver of its index (PROGRESS, P7.23; SOURCES S23).
+- **In:**
+  - `run gdelt --sample 10 --dry-run` on the hosted project; compare days covered, articles per day and articles per company with P7.23's table.
+  - Recovered: say so in SOURCES S23. 🟡 Still thin: ask the owner whether to go on with GDELT alone or to research another free source, with a recommendation.
+- **Out:** building another source.
+- **Files:** `docs/`.
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** the numbers beside P7.23's in SOURCES S23, and the owner's answer if one was needed.
+
 ### [ ] P7.26 Article gold sample and the show rule
 - **Slice:** articles.
 - **Goal:** the owner's rule goes live at a relevance threshold that was measured.
-- **Deps:** P7.14, P7.25, P7.35, P6.16.
+- **Deps:** P7.14, P7.25, P7.35, P7.44, P7.45, P6.16.
 - **In:**
-  - **P7.25's sample is too thin for this:** 136 pairs, of which 2 have a stance and 1 comes from an allow-listed domain (`cbc.ca`, under the floor). Stance agreement can't be measured on it, and the show rule would show nothing. First get articles for the other 30 companies (`run gdelt`, after the dashboard task "GDELT: measure its volume again"; then `job tag-articles`), and choose some candidates for conflict. If GDELT can't supply them, measure "about this company" only, leave stance unmeasured and say so.
+  - **P7.25's sample is too thin for this:** 136 pairs, of which 2 have a stance and 1 comes from an allow-listed domain (`cbc.ca`, under the floor). Stance agreement can't be measured on it, and the show rule would show nothing. First get articles for the other 30 companies (`run gdelt`, see what P7.45 found; then `job tag-articles`), and choose some candidates for conflict. If GDELT can't supply them, measure "about this company" only, leave stance unmeasured and say so.
   - Draw the pairs from `article_candidates` joined to `documents`: that includes the ones under the floor and those the cap removed. `askArticles` and `readTagAnswers` are the functions to measure. Relevance has five values (D-195), so the threshold is a choice between them.
   - Label 150 tagged pairs (company, headline, link): is it about this company, and the stance. Stratified by relevance band and by how ambiguous the name is. `docs/catalog/gold/article_tags.csv`, split into tune and test halves like the other gold sets.
   - `eval article_tags`: precision and recall of "about this company" by threshold, with intervals, and stance agreement. Pick the threshold on the tune half for at least 95% precision and report the test half.
@@ -347,7 +461,7 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
   - The Phase 6 workflow rules (`docs/PLAN_ARCHIVE.md`): schedule and dispatch only, the `dev-db` queue, the permissions, the HTTP cache, a failure issue per job, exit code 2 fails the job, and a text-level workflow test.
   - In `Pipeline sources`, or a new workflow (say why): GDELT weekly, the feeds daily (none is approved, D-174, so none is scheduled), `tag-articles` after each, `score-companies --due` monthly. Each AI job runs under a per-run budget well inside the monthly cap.
   - The secret `OPENROUTER_API_KEY` and the repository variable `OPENROUTER_MONTHLY_CAP_USD=10`, set from `.env` with `gh` and never printed. From then the budget monitor measures the OpenRouter line (D-161). A `budget_blocked` job ends with a clear message and leaves the alarm to the monitor; it doesn't open a failure issue.
-  - GDELT is slow and often refuses (P7.23: 28 minutes for 10 companies), and a runner has no saved answers to go on from: give its job a timeout, count the minutes, and expect some weekly runs to fail. First see what "GDELT: measure its volume again" found.
+  - GDELT is slow and often refuses (P7.23: 28 minutes for 10 companies), and a runner has no saved answers to go on from: give its job a timeout, count the minutes, and expect some weekly runs to fail. First see what P7.45 found.
   - Rows in the stale-schedule table (`pipeline/src/budget/stale.ts`): GDELT 15 days, the feeds 2 days, re-scoring 62 days.
   - CI: the module's Deno check (P7.1) and the AI write checks (P7.2, P7.18, P7.25) and `check:gdelt` in the `local-stack` job, each with an npm script (`check:score-companies` and `check:tag-articles` exist since P7.35). No real call in CI: `ci.yml` has no key.
   - Proof by dispatch (Phase 6): one dispatch per new job with its run URL and rows, and a second that writes nothing.
@@ -376,10 +490,45 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Model:** opus
 - **Verification:** unit tests on the mock (an older product and an "unknown" one aren't sent again; a failed run's products are); the workflow test; a dispatch with its run URL, rows and `ai_calls` spend, and a second that sends nothing; 30 of the new categories checked by hand (fewer if fewer exist); the share of the last 7 days' products with a category, before and after; the projected monthly cost.
 
+### [ ] P7.46 🟡 Split Kellogg's by category: cereal to WK Kellogg Co (Ferrero), snacks to Kellanova (Mars)
+- **Slice:** evidence.
+- **Goal:** each Kellogg's product shows the parent that makes it in Canada.
+- **Deps:** P7.15, P7.35.
+- **Origin:** follow-up of P7.15. The brand `kelloggs` (271 products) now leads to WK Kellogg Co → Ferrero, the owner's choice, but about 35 of its products are Kellanova snacks (Mars). `special-k` (17) and the misspelled `kellogs` (20) sit under Kellanova although they mix cereal and snacks.
+- **🟡 Owner action:** approve the row-by-row proposal before the run.
+- **In:** use the existing split-brand mechanism (P4.13, `link-brands`) for these three brands; cereal → WK Kellogg Co, snacks and bars → Kellanova. Products with no category stay with the owner's choice (Ferrero). First the proposal, then the run.
+- **Files:** `pipeline/src/jobs/brand-list.ts`, `pipeline/src/jobs/brand-fix-list.ts`, `pipeline/src/jobs/link-brands.ts`, `pipeline/src/jobs/link-brands.test.ts`, `docs/`.
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** dry run, run, second run changes 0; 20 products of each side checked by name; `admin_scoring_targets()` before and after; no link a person decided is changed.
+
+### [ ] P7.47 🟡 Give owners to the brands next to the first 40 scoring targets
+- **Slice:** evidence.
+- **Goal:** the products of these brands can show their owner's rating.
+- **Deps:** P7.15, P7.35.
+- **Origin:** follow-up of P7.15. The brands have no owner: `magnum` (45 products; probably The Magnum Ice Cream Company, but check for other goods named Magnum), `bonduelle` (36), `flora` (24; probably Flora Food Group), `arctic-gardens` (19; Nortera names it as its own), `old-dutch-canada` (3) and `old-dutch-restaurante` (1; probably Old Dutch Foods, today's suggestion points at a Dutch restaurant).
+- **🟡 Owner action:** approve the proposed rows before the run.
+- **In:** check each against a source and a sample of its products, propose rows for the owner in BRAND_AUDIT.md, then apply them through `brand-fix`.
+- **Files:** `pipeline/src/jobs/brand-fix-list.ts`, `docs/`.
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** dry run, run, second run changes 0; before and after per brand.
+
+### [ ] P7.48 Put the missing SEC CIKs on four company rows (Unilever, Restaurant Brands, Magnum, Keurig Dr Pepper)
+- **Slice:** evidence.
+- **Goal:** the CIKs are catalog facts with provenance, not a list in the code.
+- **Deps:** P7.17, P7.35.
+- **Origin:** found in P7.17.
+- **In:** the catalog has no `sec_cik` for four scoring-list companies that file with the SEC, so P7.17 keeps them in `MISSING_CIKS` (`pipeline/src/sources/evidence/sec.ts`), read from SEC's company_tickers.json on 2026-12-22: `unilever-2` 0000217410, `restaurant-brands-international` 0001618756, `the-magnum-ice-cream-company` 0002071668, `keurig-dr-pepper` 0001418135. Set them on the rows through `brand-fix` (it has no action for a CIK yet), with provenance, then empty the list. The monthly Exhibit 21 import then also reads the 10-Ks of Restaurant Brands and Keurig Dr Pepper.
+- **Files:** `pipeline/src/jobs/brand-fix.ts`, `pipeline/src/jobs/brand-fix.test.ts`, `pipeline/src/jobs/brand-fix-list.ts`, `pipeline/src/sources/evidence/`, `docs/`.
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** unit tests; dry run, run, second run changes 0; the four rows with their CIK and source; the SEC evidence sources find the same four companies with the list empty.
+
 ### [ ] P7.22 🟡 Score the rest of the 80% list
 - **Slice:** scoring.
 - **Goal:** the companies behind 80% of the products with a known owner have a reviewed rating, or a stated reason for having none.
-- **Deps:** P7.15, P7.21.
+- **Deps:** P7.15, P7.21, P7.46, P7.47, P7.48.
 - **🟡 Owner action:** review each batch on the score review screen.
 - **In:**
   - First run the evidence sources for the companies that became `ready` after P7.17.
@@ -408,6 +557,30 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Parallel:** no
 - **Model:** opus
 - **Verification:** unit tests on recorded feeds (RSS, Atom, a 304, a malformed item); on the local stack two runs, the second writing 0; one real pass over the approved feeds: items read, matched and stored per feed, 5 example records; a second pass stores 0.
+
+### [ ] P7.49 Evidence (d): GHGRP and NPRI facility records (skipped, D-197)
+- **Skipped (D-197, 2026-12-22):** context only, and every company with an environment signal already has its second document, so it changes no rating today. Nothing depends on it; P7.31 treats it as not applicable.
+- **Slice:** evidence.
+- **Goal:** the scoring list's Canadian facilities in GHGRP (S32) and NPRI (S31) are stored as environment context.
+- **Deps:** P7.17, P7.35.
+- **Origin:** split off in P7.17.
+- **In:** built as P7.17's sources were. Bulk CSVs (11 MB and 39 MB, annual; `open.canada.ca` has Crawl-delay 20). Join on the Business Number or the exact legal name; a name alone goes to review, never straight in. Both are context only in RUBRIC v1 (§3.1): they add a second document, never a signal. P7.3 found 7 of 10 companies.
+- **Files:** `pipeline/src/sources/evidence/`, `docs/`.
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** the P7.16 checks per source; the coverage table again.
+
+### [ ] P7.50 Evidence (f): Ontario OHS orders and UK modern slavery statements (skipped, D-197)
+- **Skipped (D-197, 2026-12-22):** context only, ranked last by P7.3. Nothing depends on it; P7.31 treats it as not applicable.
+- **Slice:** evidence.
+- **Goal:** Ontario OHS field visits (S43) and the UK Modern Slavery Statement Registry (S48) are stored as labour context, or dropped on purpose.
+- **Deps:** P7.17, P7.35.
+- **Origin:** split off in P7.17.
+- **In:** decide first whether they are worth building: both are context only in RUBRIC v1 (§3.3), P7.3 ranked them last, OHS counts follow store numbers and an order isn't a conviction, and the UK registry covers UK subsidiaries only. If built, as P7.17's sources were. CFIA and openFDA recalls (S37, S38) are not in any evidence task: a recall is no rubric category (RUBRIC §1), so they would only be product safety events.
+- **Files:** `pipeline/src/sources/evidence/`, `docs/`.
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** the P7.16 checks per source; the coverage table again.
 
 ### [ ] P7.30 🟡 Auto-publish rule
 - **Slice:** scoring.
@@ -856,19 +1029,3 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P7.25 Article tagging job
 - [x] P7.28 AI categories: apply
 - [x] P7.35 Merge: evidence sources, the scoring job, the tagging job and AI categories
-
-## Added via Control Center
-
-- [ ] Split Kellogg's by category: cereal to WK Kellogg Co (Ferrero), snacks to Kellanova (Mars)
-- [ ] Give owners to the brands next to the first 40 scoring targets (Magnum, Bonduelle, Flora, Arctic Gardens, Old Dutch spellings)
-- [ ] Let BBFAW and Mercy For Animals scores be entered as external ratings
-- [ ] GDELT: measure its volume again before the weekly runs depend on it
-- [ ] GDELT: a dropped connection to robots.txt shouldn't end the run
-- [ ] Article cap: keep links tagged good or bad before neutral ones
-- [ ] Evidence (c): SBTi climate targets and Competition Bureau findings
-- [ ] Evidence (d): GHGRP and NPRI facility records
-- [ ] Evidence (e): S-211 reports and US lobbying filings
-- [ ] Evidence (f): Ontario OHS orders and UK modern slavery statements (low value)
-- [ ] Put the missing SEC CIKs on four company rows (Unilever, Restaurant Brands, Magnum, Keurig Dr Pepper)
-- [ ] Scoring: which record counts when one source has two, and matters named by two sources
-- [ ] CI: pull the types-check image from ghcr.io, not public.ecr.aws
