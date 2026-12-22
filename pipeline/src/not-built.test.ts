@@ -17,10 +17,7 @@ const noDb = new Proxy({} as ServiceClient, {
 afterEach(() => vi.restoreAllMocks());
 
 describe('registered, not built yet', () => {
-  it.each([
-    ['score-companies', 'P7.18'],
-    ['tag-articles', 'P7.25'],
-  ])('job %s names its task', (name, task) => {
+  it.each([['score-companies', 'P7.18']])('job %s names its task', (name, task) => {
     expect(listJobNames()).toContain(name);
     expect(() => createJob(name, noDb)).toThrow(NotBuiltYetError);
     expect(() => createJob(name, noDb)).toThrow(`job ${name} is not built yet (${task}).`);
