@@ -1831,4 +1831,4 @@ The 13 tasks sessions had added through the Control Center sat at the end of `PL
 - **Both are independent sources** (`bbfaw`, `mfa-canada-scorecard`), so together they meet the two documents of RUBRIC §2.
 - **One row per company and edition.** Empire takes the Sobeys row; its Longo's row isn't entered, because one source gives one signal.
 - **The form knows the current edition's year and link.** A new edition needs a change in `RATING_EDITIONS` (`entryLogic.ts`).
-- **A session may load prepared values as `pending`** (owner's choice for these 40). Only an admin's save approves them.
+- **A session may load prepared values as `pending`** (owner's choice for these 40). Only an admin's save approves them. The owner then asked the session to approve all 40 in bulk (2026-12-22): they went through `admin_save_external_rating` under the owner's account, and each audit row's note says so. That was one explicit yes for these 40, not a standing permission.

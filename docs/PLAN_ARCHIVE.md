@@ -3648,3 +3648,20 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - **Parallel:** no
 - **Model:** opus
 - **Verification:** the P7.16 checks per source; SCORING_LIST's coverage table again.
+
+### P7.41 🟡 Let BBFAW and Mercy For Animals scores be entered as external ratings
+- **Slice:** evidence.
+- **Goal:** the scoring list can have animal welfare evidence. Until the ratings are approved no company has any, and no automated source is allowed (SOURCES §8.2).
+- **Deps:** P7.17, P7.35.
+- **Origin:** found in P7.16.
+- **🟡 Owner action:**
+  1. Become an admin on the hosted project: `npm run admin:set-role -- --email <your email> --role admin` (once; P7.20 needs it too).
+  2. `npm run web`, then `/admin/manual-entry`. It lists the 40. Open each company, press **Cite and approve**, compare with the report, save; **Dismiss** a wrong one. The values and pages are in `docs/catalog/ANIMAL_WELFARE_ENTRIES.md`, the 9 of the gold companies first.
+- **Done (2026-12-22):** the migration (also on the hosted project), the admin form, the signals in `catalog.ts` (D-200), the list, and the 40 ratings loaded as pending (owner's choice).
+- **Done after the approvals (2026-12-22; the owner had the session approve all 40 in bulk):**
+  - `npm run pipeline -- job catalog-evidence` on the hosted project, twice: the second run writes nothing.
+  - The animal welfare column and the counts under it in SCORING_LIST's coverage tables.
+- **Files:** `docs/`.
+- **Parallel:** no
+- **Model:** sonnet
+- **Verification:** the approved ratings are `company_evidence` rows with the signals of ANIMAL_WELFARE_ENTRIES; SCORING_LIST's animal welfare column.
