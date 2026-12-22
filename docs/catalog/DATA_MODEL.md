@@ -464,9 +464,9 @@ When a company is merged (`companies.merged_into_id` is set), a trigger moves it
 
 `id` uuid · `company_id` / `brand_id` / `product_id` (exactly one set) · `scheme` (`b_corp`, `fairtrade`, `canada_organic`, `rainforest_alliance`, `rspo`, `other`) · `scheme_name` text (for `other`) · `status` (`certified`, `lapsed`, `revoked`) · `certified_on`, `expires_on` date null · `score` numeric null (B Corp overall score) · `document_id` (the citation page: directory URL, finder URL) · +review · +prov.
 
-**`external_ratings`**: third-party benchmark scores (KnowTheChain S29, manual). RLS **public** (`approved`).
+**`external_ratings`**: third-party benchmark ratings, manual: KnowTheChain (S29), BBFAW (S39), the Mercy For Animals Canada scorecard (S40) (D-200). RLS **public** (`approved`).
 
-`id` uuid · `company_id` · `scheme` (`knowthechain`) · `period` text (e.g. `2026`) · `score`, `max_score` numeric · `document_id` (report URL) · +review · +prov.
+`id` uuid · `company_id` · `scheme` (`knowthechain`, `bbfaw`, `mfa_canada`) · `period` text (e.g. `2026`) · `score`, `max_score` numeric (BBFAW: the tier, 1 is the best, of 6; the scorecard: the cage-free percentage of 100, null when not reported) · `cage_free_policy`, `better_chicken_policy` (`full`, `partial`, `none`) and `cage_free_deadline` (year), the scorecard only · `document_id` (report URL) · +review · +prov.
 
 **`company_events`**: boycotts, controversies, recalls, lawsuits, awards (legacy `boycotts` + `controversies`). RLS **public** (`approved`).
 

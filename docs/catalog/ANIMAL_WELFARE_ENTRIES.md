@@ -2,7 +2,11 @@
 
 Prepared on 2026-12-22 from the two reports RUBRIC §3.2 uses. Both are manual only (SOURCES S39, S40; D-173): read once, no script fetches them. The values were read from the rendered pages, not from the PDFs' text, which mixes the columns up.
 
-**How to enter one:** `/admin/manual-entry`, find the company by name, **Add rating**, pick the benchmark. The edition and the report's link are filled in. Saving approves it. Afterwards: `npm run pipeline -- job catalog-evidence`.
+**Status:** all 40 are on the hosted project as **pending** (loaded 2026-12-22, the owner's choice). A pending rating is hidden and isn't evidence.
+
+**How to approve one:** open `/admin/manual-entry` (it lists them), find the company by name, and press **Cite and approve** next to the rating. Compare the form with the report and save. **Dismiss** a wrong one. Afterwards: `npm run pipeline -- job catalog-evidence`.
+
+**A new one:** **Add rating** on the same page. Picking the benchmark fills in the edition and the report's link.
 
 **How each is stored:** D-200. The signal (G, M, P) is what the job makes of it.
 
