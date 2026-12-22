@@ -10,10 +10,10 @@ Estimated 2026-10-26.
 
 | Budget | Limit | Estimate (target coverage, 12 months) | Status |
 |---|---|---|---|
-| Catalog tables (incl. indexes, plus 10% bloat) | ≤ 350 MB | **≈ 352 MB** (320 MB plus 10%) | ⚠️ ~2 MB over: P6.9 re-baselined the rows kept longer than planned (+21 MB; §7 lever 6 saves ≈ 9 MB a year). Before that ~19 MB headroom (levers 2–4 adopted, P3.13c; P3.15a added `company_sources` and the Wikipedia width; P3.19a re-baselined the run bookkeeping; P4.10 added `edge_sources`; Phase 6 warns at 320 MB) |
+| Catalog tables (incl. indexes, plus 10% bloat) | ≤ 350 MB | **≈ 363 MB** (330 MB plus 10%) | ⚠️ ~13 MB over: P7.33 added two tables (+10 MB, estimated); P6.9 re-baselined the rows kept longer than planned (+21 MB; §7 lever 6 saves ≈ 9 MB a year). Before that ~19 MB headroom (levers 2–4 adopted, P3.13c; P3.15a added `company_sources` and the Wikipedia width; P3.19a re-baselined the run bookkeeping; P4.10 added `edge_sources`; Phase 6 warns at 320 MB) |
 | User data (100 active users, 12 months, plus 10%) | — | ≈ 49 MB | — |
 | Platform overhead (system catalogs, auth, storage metadata, extensions) | — | ≈ 42 MB (P3.13c: 26.7 MB measured today, plus Storage metadata for the files §3 and §5 allow) | — |
-| **Whole database** | 500 MB, alarm 400 MB | **≈ 445 MB** (≈ 418–430 MB with the reserve lever 1; was 422 before P6.9) | ⚠️ ~45 MB over the 400 MB warning, just under the 450 MB critical line. Lever 1 is held in reserve, applied when the measured DB reaches 330 MB (D-070) |
+| **Whole database** | 500 MB, alarm 400 MB | **≈ 456 MB** (≈ 429–441 MB with the reserve lever 1; was 445 before P7.33) | ⚠️ ~56 MB over the 400 MB warning, 6 MB over the 450 MB critical line at full coverage (measured on 2026-12-21: 154 MB). Lever 1 is held in reserve, applied when the measured DB reaches 330 MB (D-070) |
 | **Storage** | ≤ 700 MB, alarm 800 MB | **≈ 331 MB** (288 MB plus 15%; the weekly backup added 40 MB, P6.4) | ✅ within budget |
 
 A first pass with no cuts came to **≈ 425 MB of catalog** (over budget). The design choices in §4 bring it to 267 MB, and they are already reflected in DATA_MODEL.md. P3.11a re-baselined `reference_prices` from measurement (+5.6 MB), P3.13a `brands` and both ownership tables (+11.4 MB), and P3.13b re-projected every table's index bytes from the indexes the schema actually has (+52.9 MB), P3.13c adopted §7 levers 2–4 plus the rollup and document trims (−45.2 MB), P3.15a measured the Wikipedia documents and added the missing `company_sources` (+3.9 MB), and P3.19a re-baselined the run bookkeeping tables (+3.6 MB), and P4.10 added `edge_sources` (+2.2 MB), so the subtotal was 301 MB. P6.9 re-baselined the retention lines (`match_candidates`, `review_queue`, `raw_objects`, and a new `off_lookups` line, +21 MB), so §3 now sums to 320 MB.
@@ -61,6 +61,8 @@ A first pass with no cuts came to **≈ 425 MB of catalog** (over budget). The d
 | `documents`: Wikipedia pages | 3,300 | 741 | 228 | 3.6 | one per company with an enwiki page (65% of companies, measured 1,136 / 1,737), with a summary (avg 356 characters). Width **measured** (P3.15a); index projected (P3.13b) |
 | `documents`: other | 26,700 | 328 | 228 | 16.2 | articles + other cited pages (title, URL, no full text); a document no entity, score or company links to is pruned (P3.13c). Index projected (P3.13b) |
 | `document_entities` | 30,000 | 198 | 185 | 12.4 | document ↔ company/brand links with stance; ≤ 30 per company or brand, the most relevant (lever 4, P3.13c). Index projected (P3.13b) |
+| `company_evidence` | 2,500 | 1,350 | 220 | 3.9 | 100 companies × about 25 links with ~1,000 characters of passages (P7.33, D-186). **Estimated**, no rows yet; ≈ 12 MB if every link used the 4,000-character cap |
+| `article_candidates` | 15,000 | 260 | 160 | 6.3 | about 3 new articles a week for each of 100 companies, for a year; decided rows stay (P7.33). **Estimated**; P7.23 measures it |
 | `rubrics` | 10 | 2028 | 40 | 0.0 | rubric versions |
 | `company_scores` | 13,000 | 528 | 189 | 10.4 | 1,000 scored companies × 6 rows × the **latest 2** versions (lever 3, P3.13c). Index projected (P3.13b) |
 | `score_citations` | 40,000 | 208 | 132 | 14.8 | about 3 citations per score row. Index projected (P3.13b) |
@@ -79,7 +81,7 @@ A first pass with no cuts came to **≈ 425 MB of catalog** (over budget). The d
 | `off_lookups` | 5,000 | 912 | 60 | 4.9 | on-scan lookups (P4B.7). A `found` row holds OFF's answer, which categorize-tags reads, so it stays; misses and errors go after 30 days (P6.9). Width **measured** on 5 found rows (P6.9); index projected. New line in P6.9 |
 | `ai_calls` | 30,000 | 168 | 140 | 10.0 | 13 months. Index projected (P3.13b) |
 | `audit_log` | 20,000 | 228 | 175 | 8.7 | manual edits. Index projected (P3.13b) |
-| **Subtotal** | | | | **320** | |
+| **Subtotal** | | | | **330** | P7.33 added 10 MB, estimated |
 
 **User data (100 active users, 12 months)**
 

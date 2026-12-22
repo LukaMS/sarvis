@@ -11,7 +11,7 @@ Database migrations for the **dev** Supabase project (`smqovgawfjmxernqlxjd`).
 - Regenerate the TypeScript types after every schema change (see below).
 - **Admins don't write catalog tables directly** (D-125). Catalog writes go through the audited `admin_*` RPCs or the service role. Bookkeeping tables (`audit_log`, `sources`, `ingestion_runs`, `ingestion_run_events`, `raw_objects`, `validation_failures`, `ai_calls`, `price_sanity_bounds`) are read-only to `authenticated` too (P5B.6).
 - **Nothing is open by default** (P5B.6, `20261213173005_close_default_grants`). Default privileges for `postgres` grant `anon` and `authenticated` nothing on new tables, sequences or functions in `public`, and new functions in any schema no longer get `EXECUTE` for `PUBLIC`. So a migration grants every table privilege and every RPC `EXECUTE` a role needs, explicitly; a forgotten grant fails closed (permission denied), not open.
-- The dev MCP (`execute_sql`, `apply_migration`) asks for an interactive confirmation before any SQL containing `DROP` or `DELETE`, so run those from an interactive session (an unattended session's request is cancelled).
+- The dev MCP (`execute_sql`, `apply_migration`) asks for an interactive confirmation before any SQL containing `DROP` or `DELETE`, so run those from an interactive session (an unattended session's request is cancelled). `on delete cascade` in a new table counts too.
 
 ## Naming
 

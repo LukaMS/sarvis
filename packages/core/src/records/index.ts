@@ -2,6 +2,7 @@
 
 import type { z } from 'zod';
 
+import { ArticleCandidateRecordSchema } from './articles.ts';
 import { DocumentRecordSchema } from './documents.ts';
 import {
   ProductFeatureRecordSchema,
@@ -28,6 +29,7 @@ import {
   StoreRecordSchema,
 } from './stores.ts';
 
+export * from './articles.ts';
 export * from './common.ts';
 export * from './documents.ts';
 export * from './editorial.ts';
@@ -49,6 +51,7 @@ export const RECORD_SCHEMAS = {
   price_observation: PriceObservationRecordSchema,
   reference_price: ReferencePriceRecordSchema,
   document: DocumentRecordSchema,
+  article_candidate: ArticleCandidateRecordSchema,
   company_score: CompanyScoreRecordSchema,
   certification: CertificationRecordSchema,
   company_event: CompanyEventRecordSchema,

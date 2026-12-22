@@ -208,6 +208,23 @@ const CASES: { [K in RecordKind]: Case<K> } = {
       'url',
     ],
   },
+  article_candidate: {
+    valid: {
+      document_url_normalized: 'https://cbc.ca/news/business/story',
+      company_slug: 'loblaw-companies',
+      ...prov,
+      method: 'api',
+    },
+    invalid: [
+      {
+        document_url_normalized: 'https://cbc.ca/news/business/story',
+        company_slug: 'loblaw-companies',
+        ...prov,
+        method: 'ai',
+      },
+      'method',
+    ],
+  },
   company_score: {
     valid: {
       company_slug: 'mars',

@@ -74,6 +74,11 @@ begin
   exception when others then state := sqlstate; end;
   res := res || format('unknown purpose rejected|%s|%s', state = '23514', state);
   begin
+    insert into public.ai_calls (purpose, model, prompt_version, status) values ('classify_category', 'm', 'p@1', 'ok');
+    state := 'none';
+  exception when others then state := sqlstate; end;
+  res := res || format('classify_category accepted as a purpose (P7.33)|%s|%s', state = 'none', state);
+  begin
     insert into public.ai_calls (purpose, model, prompt_version, status) values ('score_company', 'm', 'p@1', 'timeout');
     state := 'none';
   exception when others then state := sqlstate; end;

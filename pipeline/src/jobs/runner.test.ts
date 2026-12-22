@@ -373,7 +373,13 @@ describe('the job command', () => {
     [['job', 'fixture', '--dry-run'], 'dry_run', null],
     [['job', 'fixture', '--sample', '3', '--dry-run'], 'dry_run', 3],
   ] as const)('%j → %s', (argv, mode, sampleSize) => {
-    expect(parseCliArgs([...argv])).toEqual({ command: 'job', name: 'fixture', mode, sampleSize });
+    expect(parseCliArgs([...argv])).toEqual({
+      command: 'job',
+      name: 'fixture',
+      mode,
+      sampleSize,
+      options: {},
+    });
   });
 
   it.each([

@@ -43,6 +43,17 @@ export class ConfigurationError extends CatalogError {
 }
 
 /**
+ * A command that is registered but whose task hasn't been done (P7.33). Registering it first means the
+ * task edits its own file only, so several such tasks can run at once.
+ */
+export class NotBuiltYetError extends ConfigurationError {
+  constructor(command: string, task: string) {
+    super(`${command} is not built yet (${task}).`);
+    this.name = 'NotBuiltYetError';
+  }
+}
+
+/**
  * A source answered 403 or 429. The source is stopped for this run, never retried around, and
  * flagged for an alert: a block means our access needs a person to look at it.
  */

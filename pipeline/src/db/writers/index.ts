@@ -2,6 +2,7 @@
 import type { RecordKind } from '@sarvis/core';
 
 import type { ServiceClient } from '../client.ts';
+import { articleCandidateWriter } from '../../sources/gdelt/writer.ts';
 import type { DomainWriter } from './common.ts';
 import { documentWriter } from './documents.ts';
 import { productFeatureWriter, storyWriter, transparencyStepWriter } from './editorial.ts';
@@ -34,6 +35,7 @@ const WRITERS: WriterFactories = {
   price_observation: priceObservationWriter,
   reference_price: referencePriceWriter,
   document: documentWriter,
+  article_candidate: articleCandidateWriter,
   company_score: companyScoreWriter,
   certification: certificationWriter,
   company_event: companyEventWriter,
