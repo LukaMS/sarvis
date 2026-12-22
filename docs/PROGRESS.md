@@ -10,6 +10,12 @@ Newest entry first.
 
 ---
 
+## 2026-12-21 — Plan: P7.37 added (AI categories for new products, daily)
+
+You asked for a task for the category gap P6.16 found (D-185). P7.37 runs after P7.29, which puts the AI key on GitHub, and before the exit check. P7.28, P7.29 and the "Not in Phase 7" list no longer rule it out. The gap isn't a fault in the daily job: only 66 of the 221 name rules are applied, because the others missed 95%. No code changed.
+
+---
+
 ## 2026-12-21 — P6.16 Phase 6 exit check (done)
 
 **You accepted 7 completed OFF runs over 6 days as the week** (D-184). The pause line and the freeze are gone from the plan, Phase 6 is closed and its rules are in `PLAN_ARCHIVE.md`. Every line passed, so there is no new task.

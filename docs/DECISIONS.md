@@ -1666,3 +1666,11 @@ Migration `company_articles` (`get_company_articles(p_slug, p_limit)`); checks i
 
 - **Decision:** the owner accepted 7 completed scheduled OFF runs over 6 calendar days (2026-12-16 to 2026-12-21) as the "full week", because P6.16 held up every task that depends on it. This replaces D-169's 2026-12-22 date and its "running P6.16 on fewer days" rejection. The freeze in `PLAN.md` ended with P6.16.
 - **What the week can't show:** the monthly jobs (SEC EDGAR, Corporations Canada, Wikidata with `defunct-owners`) and the 14-day full OFF run weren't due, and waiting for a seventh day wouldn't have shown them either. They have only run by hand. Their first scheduled runs are on 2027-01-01, 2027-01-02 and about 2026-12-28; a failure opens an issue, and P7.31 checks that they completed.
+
+## D-185 New products get an AI category every day, not only in the one-off run — Accepted (owner, 2026-12-21)
+
+- **Decision:** the owner asked for a task (P7.37) that categorises products arriving after P7.28's one-off run. This replaces D-170's "Rejected: scheduling the AI categoriser" and the "one-off" in D-080. D-080's US$5 limit still covers the one-off alone, and the 95% precision bar stays.
+- **Cost:** about 900 products a month, at most about US$0.10 at the one-off's worst case. P7.37 proposes limits of US$0.05 a run and US$0.50 a month, inside the US$10 cap; the owner hasn't set a number.
+- **Rejected:** loosening the name rules. 155 of the 221 were dropped because they missed 95% (D-108).
+
+**Why:** of 228 products added from 2026-12-16 to 2026-12-21, 46 (20%) got a category, against 51% of the catalog. Without this the gap grows again after the one-off.

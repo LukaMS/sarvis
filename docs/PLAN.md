@@ -213,7 +213,7 @@ Planned in P7.0 (D-170).
 | M4 Score review | decision RPCs; one company per screen | P7.10, P7.11 |
 | M5 Scoring | score logic; the job; the gold set; the first batch; re-scoring; the 80% list; the auto-publish decision | P7.7, P7.18 to P7.22, P7.30 |
 | M6 Articles | the feed list; the review screen; the app section; GDELT; feeds; tagging; the gold sample and the show rule | P7.4, P7.13, P7.14, P7.23 to P7.26 |
-| M7 AI categories | measure on the gold sample, then apply | P7.27, P7.28 |
+| M7 AI categories | measure on the gold sample, apply, then keep up with new products | P7.27, P7.28, P7.37 |
 | M8 Operations | schedules, the cap on GitHub, CI steps | P7.29 |
 | M9 Running together (D-180) | the local-stack lock; the shared schema and registrations; the merge tasks | P7.32, P7.33, P7.34 to P7.36 |
 | Exit criteria | the exit check | P7.31 |
@@ -229,7 +229,7 @@ Planned in P7.0 (D-170).
 | 3 | **P7.15, P7.16, P7.23, P7.27** | together, then P7.34 merges |
 | 4 | **P7.17, P7.18, P7.25, P7.28** | together, then P7.35 merges |
 | 5 | **P7.19, P7.26** (and P7.15 if the owner's answer came late) | together, then P7.36 merges |
-| 6 | P7.20, P7.21, P7.29, P7.22, P7.30, P7.31 | one at a time: owner reviews, workflows and the exit check |
+| 6 | P7.20, P7.21, P7.29, P7.37, P7.22, P7.30, P7.31 | one at a time: owner reviews, workflows and the exit check |
 
 P7.29 runs before P7.22, so its monthly schedule has had a run by the time of the exit check. The AI tasks in one group share the monthly cap: each keeps to its own per-run budget and reads the month's spend first.
 
@@ -242,7 +242,6 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - Fetching an article's page. Tagging reads the headline and the feed's description only (S24).
 - AI research of brand owners or company facts (`research_brand_owner`, `research_company`).
 - A bulk import of B Corp, Fairtrade or KnowTheChain (manual, D-013 D6). The 66 legacy scores stay rejected; legacy certifications and events become evidence only after the owner approves them in the portal.
-- A scheduled AI categoriser for new products (the classification is a one-off, D-080).
 - A dispute inbox in the admin portal (an email link, P7.12). Stories (Phase 8).
 
 **Feature slices** (each task touches exactly one): `ai-module`, `evidence`, `rubric`, `scoring`, `score-review`, `rating-ui`, `trust`, `articles`, `article-review`, `ai-categories`, `ops`, `test-infra`, `groundwork`, `merge`, `release-check`.
@@ -403,8 +402,8 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
   - Run `job categorize-ai` in batches under a per-run budget, at most US$5 in total across P7.27 and this task (the job refuses past it). `category_rule = 50`. `categorize-tags` already replaces an AI category when OFF tags map and never a manual one; `categorize-names` leaves it alone; a locked field is never written.
   - Resumable: the job reads only products with no category, so a stopped run continues.
   - The bulk-write rules (Phase 4): batches that don't time out, dead tuples and table size afterwards, a vacuum if needed, the budget check.
-  - New products from the daily OFF delta are not classified (a one-off, D-080). Say how many uncategorised products a month the deltas add, for the owner to decide later.
-- **Out:** a scheduled AI categoriser.
+  - Record the time of the last full run: products that arrive after it are P7.37's.
+- **Out:** new products from the daily OFF delta (P7.37).
 - **Files:** `pipeline/src/jobs/categorize-ai.ts`, `pipeline/src/jobs/categorize-ai.test.ts`, `docs/catalog/TAXONOMY.md`, `docs/notes/P7.28.md`.
 - **Model:** sonnet
 - **Verification:** a sample of 500 first, 30 of them checked by hand; then the run: products categorised and left unknown, the share of active products with a category before and after, the spend from `ai_calls` (under US$5); `npm run --silent pipeline -- eval category`; `check:taxonomy`; a second run writes 0.
@@ -510,11 +509,29 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
   - CI: the module's Deno check (P7.1) and the AI write checks (P7.2, P7.18, P7.25) in the `local-stack` job, each with an npm script. No real call in CI: `ci.yml` has no key.
   - Proof by dispatch (Phase 6): one dispatch per new job with its run URL and rows, and a second that writes nothing.
   - RUNBOOK: what to do when the cap is reached, the key's credit runs out, or a model is retired.
-- **Out:** a scheduled AI categoriser. Receipts.
+- **Out:** the daily AI categoriser (P7.37). Receipts.
 - **Files:** `.github/workflows/*.yml`, `pipeline/test/workflow-*.test.ts`, `pipeline/src/budget/stale.ts`, `pipeline/package.json`, `docs/RUNBOOK.md`, `docs/COMMANDS.md`, `docs/catalog/BUDGET.md`.
 - **Parallel:** no
 - **Model:** opus
 - **Verification:** the workflow tests; the dispatches' run URLs, `ingestion_runs` rows and `ai_calls` spend; `budget check` prints the OpenRouter line against the cap; a dispatch with a tiny per-run budget ends `budget_blocked` with no failure issue; a green CI run with the new steps and their minutes.
+
+### [ ] P7.37 AI categories for new products, daily
+- **Slice:** ai-categories.
+- **Goal:** a product that arrives after P7.28's run gets a category within a day, at the same 95% precision, without anyone starting a run.
+- **Deps:** P7.28, P7.29, P7.35.
+- **Origin:** found in P6.16; the owner asked for it (2026-12-21, D-185).
+- **In:**
+  - If P7.28 was not applied (P7.27's test half under 95%): tick this task as not applied, with the reason, and tell the owner that new products stay at about 20%.
+  - **Measured 2026-12-21:** of 228 products added from 16 to 21 December, 182 (80%) have no category: 28 got one from OFF's tags, 18 from a name rule. `categorize-names` works; only 66 of its 221 rules are applied, because the others missed 95% ("Hot Italian Sausage" and "Russet Potatoes" match only dropped rules). Don't loosen them.
+  - Run `job categorize-ai` with P7.28's model, prompt and filter, as its own job in `Pipeline OFF` after `chain derived`, not inside the chain: `runChain` stops at the first job that fails, and an AI failure must not stop `price-bounds`.
+  - **Only new products.** The job reads every product with no category, so a daily run would pay again for each one it answered "unknown". Add an option that reads only products created since its last completed run (the first time, since P7.28's run). A failed or `budget_blocked` run leaves its products to the next one.
+  - **Cost:** about 900 products a month. At P7.28's worst case (US$5 for 47,613) that is about US$0.10 a month. Proposed limits: US$0.05 a run and US$0.50 a month, inside the US$10 cap. If the measured cost doesn't fit, stop and ask the owner. This spend doesn't count towards the one-off's US$5.
+  - The Phase 6 workflow rules and P7.29's `budget_blocked` handling; a row in the stale table (`pipeline/src/budget/stale.ts`), 2 days.
+- **Out:** asking again about "unknown" products, a new model or prompt, changing the name rules.
+- **Files:** `pipeline/src/jobs/categorize-ai.ts`, `pipeline/src/jobs/categorize-ai.test.ts`, `pipeline/src/cli.ts`, `pipeline/src/budget/stale.ts`, `pipeline/src/budget/stale.test.ts`, `.github/workflows/pipeline-off.yml`, `pipeline/test/`, `docs/`.
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** unit tests on the mock (an older product and an "unknown" one aren't sent again; a failed run's products are); the workflow test; a dispatch with its run URL, rows and `ai_calls` spend, and a second that sends nothing; 30 of the new categories checked by hand (fewer if fewer exist); the share of the last 7 days' products with a category, before and after; the projected monthly cost.
 
 ### [ ] P7.22 🟡 Score the rest of the 80% list
 - **Slice:** scoring.
