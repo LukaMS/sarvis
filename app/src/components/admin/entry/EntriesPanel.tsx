@@ -1,10 +1,12 @@
-// Manual entry (P5.14, D-139): the certifications, KnowTheChain ratings and company events of one
+// Manual entry (P5.14, D-139): the certifications, benchmark ratings and company events of one
 // company (certifications only for a brand or product), each with the page it came from, and the
 // forms to add, edit and retract them. Every save needs a citation URL and the date it was seen.
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import {
+  BBFAW_TIER_LABELS,
+  BBFAW_TIERS,
   buildCertification,
   buildEvent,
   buildRating,
@@ -19,6 +21,10 @@ import {
   fetchEntries,
   formFromRow,
   PAGE_KINDS,
+  POLICY_COVER_LABELS,
+  POLICY_COVERS,
+  RATING_SCHEME_LABELS,
+  RATING_SCHEMES,
   retractEntry,
   SCHEME_LABELS,
   SEVERITIES,
@@ -28,6 +34,7 @@ import {
   type EntryTable,
   type Form,
   type SubjectTable,
+  withRatingScheme,
 } from '../../../lib/admin/entry';
 import { AdminColors, AdminRadius, AdminType } from '../../../theme/admin';
 import { AdminModal } from '../Modal';
@@ -47,6 +54,8 @@ interface FieldDef {
   placeholder?: string;
   /** Choice fields that can be left empty get a "none" choice. */
   optional?: boolean;
+  /** Rating fields that only these benchmarks have. */
+  schemes?: readonly string[];
 }
 
 const FIELDS: Record<EntryTable, FieldDef[]> = {
@@ -65,9 +74,52 @@ const FIELDS: Record<EntryTable, FieldDef[]> = {
     { key: 'score', label: 'Score (B Corp overall score)', kind: 'text' },
   ],
   external_ratings: [
-    { key: 'period', label: 'Period (2024 or 2024-06)', kind: 'text' },
-    { key: 'score', label: 'Score', kind: 'text' },
-    { key: 'max_score', label: 'Maximum score', kind: 'text' },
+    {
+      key: 'scheme',
+      label: 'Benchmark',
+      kind: 'choice',
+      options: RATING_SCHEMES,
+      optionLabels: RATING_SCHEME_LABELS,
+    },
+    { key: 'period', label: 'Edition (2024 or 2024-06)', kind: 'text' },
+    { key: 'score', label: 'Score', kind: 'text', schemes: ['knowthechain'] },
+    { key: 'max_score', label: 'Maximum score', kind: 'text', schemes: ['knowthechain'] },
+    {
+      key: 'score',
+      label: 'Tier',
+      kind: 'choice',
+      options: BBFAW_TIERS,
+      optionLabels: BBFAW_TIER_LABELS,
+      schemes: ['bbfaw'],
+    },
+    {
+      key: 'cage_free_policy',
+      label: 'Cage-free egg policy',
+      kind: 'choice',
+      options: POLICY_COVERS,
+      optionLabels: POLICY_COVER_LABELS,
+      schemes: ['mfa_canada'],
+    },
+    {
+      key: 'cage_free_deadline',
+      label: 'Cage-free deadline (year; empty when it gives none)',
+      kind: 'text',
+      schemes: ['mfa_canada'],
+    },
+    {
+      key: 'score',
+      label: 'Cage-free eggs in percent (empty when not reported)',
+      kind: 'text',
+      schemes: ['mfa_canada'],
+    },
+    {
+      key: 'better_chicken_policy',
+      label: 'Better Chicken Commitment policy',
+      kind: 'choice',
+      options: POLICY_COVERS,
+      optionLabels: POLICY_COVER_LABELS,
+      schemes: ['mfa_canada'],
+    },
   ],
   company_events: [
     { key: 'kind', label: 'Kind', kind: 'choice', options: EVENT_KINDS },
@@ -93,13 +145,14 @@ const BUILD: Record<EntryTable, (f: Form) => Built> = {
 
 const TITLES: Record<EntryTable, string> = {
   certifications: 'Certifications',
-  external_ratings: 'KnowTheChain ratings',
+  external_ratings: 'Benchmark ratings',
   company_events: 'Company events',
 };
 
 const SUBJECT_NOTE: Record<EntryTable, string> = {
   certifications: 'B Corp, Fairtrade and similar are entered by hand from the scheme’s own page.',
-  external_ratings: 'Benchmark scores are entered by hand from the published report.',
+  external_ratings:
+    'KnowTheChain (labour), BBFAW and Mercy For Animals (animal welfare), entered by hand from the published report.',
   company_events: 'Boycotts, controversies, recalls, lawsuits and awards, each with its news page.',
 };
 
@@ -275,7 +328,11 @@ function EntryForm({
   const [form, setForm] = useState<Form>(() => formFromRow(table, row));
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
+  const set = (k: string, v: string) =>
+    setForm((f) =>
+      table === 'external_ratings' && k === 'scheme' ? withRatingScheme(f, v) : { ...f, [k]: v },
+    );
+  const fields = FIELDS[table].filter((f) => !f.schemes || f.schemes.includes(form.scheme ?? ''));
   const label = ENTRY_LABEL[table];
 
   const submit = async () => {
@@ -332,7 +389,7 @@ function EntryForm({
         Saved as a manual entry, approved by you, with your note. The page below is stored as the
         source.
       </Text>
-      {FIELDS[table].map((f) => (
+      {fields.map((f) => (
         <View key={f.key} style={s.field}>
           <Text style={s.label}>{f.label}</Text>
           {f.kind === 'choice' ? (

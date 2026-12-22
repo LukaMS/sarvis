@@ -726,8 +726,8 @@ Checked **2026-12-15** (P7.3). Same method as above: terms, robots.txt and API d
 
 | ID | Source | What and join key | Terms | Access and robots | Verdict |
 |---|---|---|---|---|---|
-| S39 | **BBFAW** (Business Benchmark on Farm Animal Welfare) | Tier 1 to 6 and A to F rating for about 150 large food companies, 2025 edition. Key: company name. Measures **disclosure and management, not conditions**. Tier 6 means "limited if any evidence" of recognising the issue, so show it as "not disclosed", never "poor". | "Commercial use of any material is prohibited without prior authorisation from the BBFAW Secretariat" (https://www.bbfaw.com/terms-conditions/). | A PDF (`/media/2209/bbfaw-benchmark-2025.pdf`); robots.txt opens with a content-signals reservation of rights (values not captured: re-read before any fetch). | **manual, cited with a link** (D-173), flagged non-commercial-only; the owner asks the Secretariat for written authorisation |
-| S40 | **Mercy For Animals, Canada Animal Welfare Scorecard 2026** | 46 Canadian companies on cage-free eggs and the Better Chicken Commitment. Advocacy group: cite the facts (a percentage, "no policy") with the page and date, not its ranking. | "© 2026 Mercy For Animals, Inc. All Rights Reserved." No reuse licence (https://mercyforanimals.org/?p=107571). Terms page unread. | PDF and canadascorecard.ca. | **manual only** |
+| S39 | **BBFAW** (Business Benchmark on Farm Animal Welfare) | Tier 1 to 6 and A to F rating for about 150 large food companies, 2025 edition. Key: company name. Measures **disclosure and management, not conditions**. Tier 6 means "limited if any evidence" of recognising the issue, so show it as "not disclosed", never "poor". | "Commercial use of any material is prohibited without prior authorisation from the BBFAW Secretariat" (https://www.bbfaw.com/terms-conditions/). | A PDF (`/media/2209/bbfaw-benchmark-2025.pdf`); robots.txt re-read 2026-12-22: the content-signals text with no signal set, and no disallowed path. | **manual, cited with a link** (D-173), flagged non-commercial-only; the owner asks the Secretariat for written authorisation |
+| S40 | **Mercy For Animals, Canada Animal Welfare Scorecard 2026** | 46 Canadian companies on cage-free eggs and the Better Chicken Commitment. Advocacy group: cite the facts (a percentage, "no policy") with the page and date, not its ranking. | "© 2026 Mercy For Animals, Inc. All Rights Reserved." No reuse licence (https://mercyforanimals.org/?p=107571). Terms page unread. | PDF, linked from mercyforanimals.org/canada-scorecard/. robots.txt read 2026-12-22: the PDF isn't disallowed. | **manual only** |
 | S41 | Open Wing Alliance tracker; Humane League | JavaScript site, nothing readable; no Humane League tracker found. | Not found. | No robots file (`openwingalliance.org` returns the app shell). | **not verified**: don't rely on it |
 
 CCAC covers research animals, not food companies (my background knowledge, not fetched): out of scope. NFACC codes weren't checked.
@@ -788,7 +788,7 @@ Companies by products covered on 2026-12-15: Empire, George Weston (Loblaw), Met
 
 ECHO name searches found US facilities for Walmart, Nestlé, Kraft Heinz and Mondelez, but a name hit is not corporate ownership. CDP was not looked up (S34).
 
-**Animal welfare** (BBFAW tiers are read from PDF column positions and cross-checked against the report's tier sizes: verify against the PDF before display)
+**Animal welfare** (both checked against the rendered pages in P7.41; the full list of 40 values is in `ANIMAL_WELFARE_ENTRIES.md`)
 
 | Company | BBFAW 2025 | MFA Canada Scorecard 2026 |
 |---|---|---|
@@ -797,10 +797,10 @@ ECHO name searches found US facilities for Walmart, Nestlé, Kraft Heinz and Mon
 | Metro | Tier 5 (F) | cage-free 14% of sales (2026), "No policy" |
 | Walmart | Tier 6 (F) | Walmart Canada 9% (2025), "No policy", "No reporting" |
 | PepsiCo | **not assessed** | not found |
-| Nestlé | Tier 5 (F) | 39% (2025), "No policy" |
+| Nestlé | Tier 5 (F) | 81.7% (worldwide; deadline 2025), Better Chicken policy (2024). Corrected in P7.41: the 39% first written here is Restaurant Brands' row |
 | Kraft Heinz | Tier 5 (F) | 67% (2025), "No policy", "No reporting" |
 | Mondelez | Tier 6 (F) | not found |
-| Maple Leaf | Tier 4 (E), **inferred from a garbled table: verify** | reports progress on the Better Chicken Commitment; "fully transitioned to controlled-atmosphere stunning"; no total score found |
+| Maple Leaf | Tier 4 (E), checked on the rendered page (P7.41) | reports progress on the Better Chicken Commitment; "fully transitioned to controlled-atmosphere stunning"; no total score found |
 | Saputo | Tier 5 (F) | not found (a dairy company; the scorecard covers eggs and chicken) |
 
 **Labour and human rights** (S-211 and KnowTheChain from the report PDF; Ontario counts from the 2023 CSV, as rows, not incidents)

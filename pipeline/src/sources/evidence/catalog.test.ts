@@ -67,6 +67,9 @@ const rating = (o: Partial<Rating>): Rating => ({
   period: '2026',
   score: 30,
   max_score: 100,
+  cage_free_policy: null,
+  cage_free_deadline: null,
+  better_chicken_policy: null,
   ...o,
 });
 const event = (o: Partial<Event>): Event => ({
@@ -166,6 +169,37 @@ describe('catalog evidence: what a fact becomes', () => {
     ]);
     const stale = evidenceOf(facts({ ratings: [rating({ period: '2020', score: 60 })] }), NOW);
     expect(stale.rows[0]?.signal).toBe('C');
+  });
+
+  it('places a BBFAW tier and the scorecard in animal welfare, as two sources', () => {
+    const bbfaw = rating({ scheme: 'bbfaw', period: '2025', score: 6, max_score: 6 });
+    const scorecard = rating({
+      document: doc('d-mfa'),
+      scheme: 'mfa_canada',
+      score: 17.5,
+      cage_free_policy: 'partial',
+      cage_free_deadline: 2025,
+      better_chicken_policy: 'none',
+    });
+    const { rows, unplaced } = evidenceOf(facts({ ratings: [bbfaw, scorecard] }), NOW);
+    expect(unplaced).toEqual([]);
+    expect(rows.map((r) => [r.category, r.counted_as, r.signal])).toEqual([
+      ['animal_welfare', 'bbfaw', 'P'],
+      ['animal_welfare', 'mfa-canada-scorecard', 'P'],
+    ]);
+    expect(rows.map((r) => r.passages[0])).toEqual([
+      'Entered by hand from the cited page: Business Benchmark on Farm Animal Welfare (BBFAW) 2025, ' +
+        'Tier 6 (1 is the best, 6 the lowest): not disclosed (BBFAW Tier 6).',
+      'Entered by hand from the cited page: Mercy For Animals Canada Animal Welfare Scorecard 2026. ' +
+        'Cage-free eggs: has a partial policy with a 2025 deadline, 17.5% cage-free. ' +
+        'Better Chicken Commitment: no policy.',
+    ]);
+  });
+
+  it('reports a rating whose scheme no category takes', () => {
+    const { rows, unplaced } = evidenceOf(facts({ ratings: [rating({ scheme: 'other' })] }), NOW);
+    expect(rows).toEqual([]);
+    expect(unplaced).toEqual(['rating other 2026']);
   });
 
   it('leaves an event unsignalled, counts one matter once, and skips recalls', () => {

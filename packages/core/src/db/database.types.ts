@@ -2236,6 +2236,9 @@ export type Database = {
       }
       external_ratings: {
         Row: {
+          better_chicken_policy: string | null
+          cage_free_deadline: number | null
+          cage_free_policy: string | null
           company_id: string
           created_at: string
           decision_method: string | null
@@ -2252,13 +2255,16 @@ export type Database = {
           reviewed_at: string | null
           reviewed_by: string | null
           scheme: string
-          score: number
+          score: number | null
           source_id: string
           source_url: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          better_chicken_policy?: string | null
+          cage_free_deadline?: number | null
+          cage_free_policy?: string | null
           company_id: string
           created_at?: string
           decision_method?: string | null
@@ -2275,12 +2281,15 @@ export type Database = {
           reviewed_at?: string | null
           reviewed_by?: string | null
           scheme: string
-          score: number
+          score?: number | null
           source_id: string
           source_url?: string | null
           updated_at?: string
         }
         Update: {
+          better_chicken_policy?: string | null
+          cage_free_deadline?: number | null
+          cage_free_policy?: string | null
           company_id?: string
           created_at?: string
           decision_method?: string | null
@@ -2297,7 +2306,7 @@ export type Database = {
           reviewed_at?: string | null
           reviewed_by?: string | null
           scheme?: string
-          score?: number
+          score?: number | null
           source_id?: string
           source_url?: string | null
           updated_at?: string

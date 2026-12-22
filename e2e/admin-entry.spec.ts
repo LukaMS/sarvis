@@ -22,6 +22,8 @@ const company2 = randomUUID();
 const hubUrl = `https://www.fairtrade.ca/e2e-${tag}-hub`;
 const certUrl = `https://www.bcorporation.net/en-us/find-a-b-corp/company/e2e-${tag}/`;
 const ktcUrl = `https://www.business-humanrights.org/e2e-${tag}-ktc`;
+const bbfawUrl = `https://example.org/e2e-bbfaw-${tag}`;
+const mfaUrl = `https://example.org/e2e-mfa-${tag}`;
 const eventUrl = `https://www.example-news.test/e2e-${tag}-recall`;
 
 async function ok<T>(
@@ -58,7 +60,10 @@ test.afterAll(async () => {
   await db.from('certifications').delete().in('company_id', ids);
   await db.from('external_ratings').delete().in('company_id', ids);
   await db.from('company_events').delete().in('company_id', ids);
-  await db.from('documents').delete().in('url', [certUrl, ktcUrl, eventUrl, hubUrl]);
+  await db
+    .from('documents')
+    .delete()
+    .in('url', [certUrl, ktcUrl, bbfawUrl, mfaUrl, eventUrl, hubUrl]);
   await db.from('companies').delete().in('id', ids);
 });
 
@@ -130,6 +135,32 @@ test.describe('admin manual entry', () => {
     await tap(page.getByTestId(`${P}-form-save`));
     await expect(page.getByTestId(`${P}-external_ratings`)).toContainText(
       'KnowTheChain 2024 · 42.5 / 100',
+      { timeout: 20_000 },
+    );
+
+    // The animal welfare benchmarks (P7.41): each has its own fields, and the known edition is filled in.
+    await tap(page.getByTestId(`${P}-add-external_ratings`));
+    await tap(page.getByTestId(`${P}-form-scheme-bbfaw`));
+    await expect(page.getByTestId(`${P}-form-period`)).toHaveValue('2025');
+    await tap(page.getByTestId(`${P}-form-save`));
+    await expect(page.getByTestId(`${P}-form-error`)).toContainText('tier');
+    await tap(page.getByTestId(`${P}-form-score-6`));
+    await page.getByTestId(`${P}-form-source_url`).fill(bbfawUrl);
+    await tap(page.getByTestId(`${P}-form-save`));
+    await expect(page.getByTestId(`${P}-external_ratings`)).toContainText(
+      'BBFAW 2025 · Tier 6 (not disclosed)',
+      { timeout: 20_000 },
+    );
+    await tap(page.getByTestId(`${P}-add-external_ratings`));
+    await tap(page.getByTestId(`${P}-form-scheme-mfa_canada`));
+    await tap(page.getByTestId(`${P}-form-cage_free_policy-partial`));
+    await page.getByTestId(`${P}-form-cage_free_deadline`).fill('2025');
+    await page.getByTestId(`${P}-form-score`).fill('17.5');
+    await tap(page.getByTestId(`${P}-form-better_chicken_policy-none`));
+    await page.getByTestId(`${P}-form-source_url`).fill(mfaUrl);
+    await tap(page.getByTestId(`${P}-form-save`));
+    await expect(page.getByTestId(`${P}-external_ratings`)).toContainText(
+      'Mercy For Animals Canada 2026 · 17.5% cage-free',
       { timeout: 20_000 },
     );
 
