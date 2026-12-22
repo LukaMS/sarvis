@@ -257,7 +257,7 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - The Phase 4 rules (idempotent, decisions don't get overwritten, gold sets are real data split into tune and test halves), the Phase 5 rules (admin writes go through audited RPCs; the admin look; tests never decide real rows) and the Phase 6 rules for workflows and purges (in `docs/PLAN_ARCHIVE.md` once Phase 6 closes) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P7.15 🟡 Apply the scoring-list corrections
+### [x] P7.15 🟡 Apply the scoring-list corrections
 - **Slice:** scoring.
 - **Goal:** the first 40 scoring targets are the right companies under the right names before a rating is attached to them.
 - **Deps:** P7.5, P6.16.
@@ -271,7 +271,7 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Model:** opus
 - **Verification:** `job brand-fix --dry-run`, the run, then a second run that changes 0; each corrected row before and after in PROGRESS; the derived chain with `--dry-run` reports nothing unexpected; no edge a person decided is changed.
 
-### [ ] P7.16 Evidence (a): the evidence record and the first source
+### [x] P7.16 Evidence (a): the evidence record and the first source
 - **Slice:** evidence.
 - **Goal:** evidence about a company is fetched once, stored with its provenance, and readable by the scorer and by the citation check.
 - **Deps:** P7.3, P7.7, P7.33, P6.16.
@@ -286,7 +286,7 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Model:** opus
 - **Verification:** unit tests on recorded responses; on the local stack the source runs twice and the second run writes 0 rows; on the hosted project `--sample 10 --dry-run`, then the 10 gold companies (all `ready`, so P7.15 needn't be done): documents per company, 5 example records with their passages, validation failures; `raw cleanup --dry-run` keeps a cited file; table sizes.
 
-### [ ] P7.23 GDELT: articles for the scoring list
+### [x] P7.23 GDELT: articles for the scoring list
 - **Slice:** articles.
 - **Goal:** recent news links about the scoring-list companies are in `documents`, from GDELT.
 - **Deps:** P7.4, P7.5, P7.33, P6.16.
@@ -301,7 +301,7 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Model:** opus
 - **Verification:** unit tests on recorded responses; on the local stack two runs, the second writing 0 rows; on the hosted project `run gdelt --sample 10 --dry-run`, then the sample (companies marked `ready` in SCORING_LIST): articles per company, 5 example records, the domains seen with counts (for the allow-list), validation failures; table bytes.
 
-### [ ] P7.27 AI categories: measure on the gold sample
+### [x] P7.27 AI categories: measure on the gold sample
 - **Slice:** ai-categories.
 - **Goal:** know whether a model can categorise the products the rules left out at 95% precision, and what the full run would cost, before anything is applied.
 - **Deps:** P7.2, P7.33, P6.16.
@@ -316,7 +316,7 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Model:** opus
 - **Verification:** the precision table for both halves with intervals; the spend so far and the projected cost of the full run; unit tests on the mock (a slug off the list is rejected; "unknown" writes nothing).
 
-### [ ] P7.34 Merge: first evidence source, GDELT and the AI category measurement
+### [~] P7.34 Merge: first evidence source, GDELT and the AI category measurement
 - **Slice:** merge.
 - **Goal:** P7.16, P7.23 and P7.27 are on `main` together, with their records in the shared documents. P7.15 comes along if it is finished; it waits for the owner, so nothing here waits for it.
 - **Deps:** P7.16, P7.23, P7.27.
@@ -984,3 +984,10 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P7.14 App: articles on the company page
 - [x] P7.32 Local stack: a lock, so two tasks can share it
 - [x] P7.33 Groundwork: the shared schema and registrations for evidence, articles and AI categories
+
+## Added via Control Center
+
+- [ ] Split Kellogg's by category: cereal to WK Kellogg Co (Ferrero), snacks to Kellanova (Mars)
+- [ ] Give owners to the brands next to the first 40 scoring targets (Magnum, Bonduelle, Flora, Arctic Gardens, Old Dutch spellings)
+- [ ] Let BBFAW and Mercy For Animals scores be entered as external ratings
+- [ ] GDELT: measure its volume again before the weekly runs depend on it
