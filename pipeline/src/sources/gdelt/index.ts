@@ -1,8 +1,8 @@
 // `run gdelt`: news links about the scoring-list companies, from the GDELT DOC 2.0 API (SOURCES S23, D-174).
 //
 //   verify how many days of the window GDELT answers for. When it is overloaded it searches a part of its
-//          index and says so nowhere, so a full or delta run stops: counted as done, its window would never
-//          be searched again. A sample or a dry run goes on with a warning
+//          index and says so nowhere, so a full or delta run stops, or its window would count as searched.
+//          A sample or a dry run goes on with a warning
 //   plan   the first LIST_SIZE companies of admin_scoring_targets(), or the arm that is scored for them; a
 //          company with no distinctive name is skipped and counted
 //   fetch  one article-list query per company, for the days since the last completed run (`delta`) or
@@ -245,12 +245,13 @@ export function createGdeltSource(options: GdeltSourceOptions = {}): Source<'doc
       const window = windowFor(now(), since);
       const res = await ask(coverageUrl(window, options.api), ctx, 0);
       coverage = coverageOf(parseAnswer(res.body), window);
+      ctx.log.info('GDELT coverage read.', { ...coverage });
       if (coverage.ok) return;
       const message = `GDELT answers for ${coverage.days} of ${coverage.of} days: its index is only partly available.`;
       if (ctx.mode === 'full' || ctx.mode === 'delta') {
         throw new SourceResponseError(503, `${message} Nothing was imported; run it again later.`);
       }
-      ctx.log.warn(message, { ...coverage });
+      ctx.log.warn(message);
     },
 
     async plan(ctx) {
