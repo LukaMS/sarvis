@@ -258,17 +258,6 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - The Phase 4 rules (idempotent, decisions don't get overwritten, gold sets are real data split into tune and test halves), the Phase 5 rules (admin writes go through audited RPCs; the admin look; tests never decide real rows) and the Phase 6 rules for workflows and purges (in `docs/PLAN_ARCHIVE.md` once Phase 6 closes) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P7.38 CI: pull the types-check image from ghcr.io, not public.ecr.aws
-- **Slice:** test-infra.
-- **Goal:** the `db` job doesn't go red because a registry refuses an image.
-- **Deps:** P7.35.
-- **Origin:** found in P7.35: CI run 51132134421 went red because public.ecr.aws refused the postgres-meta image ("Data limit exceeded"); a re-run passed.
-- **In:** `scripts/db-types.mjs` names `public.ecr.aws/supabase/postgres-meta:v1.1.1` (`PG_META_IMAGE`), while the job's environment already has `SUPABASE_INTERNAL_IMAGE_REGISTRY=ghcr.io` for the Supabase CLI's own images. Use that variable when it is set (check first that ghcr.io has the same tag), or retry the pull a few times.
-- **Files:** `scripts/db-types.mjs`.
-- **Parallel:** no
-- **Model:** opus
-- **Verification:** `node scripts/local-stack.mjs --fresh node scripts/db-types.mjs --check` with and without the variable, then a green CI.
-
 ### [ ] P7.39 Evidence (c): SBTi climate targets and Competition Bureau findings
 - **Slice:** evidence.
 - **Goal:** the two remaining automated sources that give a signal under RUBRIC v1 are collected for the scoring list: SBTi target status (S33, environment) and Competition Bureau findings (S54, politics and tax).
@@ -1029,3 +1018,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P7.25 Article tagging job
 - [x] P7.28 AI categories: apply
 - [x] P7.35 Merge: evidence sources, the scoring job, the tagging job and AI categories
+- [x] P7.38 CI: pull the types-check image from ghcr.io, not public.ecr.aws
