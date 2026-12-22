@@ -186,32 +186,42 @@ export class AiBatchError extends CatalogError {
   }
 }
 
-/** Asks one pass about one batch (at most PRODUCTS_PER_CALL products). */
+/** Sends a call may take: a bad reply is usually a one-off, so it is asked once more. */
+const MAX_SENDS = 2;
+
+/**
+ * Asks one pass about one batch (at most PRODUCTS_PER_CALL products). A failed reply is asked again, and so is
+ * one with most of its answers off the list: now and then (2 of 52 measured calls) the model answers a whole
+ * batch with the categories' names ("Cakes") in place of their slugs (P7.27). Off-list answers are never translated, only refused.
+ */
 export async function askPass(
   ai: Pick<AiClient, 'call'>,
   products: readonly AiProduct[],
   pass: AiPass,
 ): Promise<PassResult> {
-  const question = {
-    model: pass.model,
-    purpose: 'classify_category' as const,
-    promptVersion: CATEGORIZE_AI_PROMPT_VERSION,
-    messages: buildMessages(products, pass.reversed),
-    schema: answerSchema,
-    schemaName: 'product_categories',
-    maxTokens: MAX_TOKENS,
-    timeoutMs: TIMEOUT_MS,
-  };
-  let result = await ai.call(question);
-  // Once more: a cut-off or malformed reply is usually a one-off. A refusal by the spend guard is not.
-  if (!result.ok && result.status !== 'budget_blocked') result = await ai.call(question);
-  if (!result.ok) throw new AiBatchError(result);
-  return {
-    ...readAnswers(products, result.data),
-    inputTokens: result.usage.inputTokens,
-    outputTokens: result.usage.outputTokens,
-    costUsd: result.usage.costUsd ?? 0,
-  };
+  const spent = { inputTokens: 0, outputTokens: 0, costUsd: 0 };
+  for (let send = 1; ; send++) {
+    const result = await ai.call({
+      model: pass.model,
+      purpose: 'classify_category',
+      promptVersion: CATEGORIZE_AI_PROMPT_VERSION,
+      messages: buildMessages(products, pass.reversed),
+      schema: answerSchema,
+      schemaName: 'product_categories',
+      maxTokens: MAX_TOKENS,
+      timeoutMs: TIMEOUT_MS,
+    });
+    spent.inputTokens += result.usage.inputTokens;
+    spent.outputTokens += result.usage.outputTokens;
+    spent.costUsd += result.usage.costUsd ?? 0;
+    const last = send === MAX_SENDS;
+    if (!result.ok) {
+      if (last || result.status === 'budget_blocked') throw new AiBatchError(result);
+      continue;
+    }
+    const answers = readAnswers(products, result.data);
+    if (last || answers.offList.length <= products.length / 2) return { ...answers, ...spent };
+  }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -241,8 +251,8 @@ export interface CategorizeAiDeps {
   record?(verdicts: object[]): void;
 }
 
-/** Calls in flight at once: the passes of CALLS_AT_ONCE / passes batches. */
-const BATCHES_AT_ONCE = 3;
+/** Batches asked at the same time, each by every pass. Their worst cases together stay under CAP_MARGIN_USD. */
+const BATCHES_AT_ONCE = 4;
 /** A run stops after this many failed batches in a row: the provider is down, or out of credit. */
 const MAX_FAILURES_IN_A_ROW = 3;
 const EXAMPLES = 12;
@@ -436,7 +446,7 @@ export async function classifySpendUsd(db: ServiceClient): Promise<number> {
 /** A dollar option: a number above 0. */
 export function parseBudget(value: string | boolean | undefined, fallback: number): number {
   if (value === undefined) return fallback;
-  const usd = Number(value);
+  const usd = typeof value === 'string' ? Number(value) : NaN;
   if (!(usd > 0) || !Number.isFinite(usd)) {
     throw new ConfigurationError('--run-budget must be a number of dollars above 0.');
   }
