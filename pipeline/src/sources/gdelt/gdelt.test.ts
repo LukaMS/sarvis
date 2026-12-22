@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { type RecordKind, validateBatch } from '@sarvis/core';
 import { describe, expect, it } from 'vitest';
 
-import { SourceBlockedError } from '../../errors.ts';
+import { NetworkError, SourceBlockedError } from '../../errors.ts';
 import type { HttpClient, HttpResponse } from '../../http/client.ts';
 import { createLogger } from '../../log.ts';
 import { type RecordWriter, type RunOptions, runSource } from '../../runs/driver.ts';
@@ -155,6 +155,9 @@ describe('gdelt: the answer', () => {
     expect(tidyTitle('U . S . stock up $1 . 8 billion , No . 1 in L . A . ')).toBe(
       'U.S. stock up $1.8 billion, No. 1 in L.A.',
     );
+    expect(
+      tidyTitle('Coca - Cola aids Co - op after 8 - year - old finds 5 - cent coin - CBC'),
+    ).toBe('Coca-Cola aids Co-op after 8-year-old finds 5-cent coin - CBC');
     expect(tidyTitle('x'.repeat(600))).toHaveLength(500);
     expect(seenAt('20261215T101500Z')).toBe('2026-12-15T10:15:00Z');
     expect(seenAt('2026')).toBeNull();
@@ -321,7 +324,8 @@ describe('gdelt: a run', () => {
     let busy = o.busy ?? 0;
     const http: HttpClient = {
       async request({ url }) {
-        if (busy-- > 0) throw new SourceBlockedError(429, url);
+        if (busy-- > 0)
+          throw busy % 2 ? new SourceBlockedError(429, url) : new NetworkError('timeout');
         if (url.includes('TimelineVolRaw')) {
           const at = new URL(url).searchParams;
           const body = o.partial ? ANSWERS.coverage : wholeCoverage(at.get('startdatetime') ?? '');
@@ -441,7 +445,7 @@ describe('gdelt: a run', () => {
     expect(sample.urls.map((u) => u.hash)).toEqual(['#partial', '#partial']);
   });
 
-  it('waits out a 429 a few times, then stops', async () => {
+  it('waits out a 429 or a failed connection a few times, then stops', async () => {
     expect((await run({}, { busy: 2 })).result.status).toBe('completed');
     const stopped = await run({}, { busy: 99 });
     expect(stopped.result.status).toBe('failed');
