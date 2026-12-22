@@ -6,11 +6,13 @@
 //   certifications        context, never a signal (§3.2, §3.4). The approved ones with a document
 //   external ratings      KnowTheChain: labour; BBFAW and the Mercy For Animals Canada scorecard: animal
 //                         welfare. Each with its table's signal; the newest edition of each
+//   own statements        a sentence quoted from the company's own page: context in the category it was
+//                         entered for (P7.52)
 //   company events        approved, with a document: the categories their words name; the model
 //                         classifies them (finding, allegation). A recall is not evidence (§1)
 //
-// The last three are entered by hand (P5.14) and have no stored page, so their passage is the entry as
-// the admin wrote it, and says so. A row whose fact is no longer approved is removed.
+// The last four are entered by hand (P5.14) and have no stored page, so their passage is the entry as
+// the admin wrote it, and says so; a statement's passage is the company's own sentence, so it doesn't. A row whose fact is no longer approved is removed.
 import { BY_HAND_LABEL as BY_HAND, type RatedCategory, type Signal } from '@sarvis/core';
 
 import { changedColumns } from '../../db/change.ts';
@@ -34,7 +36,7 @@ import {
 import { PASSAGE_TARGET_CHARS, leadingSentences, textOfHtml } from './text.ts';
 
 export const CATALOG_EVIDENCE_JOB_NAME = 'catalog-evidence';
-export const CATALOG_EVIDENCE_JOB_VERSION = '1.1.0';
+export const CATALOG_EVIDENCE_JOB_VERSION = '1.2.0';
 export const CATALOG_METHOD_VERSION = `${CATALOG_EVIDENCE_JOB_NAME}@${CATALOG_EVIDENCE_JOB_VERSION}`;
 
 /** The +prov columns and the text a document brings to its evidence. */
@@ -76,6 +78,7 @@ export interface CatalogFacts {
     cage_free_deadline: number | null;
     better_chicken_policy: PolicyCover | null;
   }[];
+  statements: { document: CatalogDocument; category: RatedCategory; quote: string }[];
   events: {
     document: CatalogDocument;
     kind: string;
@@ -334,6 +337,16 @@ export function evidenceOf(facts: CatalogFacts, now: Date): CatalogEvidence {
     }
   }
 
+  for (const s of facts.statements) {
+    add(s.document, s.category, {
+      origin: 'company',
+      counted_as: `company:${company.slug}`,
+      signal: 'C',
+      passages: [s.quote],
+      matched_on: 'entered for this company',
+    });
+  }
+
   // Only a benchmark's newest edition counts (RUBRIC §1).
   const newest = new Map<string, CatalogFacts['ratings'][number]>();
   for (const r of facts.ratings) {
@@ -492,13 +505,16 @@ export async function loadCatalogFacts(
   companies: readonly EvidenceCompany[],
 ): Promise<CatalogFacts[]> {
   const ids = companies.map((c) => c.id);
-  const approved = (table: 'certifications' | 'external_ratings' | 'company_events') =>
+  const approved = (
+    table: 'certifications' | 'external_ratings' | 'company_statements' | 'company_events',
+  ) =>
     selectIn(db, table, '*', 'review_status', ['approved'], (q) =>
       q.not('document_id', 'is', null),
     );
-  const [certifications, ratings, events, stored] = await Promise.all([
+  const [certifications, ratings, statements, events, stored] = await Promise.all([
     approved('certifications'),
     approved('external_ratings'),
+    approved('company_statements'),
     approved('company_events'),
     selectIn(db, 'company_evidence', EVIDENCE_COLUMNS, 'company_id', ids, (q) =>
       q.eq('method', 'derived'),
@@ -557,7 +573,7 @@ export async function loadCatalogFacts(
     if (isEnvelope(body)) exhibits.set(document.id as string, parseEnvelope(body).html);
   }
 
-  const facts = [...certifications, ...ratings, ...events];
+  const facts = [...certifications, ...ratings, ...statements, ...events];
   const documents = new Map(
     (
       await selectIn(db, 'documents', DOCUMENT_COLUMNS, 'id', [
@@ -598,6 +614,9 @@ export async function loadCatalogFacts(
             max_score: Number(r.max_score),
           }) as unknown as CatalogFacts['ratings'][number],
       ),
+    statements: withDocument(statements).filter(
+      (s: AnyRow) => s.company_id === company.id,
+    ) as unknown as CatalogFacts['statements'],
     events: withDocument(events).filter(
       (e: AnyRow) => e.company_id === company.id,
     ) as unknown as CatalogFacts['events'],

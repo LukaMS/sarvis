@@ -55,6 +55,7 @@ export const BACKUP_SETS: readonly BackupSet[] = [
   { table: 'certifications', conds: DECIDED },
   { table: 'external_ratings', conds: DECIDED },
   { table: 'company_events', conds: DECIDED },
+  { table: 'company_statements', conds: DECIDED },
   { table: 'company_scores', conds: DECIDED },
   { table: 'document_entities', conds: DECIDED },
   { table: 'product_features', conds: DECIDED },

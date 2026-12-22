@@ -16,7 +16,7 @@ declare
   v_src uuid;
   v_legacy uuid;
   r jsonb; r2 jsonb;
-  cid uuid; rid uuid; eid uuid; mid uuid;
+  cid uuid; rid uuid; eid uuid; mid uuid; sid uuid;
   res text[] := '{}';
 begin
   insert into auth.users (id, email, aud, role)
@@ -71,6 +71,12 @@ begin
     res := res || 'a user is refused (event)|false|no error';
   exception when others then
     res := res || format('a user is refused (event)|%s|%s', sqlstate = '42501', sqlstate);
+  end;
+  begin
+    perform public.admin_save_company_statement(null, v_co, '{"category":"labour","quote":"We pay a living wage.","page_title":"x"}', 'https://example.org/a', current_date);
+    res := res || 'a user is refused (statement)|false|no error';
+  exception when others then
+    res := res || format('a user is refused (statement)|%s|%s', sqlstate = '42501', sqlstate);
   end;
   begin
     perform public.admin_retract_entry('certifications', gen_random_uuid(), 'x');
@@ -302,6 +308,92 @@ begin
               and a.changes -> 'score' = '[17.5, null]'::jsonb), r);
   perform public.admin_retract_entry('external_ratings', mid, 'test');
 
+  -- P7.52: one sentence from the company's own page
+  begin
+    perform public.admin_save_company_statement(null, v_co, '{"category":"animal_welfare","quote":"We care for the animals in our supply chain.","page_title":"Animals"}', null, current_date);
+    res := res || 'a statement without a citation is refused|false|no error';
+  exception when others then
+    res := res || format('a statement without a citation is refused|%s|%s', sqlstate = '22023', sqlstate);
+  end;
+  begin
+    perform public.admin_save_company_statement(null, v_co, '{"category":"animal_welfare","quote":"We care for the animals in our supply chain."}', 'https://me.example.org/animals', current_date);
+    res := res || 'a statement without a page title is refused|false|no error';
+  exception when others then
+    res := res || format('a statement without a page title is refused|%s|%s', sqlstate = '22023', sqlstate);
+  end;
+  begin
+    perform public.admin_save_company_statement(null, v_co, '{"category":"animal_welfare","quote":"We care.","page_title":"Animals"}', 'https://me.example.org/animals', current_date);
+    res := res || 'a quote too short to cite is refused|false|no error';
+  exception when others then
+    res := res || format('a quote too short to cite is refused|%s|%s', sqlstate = '23514', sqlstate);
+  end;
+  begin
+    perform public.admin_save_company_statement(null, v_co, '{"category":"animal_welfare","quote":"We care for the animals in our supply chain.","page_title":"Animals","signal":"G"}', 'https://me.example.org/animals', current_date);
+    res := res || 'a statement can''t bring a signal|false|no error';
+  exception when others then
+    res := res || format('a statement can''t bring a signal|%s|%s', sqlstate = '22023', sqlstate);
+  end;
+  begin
+    perform public.admin_save_company_statement(null, v_co, '{"category":"animal_welfare","quote":"We care for the animals in our supply chain.","page_title":"Animals","published_on":"2026-12-22"}', 'https://me.example.org/animals', date '2026-12-21');
+    res := res || 'a page dated after the visit is refused|false|no error';
+  exception when others then
+    res := res || format('a page dated after the visit is refused|%s|%s', sqlstate = '22023', sqlstate);
+  end;
+  r := public.admin_save_company_statement(null, v_co, E'{"category":"animal_welfare","quote":" We care for the animals\\n in our supply chain. ","page_title":"Animals","published_on":"2025-05-21"}',
+         'https://me.example.org/animals', date '2026-12-22', 'read on the page');
+  sid := (r ->> 'id')::uuid;
+  res := res || format('a statement is added approved, its page titled and dated|%s|%s',
+    exists (select 1 from public.company_statements x join public.documents d on d.id = x.document_id
+             where x.id = sid and x.quote = 'We care for the animals in our supply chain.' and x.category = 'animal_welfare'
+               and x.review_status = 'approved' and x.reviewed_by = v_admin and x.method = 'manual'
+               and d.kind = 'company_site' and d.title = 'Animals' and d.published_at::date = date '2025-05-21')
+    and exists (select 1 from public.audit_log a where a.table_name = 'company_statements' and a.row_id = sid::text
+              and a.action = 'insert' and a.actor_id = v_admin and a.changes -> 'fields' ->> 'page_title' = 'Animals'), r);
+  begin
+    perform public.admin_save_company_statement(null, v_co, '{"category":"animal_welfare","quote":"We also care for the hens we buy from.","page_title":"Animals"}', 'https://me.example.org/animals#hens', current_date);
+    res := res || 'a second statement from one page and category is refused|false|no error';
+  exception when others then
+    res := res || format('a second statement from one page and category is refused|%s|%s', sqlstate = '23505', sqlstate);
+  end;
+  r := public.admin_save_company_statement(sid, null, '{"page_title":"Animal welfare policy","published_on":null}', 'https://me.example.org/animals', date '2026-12-22');
+  res := res || format('an edit corrects the page''s title and date, and audits both|%s|%s',
+    exists (select 1 from public.company_statements x join public.documents d on d.id = x.document_id
+             where x.id = sid and x.quote like 'We care%' and d.title = 'Animal welfare policy' and d.published_at is null)
+    and exists (select 1 from public.audit_log a where a.table_name = 'company_statements' and a.row_id = sid::text
+              and a.changes -> 'page_title' = '["Animals", "Animal welfare policy"]'::jsonb
+              and a.changes -> 'published_on' = '["2025-05-21", null]'::jsonb), r);
+  r := public.admin_entries('companies', v_co);
+  res := res || format('admin_entries lists the statement with its page|%s|%s',
+    jsonb_array_length(r -> 'statements') = 1 and r -> 'statements' -> 0 ->> 'page_title' = 'Animal welfare policy'
+    and r -> 'statements' -> 0 ->> 'document_url' = 'https://me.example.org/animals', left((r -> 'statements')::text, 200));
+  r := public.admin_recent_entries('manual', 200);
+  res := res || format('admin_recent_entries lists the statement|%s|%s',
+    exists (select 1 from jsonb_array_elements(r -> 'rows') x where x ->> 'entry_table' = 'company_statements'
+              and x -> 'entry' ->> 'id' = sid::text and x ->> 'subject_name' = 'Me Company'), '');
+  perform public.admin_retract_entry('company_statements', sid, 'test');
+  r := public.admin_save_company_statement(null, v_co, '{"category":"animal_welfare","quote":"We care for the animals in our supply chain.","page_title":"Animal welfare policy"}', 'https://me.example.org/animals', current_date);
+  res := res || format('a retracted statement is revived by adding it again|%s|%s',
+    (r ->> 'revived')::boolean and (r ->> 'id')::uuid = sid, r);
+  perform public.admin_retract_entry('company_statements', sid, 'test');
+  reset role;
+  -- admin only: even an approved sentence is read through a score's citation, never from this table
+  update public.company_statements set review_status = 'approved' where id = sid;
+  res := res || format('anon has no access to the statements|%s|%s',
+    not has_table_privilege('anon', 'public.company_statements', 'SELECT'), '');
+  set local role authenticated;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_user, 'role', 'authenticated')::text, true);
+  res := res || format('a user reads no statement and not its page|%s|%s',
+    (select count(*) from public.company_statements) = 0
+    and not exists (select 1 from public.documents where url = 'https://me.example.org/animals'), '');
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
+  begin
+    insert into public.company_statements (company_id, category, quote, document_id, source_id, source_url, fetched_at, method, method_version)
+    select company_id, 'labour', quote, document_id, source_id, source_url, fetched_at, method, method_version from public.company_statements where id = sid;
+    res := res || 'an admin writes only through the RPC|false|no error';
+  exception when others then
+    res := res || format('an admin writes only through the RPC|%s|%s', sqlstate = '42501', sqlstate);
+  end;
+
   -- company events
   begin
     perform public.admin_save_company_event(null, v_co, '{"kind":"scandal","title":"x"}', 'https://example.org/e', current_date);
@@ -341,7 +433,7 @@ begin
   -- P5.19: the latest entries across subjects
   r := public.admin_recent_entries('manual', 200);
   res := res || format('admin_recent_entries lists the manual entries of both subjects|%s|%s',
-    (select count(*) from jsonb_array_elements(r -> 'rows') x where (x ->> 'subject_id')::uuid in (v_co, v_br)) = 7
+    (select count(*) from jsonb_array_elements(r -> 'rows') x where (x ->> 'subject_id')::uuid in (v_co, v_br)) = 8
     and (select count(*) from jsonb_array_elements(r -> 'rows') x
           where (x ->> 'subject_id')::uuid = v_br and x ->> 'subject_name' = 'Me Brand' and x ->> 'subject_table' = 'brands') = 2
     and exists (select 1 from jsonb_array_elements(r -> 'rows') x

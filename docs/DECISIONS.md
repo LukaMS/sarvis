@@ -1844,3 +1844,15 @@ The owner approved v2 with all five changes, and answered that a rated arm doesn
 - **A flag for what the model left out:** `counting_evidence_not_cited`, in the queue reason. The rating still follows the citations, because each must have a quote; a rating that would change is now visible.
 - **A rated arm uses only its own evidence and that of what it controls (owner).** Whole Foods Market stays at one category and no overall score. Amazon's evidence would have given about 60 (C+), on facts about cloud and warehouses; Fairfax's would have made Recipe Unlimited Poor on labour for an insurer.
 - **`v2`, not `v1.1`:** `rubrics.version` takes whole numbers. The code holds one version, the current one (`RUBRIC_VERSION`, `rubric.ts`); older texts are at their row's `doc_url`. The three pending v1 scores on the hosted project (Empire, Costco, Mondelez) are due again. The job adds a v2 event beside a pending one and doesn't remove it, so the v1 ones have to be rejected (P7.20).
+
+## D-202 A company's own page as evidence: one quoted sentence, entered by hand — Accepted (P7.52; quoting, linking and the 10 entries: owner, 2026-12-22)
+
+- **Its own table, `company_statements`,** for any of the five categories. **Rejected:** a certification of the scheme "Other". A policy page certifies nothing, certifications are public, and there is no place for the sentence.
+- **The company's words, copied as they stand,** at most 300 characters: the length a citation may quote, so the scorer can cite the whole of it. A paraphrase of ours would need the label of D-201 and would be less exact.
+- **Context, never a signal.** The job gives it `origin = company` and the key `company:<slug>`, the same as the company's own filings. It makes a rating possible and can't move it.
+- **The page's title and own date are on its `documents` row,** the day it was read is `fetched_at`.
+- **Admin only, and not in the public seed or in the docs.** A user sees the sentence when a published score cites it. The repository is public and most of these sites forbid reproduction.
+- **Quoting and linking (owner).** Most of the sites allow personal, non-commercial use only, and three ask for consent before a link (SOURCES §8.2). The owner chose one attributed sentence per company with a link. If Sarvis becomes commercial, look at this again together with BBFAW's terms.
+- **Read by a person or once by a session, never by a script.** Mondelez's terms ban automated access, so its page isn't fetched again.
+- **The owner approved the 10 prepared entries in one answer.** They were saved through the admin function under the owner's account, and each audit note says so. As in D-200: one yes for these 10, not a standing permission.
+- **Ten animal welfare ratings now rest on one independent voice** and the company's word. That is RUBRIC §2 as written; the confidence shows it.

@@ -151,6 +151,8 @@ erDiagram
   brands |o--o{ certifications : ""
   documents |o--o{ certifications : "evidence"
   companies ||--o{ external_ratings : ""
+  companies ||--o{ company_statements : ""
+  documents ||--o{ company_statements : "quoted from"
   companies ||--o{ company_events : ""
   documents |o--o{ company_events : "evidence"
   products ||--o{ product_features : ""
@@ -467,6 +469,10 @@ When a company is merged (`companies.merged_into_id` is set), a trigger moves it
 **`external_ratings`**: third-party benchmark ratings, manual: KnowTheChain (S29), BBFAW (S39), the Mercy For Animals Canada scorecard (S40) (D-200). RLS **public** (`approved`).
 
 `id` uuid · `company_id` · `scheme` (`knowthechain`, `bbfaw`, `mfa_canada`) · `period` text (e.g. `2026`) · `score`, `max_score` numeric (BBFAW: the tier, 1 is the best, of 6; the scorecard: the cage-free percentage of 100, null when not reported) · `cage_free_policy`, `better_chicken_policy` (`full`, `partial`, `none`) and `cage_free_deadline` (year), the scorecard only · `document_id` (report URL) · +review · +prov.
+
+**`company_statements`**: one sentence quoted from a company's own page, for one rubric category, entered by hand (P7.52, D-202). Context, never a signal. RLS **admin**: a user sees a sentence only when a published score cites it. Not in the public seed.
+
+`id` uuid · `company_id` · `category` (the five of `company_scores`, without the total) · `quote` text (20 to 300 characters, one line, verbatim) · `document_id` (the page; its title and own date are on the document) · +review · +prov (`manual` only). Unique: company, category, document.
 
 **`company_events`**: boycotts, controversies, recalls, lawsuits, awards (legacy `boycotts` + `controversies`). RLS **public** (`approved`).
 

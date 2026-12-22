@@ -4,6 +4,7 @@ import {
   buildCertification,
   buildEvent,
   buildRating,
+  buildStatement,
   citationProblem,
   entryDetail,
   entryTitle,
@@ -140,6 +141,58 @@ describe('withRatingScheme', () => {
   });
 });
 
+describe('buildStatement', () => {
+  const f = {
+    category: 'animal_welfare',
+    quote: '  “We source all our eggs\n from cage-free farms.” ',
+    page_title: ' Animal welfare ',
+    published_on: '',
+    seen_on: '2026-12-22',
+  };
+  it('keeps the company’s words on one line, without the quote marks around them', () => {
+    expect(buildStatement(f)).toEqual({
+      ok: true,
+      values: {
+        category: 'animal_welfare',
+        quote: 'We source all our eggs from cage-free farms.',
+        page_title: 'Animal welfare',
+        published_on: null,
+      },
+    });
+  });
+  it('refuses no category, a quote no citation could hold, no title, or a date after the visit', () => {
+    expect(buildStatement({ ...f, category: '' }).ok).toBe(false);
+    expect(buildStatement({ ...f, quote: 'We care.' }).ok).toBe(false);
+    expect(buildStatement({ ...f, quote: 'x'.repeat(301) }).ok).toBe(false);
+    expect(buildStatement({ ...f, page_title: ' ' }).ok).toBe(false);
+    expect(buildStatement({ ...f, published_on: 'May 2025' }).ok).toBe(false);
+    expect(buildStatement({ ...f, published_on: '2026-12-23' }).ok).toBe(false);
+    expect(buildStatement({ ...f, published_on: '2025-05-21' }).ok).toBe(true);
+  });
+  it('reads a stored row back into the list and the form', () => {
+    const row = {
+      id: 's1',
+      review_status: 'approved',
+      category: 'animal_welfare',
+      quote: 'We source all our eggs from cage-free farms.',
+      page_title: 'Animal welfare',
+      published_on: '2025-05-21',
+      source_key: 'manual',
+      source_url: 'https://acme.example/animals',
+      fetched_at: '2026-12-22T00:00:00Z',
+    } as EntryRow;
+    expect(entryTitle('company_statements', row)).toBe(
+      'Animal welfare · “We source all our eggs from cage-free farms.”',
+    );
+    expect(entryDetail('company_statements', row)).toBe(
+      'Animal welfare · dated 2025-05-21 · seen 2026-12-22 · source manual',
+    );
+    const form = formFromRow('company_statements', row);
+    expect(form).toMatchObject({ quote: row.quote, page_title: 'Animal welfare' });
+    expect(buildStatement(form).ok).toBe(true);
+  });
+});
+
 describe('buildEvent', () => {
   const f = {
     kind: 'recall',
@@ -222,7 +275,12 @@ describe('reading rows', () => {
     expect(formFromRow('external_ratings', null).scheme).toBe('knowthechain');
   });
   it('parseEntries tolerates junk', () => {
-    expect(parseEntries(null)).toEqual({ certifications: [], ratings: [], events: [] });
+    expect(parseEntries(null)).toEqual({
+      certifications: [],
+      ratings: [],
+      statements: [],
+      events: [],
+    });
   });
 });
 
@@ -258,7 +316,7 @@ describe('parseRecentEntries', () => {
   });
   it('links each subject to its catalog page and lists its entry tables', () => {
     expect(subjectDetailHref('products', 'a b')).toBe('/admin/products/a%20b');
-    expect(SUBJECT_ENTRY_TABLES.companies).toHaveLength(3);
+    expect(SUBJECT_ENTRY_TABLES.companies).toHaveLength(4);
     expect(SUBJECT_ENTRY_TABLES.brands).toEqual(['certifications']);
   });
 });

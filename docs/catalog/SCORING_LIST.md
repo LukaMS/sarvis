@@ -72,9 +72,9 @@ Checked on 2026-12-21: apart from The Keg and one Amazon Books product, every pr
 
 The rule reads right for all of them: Empire (Compliments, Farm Boy), Loblaw (President's Choice, No Name, PC Blue Menu, T&T), Metro (Selection, Irresistibles, Life Smart), Walmart (Great Value, Our Finest, Your Fresh Market), Pattison Food Group (Western Family, Only Goodness), Costco (Kirkland Signature), Federated Co-operatives (Co-op Gold), Whole Foods Market and Summerhill Market. Western Family is also a US trademark owned by a separate company; its Canadian owner is unverified.
 
-## Evidence per company and category (P7.40 and P7.41, 2026-12-22)
+## Evidence per company and category (P7.40, P7.41 and P7.52, 2026-12-22)
 
-How to read a cell: the number of **independent documents with a signal**, then their signals (G, M, P; **F** is a Competition Bureau finding, read by hand as lesser or serious, so P). `+1f` is a 10-K (the company's own claim), `+Nc` are context documents (Wikipedia, Exhibit 21, a tax rate without profit, a Supply Chains Act report, US lobbying reports). "–" means nothing. The count covers the company and what it owns or controls; minority stakes are left out. Animal welfare was entered by hand (P7.41), BBFAW first, then the Mercy For Animals scorecard; the other columns are automated. For the four groups in D-188 it is the rated arm.
+How to read a cell: the number of **independent documents with a signal**, then their signals (G, M, P; **F** is a Competition Bureau finding, read by hand as lesser or serious, so P). `+1f` is a 10-K (the company's own claim), `+Nc` are context documents (Wikipedia, Exhibit 21, a tax rate without profit, a Supply Chains Act report, US lobbying reports, in animal welfare a sentence from the company's own page). "–" means nothing. The count covers the company and what it owns or controls; minority stakes are left out. Animal welfare was entered by hand (P7.41, P7.52), BBFAW first, then the Mercy For Animals scorecard; the other columns are automated. For the four groups in D-188 it is the rated arm.
 
 | # | Company | Environment | Animal welfare | Labour | Human rights | Politics and tax |
 |---|---|---|---|---|---|---|
@@ -82,30 +82,30 @@ How to read a cell: the number of **independent documents with a signal**, then 
 | 2 | Wittington: Loblaw | 2 P,M +12c | 2 P,P | 1 M +1c | 0 +1c | 1 F +2c |
 | 3 | Metro | 1 P +4c | 2 P,M | 0 +1c | 0 +1c | 0 +2c |
 | 4 | Walmart | 2 P,P +1f +5c | 2 P,P | 1 M +1f +1c | 0 +1c | 1 G +1f +3c |
-| 5 | Jim Pattison: Pattison Food Group | 0 +3c | 1 M | 0 +1c | 0 +1c | – |
+| 5 | Jim Pattison: Pattison Food Group | 0 +3c | 1 M +1c | 0 +1c | 0 +1c | – |
 | 6 | Costco | 1 P +1c | 2 P,P | 1 P +1f +1c | 0 +1c | 1 G |
 | 7 | PepsiCo | 2 M,M +1f +9c | – | 1 M +1c | 1 M +1c | 1 G +2c |
 | 8 | Nestlé | 2 G,M +13c | 2 P,G | 1 G +1c | 1 G +1c | 0 +1c |
 | 9 | Kraft Heinz | 2 M,M +1f +6c | 2 P,M | 1 M +1c | 0 +1c | 0 +3c |
-| 10 | Mondelez | 2 M,M +6c | 1 P | 1 G +1c | 1 G +1c | 1 G +1f +2c |
+| 10 | Mondelez | 2 M,M +6c | 1 P +1c | 1 G +1c | 1 G +1c | 1 G +1f +2c |
 | 11 | Mars | 2 M,M +5c | 2 P,M | 1 M +1c | 0 +1c | 0 +2c |
-| 12 | Ferrero | 3 M,M,P +9c | 1 P | 2 M,M +4c | 0 +3c | 0 +1c |
+| 12 | Ferrero | 3 M,M,P +9c | 1 P +1c | 2 M,M +4c | 0 +3c | 0 +1c |
 | 13 | General Mills | 2 M,M +5c | 2 P,M | 1 M +1c | 0 +1c | 1 G +2c |
-| 14 | Federated Co-operatives | – | 1 P | 0 +1c | 0 +1c | 1 F +3c |
+| 14 | Federated Co-operatives | – | 1 P +1c | 0 +1c | 0 +1c | 1 F +3c |
 | 15 | Coca-Cola | 1 P +1f +5c | – | 1 M +1c | 1 P +1c | 1 G +1f +2c |
 | 16 | Amazon: Whole Foods Market | 0 +1c | 2 P,G | 0 +1c | 0 +1c | – |
-| 17 | Maple Leaf Foods | 1 M +1c | 1 M | 0 +1c | 0 +1c | 1 F |
+| 17 | Maple Leaf Foods | 1 M +1c | 1 M +1c | 0 +1c | 0 +1c | 1 F |
 | 18 | Lindt & Sprüngli | 2 M,M +2c | – | 1 M +1c | 1 G +1c | – |
 | 19 | Campbell's | 2 M,M +1f +4c | 2 P,M | 1 P +1c | 0 +1c | 1 G +1c |
 | 20 | Dare Foods | 0 +1c | – | – | – | – |
 | 21 | Biscuits Leclerc | – | – | 0 +1c | – | – |
-| 22 | Saputo | 2 P,M +2c | 1 P | 1 P +1c | – | – |
-| 23 | Hershey | 2 M,M +3c | 1 M | 1 G +1c | 1 G +1c | 1 G +2c |
-| 24 | Lactalis | 1 P +2c | 1 M | 1 P +1c | 0 +1c | 0 +1c |
+| 22 | Saputo | 2 P,M +2c | 1 P +1c | 1 P +1c | – | – |
+| 23 | Hershey | 2 M,M +3c | 1 M +1c | 1 G +1c | 1 G +1c | 1 G +2c |
+| 24 | Lactalis | 1 P +2c | 1 M +1c | 1 P +1c | 0 +1c | 0 +1c |
 | 25 | McCormick | 2 P,M +2c | – | 1 M +1c | 0 +1c | 1 G +2c |
 | 26 | Unilever | 2 G,P +6c | 2 P,G | 1 G +1c | 1 G +1c | 1 G +1c |
-| 27 | Grupo Bimbo | 2 M,P +3c | 1 P | 1 P +1c | 0 +1c | – |
-| 28 | Danone | 2 G,M +1c | 1 M | 1 G +1c | 1 G +1c | 0 +1c |
+| 27 | Grupo Bimbo | 2 M,P +3c | 1 P +1c | 1 P +1c | 0 +1c | – |
+| 28 | Danone | 2 G,M +1c | 1 M +1c | 1 G +1c | 1 G +1c | 0 +1c |
 | 29 | Fairfax: Recipe Unlimited | 0 +5c | 1 M | 0 +1c | – | – |
 | 30 | Agropur | 2 P,P +1c | – | 1 P +1c | 0 +1c | – |
 | 31 | Conagra | 2 P,M +1f +4c | 1 P | 1 M +1f +1c | 0 +1c | 0 +2c |
@@ -129,15 +129,15 @@ Ferrero's two documents in a category are two pages of one source (its own and W
 | Labour | 26 | 26 (was 6) | 5 (was 14) |
 | Politics and tax | 18 | 15 (was 13) | 13 (was 17) |
 | Human rights | 8 | 8 (was 0) | 8 (was 32) |
-| Animal welfare | 26 (was 0) | 14 (was 0) | 14 (was 40) |
+| Animal welfare | 26 (was 0) | 24 (was 14) | 14 (was 40) |
 
-In environment 23 of the 28 have two independent sources (WBA and SBTi); for the rest the second document is a Wikipedia summary. In labour and human rights the second document is the company's own Supply Chains Act report. In politics and tax it is the company's own 10-K, its Exhibit 21, its US lobbying reports, or another release of the Bureau.
+In environment 23 of the 28 have two independent sources (WBA and SBTi); for the rest the second document is a Wikipedia summary. In labour and human rights the second document is the company's own Supply Chains Act report. In politics and tax it is the company's own 10-K, its Exhibit 21, its US lobbying reports, or another release of the Bureau. In animal welfare it is the other benchmark for 14 companies and one sentence from the company's own page for 10 (P7.52).
 
 **What that means for scoring**
-- **An overall score is now possible for 20 of the 40** (three rated categories, RUBRIC §4; it was 17 before animal welfare, and 3 before P7.40): Empire, Loblaw, Walmart, Costco, PepsiCo, Nestlé, Kraft Heinz, Mondelez, Mars, General Mills, Coca-Cola, Lindt, Campbell's, Hershey, McCormick, Unilever, Danone, Starbucks, Restaurant Brands and Keurig Dr Pepper. Of the 10 gold companies: Empire, Costco, Mondelez, Coca-Cola, Lindt and Hershey.
+- **An overall score is now possible for 24 of the 40** (three rated categories, RUBRIC §4; it was 20 before P7.52, 17 before animal welfare, and 3 before P7.40): Empire, Loblaw, Walmart, Costco, PepsiCo, Nestlé, Kraft Heinz, Mondelez, Mars, Ferrero, General Mills, Coca-Cola, Lindt, Campbell's, Saputo, Hershey, Lactalis, McCormick, Unilever, Grupo Bimbo, Danone, Starbucks, Restaurant Brands and Keurig Dr Pepper. Of the 10 gold companies: Empire, Costco, Mondelez, Coca-Cola, Lindt, Saputo and Hershey.
 - **Labour and human rights still rest on one independent voice, WBA.** The report is the second document the rubric asks for, but it is the company's own word: it can make a rating possible, not better or worse.
 - **Dare and Old Dutch file scans without text,** in both years, so they have no labour or human rights evidence. Reading them needs OCR or a person.
-- **Animal welfare: manual evidence for everyone.** No automated source is allowed (§8.2). The 40 ratings from BBFAW 2025 and the Mercy For Animals scorecard 2026 were approved on 2026-12-22 (P7.41, `ANIMAL_WELFARE_ENTRIES.md`). 14 companies can be rated here, of the gold set Empire, Metro and Costco. 12 more have one source and stay unrated until they have a second document (P7.52). Both sources are independent, so this category doesn't rest on one voice.
+- **Animal welfare: manual evidence for everyone.** No automated source is allowed (§8.2). The 40 ratings from BBFAW 2025 and the Mercy For Animals scorecard 2026 were approved on 2026-12-22 (P7.41, `ANIMAL_WELFARE_ENTRIES.md`). 24 companies can be rated here, of the gold set Empire, Metro, Costco, Mondelez, Saputo and Hershey. 14 have both benchmarks; 10 have one, and their second document is their own page (P7.52), so those ratings rest on one independent voice. Conagra and Recipe Unlimited have one source and stay unrated until the owner reads their page.
 - **No signal in any category (7):** Dare, Leclerc, Old Dutch, Summerhill, Bob's Red Mill, Nature's Path, Nortera. (It was 10: Pattison Food Group, Whole Foods Market and Recipe Unlimited now have one, in animal welfare only.) They stay unrated without manual evidence; the reports and filings of P7.40 are context, so they change nothing here. SBTi and the Competition Bureau gave the first signal to Metro (environment), Maple Leaf Foods (environment, politics) and Federated Co-operatives (politics).
 - **Metro's environment would be Poor on one signal:** its SBTi commitment was removed as expired, and the second document is only context. The rubric allows that; the reviewer should know it.
 - **Politics and tax for the Canadian grocers** rests on the Competition Bureau alone: bread price-fixing (Loblaw, Maple Leaf Foods), property controls (Empire), fuel stations (Federated Co-operatives). Metro and Walmart Canada have only context there: the Bureau reported no finding against them.

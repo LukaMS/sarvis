@@ -1,4 +1,4 @@
-// Manual entry (P5.14, D-139): the certifications, benchmark ratings and company events of one
+// Manual entry (P5.14, D-139): the certifications, benchmark ratings, own statements and events of one
 // company (certifications only for a brand or product), each with the page it came from, and the
 // forms to add, edit and retract them. Every save needs a citation URL and the date it was seen.
 import { useState } from 'react';
@@ -10,6 +10,7 @@ import {
   buildCertification,
   buildEvent,
   buildRating,
+  buildStatement,
   CERT_SCHEMES,
   CERT_STATUSES,
   citationProblem,
@@ -29,6 +30,8 @@ import {
   SCHEME_LABELS,
   SEVERITIES,
   saveEntry,
+  STATEMENT_CATEGORIES,
+  STATEMENT_CATEGORY_LABELS,
   type Built,
   type EntryRow,
   type EntryTable,
@@ -121,6 +124,26 @@ const FIELDS: Record<EntryTable, FieldDef[]> = {
       schemes: ['mfa_canada'],
     },
   ],
+  company_statements: [
+    {
+      key: 'category',
+      label: 'Category it is about',
+      kind: 'choice',
+      options: STATEMENT_CATEGORIES,
+      optionLabels: STATEMENT_CATEGORY_LABELS,
+    },
+    {
+      key: 'quote',
+      label: 'One sentence, copied word for word (20 to 300 characters)',
+      kind: 'long',
+    },
+    { key: 'page_title', label: 'The page’s title', kind: 'text' },
+    {
+      key: 'published_on',
+      label: 'The page’s own date (YYYY-MM-DD; empty when it gives none)',
+      kind: 'text',
+    },
+  ],
   company_events: [
     { key: 'kind', label: 'Kind', kind: 'choice', options: EVENT_KINDS },
     { key: 'title', label: 'Title', kind: 'text' },
@@ -140,12 +163,14 @@ const FIELDS: Record<EntryTable, FieldDef[]> = {
 const BUILD: Record<EntryTable, (f: Form) => Built> = {
   certifications: buildCertification,
   external_ratings: buildRating,
+  company_statements: buildStatement,
   company_events: buildEvent,
 };
 
 const TITLES: Record<EntryTable, string> = {
   certifications: 'Certifications',
   external_ratings: 'Benchmark ratings',
+  company_statements: 'The company’s own statements',
   company_events: 'Company events',
 };
 
@@ -153,6 +178,8 @@ const SUBJECT_NOTE: Record<EntryTable, string> = {
   certifications: 'B Corp, Fairtrade and similar are entered by hand from the scheme’s own page.',
   external_ratings:
     'KnowTheChain (labour), BBFAW and Mercy For Animals (animal welfare), entered by hand from the published report.',
+  company_statements:
+    'One sentence from the company’s own policy or report page. It is the company’s claim: never a signal, but it can be the second document a rating needs.',
   company_events: 'Boycotts, controversies, recalls, lawsuits and awards, each with its news page.',
 };
 
@@ -185,7 +212,9 @@ export function EntriesPanel({
         ? data.certifications
         : t === 'external_ratings'
           ? data.ratings
-          : data.events;
+          : t === 'company_statements'
+            ? data.statements
+            : data.events;
 
   return (
     <View style={s.stack} testID={testID}>

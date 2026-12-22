@@ -1,6 +1,8 @@
 // `job catalog-evidence`: what each kind of catalog fact becomes, and that a second run changes nothing.
 import { describe, expect, it } from 'vitest';
 
+import { rateCategory } from '@sarvis/core';
+
 import type { EvidencePayload } from '../../db/writers/evidence.ts';
 import { runJob } from '../../jobs/runner.ts';
 import { createLogger } from '../../log.ts';
@@ -43,6 +45,7 @@ const facts = (o: Partial<CatalogFacts> = {}): CatalogFacts => ({
   filings: [],
   certifications: [],
   ratings: [],
+  statements: [],
   events: [],
   stored: [],
   ...o,
@@ -194,6 +197,42 @@ describe('catalog evidence: what a fact becomes', () => {
         'Cage-free eggs: has a partial policy with a 2025 deadline, 17.5% cage-free. ' +
         'Better Chicken Commitment: no policy.',
     ]);
+  });
+
+  it("makes a company's own statement context, in its own words, one source with its other papers", () => {
+    const quote = 'We source 40% of our eggs from cage-free farms.';
+    const bbfaw = rating({ scheme: 'bbfaw', period: '2025', score: 6, max_score: 6 });
+    const page = doc('d-own', { kind: 'company_site' });
+    const { rows, unplaced } = evidenceOf(
+      facts({
+        ratings: [bbfaw],
+        statements: [{ document: page, category: 'animal_welfare', quote }],
+      }),
+      NOW,
+    );
+    expect(unplaced).toEqual([]);
+    expect(rows.find((r) => r.document_id === 'd-own')).toMatchObject({
+      category: 'animal_welfare',
+      origin: 'company',
+      counted_as: 'company:acme-foods',
+      signal: 'C',
+      passages: [quote],
+    });
+    // The second document the rubric asks for (§2), and never a signal of its own.
+    const evidence = rows.map((r) => ({
+      documentId: r.document_id,
+      source: r.counted_as,
+      origin: r.origin as 'independent' | 'company',
+      signal: r.signal as 'P' | 'C',
+      finding: 'none' as const,
+      date: null,
+    }));
+    const bbfawAlone = evidence.filter((e) => e.source === 'bbfaw');
+    expect(rateCategory(bbfawAlone, '2026-12-22').outcome).toBe('not_enough_evidence');
+    expect(rateCategory(evidence, '2026-12-22')).toMatchObject({
+      outcome: 'Poor',
+      counts: { g: 0, m: 0, p: 1 },
+    });
   });
 
   it('reports a rating whose scheme no category takes', () => {
