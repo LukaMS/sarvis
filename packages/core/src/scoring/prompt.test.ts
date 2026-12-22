@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildCategoryPrompt, escapeEvidenceText, SCORE_PROMPT_VERSION } from './prompt.ts';
+import { checkCategoryAnswer } from './citations.ts';
+import {
+  buildCategoryPrompt,
+  buildRewordPrompt,
+  escapeEvidenceText,
+  SCORE_PROMPT_VERSION,
+} from './prompt.ts';
 import { RUBRIC_V1_CATEGORIES, RUBRIC_V1_RULE, RUBRIC_V1_TERMS } from './rubric-v1.ts';
 import type { EvidenceDocument } from './types.ts';
 
@@ -87,6 +93,34 @@ describe('buildCategoryPrompt', () => {
 
   it('has a version', () => {
     expect(SCORE_PROMPT_VERSION).toMatch(/^score-category-v\d+$/);
+  });
+});
+
+describe('buildRewordPrompt', () => {
+  it('follows the first answer with the rule’s rating, its counts and what was dropped', () => {
+    const cite = (n: number, quote: string) => ({
+      document: docs[n]!.id,
+      quote,
+      signal: 'P' as const,
+      finding: 'none' as const,
+    });
+    const answer = {
+      rating: 'Mixed' as const,
+      rationale: 'Mixed [1].',
+      citations: [
+        cite(0, 'Overall score: 17.8 out of 100.'),
+        cite(1, 'We aim for net zero by 2050.'),
+        cite(1, 'Words nobody wrote.'),
+      ],
+    };
+    const asked = buildCategoryPrompt(input);
+    const checked = checkCategoryAnswer(answer, docs, input.scoredOn);
+    const messages = buildRewordPrompt(asked, answer, checked);
+    expect(messages.slice(0, 2)).toEqual(asked);
+    expect(messages[2]).toEqual({ role: 'assistant', content: JSON.stringify(answer) });
+    expect(messages[3]!.content).toContain('gives "Poor", not "Mixed"');
+    expect(messages[3]!.content).toContain('g = 0, m = 0, p = 2');
+    expect(messages[3]!.content).toContain('Citation(s) [3] did not hold');
   });
 });
 
