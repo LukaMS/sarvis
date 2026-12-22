@@ -121,7 +121,7 @@ export default function MethodScreen() {
         </View>
       ))}
       <Text style={styles.footer} testID="method-rubric-version">
-        This page describes rubric v1, approved December 2026.
+        This page describes rubric v2, approved December 2026.
       </Text>
     </ScrollView>
   );

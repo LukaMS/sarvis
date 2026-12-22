@@ -1,5 +1,5 @@
 // The text of the method page (/method, P7.12): how a Sarvis rating is made and how to challenge one.
-// Plain-words version of docs/catalog/RUBRIC.md v1. A change that changes what a rule says needs the
+// Plain-words version of docs/catalog/RUBRIC.md v2. A change that changes what a rule says needs the
 // rubric to change first; wording fixes don't. The owner approves this text (DECISIONS, P7.12).
 import type { RatedCategory } from '../../lib/catalog/rating';
 

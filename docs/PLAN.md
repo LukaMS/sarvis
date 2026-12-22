@@ -208,7 +208,7 @@ Planned in P7.0 (D-170).
 | Milestone | What it covers | Tasks |
 |---|---|---|
 | M1 The AI module | one module in Deno and Node; real calls, the cost log and the spend guard | P7.1, P7.2 |
-| M2 Evidence and rubric | evidence sources researched; the scoring list and its corrections; rubric v1; evidence collected | P7.3, P7.5, P7.6, P7.15 to P7.17, P7.39 to P7.41, P7.46 to P7.48, P7.52 (P7.49 and P7.50 skipped) |
+| M2 Evidence and rubric | evidence sources researched; the scoring list and its corrections; the rubric (v1, then v2); evidence collected | P7.3, P7.5, P7.6, P7.15 to P7.17, P7.39 to P7.41, P7.46 to P7.48, P7.52, P7.54 (P7.49 and P7.50 skipped) |
 | M3 Ratings in the app | the read model with inheritance; the rating block; the method page and dispute route | P7.8, P7.9, P7.12 |
 | M4 Score review | decision RPCs; one company per screen | P7.10, P7.11 |
 | M5 Scoring | score logic; the job; the gold set; the first batch; re-scoring; the 80% list; the auto-publish decision | P7.7, P7.18 to P7.22, P7.30, P7.42 |
@@ -228,7 +228,7 @@ Planned in P7.0 (D-170).
 | 2 | P6.16, then P7.33 | one at a time |
 | 3 | **P7.15, P7.16, P7.23, P7.27** | together, then P7.34 merges |
 | 4 | **P7.17, P7.18, P7.25, P7.28** | together, then P7.35 merges |
-| 5 | P7.42, P7.52 (before P7.19), P7.43 to P7.45 (before P7.26; P7.45 from 2026-12-28) | one at a time: most of them change the evidence folder or the shared documents, and each needs the last one's code |
+| 5 | P7.52 and P7.54 (before P7.19), P7.43 to P7.45 (before P7.26; P7.45 from 2026-12-28) | one at a time: most of them change the evidence folder or the shared documents, and each needs the last one's code |
 | 6 | **P7.19, P7.26** | together, then P7.36 merges |
 | 7 | P7.51, P7.53, P7.20, P7.21, P7.29, P7.37, P7.46 to P7.48, P7.22, P7.30, P7.31 | one at a time: owner reviews, workflows and the exit check. P7.46 to P7.48 can run earlier, whenever the others wait for a date or an answer |
 
@@ -258,24 +258,6 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - The Phase 4 rules (idempotent, decisions don't get overwritten, gold sets are real data split into tune and test halves), the Phase 5 rules (admin writes go through audited RPCs; the admin look; tests never decide real rows) and the Phase 6 rules for workflows and purges (in `docs/PLAN_ARCHIVE.md` once Phase 6 closes) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P7.42 🟡 Scoring: which record counts when one source has two, and matters named by two sources
-- **Slice:** scoring.
-- **Goal:** the same evidence always gives the same rating, and one matter counts once.
-- **Deps:** P7.18, P7.35, P7.39.
-- **Origin:** found in P7.35 (merging P7.17 and P7.18). Runs before P7.19: four of the gold companies file with the SEC, and P7.39 can give them a regulator document on the same matter.
-- **In:**
-  1. `rateCategory` (`packages/core/src/scoring/rule.ts`) keeps one signal per source, the newest; between equal dates "the first cited wins", so the order the model cites in decides. Ferrero has two WBA pages with one `counted_as` (`wba-food-agriculture`) and one date (2026-01-27): its own says M, WK Kellogg Co's says P. Make it a fixed rule: the rated company's own record before a subsidiary's (check RUBRIC §1), then a stable tie-break.
-  2. All matters in a 10-K share `counted_as` `company:<slug>`. When a regulator's document on the same matter arrives (Competition Bureau, P7.39), it counts as a second source, although D-176 says one matter counts once. Decide how the two are recognised as one matter.
-     - P7.39 gives every Bureau row a `matter:<title>` key (`competition-bureau/matters.ts`); a 10-K row has `company:<slug>`. Today no matter is in both: the only company with both is Keurig Dr Pepper, whose 10-K passages are about antitrust suits and a Superfund site, not the recycling penalty.
-     - A Bureau row's second passage is Sarvis's own summary ("Sarvis's summary of the release: …"). A citation that quotes it must not read as the Bureau's words: decide whether the citation check accepts it, and how the claim is worded.
-     - A finding reaches the scorer without a signal (D-198), so the model decides lesser or serious. `matters.ts` already says which: consider passing it on.
-  3. 🟡 Amazon: tax G, human rights G and labour M sit on `amazon`, but the rating goes on Whole Foods Market (D-188), which has only a Wikipedia summary and its own Supply Chains Act report (P7.40), so no signal. Ask the owner whether a rated arm may use evidence about the group above it.
-  - A changed rule makes a new rubric version (RUBRIC §9), which the owner approves. A new version also takes up D-200's reading of a partial policy in the text of §3.2, which the model sees.
-- **Files:** `packages/core/src/scoring/`, `pipeline/src/jobs/score-companies.ts`, `pipeline/src/jobs/score-companies.test.ts`, `supabase/migrations/`, `docs/`.
-- **Parallel:** no
-- **Model:** opus
-- **Verification:** unit tests for the tie in both citation orders; `npm run check:score-companies`.
-
 ### [ ] P7.52 🟡 Evidence: a company's own animal welfare policy as the second document
 - **Slice:** evidence.
 - **Goal:** animal welfare can be rated for the companies that only BBFAW or only the Mercy For Animals scorecard covers.
@@ -290,10 +272,23 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Model:** opus
 - **Verification:** SQL tests; a unit test; the form on web (screenshot, 0 console errors); after the approvals, SCORING_LIST's animal welfare column.
 
+### [ ] P7.54 Evidence: date BBFAW and the Mercy For Animals scorecard
+- **Slice:** evidence.
+- **Goal:** a rating that rests on these two benchmarks gets the recency part of its confidence.
+- **Deps:** P7.41, P7.42.
+- **Origin:** found in P7.42. Their two `documents` rows have no `published_at`, so RUBRIC §5 gives them 0 for recency: Empire's animal welfare comes out at 0.60, and the rubric's own worked example says 0.80. No rating changes, only the confidence of the 40 rows' companies. Runs before P7.19, because a changed date changes the evidence set.
+- **In:**
+  - The rating form knows each edition's year and link (`RATING_EDITIONS`): give it the publication date too, and set it on the document. The scorecard came out on 2026-06-24; look up BBFAW 2025's date.
+  - Correct the two stored documents on the hosted project. The KnowTheChain entries, when there are any, need the same.
+- **Files:** `app/src/lib/admin/`, `supabase/migrations/`, `supabase/tests/`, `pipeline/src/sources/evidence/`, `docs/`.
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** a unit or SQL test; the two documents have a date on the hosted project; the evidence set of Empire's animal welfare gives 0.80 by the rule.
+
 ### [ ] P7.19 🟡 Score gold set: the owner's ratings, two runs, agreement
 - **Slice:** scoring.
 - **Goal:** know how far the scorer agrees with a person and with itself, per category, before any score is published.
-- **Deps:** P7.17, P7.18, P7.35, P7.39, P7.40, P7.41, P7.42, P6.16.
+- **Deps:** P7.17, P7.18, P7.35, P7.39, P7.40, P7.41, P7.42, P7.54, P6.16.
 - **🟡 Owner action:** rate the 10 gold companies (P7.5) by hand, Good, Mixed, Poor or "not enough evidence" in each category, from the same evidence the job sees and before seeing its answers. About 10 minutes a company.
 - **In:**
   - **What could be rated on 2026-12-22** (SCORING_LIST, "Evidence per company and category"): of the 10, after P7.41: environment for 9 (not Nature's Path), labour for 8 (not Metro and Nature's Path), human rights for Mondelez, Coca-Cola, Lindt and Hershey, politics and tax for Empire, Mondelez, Coca-Cola and Hershey, animal welfare for Empire, Metro and Costco. An overall score needs three categories: Empire, Costco, Mondelez, Coca-Cola, Lindt and Hershey can get one. P7.52 may add evidence since then: read the coverage table, and tell the owner what can be rated before they start.
@@ -302,7 +297,7 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
   - An evidence pack per company for the owner: the passages per category with their sources, as a local file under `.cache/` (third-party text stays out of the public repository) or an evidence-only mode of the P7.11 screen that hides the scores. Say which.
   - The owner's labels go in `docs/catalog/gold/company_scores.csv` (company slug, category, rating, note, date), with a README entry.
   - Run the job twice on the 10 with `--dry-run --out`, so no rows and no second version are written. Report per category, as counts out of 10: agreement with the owner (exact, and one step apart), agreement between the two runs, citations the check dropped, and categories skipped for evidence. Ten companies is a small sample: give counts, not percentages.
-  - The plan's rule: a category the two runs rate differently on more than 2 of the 10 isn't published in this phase. Where the job and the owner disagree, read the evidence and say why (the rubric is unclear, the evidence is thin, the model is wrong); a rubric fix goes back to the owner as `v1.1`.
+  - The plan's rule: a category the two runs rate differently on more than 2 of the 10 isn't published in this phase. Where the job and the owner disagree, read the evidence and say why (the rubric is unclear, the evidence is thin, the model is wrong); a rubric fix goes back to the owner as `v3` (the database takes whole numbers only). Count how often `counting_evidence_not_cited` is raised: the model left out a document whose signal is known, so the rating lacks it (D-201).
   - If the cap allows, run one stronger model on the same 10, and choose by agreement for the money.
 - **Out:** publishing.
 - **Files:** `docs/catalog/gold/company_scores.csv`, `pipeline/src/eval/company-scores.ts`, `pipeline/src/eval/company-scores.test.ts`, `packages/core/src/scoring/`, `docs/catalog/RUBRIC.md`, `supabase/migrations/`, `docs/notes/P7.19.md`.
@@ -389,8 +384,8 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
   - Add the Bureau to `METHOD_CREDITS`, with a link to the terms.
   - Add the two sources of P7.40 (SOURCES S42, S57). Supply Chains Act reports: "Contains information licensed under the Open Government Licence – Canada", with a link. LDA.gov: the date of access, and word for word "Senate Office of Public Records cannot vouch for the data or analyses derived from these data after the data have been retrieved from LDA.gov." No Senate seal.
   - Add the Mercy For Animals Canada Animal Welfare Scorecard (S40, P7.41), with a link to its page.
-  - On the company page, check a citation of a Bureau release: the publisher, title, date and link show, and our own summary doesn't read as a quote from the Bureau (P7.42 decides the wording).
-- **Files:** `app/src/components/company/`, `app/src/app/method.tsx`, `e2e/`.
+  - On the company page, check a citation of a Bureau release: the publisher, title, date and link show, and our own summary doesn't read as a quote from the Bureau. Such a quote is stored with its label in front ("Sarvis's summary of the release:" or "Entered by hand from the cited page:", `OWN_WORDS_LABELS`, D-201). The company page shows no quotes today; the admin's score review puts every quote in quotation marks, so leave them off there when a label is in front.
+- **Files:** `app/src/components/company/`, `app/src/components/admin/review/ScoreReviewPage.tsx`, `app/src/app/method.tsx`, `e2e/`.
 - **Parallel:** no
 - **Model:** sonnet
 - **Verification:** unit tests; a company page with a seeded Bureau citation and the method page on web and Android, 0 console errors.
@@ -413,6 +408,7 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **🟡 Owner action:** make yourself an admin on the hosted project (`npm run admin:set-role -- --email <your email> --role admin`), then review the 10 companies on the score review screen.
 - **In:**
   - Run `job score-companies` for the 10, in the categories P7.19 cleared.
+  - Three v1 scores from P7.18 (Empire, Costco, Mondelez; environment only) still wait in the queue beside the new ones: the owner rejects them first (D-201).
   - The owner approves, edits or rejects each one on `/admin/review/score/<company>`. A session never approves a real score.
   - After the review, on the hosted project: the company pages, and a product page per company, show the rating with its sources and date on web and Android, and a subsidiary shows "Rated as part of". Count the products that now show a rating.
   - Report: approved, edited and rejected per category; the owner's minutes per company; the cost per company (from the run's `company_scored` events: the review screen leaves out a call that was asked again); whatever the screen made hard, as tasks.
@@ -1020,3 +1016,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P7.39 Evidence (c): SBTi climate targets and Competition Bureau findings
 - [x] P7.40 Evidence (e): S-211 reports and US lobbying filings
 - [x] P7.41 🟡 Let BBFAW and Mercy For Animals scores be entered as external ratings
+- [x] P7.42 🟡 Scoring: which record counts when one source has two, and matters named by two sources

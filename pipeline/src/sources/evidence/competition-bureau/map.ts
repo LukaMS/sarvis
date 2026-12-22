@@ -2,7 +2,7 @@
 // and a link; what a release means for a company was read by hand and stands in matters.ts. D-173 allows
 // the headline, the date, the link and our own one-line summary, never the text, so the feed's teasers
 // aren't stored either.
-import type { RecordInputOf } from '@sarvis/core';
+import { type RecordInputOf, SUMMARY_LABEL } from '@sarvis/core';
 
 import { SchemaValidationError } from '../../../errors.ts';
 import { findingCounts } from '../signals.ts';
@@ -11,13 +11,12 @@ import { READ_ON, RELEASES, type Release } from './matters.ts';
 
 export const CB_KEY = 'competition-bureau';
 export const CB_JOB = 'competition-bureau-news';
-export const CB_VERSION = '1.0.0';
+export const CB_VERSION = '1.1.0';
 export const CB_METHOD_VERSION = `${CB_KEY}@${CB_VERSION}`;
 export const CB_FEED =
   'https://api.io.canada.ca/io-server/gc/news/en/v2?dept=competitionbureau&format=json';
 export const CB_NEWS = 'https://www.canada.ca/en/competition-bureau/news/';
 export const ENVELOPE_FORMAT = 'sarvis-competition-bureau/1';
-export const OWN_SUMMARY = "Sarvis's summary of the release:";
 
 export interface FeedEntry {
   title: string;
@@ -158,8 +157,8 @@ export function recordsOf(
       ...prov,
     });
     for (const a of about) {
-      // A finding has no signal here: the scorer marks it lesser or serious, which a set signal would
-      // rule out (RUBRIC §1, D-176). Everything else is context, whatever a model makes of it.
+      // The scorer takes the finding as it was read (RUBRIC §6.3). Everything else is context, whatever a
+      // model makes of it.
       const counts = a.finding !== 'none' && findingCounts(a.finding, date, fetchedAt);
       out.evidence.push({
         document_url_normalized: link,
@@ -168,7 +167,8 @@ export function recordsOf(
         origin: 'independent',
         counted_as: matterOf(release.matter),
         signal: counts ? null : 'C',
-        passages: [title, `${OWN_SUMMARY} ${a.summary}`],
+        finding: counts && a.finding !== 'none' ? a.finding : null,
+        passages: [title, `${SUMMARY_LABEL} ${a.summary}`],
         matched_on: `named in the release: ${a.named}; read by hand on ${READ_ON}`.slice(0, 300),
         ...prov,
       });

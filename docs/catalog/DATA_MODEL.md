@@ -403,7 +403,7 @@ The decision itself is written to the item's own `review_status` (§1.5); the qu
 
 **`rubrics`**: RLS **public**.
 
-`id` uuid · `version` text unique (`v1`) · `categories` jsonb (the 5 D-004 categories with definitions) · `grade_thresholds` jsonb (legacy `scoreToGrade`) · `evidence_rules` text · `doc_url` (`docs/catalog/RUBRIC.md` at a commit) · `approved_by_owner_at` date null · `published_at`.
+`id` uuid · `version` text unique (`v1`, `v2`) · `categories` jsonb (the 5 D-004 categories with definitions) · `grade_thresholds` jsonb (legacy `scoreToGrade`) · `evidence_rules` text · `doc_url` (`docs/catalog/RUBRIC.md` at a commit) · `approved_by_owner_at` date null · `published_at`.
 
 **`company_scores`**: one row per company × category × scoring event. RLS **public** for `approved` rows that aren't superseded (the `published_company_scores` view).
 
@@ -452,7 +452,7 @@ bigint id · `document_id` · `company_id` null · `brand_id` null (check: exact
 
 **`company_evidence`** (P7.33, D-186): which company and rubric category a document is evidence for, with the passages the scorer reads and a citation's quote is checked against. RLS **admin** (read; the service role writes).
 
-bigint id · `document_id` (delete restricted) · `company_id` · `category` (the 5 rated ones) · `origin` (`independent`, `company`; RUBRIC §1) · `counted_as` text (the independent source it counts as, once per category) · `signal` (`G`, `M`, `P`, `C`) null · `passages` text[] (1–5, copied word for word; about 1,000 characters together, at most 4,000) · `matched_on` text (the join key and its value) · +prov (never `ai`). Unique on `(document_id, company_id, category)`. A subsidiary's evidence names the subsidiary.
+bigint id · `document_id` (delete restricted) · `company_id` · `category` (the 5 rated ones) · `origin` (`independent`, `company`; RUBRIC §1) · `counted_as` text (the independent source it counts as, once per category) · `signal` (`G`, `M`, `P`, `C`) null · `finding` (`lesser`, `serious`) null, what a person who read the document found it to be, never beside a signal (P7.42, D-201) · `passages` text[] (1–5, copied word for word; about 1,000 characters together, at most 4,000) · `matched_on` text (the join key and its value) · +prov (never `ai`). Unique on `(document_id, company_id, category)`. A subsidiary's evidence names the subsidiary.
 
 **`article_candidates`** (P7.33, D-186): an article found for a company that the tagging job hasn't decided. RLS **admin** (read; the service role writes). No user read touches it.
 
