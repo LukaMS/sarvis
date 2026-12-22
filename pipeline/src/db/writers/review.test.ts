@@ -10,6 +10,7 @@ import {
   ReviewNotes,
   approveEdges,
   autoApproveIds,
+  scoreEventItem,
   withinOwnerLimit,
 } from './review.ts';
 
@@ -28,6 +29,15 @@ const row = (slug: string, stored: AnyRow | null = null) => ({
   payload: { slug },
   id: slug,
   stored,
+});
+
+it('a scoring event is queued as one company score, on the event (D-178)', () => {
+  expect(scoreEventItem('e1', 'AI ratings')).toEqual({
+    item_type: 'company_score',
+    item_table: 'score_events',
+    item_id: 'e1',
+    reason: 'AI ratings',
+  });
 });
 
 describe('ReviewNotes', () => {

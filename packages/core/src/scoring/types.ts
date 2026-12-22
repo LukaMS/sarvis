@@ -37,6 +37,11 @@ export type EvidenceDocument = {
   source: string;
   /** RUBRIC §1. `company`: anything the company wrote, filed about itself or paid for. */
   origin: 'independent' | 'company';
+  /**
+   * The company the document is about, when it isn't the rated company itself but one it controls
+   * (RUBRIC §1: a subsidiary's conduct counts). Absent for the rated company's own.
+   */
+  about?: string | null;
   title: string;
   publisher?: string | null;
   url: string;
