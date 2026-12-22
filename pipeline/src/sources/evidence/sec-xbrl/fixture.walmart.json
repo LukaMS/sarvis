@@ -1,0 +1,178 @@
+{
+  "tax": {
+    "cik": 104169,
+    "taxonomy": "us-gaap",
+    "tag": "IncomeTaxExpenseBenefit",
+    "label": "Income Tax Expense (Benefit)",
+    "description": "Amount of current income tax expense (benefit) and deferred income tax expense (benefit) pertaining to continuing operations.",
+    "entityName": "Walmart Inc.",
+    "units": {
+      "USD": [
+        {
+          "start": "2022-02-01",
+          "end": "2023-01-31",
+          "val": 5724000000,
+          "accn": "0000104169-25-000021",
+          "fy": 2025,
+          "fp": "FY",
+          "form": "10-K",
+          "filed": "2025-03-14",
+          "frame": "CY2022"
+        },
+        {
+          "start": "2023-02-01",
+          "end": "2024-01-31",
+          "val": 5578000000,
+          "accn": "0000104169-25-000021",
+          "fy": 2025,
+          "fp": "FY",
+          "form": "10-K",
+          "filed": "2025-03-14"
+        },
+        {
+          "start": "2023-02-01",
+          "end": "2024-01-31",
+          "val": 5578000000,
+          "accn": "0000104169-26-000055",
+          "fy": 2026,
+          "fp": "FY",
+          "form": "10-K",
+          "filed": "2026-03-13",
+          "frame": "CY2023"
+        },
+        {
+          "start": "2024-02-01",
+          "end": "2025-01-31",
+          "val": 6152000000,
+          "accn": "0000104169-25-000021",
+          "fy": 2025,
+          "fp": "FY",
+          "form": "10-K",
+          "filed": "2025-03-14"
+        },
+        {
+          "start": "2024-02-01",
+          "end": "2025-01-31",
+          "val": 6152000000,
+          "accn": "0000104169-26-000055",
+          "fy": 2026,
+          "fp": "FY",
+          "form": "10-K",
+          "filed": "2026-03-13",
+          "frame": "CY2024"
+        },
+        {
+          "start": "2025-02-01",
+          "end": "2026-01-31",
+          "val": 7199000000,
+          "accn": "0000104169-26-000055",
+          "fy": 2026,
+          "fp": "FY",
+          "form": "10-K",
+          "filed": "2026-03-13",
+          "frame": "CY2025"
+        },
+        {
+          "start": "2026-08-01",
+          "end": "2026-10-31",
+          "val": 1649000000,
+          "accn": "0000104169-26-000174",
+          "fy": 2027,
+          "fp": "Q3",
+          "form": "10-Q",
+          "filed": "2026-11-30",
+          "frame": "CY2026Q3"
+        }
+      ]
+    }
+  },
+  "pretax": {
+    "cik": 104169,
+    "taxonomy": "us-gaap",
+    "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+    "label": "Income (Loss) from Continuing Operations before Income Taxes, Noncontrolling Interest",
+    "description": "Amount of income (loss) from continuing operations, including income (loss) from equity method investments, before deduction of income tax expense (benefit), and income (loss) attributable to noncontrolling interest.",
+    "entityName": "Walmart Inc.",
+    "units": {
+      "USD": [
+        {
+          "start": "2022-02-01",
+          "end": "2023-01-31",
+          "val": 17016000000,
+          "accn": "0000104169-25-000021",
+          "fy": 2025,
+          "fp": "FY",
+          "form": "10-K",
+          "filed": "2025-03-14",
+          "frame": "CY2022"
+        },
+        {
+          "start": "2023-02-01",
+          "end": "2024-01-31",
+          "val": 21848000000,
+          "accn": "0000104169-25-000021",
+          "fy": 2025,
+          "fp": "FY",
+          "form": "10-K",
+          "filed": "2025-03-14"
+        },
+        {
+          "start": "2023-02-01",
+          "end": "2024-01-31",
+          "val": 21848000000,
+          "accn": "0000104169-26-000055",
+          "fy": 2026,
+          "fp": "FY",
+          "form": "10-K",
+          "filed": "2026-03-13",
+          "frame": "CY2023"
+        },
+        {
+          "start": "2024-02-01",
+          "end": "2025-01-31",
+          "val": 26309000000,
+          "accn": "0000104169-25-000021",
+          "fy": 2025,
+          "fp": "FY",
+          "form": "10-K",
+          "filed": "2025-03-14"
+        },
+        {
+          "start": "2024-02-01",
+          "end": "2025-01-31",
+          "val": 26309000000,
+          "accn": "0000104169-26-000055",
+          "fy": 2026,
+          "fp": "FY",
+          "form": "10-K",
+          "filed": "2026-03-13",
+          "frame": "CY2024"
+        },
+        {
+          "start": "2025-02-01",
+          "end": "2026-01-31",
+          "val": 29469000000,
+          "accn": "0000104169-26-000055",
+          "fy": 2026,
+          "fp": "FY",
+          "form": "10-K",
+          "filed": "2026-03-13",
+          "frame": "CY2025"
+        },
+        {
+          "start": "2026-08-01",
+          "end": "2026-10-31",
+          "val": 6744000000,
+          "accn": "0000104169-26-000174",
+          "fy": 2027,
+          "fp": "Q3",
+          "form": "10-Q",
+          "filed": "2026-11-30",
+          "frame": "CY2026Q3"
+        }
+      ]
+    }
+  },
+  "summary": "<FilingSummary><MyReports><Report instance=\"wmt-20260131.htm\">\n      <IsDefault>false</IsDefault>\n      <HasEmbeddedReports>false</HasEmbeddedReports>\n      <HtmlFileName>R1.htm</HtmlFileName>\n      <LongName>0000001 - Document - Cover Page</LongName>\n      <ReportType>Sheet</ReportType>\n      <Role>http://www.walmart.com/role/CoverPage</Role>\n      <ShortName>Cover Page</ShortName>\n      <MenuCategory>Cover</MenuCategory>\n      <Position>1</Position>\n    </Report><Report instance=\"wmt-20260131.htm\">\n      <IsDefault>false</IsDefault>\n      <HasEmbeddedReports>false</HasEmbeddedReports>\n      <HtmlFileName>R2.htm</HtmlFileName>\n      <LongName>0000002 - Document - Audit Information</LongName>\n      <ReportType>Sheet</ReportType>\n      <Role>http://www.walmart.com/role/AuditInformation</Role>\n      <ShortName>Audit Information</ShortName>\n      <MenuCategory>Cover</MenuCategory>\n      <Position>2</Position>\n    </Report><Report instance=\"wmt-20260131.htm\">\n      <IsDefault>false</IsDefault>\n      <HasEmbeddedReports>false</HasEmbeddedReports>\n      <HtmlFileName>R3.htm</HtmlFileName>\n      <LongName>9952151 - Statement - Consolidated Statements of Income</LongName>\n      <ReportType>Sheet</ReportType>\n      <Role>http://www.walmart.com/role/ConsolidatedStatementsofIncome</Role>\n      <ShortName>Consolidated Statements of Income</ShortName>\n      <MenuCategory>Statements</MenuCategory>\n      <Position>3</Position>\n    </Report><Report instance=\"wmt-20260131.htm\">\n      <IsDefault>false</IsDefault>\n      <HasEmbeddedReports>false</HasEmbeddedReports>\n      <HtmlFileName>R4.htm</HtmlFileName>\n      <LongName>9952152 - Statement - Consolidated Statements of Comprehensive Income</LongName>\n      <ReportType>Sheet</ReportType>\n      <Role>http://www.walmart.com/role/ConsolidatedStatementsofComprehensiveIncome</Role>\n      <ShortName>Consolidated Statements of Comprehensive Income</ShortName>\n      <MenuCategory>Statements</MenuCategory>\n      <Position>4</Position>\n    </Report><Report instance=\"wmt-20260131.htm\">\n      <IsDefault>false</IsDefault>\n      <HasEmbeddedReports>false</HasEmbeddedReports>\n      <HtmlFileName>R5.htm</HtmlFileName>\n      <LongName>9952153 - Statement - Consolidated Balance Sheets</LongName>\n      <ReportType>Sheet</ReportType>\n      <Role>http://www.walmart.com/role/ConsolidatedBalanceSheets</Role>\n      <ShortName>Consolidated Balance Sheets</ShortName>\n      <MenuCategory>Statements</MenuCategory>\n      <Position>5</Position>\n    </Report><Report instance=\"wmt-20260131.htm\">\n      <IsDefault>false</IsDefault>\n      <HasEmbeddedReports>false</HasEmbeddedReports>\n      <HtmlFileName>R6.htm</HtmlFileName>\n      <LongName>9952154 - Statement - Consolidated Statements of Shareholders' Equity</LongName>\n      <ReportType>Sheet</ReportType>\n      <Role>http://www.walmart.com/role/ConsolidatedStatementsofShareholdersEquity</Role>\n      <ShortName>Consolidated Statements of Shareholders' Equity</ShortName>\n      <MenuCategory>Statements</MenuCategory>\n      <Position>6</Position>\n    </Report><Report instance=\"wmt-20260131.htm\">\n      <IsDefault>false</IsDefault>\n      <HasEmbeddedReports>false</HasEmbeddedReports>\n      <HtmlFileName>R7.htm</HtmlFileName>\n      <LongName>9952155 - Statement - Consolidated Statements of Shareholders' Equity (Parenthetical)</LongName>\n      <ReportType>Sheet</ReportType>\n      <Role>http://www.walmart.com/role/ConsolidatedStatementsofShareholdersEquityParenthetical</Role>\n      <ShortName>Consolidated Statements of Shareholders' Equity (Parenthetical)</ShortName>\n      <MenuCategory>Statements</MenuCategory>\n      <Position>7</Position>\n    </Report><Report instance=\"wmt-20260131.htm\">\n      <IsDefault>false</IsDefault>\n      <HasEmbeddedReports>false</HasEmbeddedReports>\n      <HtmlFileName>R8.htm</HtmlFileName>\n      <LongName>9952156 - Statement - Consolidated Statements of Cash Flows</LongName>\n      <ReportType>Sheet</ReportType>\n      <Role>http://www.walmart.com/role/ConsolidatedStatementsofCashFlows</Role>\n      <ShortName>Consolidated Statements of Cash Flows</ShortName>\n      <MenuCategory>Statements</MenuCategory>\n      <Position>8</Position>\n    </Report></MyReports></FilingSummary>",
+  "page": "<DOCUMENT>\n<TYPE>XML\n<SEQUENCE>25\n<FILENAME>R3.htm\n<DESCRIPTION>IDEA: XBRL DOCUMENT\n<TEXT>\n<html>\n<head>\n<title></title>\n<link rel=\"stylesheet\" type=\"text/css\" href=\"include/report.css\">\n<script type=\"text/javascript\" src=\"Show.js\">/* Do Not Remove This Comment */</script><script type=\"text/javascript\">\n\t\t\t\t\t\t\tfunction toggleNextSibling (e) {\n\t\t\t\t\t\t\tif (e.nextSibling.style.display=='none') {\n\t\t\t\t\t\t\te.nextSibling.style.display='block';\n\t\t\t\t\t\t\t} else { e.nextSibling.style.display='none'; }\n\t\t\t\t\t\t\t}</script>\n</head>\n<body>\n<span style=\"display: none;\">v3.25.4</span><table class=\"report\" border=\"0\" cellspacing=\"2\" id=\"id2\">\n<tr>\n<th class=\"tl\" colspan=\"1\" rowspan=\"2\"><div style=\"width: 200px;\"><strong>Consolidated Statements of Income - USD ($)<br> shares in Millions, $ in Millions</strong></div></th>\n<th class=\"th\" colspan=\"3\">12 Months Ended</th>\n</tr>\n<tr>\n<th class=\"th\"><div>Jan. 31, 2026</div></th>\n<th class=\"th\"><div>Jan. 31, 2025</div></th>\n<th class=\"th\"><div>Jan. 31, 2024</div></th>\n</tr>\n<tr class=\"re\">\n<td class=\"pl\" style=\"border-bottom: 0px;\" valign=\"top\"><a class=\"a\" href=\"javascript:void(0);\" onclick=\"Show.showAR( this, 'defref_us-gaap_RevenuesAbstract', window );\"><strong>Revenues:</strong></a></td>\n<td class=\"text\">&#160;<span></span>\n</td>\n<td class=\"text\">&#160;<span></span>\n</td>\n<td class=\"text\">&#160;<span></span>\n</td>\n</tr>\n<tr class=\"ro\">\n<td class=\"pl\" style=\"border-bottom: 0px;\" valign=\"top\"><a class=\"a\" href=\"javascript:void(0);\" onclick=\"Show.showAR( this, 'defref_us-gaap_RevenueFromContractWithCustomerExcludingAssessedTax', window );\">Net sales</a></td>\n<td class=\"nump\">$ 706,413<span></span>\n</td>\n<td class=\"nump\">$ 674,538<span></span>\n</td>\n<td class=\"nump\">$ 642,637<span></span>\n</td>\n</tr>\n<tr class=\"re\">\n<td class=\"pl\" style=\"border-bottom: 0px;\" valign=\"top\"><a class=\"a\" href=\"javascript:void(0);\" onclick=\"Show.showAR( this, 'defref_us-gaap_OtherIncome', window );\">Membership and other income</a></td>\n<td class=\"nump\">6,750<span></span>\n</td>\n<td class=\"nump\">6,447<span></span>\n</td>\n<td class=\"nump\">5,488<span></span>\n</td>\n</tr>\n<tr class=\"rou\">\n<td class=\"pl\" style=\"border-bottom: 0px;\" valign=\"top\"><a class=\"a\" href=\"javascript:void(0);\" onclick=\"Show.showAR( this, 'defref_us-gaap_Revenues', window );\">Total revenues</a></td>\n<td class=\"nump\">713,163<span></span>\n</td>\n<td class=\"nump\">680,985<span></span>\n</td>\n<td class=\"nump\">648,125<span></span>\n</td>\n</tr>\n<tr class=\"re\">\n<td class=\"pl\" style=\"border-bottom: 0px;\" valign=\"top\"><a class=\"a\" href=\"javascript:void(0);\" onclick=\"Show.showAR( this, 'defref_us-gaap_CostsAndExpensesAbstract', window );\"><strong>Costs and expenses:</strong></a></td>\n<td class=\"text\">&#160;<span></span>\n</td>\n<td class=\"text\">&#160;<span></span>\n</td>\n<td class=\"text\">&#160;<span></span>\n</td>\n</tr>\n<tr class=\"ro\">\n<td class=\"pl\" style=\"border-bottom: 0px;\" valign=\"top\"><a class=\"a\" href=\"javascript:void(0);\" onclick=\"Show.showAR( this, 'defref_us-gaap_CostOfRevenue', window );\">Cost of sales</a></td>\n<td class=\"nump\">535,395<span></span>\n</td>\n<td class=\"nump\">511,753<span></span>\n</td>\n<td class=\"nump\">490,142<span></span>\n</td>\n</tr>\n<tr class=\"re\">\n<td class=\"pl\" style=\"border-bottom: 0px;\" valign=\"top\"><a class=\"a\" href=\"javascript:void(0);\" onclick=\"Show.showAR( this, 'defref_us-gaap_SellingGeneralAndAdministrativeExpense', window );\">Operating, selling, general and administrative expenses</a></td>\n<td class=\"nump\">147,943<span></span>\n</td>\n<td class=\"nump\">139,884<span></span>\n</td>\n<td class=\"nump\">130,971<span></span>\n</td>\n</tr>\n<tr class=\"rou\">\n<td class=\"pl\" style=\"border-bottom: 0px;\" valign=\"top\"><a class=\"a\" href=\"javascript:void(0);\" onclick=\"Show.showAR( this, 'defref_us-gaap_OperatingIncomeLoss', window );\">Operating income</a></td>\n<td class=\"nump\">29,825<span></span>\n</td>\n<td class=\"nump\">29,348<span></span>\n</td>\n<td class=\"nump\">27,012<span></span>\n</td>\n</tr>\n<tr class=\"re\">\n<td class=\"pl\" style=\"border-bottom: 0px;\" valign=\"top\"><a class=\"a\" href=\"javascript:void(0);\" onclick=\"Show.showAR( this, 'defref_us-gaap_InterestIncomeExpenseNetAbstract', window );\"><strong>Interest:</strong></a></td>\n<td class=\"text\">&#160;<span></span>\n</td>\n<td class=\"text\">&#160;<span></span>\n</td>\n<td class=\"text\">&#160;<span></span>\n</td>\n</tr>\n<tr class=\"ro\">\n<td class=\"pl\" style=\"border-bottom: 0px;\" valign=\"top\"><a class=\"a\" href=\"javascript:void(0);\" onclick=\"Show.showAR( this, 'defref_us-gaap_InterestExpenseDebt', window );\">Debt</a></td>\n<td class=\"nump\">2,318<span></span>\n</td>\n<td class=\"nump\">2,249<span></span>\n</td>\n<td class=\"nump\">2,259<span></span>\n</td>\n</tr>\n<tr class=\"re\">\n<td class=\"pl custom\" style=\"border-bottom: 0px;\" valign=\"top\"><a class=\"a\" href=\"javascript:void(0);\" onclick=\"Show.showAR( this, 'defref_wmt_FinanceLeaseAndFinancingObligationInterestExpense', window );\">Finance lease</a></td>\n<td class=\"nump\">481<span></span>\n</td>\n<td class=\"nump\">479<span></span>\n</td>\n<td class=\"nump\">424<span></span>\n</td>\n</tr>\n<tr class=\"ro\">\n<td class=\"pl\" style=\"border-bottom: 0px;\" valign=\"top\"><a class=\"a\" href=\"javascript:void(0);\" onclick=\"Show.showAR( this, 'defref_us-gaap_InvestmentIncomeInterest', window );\">Interest income</a></td>\n<td class=\"num\">(368)<span></span>\n</td>\n<td class=\"num\">(483)<span></span>\n</td>\n<td class=\"num\">(546)<span></span>\n</td>\n</tr>\n<tr class=\"reu\">\n<td class=\"pl\" style=\"border-bottom: 0px;\" valign=\"top\"><a class=\"a\" href=\"javascript:void(0);\" onclick=\"Show.showAR( this, 'defref_us-gaap_InterestIncomeExpenseNonoperatingNet', window );\">Interest, net</a></td>\n<td class=\"nump\">2,431<span></span>\n</td>\n<td class=\"nump\">2,245<span></span>\n</td>\n<td class=\"nump\">2,137<span></span>\n</td>\n</tr>\n<tr class=\"ro\">\n<td class=\"pl\" style=\"border-bottom: 0px;\" valign=\"top\"><a class=\"a\" href=\"javascript:void(0);\" onclick=\"Show.showAR( this, 'defref_us-gaap_NonoperatingIncomeExpense', window );\">Other (gains) and losses</a></td>\n<td class=\"num\">(2,075)<span></span>\n</td>\n<td class=\"nump\">794<span></span>\n</td>\n<td class=\"nump\">3,027<span></span>\n</td>\n</tr>\n<tr class=\"reu\">\n<td class=\"pl\" style=\"border-bottom: 0px;\" valign=\"top\"><a class=\"a\" href=\"javascript:void(0);\" onclick=\"Show.showAR( this, 'defref_us-gaap_IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest', window );\">Income before income taxes</a></td>\n<td class=\"nump\">29,469<span></span>\n</td>\n<td class=\"nump\">26,309<span></span>\n</td>\n<td class=\"nump\">21,848<span></span>\n</td>\n</tr>\n<tr class=\"ro\">\n<td class=\"pl\" style=\"border-bottom: 0px;\" valign=\"top\"><a class=\"a\" href=\"javascript:void(0);\" onclick=\"Show.showAR( this, 'defref_us-gaap_IncomeTaxExpenseBenefit', window );\">Provision for income taxes</a></td>\n<td class=\"nump\">7,199<span></span>\n</td>\n<td class=\"nump\">6,152<span></span>\n</td>\n<td class=\"nump\">5,578<span></span>\n</td>\n</tr>\n<tr class=\"reu\">\n<td class=\"pl\" style=\"border-bottom: 0px;\" valign=\"top\"><a class=\"a\" href=\"javascript:void(0);\" onclick=\"Show.showAR( this, 'defref_us-gaap_ProfitLoss', window );\">Consolidated net income</a></td>\n<td class=\"nump\">22,270<span></span>\n</td>\n<td class=\"nump\">20,157<span></span>\n</td>\n<td class=\"nump\">16,270<span></span>\n</td>\n</tr>\n<tr class=\"ro\">\n<td class=\"pl\" style=\"border-bottom: 0px;\" valign=\"top\"><a class=\"a\" href=\"javascript:void(0);\" onclick=\"Show.showAR( this, 'defref_us-gaap_NetIncomeLossAttributableToNoncontrollingInterest', window );\">Consolidated net income attributable to noncontrolling interest</a></td>\n<td class=\"num\">(377)<span></span>\n</td>\n<td class=\"num\">(721)<span></span>\n</td>\n<td class=\"num\">(759)<span></span>\n</td>\n</tr>\n<tr class=\"re\">\n<td class=\"pl\" style=\"border-bottom: 0px;\" valign=\"top\"><a class=\"a\" href=\"javascript:void(0);\" onclick=\"Show.showAR( this, 'defref_us-gaap_NetIncomeLoss', window );\">Consolidated net income attributable to Walmart</a></td>\n<td class=\"nump\">$ 21,893<span></span>\n</td>\n<td class=\"nump\">$ 19,436<span></span>\n</td>\n<td class=\"nump\">$ 15,511<span></span>\n</td>\n</tr>\n<tr class=\"ro\">\n<td class=\"pl\" style=\"border-bottom: 0px;\" valign=\"top\"><a class=\"a\" href=\"javascript:void(0);\" onclick=\"Show.showAR( this, 'defref_us-gaap_EarningsPerShareBasicAbstract', window );\"><strong>Net income per common share:</strong></a></td>\n<td class=\"text\">&#160;<span></span>\n</td>\n<td class=\"text\">&#160;<span></span>\n</td>\n<td class=\"text\">&#160;<span></span>\n</td>\n</tr>\n<tr class=\"re\">\n<td class=\"pl\" style=\"border-bottom: 0px;\" valign=\"top\"><a class=\"a\" href=\"javascript:void(0);\" onclick=\"Show.showAR( this, 'defref_us-gaap_EarningsPerShareBasic', window );\">Basic net income per common share attributable to Walmart (in USD per share)</a></td>\n<td class=\"nump\">$ 2.74<span></span>\n</td>\n<td class=\"nump\">$ 2.42<span></span>\n</td>\n<td class=\"nump\">$ 1.92<span></span>\n</td>\n</tr>\n<tr class=\"ro\">\n<td class=\"pl\" style=\"border-bottom: 0px;\" valign=\"top\"><a class=\"a\" href=\"javascript:void(0);\" onclick=\"Show.showAR( this, 'defref_us-gaap_EarningsPerShareDiluted', window );\">Diluted net income per common share attributable to Walmart (in USD per share)</a></td>\n<td class=\"nump\">$ 2.73<span></span>\n</td>\n<td class=\"nump\">$ 2.41<span></span>\n</td>\n<td class=\"nump\">$ 1.91<span></span>\n</td>\n</tr>\n<tr class=\"re\">\n<td class=\"pl\" style=\"border-bottom: 0px;\" valign=\"top\"><a class=\"a\" href=\"javascript:void(0);\" onclick=\"Show.showAR( this, 'defref_us-gaap_WeightedAverageNumberOfSharesOutstandingAbstract', window );\"><strong>Weighted-average common shares outstanding:</strong></a></td>\n<td class=\"text\">&#160;<span></span>\n</td>\n<td class=\"text\">&#160;<span></span>\n</td>\n<td class=\"text\">&#160;<span></span>\n</td>\n</tr>\n<tr class=\"ro\">\n<td class=\"pl\" style=\"border-bottom: 0px;\" valign=\"top\"><a class=\"a\" href=\"javascript:void(0);\" onclick=\"Show.showAR( this, 'defref_us-gaap_WeightedAverageNumberOfSharesOutstandingBasic', window );\">Basic (in shares)</a></td>\n<td class=\"nump\">7,983<span></span>\n</td>\n<td class=\"nump\">8,041<span></span>\n</td>\n<td class=\"nump\">8,077<span></span>\n</td>\n</tr>\n<tr class=\"re\">\n<td class=\"pl\" style=\"border-bottom: 0px;\" valign=\"top\"><a class=\"a\" href=\"javascript:void(0);\" onclick=\"Show.showAR( this, 'defref_us-gaap_WeightedAverageNumberOfDilutedSharesOutstanding', window );\">Diluted (in shares)</a></td>\n<td class=\"nump\">8,022<span></span>\n</td>\n<td class=\"nump\">8,081<span></span>\n</td>\n<td class=\"nump\">8,108<span></span>\n</td>\n</tr>\n<tr class=\"ro\">\n<td class=\"pl\" style=\"border-bottom: 0px;\" valign=\"top\"><a class=\"a\" href=\"javascript:void(0);\" onclick=\"Show.showAR( this, 'defref_us-gaap_CommonStockDividendsPerShareDeclared', window );\">Dividends declared per common share (in USD per share)</a></td>\n<td class=\"nump\">$ 0.94<span></span>\n</td>\n<td class=\"nump\">$ 0.83<span></span>\n</td>\n<td class=\"nump\">$ 0.76<span></span>\n</td>\n</tr>\n</table>\n</body>\n</html>\n</TEXT>\n</DOCUMENT>\n"
+}
