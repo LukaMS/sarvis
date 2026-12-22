@@ -451,12 +451,13 @@ export async function loadCatalogFacts(
       owners.set(o.brand_id, { company: o.company_id as string, brand: o.brand_slug as string });
   }
 
-  // A filing names its company by the CIK in its URL (/edgar/data/{cik}/).
+  // A filing names its company by the CIK in its URL (/edgar/data/{cik}/). The Exhibit 21 import stores a
+  // filing under its index page; the pages the SEC evidence sources cite are not its exhibits.
   const byCik = new Map(companies.filter((c) => c.cik).map((c) => [Number(c.cik), c.id]));
   const ours = (
     await selectIn(db, 'documents', `${DOCUMENT_COLUMNS}, url`, 'kind', ['sec_filing'])
   ).flatMap((d) => {
-    const cik = Number(/\/edgar\/data\/(\d+)\//.exec(d.url as string)?.[1]);
+    const cik = Number(/\/edgar\/data\/(\d+)\/.*-index\.htm$/.exec(d.url as string)?.[1]);
     const company = byCik.get(cik);
     return company ? [{ company, document: d }] : [];
   });

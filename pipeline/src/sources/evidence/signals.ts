@@ -16,3 +16,23 @@ export function editionCounts(publishedOn: string, at: string): boolean {
   last.setUTCFullYear(last.getUTCFullYear() + BENCHMARK_WINDOW_YEARS);
   return Date.parse(at) <= last.getTime();
 }
+
+/** The fiscal years a tax rate is taken over (RUBRIC §3.5: one year's rate is context). */
+export const TAX_YEARS = 3;
+
+/**
+ * Effective tax rate over the latest three fiscal years (§3.5): G at 15% or more, M from 10%, P below.
+ * Context when there are fewer years, or when the years together made no profit.
+ */
+export function taxRateSignal(years: readonly { tax: number; pretax: number }[]): {
+  signal: Signal;
+  /** Total tax over total pre-tax income, or null when that income is zero or less. */
+  rate: number | null;
+} {
+  const tax = years.reduce((n, y) => n + y.tax, 0);
+  const pretax = years.reduce((n, y) => n + y.pretax, 0);
+  const rate = pretax > 0 ? tax / pretax : null;
+  if (rate === null || years.length < TAX_YEARS) return { signal: 'C', rate };
+  if (rate >= 0.15) return { signal: 'G', rate };
+  return { signal: rate >= 0.1 ? 'M' : 'P', rate };
+}
