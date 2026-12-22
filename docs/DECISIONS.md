@@ -1773,3 +1773,12 @@ Migrations `evidence_and_candidates`, `ai_purpose_classify_category` and `eviden
 ## D-196 AI category replies aren't stored — Accepted (P7.28)
 
 A Luna reply is about 27 kB gzipped, mostly encrypted reasoning that nothing can read back; the full run would have added about 50 MB to Storage for 13 months. A category isn't review evidence, and `ai_calls` still logs model, prompt version, tokens and cost for every call. So `categorize-ai` passes `storeResponses: false`. Cost of the choice: a verdict can't be re-read later; asking again is the only way. Scoring and tagging keep their retention. No run on the hosted project stored a reply for this task.
+
+## D-197 The dashboard's follow-up tasks run inside Phase 7; two evidence tasks are parked — Accepted (owner, 2026-12-22)
+
+The 13 tasks sessions had added through the Control Center sat at the end of `PLAN.md` with no order, after tasks that need them. They are now P7.38 to P7.50, placed where they run, with Deps.
+
+- **Before the gold set (P7.19):** P7.39 to P7.42. New evidence changes what a score is made from, so hand ratings given first would have to be repeated; the counting rule (P7.42) is settled before it is measured.
+- **Before the article rule (P7.26):** P7.43 to P7.45. **Before the rest of the list (P7.22):** P7.46 to P7.48.
+- **They run alone** (`Parallel: no`). Most share the evidence folder or the shared documents and build on each other's code; a group would need a merge task for little time saved.
+- **Parked:** P7.49 (GHGRP and NPRI) and P7.50 (Ontario OHS, UK statements). Both are context only in RUBRIC v1. All 26 companies with an environment signal already have a second document, so P7.49 changes no rating today. They come back if a rubric version gives them a signal, or a category lacks a second document they could be.

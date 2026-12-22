@@ -10,6 +10,17 @@ Newest entry first.
 
 ---
 
+## 2026-12-22 — Plan: the 13 dashboard tasks put in order (no code)
+
+The tasks under "Added via Control Center" are now P7.38 to P7.50 in Phase 7, with their full text, Deps and Files (D-197). P7.19 waits for P7.39 to P7.42, P7.26 for P7.44 and P7.45 (which needs P7.43), P7.22 for P7.46 to P7.48. P7.49 and P7.50 are parked.
+
+- **P7.45 is paused until 2026-12-28** (a date, not an answer). P7.26, P7.36 and P7.20 wait behind it.
+- **P7.41 needs the owner:** entering the animal welfare scores by hand, as an admin on the hosted project.
+
+**Next:** P7.38.
+
+---
+
 ## 2026-12-22 — P7.35 Merge: evidence sources, scoring job, tagging job, AI categories (done)
 
 **Merged:** P7.17, P7.18, P7.25 and P7.28. One conflict, in `not-built.test.ts` (each job took out its own placeholder line; both are gone). No new migration; the hosted project's match the files. The notes are in the shared documents (D-193 to D-196) and deleted.
