@@ -117,14 +117,27 @@ export class RunLockedError extends ConfigurationError {
   }
 }
 
-/** robots.txt disallows the path for our User-Agent. Thrown before any request is made. */
+/**
+ * robots.txt disallows the path for our User-Agent, or couldn't be read, which counts as a disallow
+ * (`unreachable`). Thrown before any request to the path is made.
+ */
 export class RobotsDisallowedError extends CatalogError {
   readonly url: string;
+  /** True when robots.txt gave no answer (5xx or a network error), so nobody has disallowed the path. */
+  readonly unreachable: boolean;
 
-  constructor(url: string) {
-    super('robots_disallowed', `robots.txt disallows ${url}`, { retryable: false });
+  constructor(url: string, options?: { unreachable?: boolean }) {
+    const unreachable = options?.unreachable ?? false;
+    super(
+      'robots_disallowed',
+      unreachable
+        ? `robots.txt unreachable, so not fetched: ${url}`
+        : `robots.txt disallows ${url}`,
+      { retryable: false },
+    );
     this.name = 'RobotsDisallowedError';
     this.url = url;
+    this.unreachable = unreachable;
   }
 }
 

@@ -3699,3 +3699,17 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - **Model:** opus
 - **Verification:** SQL tests; a unit test; the form on web (screenshot, 0 console errors); after the approvals, SCORING_LIST's animal welfare column.
 - **Done (2026-12-22):** table `company_statements`, its form and its evidence (D-202); 10 of the 12 pages entered and approved by the owner in one answer. 24 companies can now be rated on animal welfare. Conagra and Recipe Unlimited refuse automated readers and wait for the owner (PROGRESS.md, "Waiting on Luka").
+
+### P7.43 GDELT: a dropped connection to robots.txt shouldn't end the run
+- **Slice:** articles.
+- **Goal:** one failed robots.txt request doesn't fail a whole GDELT run.
+- **Deps:** P7.23, P7.35.
+- **Origin:** found in P7.34 (2026-12-22).
+- **In:**
+  - `run gdelt` waits out 429s and failed connections on its own questions (`ask` in `pipeline/src/sources/gdelt/index.ts`), but the first request also fetches robots.txt. When that connection times out, the client treats the host as disallowed and the run fails at once with `robots_disallowed` ("robots.txt unreachable"). It happened twice in a row on 2026-12-22, seconds after other requests had worked.
+  - When robots.txt was unreachable (not when it was read and disallows), wait and try again with the same waits, then stop as today. Never fetch without a readable robots.txt answer (a 404 counts as readable). Check that the client doesn't keep the failed answer cached for the retry.
+- **Files:** `pipeline/src/sources/gdelt/`, `pipeline/src/http/`, `docs/`.
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** unit tests (robots.txt unreachable once, then readable: the run goes on; unreachable every time: it stops with no question sent; a real disallow: stops at once); `check:gdelt`; typecheck, lint.
+- **Done (2026-12-22):** `RobotsDisallowedError.unreachable` tells a missing answer from a disallow; the request option `recheckRobots` asks again, and only `run gdelt` uses it (D-043).

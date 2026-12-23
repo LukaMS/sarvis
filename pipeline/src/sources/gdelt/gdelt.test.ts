@@ -4,10 +4,10 @@
 import { readFileSync } from 'node:fs';
 
 import { type RecordKind, validateBatch } from '@sarvis/core';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { NetworkError, SourceBlockedError } from '../../errors.ts';
-import type { HttpClient, HttpResponse } from '../../http/client.ts';
+import { type HttpClient, type HttpResponse, createHttpClient } from '../../http/client.ts';
 import { createLogger } from '../../log.ts';
 import { type RecordWriter, type RunOptions, runSource } from '../../runs/driver.ts';
 import { createMemoryRunStore } from '../../runs/store.ts';
@@ -345,7 +345,12 @@ describe('gdelt: a run', () => {
 
   async function run(
     opts: Partial<RunOptions> = {},
-    o: { busy?: number; partial?: boolean; reads?: Partial<GdeltReads> } = {},
+    o: {
+      busy?: number;
+      partial?: boolean;
+      reads?: Partial<GdeltReads>;
+      http?: HttpClient;
+    } = {},
   ) {
     const urls: URL[] = [];
     let busy = o.busy ?? 0;
@@ -412,7 +417,7 @@ describe('gdelt: a run', () => {
         }),
         writer: writerOf('document'),
         writerFor: writerOf,
-        http,
+        http: o.http ?? http,
         log: silent,
       },
     );
@@ -477,5 +482,53 @@ describe('gdelt: a run', () => {
     const stopped = await run({}, { busy: 99 });
     expect(stopped.result.status).toBe('failed');
     expect(stopped.written).toEqual([]);
+  });
+
+  describe('robots.txt, through the real client', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    /** A sample of one company; `robots` is what each robots.txt request gets, the last one repeated. */
+    async function withRobots(robots: (Response | 'dropped')[]) {
+      const sent: string[] = [];
+      vi.stubGlobal('fetch', async (input: URL) => {
+        const url = new URL(input);
+        sent.push(url.pathname);
+        if (url.pathname === '/robots.txt') {
+          const next = robots.length > 1 ? robots.shift() : robots[0];
+          if (next instanceof Response) return next.clone();
+          throw new DOMException('timed out', 'TimeoutError');
+        }
+        return Response.json(
+          url.searchParams.get('mode') === 'TimelineVolRaw'
+            ? wholeCoverage(url.searchParams.get('startdatetime') ?? '')
+            : { articles: [article(1)] },
+        );
+      });
+      const http = createHttpClient({ cache: null, log: silent });
+      const { result, written } = await run({ mode: 'sample', sampleSize: 1 }, { http });
+      return { result, written, sent };
+    }
+    const QUESTION = '/api/v2/doc/doc';
+
+    it('waits and asks again when it was unreachable, then goes on', async () => {
+      const { result, sent } = await withRobots(['dropped', new Response(null, { status: 404 })]);
+      expect(result.status).toBe('completed');
+      expect(sent).toEqual(['/robots.txt', '/robots.txt', QUESTION, QUESTION]);
+    }, 20_000);
+
+    it('stops without a question when it stays unreachable', async () => {
+      const { result, written, sent } = await withRobots(['dropped']);
+      expect(result.status).toBe('failed');
+      expect(result.errorSummary).toContain('robots.txt unreachable');
+      expect(sent).toEqual(['/robots.txt', '/robots.txt', '/robots.txt']);
+      expect(written).toEqual([]);
+    }, 20_000);
+
+    it('stops at once when it disallows the path', async () => {
+      const { result, sent } = await withRobots([new Response('User-agent: *\nDisallow: /api/')]);
+      expect(result.status).toBe('failed');
+      expect(result.errorSummary).toContain('robots.txt disallows');
+      expect(sent).toEqual(['/robots.txt']);
+    }, 20_000);
   });
 });
