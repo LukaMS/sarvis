@@ -36,6 +36,8 @@ let hits: Hit[] = [];
  */
 let sends: { host: string; path: string; at: number }[] = [];
 let robotsTxt: string | null = 'User-agent: *\nDisallow: /private\n';
+/** How many robots.txt requests lose their connection before one is answered. */
+let robotsDrops = 0;
 const routes = new Map<string, Handler>();
 let cacheDir: string;
 
@@ -48,6 +50,10 @@ beforeAll(async () => {
     const path = req.url ?? '/';
     hits.push({ host: req.headers.host ?? '', path, at: Date.now(), headers: req.headers });
     if (path === '/robots.txt') {
+      if (robotsDrops-- > 0) {
+        req.socket.destroy();
+        return;
+      }
       if (robotsTxt === null) res.writeHead(404).end();
       else res.writeHead(200, { 'content-type': 'text/plain' }).end(robotsTxt);
       return;
@@ -81,6 +87,7 @@ beforeEach(() => {
   hits = [];
   sends = [];
   robotsTxt = 'User-agent: *\nDisallow: /private\n';
+  robotsDrops = 0;
   routes.clear();
 });
 
@@ -295,6 +302,32 @@ describe('robots.txt', () => {
     await http.get(at('127.0.0.1', '/two'));
     expect(hitsTo('/robots.txt')).toHaveLength(1);
     expect(hitsTo('/one')[0]!.headers['user-agent']).toMatch(/^Sarvis\/\S+ \(\+https:\/\//);
+  }, 20_000);
+
+  it('asks again for an unreachable robots.txt only when the request says so', async () => {
+    robotsDrops = 1;
+    const http = client();
+    const url = at('127.0.0.1', '/again');
+    const refused = { name: 'RobotsDisallowedError', unreachable: true };
+    await expect(http.get(url)).rejects.toMatchObject(refused);
+    await expect(http.get(url)).rejects.toMatchObject(refused);
+    expect([hitsTo('/robots.txt').length, hitsTo('/again').length]).toEqual([1, 0]);
+    await expect(http.request({ url, recheckRobots: true })).resolves.toMatchObject({
+      status: 200,
+    });
+    expect([hitsTo('/robots.txt').length, hitsTo('/again').length]).toEqual([2, 1]);
+  }, 20_000);
+
+  it('does not ask again for a robots.txt it has read', async () => {
+    const http = client();
+    const req = { url: at('127.0.0.1', '/private/1'), recheckRobots: true };
+    for (let i = 0; i < 2; i++) {
+      await expect(http.request(req)).rejects.toMatchObject({
+        name: 'RobotsDisallowedError',
+        unreachable: false,
+      });
+    }
+    expect([hitsTo('/robots.txt').length, hitsTo('/private/1').length]).toEqual([1, 0]);
   }, 20_000);
 
   it('allows everything when robots.txt is missing (404)', async () => {

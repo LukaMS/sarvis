@@ -80,6 +80,11 @@ export interface HttpRequest {
   body?: string;
   /** Overrides the client's TTL for this request; 0 always revalidates. */
   cacheTtlMs?: number;
+  /**
+   * Ask again for a robots.txt that was unreachable earlier in this run. Without it the host stays
+   * disallowed for the whole run (D-043). For a source that waits before it tries again.
+   */
+  recheckRobots?: boolean;
 }
 
 export interface HttpResponse {
@@ -248,8 +253,13 @@ export function createHttpClient(options: HttpClientOptions = {}): HttpClient {
     }
   }
 
-  function robotsFor(url: URL): Promise<RobotsPolicy> {
+  async function robotsFor(url: URL, recheck: boolean): Promise<RobotsPolicy> {
     let policy = robots.get(url.origin);
+    if (policy && recheck && (await policy).unreachable) {
+      // A concurrent caller may have asked again already; then this one shares its answer.
+      if (robots.get(url.origin) === policy) robots.delete(url.origin);
+      policy = robots.get(url.origin);
+    }
     if (!policy) {
       policy = fetchRobots(new URL('/robots.txt', url.origin));
       robots.set(url.origin, policy);
@@ -286,7 +296,7 @@ export function createHttpClient(options: HttpClientOptions = {}): HttpClient {
   async function open(
     target: URL,
     init: RequestInit,
-    state: { retryAfterUsed: boolean },
+    state: { retryAfterUsed: boolean; recheckRobots?: boolean },
     idle?: IdleTimer,
     hops = 0,
   ): Promise<{ target: URL; res: Response; fields: Record<string, unknown> }> {
@@ -294,9 +304,9 @@ export function createHttpClient(options: HttpClientOptions = {}): HttpClient {
     if (isExempt(target)) {
       noteExemption(target);
     } else {
-      const policy = await robotsFor(target);
+      const policy = await robotsFor(target, state.recheckRobots ?? false);
       if (!policy.isAllowed(target.pathname + target.search)) {
-        throw new RobotsDisallowedError(target.href);
+        throw new RobotsDisallowedError(target.href, { unreachable: policy.unreachable });
       }
       crawlDelayMs = policy.crawlDelayMs;
     }
@@ -370,7 +380,7 @@ export function createHttpClient(options: HttpClientOptions = {}): HttpClient {
     if (method === 'GET' && cached?.headers['last-modified']) {
       headers['if-modified-since'] = cached.headers['last-modified'];
     }
-    const state = { retryAfterUsed: false };
+    const state = { retryAfterUsed: false, recheckRobots: req.recheckRobots };
 
     return withRetry(async () => {
       const { target, res, fields } = await open(url, { method, headers, body: req.body }, state);

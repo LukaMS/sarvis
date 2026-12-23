@@ -13,6 +13,22 @@ Newest entry first.
 
 ---
 
+## 2026-12-22 — P7.43 GDELT waits when robots.txt can't be reached (done)
+
+- **A dropped connection to robots.txt no longer ends the run.** `run gdelt` waits and asks again, with the same waits as for its questions (about 9 minutes in all), then stops as before. No question is sent until robots.txt has answered; a real disallow still stops the run at once.
+- **The client did keep the failed answer** for the whole run, so waiting alone wouldn't have helped. A request can now ask for robots.txt again (`recheckRobots`, D-043). Only GDELT does; every other source behaves as before.
+- The error now says "robots.txt unreachable" when nobody disallowed anything.
+
+**Verified**
+- `npm test`: 2,265 pass, 5 of them new: dropped once, then the run goes on; dropped every time, 3 robots.txt requests and no question; a disallow, 1 request; and two on the client. `check:gdelt` passes. Typecheck is clean; ESLint is clean without the gitignored `.cache/`.
+- Not run against GDELT itself: a dropped connection can't be asked for. Its robots.txt answered 404 three times out of three, after about 9 seconds each.
+
+**To know:** a 429 for robots.txt still counts as "no restrictions", like any 4xx (D-043). GDELT has not been seen to do that.
+
+**Next:** P7.54.
+
+---
+
 ## 2026-12-22 — P7.52 A company's own animal welfare page as the second document (done)
 
 **Your answer:** quote one sentence per company with a link, and all 10 prepared entries are approved (D-202).

@@ -20,6 +20,7 @@ import { getServiceClient } from '../../db/client.ts';
 import { selectIn } from '../../db/query.ts';
 import {
   DatabaseError,
+  RobotsDisallowedError,
   SourceBlockedError,
   SourceResponseError,
   classifyError,
@@ -85,8 +86,9 @@ const READY = [
 ];
 const JSON_TYPE = 'application/json';
 /**
- * Waits after a 429 or a failed connection, in turn; the next one stops the run (SourceBlockedError). GDELT asks for 5 seconds between
- * requests, but on a busy day (2026-12-21) it refused about 6 in 7 however far apart they were.
+ * Waits after a 429 or a failed connection, robots.txt's included, in turn; the next one stops the run.
+ * GDELT asks for 5 seconds between requests, but on a busy day (2026-12-21) it refused about 6 in 7 however
+ * far apart they were.
  */
 const BUSY_WAITS_MS = [10_000, 20_000, 40_000, ...Array<number>(8).fill(60_000)];
 /** Companies per summary event: a run keeps 50 events. */
@@ -207,13 +209,22 @@ export function createGdeltSource(options: GdeltSourceOptions = {}): Source<'doc
   ): Promise<HttpResponse> {
     for (let attempt = 0; ; attempt++) {
       try {
-        return await ctx.http.request({ url, headers: { accept: JSON_TYPE }, cacheTtlMs });
+        return await ctx.http.request({
+          url,
+          headers: { accept: JSON_TYPE },
+          cacheTtlMs,
+          recheckRobots: true,
+        });
       } catch (err) {
         const waitMs = busyWaits[attempt];
         const refused = err instanceof SourceBlockedError && err.status === 429;
+        // The question wasn't sent: it never is without an answer for robots.txt. A real disallow stops here.
+        const noRobots = err instanceof RobotsDisallowedError && err.unreachable;
         // Overloaded, it also takes too long to accept a connection, which the client has retried by now.
-        if (waitMs === undefined || !(refused || classifyError(err).retryable)) throw err;
-        ctx.log.warn(`GDELT is busy (${refused ? '429' : 'no answer'}); waiting.`, {
+        if (waitMs === undefined || !(refused || noRobots || classifyError(err).retryable))
+          throw err;
+        const why = refused ? '429' : noRobots ? 'no answer for robots.txt' : 'no answer';
+        ctx.log.warn(`GDELT is busy (${why}); waiting.`, {
           attempt: attempt + 1,
           waitMs,
         });
