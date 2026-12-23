@@ -271,7 +271,7 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Model:** opus
 - **Verification:** a unit or SQL test; the two documents have a date on the hosted project; the evidence set of Empire's animal welfare gives 0.80 by the rule.
 
-### [ ] P7.19 🟡 Score gold set: the owner's ratings, two runs, agreement
+### [x] P7.19 🟡 Score gold set: the owner's ratings, two runs, agreement
 - **Slice:** scoring.
 - **Goal:** know how far the scorer agrees with a person and with itself, per category, before any score is published.
 - **Deps:** P7.17, P7.18, P7.35, P7.39, P7.40, P7.41, P7.42, P7.54, P6.16.
