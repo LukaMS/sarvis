@@ -5,6 +5,7 @@ import { type CapLink, MAX_LINKS_PER_SUBJECT, decidedByPerson, linksOverCap } fr
 const link = (id: number, over: Partial<CapLink> = {}): CapLink => ({
   id,
   relevance: 0.6,
+  stance: 'neutral',
   publishedAt: '2026-12-01T00:00:00Z',
   reviewStatus: 'pending',
   decisionMethod: null,
@@ -30,6 +31,26 @@ describe('linksOverCap', () => {
     ];
     expect(linksOverCap(links, 0)).toEqual([1, 5, 2, 3, 4]);
     expect(linksOverCap(links, 3)).toEqual([3, 4]);
+  });
+
+  it('keeps good and bad links before neutral ones, however relevant or new those are', () => {
+    const old = { relevance: 0.6, publishedAt: '2020-01-01T00:00:00Z' };
+    const links = [
+      ...many(30, { relevance: 1 }),
+      link(101, { ...old, stance: 'bad' }),
+      link(102, { ...old, stance: 'good' }),
+    ];
+    expect(linksOverCap(links)).toEqual([2, 1]);
+  });
+
+  it('ranks good and bad alike, by relevance and then date', () => {
+    const links = [
+      link(1, { stance: 'good', publishedAt: '2026-12-02T00:00:00Z' }),
+      link(2, { stance: 'bad', publishedAt: '2026-12-03T00:00:00Z' }),
+      link(3, { stance: 'good', relevance: 1 }),
+      link(4, { relevance: 1 }),
+    ];
+    expect(linksOverCap(links, 0)).toEqual([3, 2, 1, 4]);
   });
 
   it('never removes a link a person decided, however old or irrelevant', () => {

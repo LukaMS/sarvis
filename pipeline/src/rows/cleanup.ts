@@ -502,7 +502,7 @@ const reviewQueue: RowRule = {
 const articleLinks: RowRule = {
   name: 'article-links',
   table: 'document_entities',
-  what: `article links past the ${MAX_LINKS_PER_SUBJECT} most relevant, then newest, of a company or brand`,
+  what: `article links past the ${MAX_LINKS_PER_SUBJECT} kept per company or brand: good or bad first, then most relevant, then newest`,
   async plan(db) {
     const plan = planLinkCap(await loadLinks(db));
     return {

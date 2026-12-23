@@ -13,6 +13,23 @@ Newest entry first.
 
 ---
 
+## 2026-12-22 — P7.44 Article cap: good and bad links stay before neutral ones (done)
+
+**Your answer:** good and bad first, then neutral (D-070 amended).
+
+- **When a company has more than 30 article links,** those tagged good or bad now stay before the neutral ones. Within each group the most relevant stay, then the newest. Good and bad count alike. The tagging job and `rows cleanup` both use the rule.
+- Links you approved, rejected or hid still always stay.
+
+**Verified**
+- `npm test`: 2,268 pass, 3 of them new. `check:tag-articles` passes on the local stack; it now adds 10 neutral articles that are more relevant than the good ones, and the neutral ones go. Typecheck, ESLint and the format check are clean.
+- `rows cleanup --dry-run` on the hosted project, `article-links`: 0 of 92 to delete, before and after. Costco and Coca-Cola are at exactly 30, each with one good or bad link, so P7.26's tagging run is the first that can use the rule.
+
+**To know:** a company with 30 or more good or bad links keeps no neutral one, unless you approved it.
+
+**Next:** P7.54.
+
+---
+
 ## 2026-12-22 — P7.43 GDELT waits when robots.txt can't be reached (done)
 
 - **A dropped connection to robots.txt no longer ends the run.** `run gdelt` waits and asks again, with the same waits as for its questions (about 9 minutes in all), then stops as before. No question is sent until robots.txt has answered; a real disallow still stops the run at once.
