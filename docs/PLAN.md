@@ -290,19 +290,6 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Model:** opus
 - **Verification:** the agreement table per category in PROGRESS; the categories cleared for publishing; the spend from `ai_calls`; `eval company_scores` rebuilds the table from the saved answers.
 
-### [ ] P7.43 GDELT: a dropped connection to robots.txt shouldn't end the run
-- **Slice:** articles.
-- **Goal:** one failed robots.txt request doesn't fail a whole GDELT run.
-- **Deps:** P7.23, P7.35.
-- **Origin:** found in P7.34 (2026-12-22).
-- **In:**
-  - `run gdelt` waits out 429s and failed connections on its own questions (`ask` in `pipeline/src/sources/gdelt/index.ts`), but the first request also fetches robots.txt. When that connection times out, the client treats the host as disallowed and the run fails at once with `robots_disallowed` ("robots.txt unreachable"). It happened twice in a row on 2026-12-22, seconds after other requests had worked.
-  - When robots.txt was unreachable (not when it was read and disallows), wait and try again with the same waits, then stop as today. Never fetch without a readable robots.txt answer (a 404 counts as readable). Check that the client doesn't keep the failed answer cached for the retry.
-- **Files:** `pipeline/src/sources/gdelt/`, `pipeline/src/http/`, `docs/`.
-- **Parallel:** no
-- **Model:** opus
-- **Verification:** unit tests (robots.txt unreachable once, then readable: the run goes on; unreachable every time: it stops with no question sent; a real disallow: stops at once); `check:gdelt`; typecheck, lint.
-
 ### [ ] P7.44 🟡 Article cap: keep links tagged good or bad before neutral ones
 - **Slice:** articles.
 - **Goal:** a company with a lot of news doesn't lose its critical and positive articles to newer neutral ones.
@@ -1004,3 +991,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P7.41 🟡 Let BBFAW and Mercy For Animals scores be entered as external ratings
 - [x] P7.42 🟡 Scoring: which record counts when one source has two, and matters named by two sources
 - [x] P7.52 🟡 Evidence: a company's own animal welfare policy as the second document
+- [x] P7.43 GDELT: a dropped connection to robots.txt shouldn't end the run
