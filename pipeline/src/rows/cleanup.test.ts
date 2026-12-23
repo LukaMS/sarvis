@@ -246,6 +246,7 @@ describe('planLinkCap', () => {
         id: Number(`${subject}${String(i).padStart(3, '0')}`),
         subject,
         relevance: 0.6,
+        stance: 'neutral',
         publishedAt: daysAgo(i),
         reviewStatus: 'pending',
         decisionMethod: null,

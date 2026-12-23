@@ -1,7 +1,7 @@
 // The cap on article links (D-070, P7.25): at most 30 `document_entities` rows per company or brand. The
 // tagging job applies it to the companies it just wrote, `rows cleanup` to every link. Which rows go is
 // `linksOverCap` in @sarvis/core; a link a person approved, rejected or hid is never one of them (D-181).
-import { type CapLink, decidedByPerson, linksOverCap } from '@sarvis/core';
+import { type ArticleStance, type CapLink, decidedByPerson, linksOverCap } from '@sarvis/core';
 
 import type { ServiceClient } from '../db/client.ts';
 import { chunked, fail } from '../db/query.ts';
@@ -27,7 +27,7 @@ export async function loadLinks(
       let query = db
         .from('document_entities')
         .select(
-          'id, company_id, brand_id, relevance, review_status, decision_method, documents(published_at)',
+          'id, company_id, brand_id, relevance, stance, review_status, decision_method, documents(published_at)',
         )
         .order('id')
         .range(from, from + PAGE - 1);
@@ -39,6 +39,7 @@ export async function loadLinks(
           id: r.id,
           subject: (r.company_id ?? r.brand_id) as string,
           relevance: Number(r.relevance),
+          stance: r.stance as ArticleStance, // the column's check allows no other
           publishedAt: r.documents.published_at,
           reviewStatus: r.review_status,
           decisionMethod: r.decision_method,
