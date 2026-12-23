@@ -18,6 +18,8 @@ export interface RobotsPolicy {
   isAllowed(pathAndQuery: string): boolean;
   /** Crawl-delay for our group, in ms; 0 when there is none. */
   crawlDelayMs: number;
+  /** Set when robots.txt gave no answer, so the disallow is ours and not the host's. */
+  unreachable?: true;
 }
 
 /** RFC 9309 §2.5: parsers must handle at least 500 KiB; anything after that is ignored. */
@@ -111,4 +113,5 @@ export const ALLOW_ALL: RobotsPolicy = { isAllowed: () => true, crawlDelayMs: 0 
 export const DISALLOW_ALL: RobotsPolicy = {
   isAllowed: (pathAndQuery) => pathAndQuery === '/robots.txt',
   crawlDelayMs: 0,
+  unreachable: true,
 };
