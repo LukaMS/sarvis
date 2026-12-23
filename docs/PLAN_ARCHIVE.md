@@ -3713,3 +3713,18 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - **Model:** opus
 - **Verification:** unit tests (robots.txt unreachable once, then readable: the run goes on; unreachable every time: it stops with no question sent; a real disallow: stops at once); `check:gdelt`; typecheck, lint.
 - **Done (2026-12-22):** `RobotsDisallowedError.unreachable` tells a missing answer from a disallow; the request option `recheckRobots` asks again, and only `run gdelt` uses it (D-043).
+
+### P7.44 🟡 Article cap: keep links tagged good or bad before neutral ones
+- **Slice:** articles.
+- **Goal:** a company with a lot of news doesn't lose its critical and positive articles to newer neutral ones.
+- **Deps:** P7.25, P7.35.
+- **Origin:** found in P7.25. Runs before P7.26, whose tagging run applies the cap.
+- **In:**
+  - The cap of 30 article links per company (D-070) keeps the most relevant, then the newest. For a company with a lot of news (Costco, Coca-Cola), 30 newer neutral articles such as shop openings (relevance 1.0) push out an older critical or positive one, also while it still waits for review. Nothing was lost this way in the first hosted run (2 of 114 links have a stance; both were kept).
+  - 🟡 Which links stay when a company has more than 30: those tagged good or bad first, then neutral (default), or the most relevant and newest whatever the tag, as now.
+  - Change `linksOverCap` and its tests. `CapLink` has no stance today, so its two callers' queries (the tagging job and `rows cleanup`) read it too. Amend D-070.
+- **Files:** `packages/core/src/articles/`, `pipeline/src/rows/`, `pipeline/src/jobs/tag-articles.ts`, `pipeline/src/jobs/tag-articles.test.ts`, `pipeline/src/jobs/tag-articles.localdb.ts`, `docs/`.
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** unit tests; `check:tag-articles`; `rows cleanup --dry-run` on the hosted project, `article-links` before and after.
+- **Done (2026-12-22):** the owner chose good and bad first. `linksOverCap` ranks them before the neutral links, each group by relevance, then date (D-070 amended). `article-links` on the hosted project: 0 of 92 to delete, before and after.

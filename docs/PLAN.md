@@ -290,20 +290,6 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Model:** opus
 - **Verification:** the agreement table per category in PROGRESS; the categories cleared for publishing; the spend from `ai_calls`; `eval company_scores` rebuilds the table from the saved answers.
 
-### [ ] P7.44 🟡 Article cap: keep links tagged good or bad before neutral ones
-- **Slice:** articles.
-- **Goal:** a company with a lot of news doesn't lose its critical and positive articles to newer neutral ones.
-- **Deps:** P7.25, P7.35.
-- **Origin:** found in P7.25. Runs before P7.26, whose tagging run applies the cap.
-- **In:**
-  - The cap of 30 article links per company (D-070) keeps the most relevant, then the newest. For a company with a lot of news (Costco, Coca-Cola), 30 newer neutral articles such as shop openings (relevance 1.0) push out an older critical or positive one, also while it still waits for review. Nothing was lost this way in the first hosted run (2 of 114 links have a stance; both were kept).
-  - 🟡 Which links stay when a company has more than 30: those tagged good or bad first, then neutral (default), or the most relevant and newest whatever the tag, as now.
-  - Change `linksOverCap` and its tests. `CapLink` has no stance today, so its two callers' queries (the tagging job and `rows cleanup`) read it too. Amend D-070.
-- **Files:** `packages/core/src/articles/`, `pipeline/src/rows/`, `pipeline/src/jobs/tag-articles.ts`, `pipeline/src/jobs/tag-articles.test.ts`, `pipeline/src/jobs/tag-articles.localdb.ts`, `docs/`.
-- **Parallel:** no
-- **Model:** opus
-- **Verification:** unit tests; `check:tag-articles`; `rows cleanup --dry-run` on the hosted project, `article-links` before and after.
-
 ### [ ] P7.45 🟡 GDELT: measure its volume again before the weekly runs depend on it
 - ⏸ Waits on a date, not on the owner: not before 2026-12-28, a week after P7.23 measured it. On or after that date, delete this line and the task is next. All of it is left to do.
 - **Slice:** articles.
@@ -992,3 +978,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P7.42 🟡 Scoring: which record counts when one source has two, and matters named by two sources
 - [x] P7.52 🟡 Evidence: a company's own animal welfare policy as the second document
 - [x] P7.43 GDELT: a dropped connection to robots.txt shouldn't end the run
+- [x] P7.44 🟡 Article cap: keep links tagged good or bad before neutral ones

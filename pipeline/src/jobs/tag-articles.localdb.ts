@@ -286,9 +286,11 @@ describe('tag-articles on the local stack', () => {
     const strip = (rows: typeof decided) => rows.map(({ documents: _d, ...l }) => l);
     expect(strip(await links())).toEqual(strip(decided));
 
-    // 40 more: 28 places are left beside the two approved links; the 10 least relevant are among those that go.
+    // 40 more: 28 places are left beside the two approved links. The 10 neutral ones go, though they are more
+    // relevant than the 10 good ones, and so do 2 of those.
     await addArticles([
-      ...Array.from({ length: 30 }, (_, i) => `subject bad story ${i}`),
+      ...Array.from({ length: 10 }, (_, i) => `subject neutral story ${i}`),
+      ...Array.from({ length: 20 }, (_, i) => `subject bad story ${i}`),
       ...Array.from({ length: 10 }, (_, i) => `market good story ${i}`),
     ]);
     const capped = await run();
@@ -297,8 +299,8 @@ describe('tag-articles on the local stack', () => {
     const left = await links();
     expect(strip(left.filter((l) => l.decision_method === 'admin'))).toEqual(strip(decided));
     const open = left.filter((l) => l.decision_method === null);
-    expect(open).toHaveLength(28);
-    expect(new Set(open.map((l) => l.relevance))).toEqual(new Set([1]));
+    const tags = open.map((l) => `${l.relevance} ${l.stance}`).sort();
+    expect(tags).toEqual([...Array(8).fill('0.6 good'), ...Array(20).fill('1 bad')]);
     // Every open link has its queue row, and no queue row is left without its link.
     const all = ok(
       await db

@@ -60,7 +60,7 @@ A first pass with no cuts came to **≈ 425 MB of catalog** (over budget). The d
 | `price_sanity_bounds` | 5,000 | 88 | 77 | 0.9 | per category × unit basis. Index projected (P3.13b) |
 | `documents`: Wikipedia pages | 3,300 | 741 | 228 | 3.6 | one per company with an enwiki page (65% of companies, measured 1,136 / 1,737), with a summary (avg 356 characters). Width **measured** (P3.15a); index projected (P3.13b) |
 | `documents`: other | 26,700 | 328 | 228 | 16.2 | articles + other cited pages (title, URL, no full text); a document no entity, score or company links to is pruned (P3.13c). Index projected (P3.13b) |
-| `document_entities` | 30,000 | 198 | 185 | 12.4 | document ↔ company/brand links with stance; ≤ 30 per company or brand, the most relevant (lever 4, P3.13c). Index projected (P3.13b) |
+| `document_entities` | 30,000 | 198 | 185 | 12.4 | document ↔ company/brand links with stance; ≤ 30 per company or brand, good or bad first, then the most relevant (lever 4, P3.13c, P7.44). Index projected (P3.13b) |
 | `company_evidence` | 2,500 | 1,350 | 220 | 3.9 | 100 companies × about 25 links with ~1,000 characters of passages (P7.33, D-186). **Estimated**; P7.17 measured 261 rows for 40 companies, about 6.5 each, 448 kB; ≈ 12 MB if every link used the 4,000-character cap |
 | `article_candidates` | 15,000 | 260 | 160 | 6.3 | about 3 new articles a week for each of 100 companies, for a year; decided rows stay (P7.33). **Estimated**; P7.23 measures it |
 | `rubrics` | 10 | 2028 | 40 | 0.0 | rubric versions |
@@ -675,7 +675,7 @@ The `catalog_quality` view (DATA_MODEL §4) exposes the DB and storage numbers f
 1. **Tighten the OFF filter:** for example, only products whose brand has a resolved owner or that someone has scanned. Saves about 15–25 MB. **Reserve (D-070):** applied only when the measured whole DB reaches 330 MB, because it costs product coverage.
 2. ✅ **Adopted (P3.13c, D-070): shorten store-level monthly price rollups** from 12 to 6 months. Saves about 12.8 MB with the natural-key trim.
 3. ✅ **Adopted: keep fewer superseded score versions** (`company_scores` / `score_citations`): latest 2. Saves about 13 MB.
-4. ✅ **Adopted: cap `document_entities`** at 30 per company or brand, keeping the most relevant, and prune documents nothing links to. Saves about 18.5 MB.
+4. ✅ **Adopted: cap `document_entities`** at 30 per company or brand, keeping those tagged good or bad first, then the most relevant (P7.44), and prune documents nothing links to. Saves about 18.5 MB.
 5. **Archive old `receipt_lines`** (over 24 months) to per-user gz files in Storage.
 6. **Purge the rows of deleted raw files nothing points at** (P6.9 measured 2,008 of 2,935, 70%, almost all Wikidata's), for the sources that don't skip a fetch by stored URL (not OFF or SEC EDGAR). Saves about 9 MB a year. It needs a check over every `raw_object_id` column (25 today), best as a SQL function reading `pg_constraint`, so a new column can't be missed.
 
