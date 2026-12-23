@@ -26,6 +26,8 @@ Newest entry first.
 
 **To know:** a company with 30 or more good or bad links keeps no neutral one, unless you approved it.
 
+**Found:** `CI` failed once on a lock test this task didn't touch, and passed on the re-run. The cause is a small timing gap in `scripts/stack-lock.mjs`; the lock itself works. New task P7.55.
+
 **Next:** P7.54.
 
 ---
