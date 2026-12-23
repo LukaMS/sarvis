@@ -51,7 +51,7 @@ interface StoredLink {
   id: number;
   documentId: string;
   relevance: number;
-  stance: string;
+  stance: ArticleStance;
   reviewStatus: string;
   decisionMethod: string | null;
   publishedAt: string | null;
@@ -233,6 +233,24 @@ describe('tag-articles', () => {
     expect(t.links.filter((l) => l.reviewStatus !== 'rejected')).toHaveLength(30);
     expect(t.links.map((l) => l.id)).toEqual(expect.arrayContaining([50, 51]));
     expect(t.links.map((l) => l.documentId)).toEqual(expect.arrayContaining(['doc-1', 'doc-2']));
+    expect(t.summary()?.details).toMatchObject({ over_cap: 2 });
+  });
+
+  it('the cap: newer neutral articles never push out an older critical one', async () => {
+    const waiting: StoredLink = {
+      id: 1,
+      documentId: 'critical',
+      relevance: 0.6,
+      stance: 'bad',
+      reviewStatus: 'pending',
+      decisionMethod: null,
+      publishedAt: '2020-01-01T00:00:00Z',
+    };
+    const shops = Array.from({ length: 31 }, (_, i) => item(i + 1, `New shop ${i}`));
+    const t = setup(shops, () => ({ about: 'subject' }), { links: [waiting] });
+    await t.run();
+    expect(t.links).toHaveLength(30);
+    expect(t.links.map((l) => l.documentId)).toContain('critical');
     expect(t.summary()?.details).toMatchObject({ over_cap: 2 });
   });
 
