@@ -231,7 +231,7 @@ describe('score-companies on the local stack', () => {
         ingestion_run_id: first.runId,
         company_id: top,
       });
-      expect(r.method_version).toMatch(/^score-category-v3\|evidence:[0-9a-f]{16}$/);
+      expect(r.method_version).toMatch(/^score-category-v4\|evidence:[0-9a-f]{16}$/);
       expect(r.model).toBeTruthy();
       expect(r.confidence).toBeGreaterThan(0);
       if (r.category === 'overall') continue;

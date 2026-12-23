@@ -1,4 +1,5 @@
-// `eval company_scores` (P7.19): the scorer against the owner's ratings, and against a second run of itself.
+// `eval company_scores` (P7.19): the scorer against the gold ratings, and against a second run of itself.
+// The gold file's `rater` says who gave each rating. The first 31 are Claude's, which the owner asked for on 2026-12-22.
 //
 //   npm run pipeline -- eval company_scores --pack <file.html>       the page the owner rates on. Reads the
 //                                                                     evidence only; asks no model
@@ -60,10 +61,10 @@ const RESULTS_FILE = new URL(
 );
 
 const OUTCOMES: readonly CategoryOutcome[] = ['Good', 'Mixed', 'Poor', 'not_enough_evidence'];
-const GOLD_COLUMNS = ['company', 'category', 'rating', 'note', 'date'];
+const GOLD_COLUMNS = ['company', 'category', 'rating', 'note', 'date', 'rater'];
 
 // ---------------------------------------------------------------------------------------------
-// The owner's ratings
+// The gold ratings
 
 export interface GoldRating {
   company: string;
@@ -72,6 +73,8 @@ export interface GoldRating {
   note: string;
   /** `YYYY-MM-DD`: the day it was rated. */
   date: string;
+  /** Who rated it: `owner`, or the model's name. */
+  rater: string;
 }
 
 const isCategory = (s: string): s is RatedCategory =>
@@ -85,7 +88,7 @@ export function parseCompanyGold(text: string): GoldRating[] {
   }
   const seen = new Set<string>();
   return body.map((f, n) => {
-    const [company = '', category = '', rating = '', note = '', date = ''] = f;
+    const [company = '', category = '', rating = '', note = '', date = '', rater = ''] = f;
     const where = `row ${n + 2} (${company}, ${category})`;
     if (f.length !== GOLD_COLUMNS.length) throw new Error(`${where}: ${f.length} fields`);
     if (!(GOLD_COMPANIES as readonly string[]).includes(company)) {
@@ -96,10 +99,11 @@ export function parseCompanyGold(text: string): GoldRating[] {
       throw new Error(`${where}: rating "${rating}"`);
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(`${where}: date "${date}"`);
+    if (!rater) throw new Error(`${where}: no rater`);
     const key = `${company}|${category}`;
     if (seen.has(key)) throw new Error(`${where}: rated twice`);
     seen.add(key);
-    return { company, category, rating: rating as CategoryOutcome, note, date };
+    return { company, category, rating: rating as CategoryOutcome, note, date, rater };
   });
 }
 
@@ -229,8 +233,8 @@ export function outcomeIn(
   return c && (c.categories[category]?.outcome ?? 'not_enough_evidence');
 }
 
-export interface OwnerAgreement {
-  /** The owner's ratings the run can be held against. */
+export interface GoldAgreement {
+  /** The gold ratings the run can be held against. */
   compared: number;
   exact: number;
   oneStep: number;
@@ -239,12 +243,12 @@ export interface OwnerAgreement {
   evidence: number;
 }
 
-export function againstOwner(
+export function againstGold(
   run: RunResults,
   gold: readonly GoldRating[],
   category: RatedCategory,
-): OwnerAgreement {
-  const out: OwnerAgreement = { compared: 0, exact: 0, oneStep: 0, twoSteps: 0, evidence: 0 };
+): GoldAgreement {
+  const out: GoldAgreement = { compared: 0, exact: 0, oneStep: 0, twoSteps: 0, evidence: 0 };
   for (const g of gold) {
     if (g.category !== category) continue;
     const said = outcomeIn(run, g.company, category);
@@ -310,18 +314,19 @@ export function formatCompanyScores(
     );
   }
 
+  const raters = [...new Set(gold.map((g) => g.rater))].sort().join(', ') || 'nobody yet';
   out.push(
     '',
-    `Against the owner (${gold.length} ratings), per run: exact, one step apart, two steps apart, one side "not enough evidence"`,
+    `Against the gold ratings (${gold.length}, by ${raters}), per run: exact, one step apart, two steps apart, one side "not enough evidence"`,
   );
   out.push(
     ...table([
-      ['category', 'rated by owner', ...runs.map((r) => r.name)],
+      ['category', 'gold ratings', ...runs.map((r) => r.name)],
       ...RATED_CATEGORIES.map((c) => [
         label(c),
         String(gold.filter((g) => g.category === c).length),
         ...runs.map((r) => {
-          const a = againstOwner(r, gold, c);
+          const a = againstGold(r, gold, c);
           return `${a.exact} / ${a.oneStep} / ${a.twoSteps} / ${a.evidence}`;
         }),
       ]),
@@ -392,10 +397,10 @@ export function formatCompanyScores(
   const disagreed = gold.flatMap((g) => {
     const said = runs.map((r) => outcomeIn(r, g.company, g.category) ?? 'not run');
     return said.some((s) => s !== g.rating)
-      ? [`  ${g.company}, ${label(g.category)}: owner ${g.rating}; ${said.join(' / ')}`]
+      ? [`  ${g.company}, ${label(g.category)}: gold ${g.rating}; ${said.join(' / ')}`]
       : [];
   });
-  out.push('', `Where a run and the owner differ: ${disagreed.length}`, ...disagreed);
+  out.push('', `Where a run and the gold rating differ: ${disagreed.length}`, ...disagreed);
   return out.join('\n');
 }
 
@@ -548,7 +553,7 @@ for (const p of parts) {
 }
 count();
 const field = (s) => /[",\\r\\n]/.test(s) ? '"' + s.replaceAll('"', '""') + '"' : s;
-const csv = () => ['${GOLD_COLUMNS.join(',')}', ...parts.filter((p) => (saved[p.dataset.key] || {}).rating).map((p) => { const a = saved[p.dataset.key]; return [...p.dataset.key.split('|'), a.rating, (a.note || '').trim(), a.date].map(field).join(','); })].join('\\n') + '\\n';
+const csv = () => ['${GOLD_COLUMNS.join(',')}', ...parts.filter((p) => (saved[p.dataset.key] || {}).rating).map((p) => { const a = saved[p.dataset.key]; return [...p.dataset.key.split('|'), a.rating, (a.note || '').trim(), a.date, 'owner'].map(field).join(','); })].join('\\n') + '\\n';
 document.getElementById('copy').onclick = async (e) => { try { await navigator.clipboard.writeText(csv()); e.target.textContent = 'Copied'; } catch { prompt('Copy this:', csv()); } };
 document.getElementById('download').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv()], { type: 'text/csv' })); a.download = 'company_scores.csv'; a.click(); };
 </script></body></html>

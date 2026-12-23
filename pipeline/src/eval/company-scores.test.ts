@@ -11,7 +11,7 @@ import {
   type RunResults,
   type SavedAnswer,
   addUnasked,
-  againstOwner,
+  againstGold,
   betweenRuns,
   buildRatingPage,
   formatCompanyScores,
@@ -20,28 +20,35 @@ import {
   summarizeRun,
 } from './company-scores.ts';
 
-const HEAD = 'company,category,rating,note,date\n';
+const HEAD = 'company,category,rating,note,date,rater\n';
 
 describe('company_scores.csv', () => {
   it('reads a rating with a quoted note', () => {
-    expect(parseCompanyGold(`${HEAD}saputo,labour,Poor,"one voice, thin",2026-12-22\n`)).toEqual([
+    expect(
+      parseCompanyGold(`${HEAD}saputo,labour,Poor,"one voice, thin",2026-12-22,owner\n`),
+    ).toEqual([
       {
         company: 'saputo',
         category: 'labour',
         rating: 'Poor',
         note: 'one voice, thin',
         date: '2026-12-22',
+        rater: 'owner',
       },
     ]);
   });
 
   it.each([
     ['company,category\n', /header/],
-    [`${HEAD}pepsico,labour,Poor,,2026-12-22\n`, /not a gold company/],
-    [`${HEAD}saputo,overall,Poor,,2026-12-22\n`, /not a rated category/],
-    [`${HEAD}saputo,labour,Bad,,2026-12-22\n`, /rating "Bad"/],
-    [`${HEAD}saputo,labour,Poor,,22-12-2026\n`, /date/],
-    [`${HEAD}saputo,labour,Poor,,2026-12-22\nsaputo,labour,Good,,2026-12-22\n`, /rated twice/],
+    [`${HEAD}pepsico,labour,Poor,,2026-12-22,owner\n`, /not a gold company/],
+    [`${HEAD}saputo,overall,Poor,,2026-12-22,owner\n`, /not a rated category/],
+    [`${HEAD}saputo,labour,Bad,,2026-12-22,owner\n`, /rating "Bad"/],
+    [`${HEAD}saputo,labour,Poor,,22-12-2026,owner\n`, /date/],
+    [`${HEAD}saputo,labour,Poor,,2026-12-22,\n`, /no rater/],
+    [
+      `${HEAD}saputo,labour,Poor,,2026-12-22,owner\nsaputo,labour,Good,,2026-12-22,owner\n`,
+      /rated twice/,
+    ],
   ])('refuses %j', (text, message) => {
     expect(() => parseCompanyGold(text)).toThrow(message);
   });
@@ -89,6 +96,7 @@ const gold = (company: string, rating: CategoryOutcome): GoldRating => ({
   rating,
   note: '',
   date: '2026-12-22',
+  rater: 'owner',
 });
 
 describe('agreement', () => {
@@ -99,7 +107,7 @@ describe('agreement', () => {
     expect(stepsApart('not_enough_evidence', 'not_enough_evidence')).toBe(0);
   });
 
-  it('holds a run against the owner, a skipped category as "not enough evidence"', () => {
+  it('holds a run against the gold ratings, a skipped category as "not enough evidence"', () => {
     const r = run('run 1', {
       saputo: { labour: 'Poor' },
       costco: { labour: 'Mixed' },
@@ -113,7 +121,7 @@ describe('agreement', () => {
       gold('metro', 'Mixed'),
       gold('natures-path', 'Mixed'), // not in the run
     ];
-    expect(againstOwner(r, ratings, 'labour')).toEqual({
+    expect(againstGold(r, ratings, 'labour')).toEqual({
       compared: 4,
       exact: 1,
       oneStep: 1,
