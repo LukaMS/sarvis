@@ -215,7 +215,7 @@ Planned in P7.0 (D-170).
 | M6 Articles | the feed list; the review screen; the app section; GDELT; feeds; tagging; the gold sample and the show rule | P7.4, P7.13, P7.14, P7.23 to P7.26, P7.43 to P7.45 |
 | M7 AI categories | measure on the gold sample, apply, then keep up with new products | P7.27, P7.28, P7.37 |
 | M8 Operations | schedules, the cap on GitHub, CI steps | P7.29, P7.38 |
-| M9 Running together (D-180) | the local-stack lock; the shared schema and registrations; the merge tasks; the e2e without Expo's API | P7.32, P7.33, P7.34 to P7.36, P7.53 |
+| M9 Running together (D-180) | the local-stack lock; the shared schema and registrations; the merge tasks; the e2e without Expo's API | P7.32, P7.33, P7.34 to P7.36, P7.53, P7.55 |
 | Exit criteria | the exit check | P7.31 |
 
 **Order:** P7.1 to P7.14 and P7.32 ran before the Phase 6 exit check (D-169). The rest came after it, because they register a source or a job, change a cleanup, alter a table or touch a workflow.
@@ -230,7 +230,7 @@ Planned in P7.0 (D-170).
 | 4 | **P7.17, P7.18, P7.25, P7.28** | together, then P7.35 merges |
 | 5 | P7.54 (before P7.19), P7.43 to P7.45 (before P7.26; P7.45 from 2026-12-28) | one at a time: most of them change the evidence folder or the shared documents, and each needs the last one's code |
 | 6 | **P7.19, P7.26** | together, then P7.36 merges |
-| 7 | P7.51, P7.53, P7.20, P7.21, P7.29, P7.37, P7.46 to P7.48, P7.22, P7.30, P7.31 | one at a time: owner reviews, workflows and the exit check. P7.46 to P7.48 can run earlier, whenever the others wait for a date or an answer |
+| 7 | P7.51, P7.53, P7.55, P7.20, P7.21, P7.29, P7.37, P7.46 to P7.48, P7.22, P7.30, P7.31 | one at a time: owner reviews, workflows and the exit check. P7.46 to P7.48 can run earlier, whenever the others wait for a date or an answer |
 
 P7.29 runs before P7.22, so its monthly schedule has had a run by the time of the exit check. The AI tasks in one group share the monthly cap: each keeps to its own per-run budget and reads the month's spend first.
 
@@ -359,6 +359,18 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Parallel:** no
 - **Model:** sonnet
 - **Verification:** `npm run e2e -- e2e/gallery.spec.ts` and `--web` start, with and without a network.
+
+### [ ] P7.55 Local-stack lock: a test that fails now and then on CI
+- **Slice:** test-infra.
+- **Goal:** `stack-lock.test.ts` doesn't turn `CI` red by chance.
+- **Deps:** none.
+- **Origin:** found in P7.44. `CI` failed once on "runs one at a time, passes the exit code on and removes the lock" and passed on the re-run.
+- **In:**
+  - `scripts/stack-lock.mjs` creates or rewrites the lock file and then fills it, so a waiting process can read it while it is empty. It then prints "waiting for the lock" without saying who has it, and doesn't report again before `REPORT_MS`. The test expects "In use for … by". The lock itself held: one at a time, right exit codes.
+  - When the lock can't be read, don't count that as a report: look again at the next poll, and print the short message only if it stays unreadable. Keep the rule for a leftover unreadable lock.
+- **Files:** `scripts/stack-lock.mjs`, `pipeline/test/stack-lock.test.ts`.
+- **Model:** sonnet
+- **Verification:** `stack-lock.test.ts` 20 times in a row, and a test with a lock file that is empty at first.
 
 ### [ ] P7.20 🟡 The first batch: 10 companies scored, reviewed and shown
 - **Slice:** scoring.
