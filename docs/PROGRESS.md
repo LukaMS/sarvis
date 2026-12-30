@@ -13,6 +13,28 @@ Newest entry first.
 
 ---
 
+## 2026-12-30 — P7.56 GDELT gets 30 seconds to open a connection (done)
+
+- **`run gdelt` waits up to 30 seconds for a connection,** robots.txt included. Every other source keeps Node's 10 (D-204).
+- **New direct dependency: `undici` 6,** the library behind Node's `fetch` and the only documented way to change that limit. It's free (MIT) and was already installed through Expo, which now gets 6.29.2 instead of 6.29.1.
+
+| `run gdelt --sample 10 --dry-run`, 2026-12-30 | P7.45, 10 s | P7.56, 30 s |
+|---|---|---|
+| Failed connections | 34 | 1 (retried, then fine) |
+| Minutes | 38 | 28 |
+| Answers of 429 | 27 | 31 |
+| Articles kept | 124 | 124, the same count for each company |
+
+**Verified**
+- GDELT was as slow as this morning: 8.8 to 12.2 seconds for a connection, measured just before the run. This morning's cached answers were set aside first, so every question was really asked. Exit code 0, 162 valid records, 0 invalid, no catalog rows written.
+- `npm test`: 2,273 pass, 4 new: a connection slower than the limit fails and a quicker one gets its answer; the limit covers TLS and robots.txt; without the option nothing changes. `check:gdelt` passes. Typecheck, ESLint and Prettier are clean.
+
+**To know:** 17.5 of the 28 minutes were waits after a 429, which GDELT decides. At this pace P7.26's 30 other companies take about 80 minutes.
+
+**Next:** P7.26.
+
+---
+
 ## 2026-12-30 — P7.54 BBFAW and the Mercy For Animals scorecard are dated (done)
 
 - **Both reports have their date on the hosted project:** BBFAW 2025 is 2026-05-05 (BBFAW's launch page), the scorecard 2026-06-24. They carry 23 and 17 ratings.

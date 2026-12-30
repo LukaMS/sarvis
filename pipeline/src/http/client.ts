@@ -10,6 +10,8 @@
 // held in memory.
 import { Readable } from 'node:stream';
 
+import { Agent } from 'undici';
+
 import {
   CancelledError,
   ConfigurationError,
@@ -67,6 +69,11 @@ export interface HttpClientOptions {
   robotsExempt?: readonly string[];
   /** Per request. For `stream` and `download`: the longest wait for the headers or the next chunk. */
   timeoutMs?: number;
+  /**
+   * How long a connection may take to open, TLS included. Unset: Node's own limit of 10 seconds, which
+   * `timeoutMs` doesn't change. The time counts towards `timeoutMs`, so keep it lower.
+   */
+  connectTimeoutMs?: number;
   /** Where `download` keeps files. Defaults to the repo-root .cache/dumps/. */
   dumpDir?: string;
   signal?: AbortSignal;
@@ -195,6 +202,11 @@ export function createHttpClient(options: HttpClientOptions = {}): HttpClient {
   const cache = options.cache === undefined ? createDiskCache() : options.cache;
   const defaultTtl = options.cacheTtlMs ?? 12 * 60 * 60 * 1000;
   const timeoutMs = options.timeoutMs ?? 30_000;
+  // Its own connections, only for a source that asks; every other one keeps Node's.
+  const dispatcher =
+    options.connectTimeoutMs === undefined
+      ? undefined
+      : new Agent({ connect: { timeout: options.connectTimeoutMs } });
   const maxRetryAfterMs = options.maxRetryAfterMs ?? 60_000;
   const missingRetryAfterMs = options.missingRetryAfterMs;
   const outer = options.signal;
@@ -240,7 +252,7 @@ export function createHttpClient(options: HttpClientOptions = {}): HttpClient {
         limit = AbortSignal.timeout(timeoutMs);
       }
       const signal = outer ? AbortSignal.any([outer, limit]) : limit;
-      return fetch(url, { ...init, signal });
+      return fetch(url, dispatcher ? { ...init, signal, dispatcher } : { ...init, signal });
     };
     try {
       return await limiter.run(url.hostname, Math.max(intervalMs, crawlDelayMs), start, outer);

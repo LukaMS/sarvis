@@ -277,20 +277,6 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Model:** opus
 - **Verification:** the agreement table per category in PROGRESS; the categories cleared for publishing; the spend from `ai_calls`; `eval company_scores` rebuilds the table from the saved answers.
 
-### [ ] P7.56 GDELT: wait longer than 10 seconds for a connection
-- **Slice:** articles.
-- **Goal:** a GDELT run doesn't lose its time and its tries to our own connection limit.
-- **Deps:** P7.43, P7.45.
-- **Origin:** found in P7.45. GDELT needs 9.5 to 10.7 seconds to finish a TLS handshake (its website: 0.1), and Node's `fetch` gives up on a connection after 10 seconds, TLS included. The run of 2026-12-30 lost at least 34 connections that way and took 38 minutes for 10 companies. Runs before P7.26, which asks about 30 more.
-- **In:**
-  - `timeoutMs` (60 s for GDELT) doesn't reach the connection: the limit is undici's `connect.timeout`. Give the client an option for it that only `run gdelt` sets (30 s), robots.txt included. Every other source keeps 10 seconds.
-  - Read the current docs on passing a dispatcher to Node's own `fetch`. `undici` is in `node_modules` only through other packages: as a dependency of ours it needs a reason in DECISIONS.
-  - The rate stays at 1 request per 5 seconds, and the 429 waits stay as they are.
-- **Files:** `pipeline/src/http/`, `pipeline/src/sources/gdelt/`, `pipeline/package.json`, `package-lock.json`, `docs/`.
-- **Parallel:** no
-- **Model:** opus
-- **Verification:** a unit test with a server that is slow to accept: over the limit it fails, under it the answer comes; `check:gdelt`; `run gdelt --sample 10 --dry-run` on the hosted project, its connect timeouts and minutes beside P7.45's; typecheck, lint.
-
 ### [ ] P7.26 Article gold sample and the show rule
 - **Slice:** articles.
 - **Goal:** the owner's rule goes live at a relevance threshold that was measured.
@@ -995,3 +981,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P7.44 🟡 Article cap: keep links tagged good or bad before neutral ones
 - [x] P7.45 🟡 GDELT: measure its volume again before the weekly runs depend on it
 - [x] P7.54 Evidence: date BBFAW and the Mercy For Animals scorecard
+- [x] P7.56 GDELT: wait longer than 10 seconds for a connection

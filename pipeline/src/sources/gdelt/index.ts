@@ -250,6 +250,8 @@ export function createGdeltSource(options: GdeltSourceOptions = {}): Source<'doc
     },
     // An answer often takes 10 to 20 seconds.
     timeoutMs: 60_000,
+    // Its TLS handshake alone took 9.5 to 10.7 seconds on 2026-12-30 (P7.56).
+    connectTimeoutMs: 30_000,
 
     async verifyContext(ctx) {
       since = ctx.mode === 'delta' ? await reads().lastRunAt(ctx.source.id) : null;

@@ -170,6 +170,8 @@ export interface Source<K extends RecordKind = RecordKind, Step = unknown> {
   readonly robotsExemptions?: readonly RobotsExemption[];
   /** The HTTP timeout per request, when the source's queries can take longer than the default. */
   readonly timeoutMs?: number;
+  /** How long a connection may take to open, when the host needs more than Node's 10 seconds. */
+  readonly connectTimeoutMs?: number;
   /**
    * 429 handling when the host documents short throttles (HttpClientOptions): the longest
    * Retry-After waited for, and the wait when a 429 has no Retry-After.

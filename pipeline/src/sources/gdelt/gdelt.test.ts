@@ -510,6 +510,12 @@ describe('gdelt: a run', () => {
     }
     const QUESTION = '/api/v2/doc/doc';
 
+    it('gives a connection 30 seconds, robots.txt included, within the 60 of a request', async () => {
+      const source = createGdeltSource();
+      expect(source.connectTimeoutMs).toBe(30_000);
+      expect(source.timeoutMs).toBeGreaterThan(source.connectTimeoutMs ?? Infinity);
+    });
+
     it('waits and asks again when it was unreachable, then goes on', async () => {
       const { result, sent } = await withRobots(['dropped', new Response(null, { status: 404 })]);
       expect(result.status).toBe('completed');

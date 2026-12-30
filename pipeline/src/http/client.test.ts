@@ -1,8 +1,9 @@
 // The polite client against a local node:http server, with the real 1 req/s limiter. These tests
 // take a few seconds each on purpose: the spacing is what they check.
+import dns from 'node:dns';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { type AddressInfo, createServer as createTcpServer, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -93,6 +94,67 @@ beforeEach(() => {
 
 const client = (options: HttpClientOptions = {}) =>
   createHttpClient({ cache: null, log: quiet, baseDelayMs: 10, maxDelayMs: 20, ...options });
+
+describe('connectTimeoutMs (P7.56)', () => {
+  /** Every connection to a named host takes `ms` longer to open: undici's limit covers the lookup too. */
+  const slowToConnect = (ms: number) => {
+    const real = dns.lookup;
+    const slow = (...args: unknown[]) =>
+      void setTimeout(() => (real as (...a: unknown[]) => void)(...args), ms);
+    return vi.spyOn(dns, 'lookup').mockImplementation(slow as never);
+  };
+  const noRobots = () => ({ robotsExempt: [at('localhost', '/slow')], maxAttempts: 1 });
+
+  it('fails a connection that takes longer, and waits for one that is quicker', async () => {
+    // undici counts this limit in ticks of half a second, so a short one can take a second to end.
+    const lookup = slowToConnect(2500);
+    try {
+      const url = at('localhost', '/slow');
+      const tooShort = client({ ...noRobots(), connectTimeoutMs: 200 });
+      const err: unknown = await tooShort.get(url).catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(NetworkError);
+      expect(err).toMatchObject({ cause: { cause: { code: 'UND_ERR_CONNECT_TIMEOUT' } } });
+      expect(hits).toEqual([]);
+
+      const longEnough = client({ ...noRobots(), connectTimeoutMs: 8000 });
+      await expect(longEnough.get(url)).resolves.toMatchObject({ status: 200 });
+      expect(hitsTo('/slow')).toHaveLength(1);
+    } finally {
+      lookup.mockRestore();
+    }
+  }, 20_000);
+
+  it('covers the TLS handshake, and robots.txt', async () => {
+    // Accepts the connection and never answers the handshake.
+    const sockets: Socket[] = [];
+    const silent = createTcpServer((s) => void sockets.push(s.on('error', () => {})));
+    await new Promise<void>((resolve) => silent.listen(0, '127.0.0.1', resolve));
+    try {
+      const url = `https://127.0.0.1:${(silent.address() as AddressInfo).port}/page`;
+      const started = Date.now();
+      const err: unknown = await client({ connectTimeoutMs: 200, maxAttempts: 1 })
+        .get(url)
+        .catch((e: unknown) => e);
+      // Only robots.txt was tried; without its answer the page isn't asked for.
+      expect(err).toBeInstanceOf(RobotsDisallowedError);
+      expect(err).toMatchObject({ unreachable: true });
+      expect(sends.map((s) => s.path)).toEqual(['/robots.txt']);
+      expect(sockets).toHaveLength(1);
+      expect(Date.now() - started).toBeLessThan(5000);
+    } finally {
+      for (const s of sockets) s.destroy();
+      await new Promise((resolve) => silent.close(resolve));
+    }
+  }, 20_000);
+
+  it("leaves Node's own connections and limit alone when it isn't set", async () => {
+    const sentWith = () => vi.mocked(fetch).mock.lastCall?.[1] ?? {};
+    await client(noRobots()).get(at('localhost', '/slow'));
+    expect(sentWith()).not.toHaveProperty('dispatcher');
+    await client({ ...noRobots(), connectTimeoutMs: 5000 }).get(at('localhost', '/slow'));
+    expect(sentWith()).toHaveProperty('dispatcher');
+  }, 20_000);
+});
 
 describe('rate limiting', () => {
   it('spaces 5 requests to one host at least 1 s apart (≥ 4 s in all)', async () => {

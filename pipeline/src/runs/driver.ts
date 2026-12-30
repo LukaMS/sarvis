@@ -263,6 +263,7 @@ export async function runSource<K extends RecordKind>(
         userAgent: userAgent(undefined, contactEmail, source.capabilities.contact !== 'email_only'),
         robotsExempt: source.robotsExemptions?.map((e) => e.prefix),
         timeoutMs: source.timeoutMs,
+        connectTimeoutMs: source.connectTimeoutMs,
         maxRetryAfterMs: source.throttle?.maxRetryAfterMs,
         missingRetryAfterMs: source.throttle?.missingRetryAfterMs,
         signal,
