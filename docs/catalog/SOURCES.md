@@ -521,9 +521,37 @@ Under CLAUDE.md ("Ask me before using a source whose terms prohibit automated ac
 | Key fields | **article URL (key)**, **title (key)**, **seendate (key)**, domain/source (key), language, sourcecountry. |
 | Confirmed live (2026-12-21) | `maxrecords` 250; FIPS codes in `sourcecountry`; `startdatetime` and `enddatetime`; `sort=HybridRel`; no match is `{}`; a refused query is a sentence with HTTP 200. `mode=TimelineVolRaw` gives the total per day in `norm`. |
 | Condition (2026-12-21) | **Thin:** its index held 59,000 to 175,000 articles a day in late September and mid-October, but only 1,500 to 9,000 since 5 December, and none on 18 of the 89 days. **Overloaded:** it refused most requests with a 429 however far apart they were, and at times answered from a sliver of its index with a normal HTTP 200. The source checks its coverage first (D-191). |
+| Measured again (2026-12-30, P7.45) | **Back, but not steady.** 56,000 to 168,000 articles a day since 27 December, after 1,500 to 10,300 on most days from 5 December. **Holes stay:** all 81 days that both measurements cover have the same count, and 18 of the 89 days still have none. Still overloaded: 27 answers of 429 in one run. The numbers are under this table. |
 | Re-read 2026-12-15 | **Attribution:** "any use or redistribution of the data must include a citation to the GDELT Project and a link to this website (https://www.gdeltproject.org/)" (https://www.gdeltproject.org/about.html). No exact wording is set: the app shows "News links: GDELT Project" with that link on the articles section and the method page. **Limits** (https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/, dated 2017, so confirm on the first run): `maxrecords` up to 250 (default 75) in ArtList mode; `timespan` or start/end within the last 3 months, minimum 15 minutes; `sourcecountry` takes a name or FIPS code; `sourcelang` takes a language name. |
 | Est. rows / size | Matched articles only: about 10–50 per company per quarter × a few thousand companies. Tens of MB at most; a retention cap is needed (P0.11). |
-| Verdict | **use**: the main article discovery feed (Phase 7), with relevance and good/bad tagging into the review queue. |
+| Verdict | **use**: the main article discovery feed (Phase 7), with relevance and good/bad tagging into the review queue. Kept as it is after the second measurement; a second source is researched beside it (owner, 2026-12-30, D-203). |
+
+**GDELT measured twice** (`run gdelt --sample 10 --dry-run`; both windows are 89 days)
+
+| | 2026-12-21 (P7.23) | 2026-12-30 (P7.45) |
+|---|---|---|
+| Days with no article | 19 (P7.23 said 18: it counted 22 December too) | 18 |
+| Days under 10,000 articles | 30 | 34 |
+| Days with 10,000 to 50,000 | 18 | 19 |
+| Days over 50,000 | 22 | 18 |
+| Last full days | 2,854 (19 Dec), 3,518 (20 Dec), 6,528 (21 Dec) | 56,382 (27 Dec), 133,909 (28 Dec), 168,486 (29 Dec) |
+
+Articles kept per company, and how many of them are from 5 December or later:
+
+| Company | 2026-12-21 | 2026-12-30 |
+|---|---|---|
+| Costco | 50 (5) | 50 (25) |
+| Coca-Cola | 50 (1) | 50 (10) |
+| Lindt | 13 (0) | 8 (1) |
+| Hershey | 8 (0) | 8 (1) |
+| Mondelez | 8 (0) | 4 (0) |
+| Saputo | 3 (0) | 2 (0) |
+| Empire | 2 (0) | 2 (0) |
+| Metro | 2 (0) | 0 |
+| Agropur | 0 | 0 |
+| Nature's Path | 0 | 0 |
+
+50 is our cap. Of the allow-listed domains only `cbc.ca` appears, once, both times. The Canadian companies have almost nothing although 18 of the days have over 50,000 articles, so a steady index alone would probably not fill their pages.
 
 ### S24 Publisher RSS feeds (e.g. CBC, Globe and Mail, trade press)
 

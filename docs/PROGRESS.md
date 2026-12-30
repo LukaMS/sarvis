@@ -13,6 +13,26 @@ Newest entry first.
 
 ---
 
+## 2026-12-30 — P7.45 GDELT measured again (done)
+
+**Your answer:** keep GDELT and go on; research a second free source beside it (D-203).
+
+- **GDELT's volume is back since 27 December:** 56,000 to 168,000 articles a day, against 1,500 to 10,300 on most days from 5 December.
+- **It isn't steady.** 18 of the 89 days have no article, and the holes are not filled in later: all 81 days that both measurements cover have the same count.
+- **Canadian companies stay near zero:** Empire 2, Saputo 2, Metro 0, Agropur 0, Nature's Path 0. Costco and Coca-Cola reach the cap of 50. One article is from an allow-listed publisher (`cbc.ca`).
+
+**Verified:** `run gdelt --sample 10 --dry-run` on the hosted project (exit code 0, 158 valid records, 0 invalid; 38 minutes, no catalog rows written), compared with P7.23's saved answers. The table is in SOURCES S23. Only docs changed, so no tests were run.
+
+**Found:** GDELT takes 9.5 to 10.7 seconds to open a connection and our client gives up at 10, so at least 34 connections in this run failed on our side. New task P7.56, before P7.26.
+
+**New tasks:** P7.56 (the connection limit) and P7.57 (research a second source; nothing waits for it).
+
+**To know:** P7.26 can go on once P7.56 is done, but may still find few articles with a stance.
+
+**Next:** P7.54.
+
+---
+
 ## 2026-12-22 — P7.44 Article cap: good and bad links stay before neutral ones (done)
 
 **Your answer:** good and bad first, then neutral (D-070 amended).

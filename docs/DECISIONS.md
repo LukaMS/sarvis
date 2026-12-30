@@ -1858,3 +1858,10 @@ The owner approved v2 with all five changes, and answered that a rated arm doesn
 - **Read by a person or once by a session, never by a script.** Mondelez's terms ban automated access, so its page isn't fetched again.
 - **The owner approved the 10 prepared entries in one answer.** They were saved through the admin function under the owner's account, and each audit note says so. As in D-200: one yes for these 10, not a standing permission.
 - **Ten animal welfare ratings now rest on one independent voice** and the company's word. That is RUBRIC §2 as written; the confidence shows it.
+
+## D-203 GDELT stays the article source; a second one is researched beside it — Accepted (owner, 2026-12-30, P7.45; amends D-174)
+
+- **Decision:** the article tasks go on with GDELT alone. A separate task (P7.57) researches a second free source for news about Canadian companies. No task waits for it, and the owner decides before anything is built.
+- **Why:** GDELT's volume came back on 2026-12-27 (S23), but Empire, Metro and Saputo have 0 to 2 articles each in 3 months, although 18 of those days have over 50,000 articles.
+- **A hole in GDELT's index is not filled in later:** 81 days measured twice, 9 days apart, had the same counts. So a run repeated later doesn't recover them, and D-191's coverage check stays as it is.
+- **Rejected:** GDELT alone (Canadian companies would mostly have an empty section); pausing P7.26 until a second source is chosen (P7.36 and the first batch wait behind it).

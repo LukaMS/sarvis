@@ -212,7 +212,7 @@ Planned in P7.0 (D-170).
 | M3 Ratings in the app | the read model with inheritance; the rating block; the method page and dispute route | P7.8, P7.9, P7.12 |
 | M4 Score review | decision RPCs; one company per screen | P7.10, P7.11 |
 | M5 Scoring | score logic; the job; the gold set; the first batch; re-scoring; the 80% list; the auto-publish decision | P7.7, P7.18 to P7.22, P7.30, P7.42 |
-| M6 Articles | the feed list; the review screen; the app section; GDELT; feeds; tagging; the gold sample and the show rule | P7.4, P7.13, P7.14, P7.23 to P7.26, P7.43 to P7.45 |
+| M6 Articles | the feed list; the review screen; the app section; GDELT; feeds; tagging; the gold sample and the show rule | P7.4, P7.13, P7.14, P7.23 to P7.26, P7.43 to P7.45, P7.56, P7.57 |
 | M7 AI categories | measure on the gold sample, apply, then keep up with new products | P7.27, P7.28, P7.37 |
 | M8 Operations | schedules, the cap on GitHub, CI steps | P7.29, P7.38 |
 | M9 Running together (D-180) | the local-stack lock; the shared schema and registrations; the merge tasks; the e2e without Expo's API | P7.32, P7.33, P7.34 to P7.36, P7.53, P7.55 |
@@ -228,9 +228,9 @@ Planned in P7.0 (D-170).
 | 2 | P6.16, then P7.33 | one at a time |
 | 3 | **P7.15, P7.16, P7.23, P7.27** | together, then P7.34 merges |
 | 4 | **P7.17, P7.18, P7.25, P7.28** | together, then P7.35 merges |
-| 5 | P7.54 (before P7.19), P7.43 to P7.45 (before P7.26; P7.45 from 2026-12-28) | one at a time: most of them change the evidence folder or the shared documents, and each needs the last one's code |
+| 5 | P7.54 (before P7.19), P7.56 (before P7.26) | one at a time: most of them change the evidence folder or the shared documents, and each needs the last one's code |
 | 6 | **P7.19, P7.26** | together, then P7.36 merges |
-| 7 | P7.51, P7.53, P7.55, P7.20, P7.21, P7.29, P7.37, P7.46 to P7.48, P7.22, P7.30, P7.31 | one at a time: owner reviews, workflows and the exit check. P7.46 to P7.48 can run earlier, whenever the others wait for a date or an answer |
+| 7 | P7.51, P7.57, P7.53, P7.55, P7.20, P7.21, P7.29, P7.37, P7.46 to P7.48, P7.22, P7.30, P7.31 | one at a time: owner reviews, workflows and the exit check. P7.46 to P7.48 can run earlier, whenever the others wait for a date or an answer |
 
 P7.29 runs before P7.22, so its monthly schedule has had a run by the time of the exit check. The AI tasks in one group share the monthly cap: each keeps to its own per-run budget and reads the month's spend first.
 
@@ -290,27 +290,26 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Model:** opus
 - **Verification:** the agreement table per category in PROGRESS; the categories cleared for publishing; the spend from `ai_calls`; `eval company_scores` rebuilds the table from the saved answers.
 
-### [ ] P7.45 🟡 GDELT: measure its volume again before the weekly runs depend on it
-- ⏸ Waits on a date, not on the owner: not before 2026-12-28, a week after P7.23 measured it. On or after that date, delete this line and the task is next. All of it is left to do.
+### [ ] P7.56 GDELT: wait longer than 10 seconds for a connection
 - **Slice:** articles.
-- **Goal:** we know whether GDELT, the only article source (D-174), holds enough news to fill the articles in P7.26 and to schedule in P7.29.
-- **Deps:** P7.23, P7.43.
-- **Origin:** found in P7.23. On 2026-12-21 its index had 1,500 to 9,000 articles a day since 5 December, against 59,000 to 175,000 on good days in September and October, and 18 of 89 days had none. It also refused most requests with a 429 and answered some from a sliver of its index (PROGRESS, P7.23; SOURCES S23).
+- **Goal:** a GDELT run doesn't lose its time and its tries to our own connection limit.
+- **Deps:** P7.43, P7.45.
+- **Origin:** found in P7.45. GDELT needs 9.5 to 10.7 seconds to finish a TLS handshake (its website: 0.1), and Node's `fetch` gives up on a connection after 10 seconds, TLS included. The run of 2026-12-30 lost at least 34 connections that way and took 38 minutes for 10 companies. Runs before P7.26, which asks about 30 more.
 - **In:**
-  - `run gdelt --sample 10 --dry-run` on the hosted project; compare days covered, articles per day and articles per company with P7.23's table.
-  - Recovered: say so in SOURCES S23. 🟡 Still thin: ask the owner whether to go on with GDELT alone or to research another free source, with a recommendation.
-- **Out:** building another source.
-- **Files:** `docs/`.
+  - `timeoutMs` (60 s for GDELT) doesn't reach the connection: the limit is undici's `connect.timeout`. Give the client an option for it that only `run gdelt` sets (30 s), robots.txt included. Every other source keeps 10 seconds.
+  - Read the current docs on passing a dispatcher to Node's own `fetch`. `undici` is in `node_modules` only through other packages: as a dependency of ours it needs a reason in DECISIONS.
+  - The rate stays at 1 request per 5 seconds, and the 429 waits stay as they are.
+- **Files:** `pipeline/src/http/`, `pipeline/src/sources/gdelt/`, `pipeline/package.json`, `package-lock.json`, `docs/`.
 - **Parallel:** no
 - **Model:** opus
-- **Verification:** the numbers beside P7.23's in SOURCES S23, and the owner's answer if one was needed.
+- **Verification:** a unit test with a server that is slow to accept: over the limit it fails, under it the answer comes; `check:gdelt`; `run gdelt --sample 10 --dry-run` on the hosted project, its connect timeouts and minutes beside P7.45's; typecheck, lint.
 
 ### [ ] P7.26 Article gold sample and the show rule
 - **Slice:** articles.
 - **Goal:** the owner's rule goes live at a relevance threshold that was measured.
-- **Deps:** P7.14, P7.25, P7.35, P7.44, P7.45, P6.16.
+- **Deps:** P7.14, P7.25, P7.35, P7.44, P7.45, P7.56, P6.16.
 - **In:**
-  - **P7.25's sample is too thin for this:** 136 pairs, of which 2 have a stance and 1 comes from an allow-listed domain (`cbc.ca`, under the floor). Stance agreement can't be measured on it, and the show rule would show nothing. First get articles for the other 30 companies (`run gdelt`, see what P7.45 found; then `job tag-articles`), and choose some candidates for conflict. If GDELT can't supply them, measure "about this company" only, leave stance unmeasured and say so.
+  - **P7.25's sample is too thin for this:** 136 pairs, of which 2 have a stance and 1 comes from an allow-listed domain (`cbc.ca`, under the floor). Stance agreement can't be measured on it, and the show rule would show nothing. First get articles for the other 30 companies (`run gdelt`: its volume is back since 2026-12-27, S23; then `job tag-articles`), and choose some candidates for conflict. If GDELT can't supply them, measure "about this company" only, leave stance unmeasured and say so.
   - Draw the pairs from `article_candidates` joined to `documents`: that includes the ones under the floor and those the cap removed. `askArticles` and `readTagAnswers` are the functions to measure. Relevance has five values (D-195), so the threshold is a choice between them.
   - Label 150 tagged pairs (company, headline, link): is it about this company, and the stance. Stratified by relevance band and by how ambiguous the name is. `docs/catalog/gold/article_tags.csv`, split into tune and test halves like the other gold sets.
   - `eval article_tags`: precision and recall of "about this company" by threshold, with intervals, and stance agreement. Pick the threshold on the tune half for at least 95% precision and report the test half.
@@ -348,6 +347,22 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Parallel:** no
 - **Model:** sonnet
 - **Verification:** unit tests; a company page with a seeded Bureau citation and the method page on web and Android, 0 console errors.
+
+### [ ] P7.57 🟡 Research a second free news source for Canadian companies
+- **Slice:** articles.
+- **Goal:** the owner can choose whether a second source joins GDELT, from terms that were read and coverage that was measured.
+- **Deps:** P7.45.
+- **Origin:** the owner's answer in P7.45 (D-203). In 3 months GDELT gave 0 to 2 usable articles each for Empire, Metro and Saputo, and one from an allow-listed domain. No task waits for this one.
+- **In:**
+  - Look for sources that are free for a public app and give at least headline, address and date. Already ruled out: the publisher feeds, Google News RSS and NewsAPI (S24 to S26). Not looked at yet: news APIs with a free tier that allows production use, government news releases, and GDELT's own Web NGrams files.
+  - For each: terms and robots.txt quoted and dated, the limits, and whether we may store and show a headline with a link. A source whose terms prohibit automated access stops there.
+  - For those that pass, count usable articles in 3 months for Empire, Metro, Saputo, Agropur and Nature's Path, a few requests each, beside GDELT's in S23.
+  - 🟡 Which one to add, if any, with a recommendation. A yes becomes a new task.
+- **Out:** building a source; anything that costs money.
+- **Files:** `docs/`.
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** a SOURCES entry per candidate with its verdict, the counts beside GDELT's, and the owner's answer in DECISIONS.
 
 ### [ ] P7.53 Local web and e2e: start Metro without Expo's API
 - **Slice:** test-infra.
@@ -415,7 +430,7 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
   - The Phase 6 workflow rules (`docs/PLAN_ARCHIVE.md`): schedule and dispatch only, the `dev-db` queue, the permissions, the HTTP cache, a failure issue per job, exit code 2 fails the job, and a text-level workflow test.
   - In `Pipeline sources`, or a new workflow (say why): GDELT weekly, the feeds daily (none is approved, D-174, so none is scheduled), `tag-articles` after each, `score-companies --due` monthly. Each AI job runs under a per-run budget well inside the monthly cap.
   - The secret `OPENROUTER_API_KEY` and the repository variable `OPENROUTER_MONTHLY_CAP_USD=10`, set from `.env` with `gh` and never printed. From then the budget monitor measures the OpenRouter line (D-161). A `budget_blocked` job ends with a clear message and leaves the alarm to the monitor; it doesn't open a failure issue.
-  - GDELT is slow and often refuses (P7.23: 28 minutes for 10 companies), and a runner has no saved answers to go on from: give its job a timeout, count the minutes, and expect some weekly runs to fail. First see what P7.45 found.
+  - GDELT is slow and often refuses (P7.23: 28 minutes for 10 companies), and a runner has no saved answers to go on from: give its job a timeout, count the minutes, and expect some weekly runs to fail. P7.45: 38 minutes for 10; its index drops out for days and never fills them in (S23), so a late or repeated run doesn't recover them.
   - Rows in the stale-schedule table (`pipeline/src/budget/stale.ts`): GDELT 15 days, the feeds 2 days, re-scoring 62 days.
   - CI: the module's Deno check (P7.1) and the AI write checks (P7.2, P7.18, P7.25) and `check:gdelt` in the `local-stack` job, each with an npm script (`check:score-companies` and `check:tag-articles` exist since P7.35). No real call in CI: `ci.yml` has no key.
   - Proof by dispatch (Phase 6): one dispatch per new job with its run URL and rows, and a second that writes nothing.
@@ -991,3 +1006,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P7.52 🟡 Evidence: a company's own animal welfare policy as the second document
 - [x] P7.43 GDELT: a dropped connection to robots.txt shouldn't end the run
 - [x] P7.44 🟡 Article cap: keep links tagged good or bad before neutral ones
+- [x] P7.45 🟡 GDELT: measure its volume again before the weekly runs depend on it

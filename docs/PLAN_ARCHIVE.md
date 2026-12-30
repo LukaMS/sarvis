@@ -3728,3 +3728,18 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - **Model:** opus
 - **Verification:** unit tests; `check:tag-articles`; `rows cleanup --dry-run` on the hosted project, `article-links` before and after.
 - **Done (2026-12-22):** the owner chose good and bad first. `linksOverCap` ranks them before the neutral links, each group by relevance, then date (D-070 amended). `article-links` on the hosted project: 0 of 92 to delete, before and after.
+
+### P7.45 🟡 GDELT: measure its volume again before the weekly runs depend on it
+- **Slice:** articles.
+- **Goal:** we know whether GDELT, the only article source (D-174), holds enough news to fill the articles in P7.26 and to schedule in P7.29.
+- **Deps:** P7.23, P7.43.
+- **Origin:** found in P7.23. On 2026-12-21 its index had 1,500 to 9,000 articles a day since 5 December, against 59,000 to 175,000 on good days in September and October, and 18 of 89 days had none. It also refused most requests with a 429 and answered some from a sliver of its index (PROGRESS, P7.23; SOURCES S23).
+- **In:**
+  - `run gdelt --sample 10 --dry-run` on the hosted project; compare days covered, articles per day and articles per company with P7.23's table.
+  - Recovered: say so in SOURCES S23. 🟡 Still thin: ask the owner whether to go on with GDELT alone or to research another free source, with a recommendation.
+- **Out:** building another source.
+- **Files:** `docs/`.
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** the numbers beside P7.23's in SOURCES S23, and the owner's answer if one was needed.
+- **Done (2026-12-30):** the volume is back since 2026-12-27, the holes stay, and Canadian companies have almost nothing (S23). The owner keeps GDELT and wants a second source researched (D-203). New tasks: P7.56, P7.57.
