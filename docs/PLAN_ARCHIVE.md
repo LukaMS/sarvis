@@ -3743,3 +3743,17 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - **Model:** opus
 - **Verification:** the numbers beside P7.23's in SOURCES S23, and the owner's answer if one was needed.
 - **Done (2026-12-30):** the volume is back since 2026-12-27, the holes stay, and Canadian companies have almost nothing (S23). The owner keeps GDELT and wants a second source researched (D-203). New tasks: P7.56, P7.57.
+
+### P7.54 Evidence: date BBFAW and the Mercy For Animals scorecard
+- **Slice:** evidence.
+- **Goal:** a rating that rests on these two benchmarks gets the recency part of its confidence.
+- **Deps:** P7.41, P7.42.
+- **Origin:** found in P7.42. Their two `documents` rows have no `published_at`, so RUBRIC §5 gives them 0 for recency: Empire's animal welfare comes out at 0.60, and the rubric's own worked example says 0.80. No rating changes, only the confidence of the 40 rows' companies. Runs before P7.19, because a changed date changes the evidence set.
+- **In:**
+  - The rating form knows each edition's year and link (`RATING_EDITIONS`): give it the publication date too, and set it on the document. The scorecard came out on 2026-06-24; look up BBFAW 2025's date.
+  - Correct the two stored documents on the hosted project. The KnowTheChain entries, when there are any, need the same.
+- **Files:** `app/src/lib/admin/`, `supabase/migrations/`, `supabase/tests/`, `pipeline/src/sources/evidence/`, `docs/`.
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** a unit or SQL test; the two documents have a date on the hosted project; the evidence set of Empire's animal welfare gives 0.80 by the rule.
+- **Done (2026-12-30):** the form, the save function and the entry list carry the report's date, kept on its `documents` row (D-200). BBFAW 2025 is dated 2026-05-05 and the scorecard 2026-06-24 on the hosted project. Empire's animal welfare gives 0.80.

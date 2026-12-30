@@ -70,11 +70,19 @@ describe('buildCertification', () => {
 
 describe('buildRating', () => {
   const f = { scheme: 'knowthechain', period: '2024', score: '42.5', max_score: '100' };
+  const undated = { published_on: null };
   const none = { cage_free_policy: null, cage_free_deadline: null, better_chicken_policy: null };
   it('builds, and refuses a score above the maximum or a bad period', () => {
     expect(buildRating(f)).toEqual({
       ok: true,
-      values: { scheme: 'knowthechain', period: '2024', score: 42.5, max_score: 100, ...none },
+      values: {
+        scheme: 'knowthechain',
+        period: '2024',
+        score: 42.5,
+        max_score: 100,
+        ...undated,
+        ...none,
+      },
     });
     expect(buildRating({ ...f, score: '101' }).ok).toBe(false);
     expect(buildRating({ ...f, period: '24' }).ok).toBe(false);
@@ -84,11 +92,28 @@ describe('buildRating', () => {
     expect(buildRating({ ...f, scheme: 'other' }).ok).toBe(false);
   });
 
+  it('takes the date of the report, for every benchmark, and refuses one after the visit', () => {
+    const seen = { seen_on: '2026-12-22' };
+    const dateOf = (form: Record<string, string>) => {
+      const built = buildRating({ ...form, ...seen });
+      return built.ok ? built.values.published_on : built.error;
+    };
+    expect(dateOf({ ...f, published_on: '2026-03-10' })).toBe('2026-03-10');
+    for (const scheme of ['bbfaw', 'mfa_canada']) {
+      const picked = withRatingScheme({ scheme: 'knowthechain' }, scheme);
+      const facts = { score: '6', cage_free_policy: 'none', better_chicken_policy: 'none' };
+      expect(dateOf({ ...picked, ...facts })).toBe(picked.published_on);
+    }
+    expect(dateOf({ ...f, published_on: '2026-12-22' })).toBe('2026-12-22');
+    expect(dateOf({ ...f, published_on: '2026-12-23' })).toContain('after the day');
+    expect(dateOf({ ...f, published_on: 'May 2026' })).toContain('YYYY-MM-DD');
+  });
+
   it('builds a BBFAW tier out of 6', () => {
     const bbfaw = { scheme: 'bbfaw', period: '2025', score: '6', max_score: '100' };
     expect(buildRating(bbfaw)).toEqual({
       ok: true,
-      values: { scheme: 'bbfaw', period: '2025', score: 6, max_score: 6, ...none },
+      values: { scheme: 'bbfaw', period: '2025', score: 6, max_score: 6, ...undated, ...none },
     });
     expect(buildRating({ ...bbfaw, score: '7' }).ok).toBe(false);
     expect(buildRating({ ...bbfaw, score: '' }).ok).toBe(false);
@@ -111,6 +136,7 @@ describe('buildRating', () => {
       cage_free_policy: 'partial',
       cage_free_deadline: 2025,
       better_chicken_policy: 'none',
+      ...undated,
     };
     expect(buildRating(mfa)).toEqual({ ok: true, values });
     expect(
@@ -130,12 +156,21 @@ describe('withRatingScheme', () => {
   it('fills in the known edition, and never replaces what the admin typed', () => {
     const empty = { scheme: 'knowthechain', period: '', score: '40', source_url: '' };
     const bbfaw = withRatingScheme(empty, 'bbfaw');
-    expect(bbfaw).toMatchObject({ scheme: 'bbfaw', period: '2025', score: '' });
+    expect(bbfaw).toMatchObject({
+      scheme: 'bbfaw',
+      period: '2025',
+      published_on: '2026-05-05',
+      score: '',
+    });
     expect(bbfaw.source_url).toContain('bbfaw.com');
     const mfa = withRatingScheme(bbfaw, 'mfa_canada');
-    expect(mfa.period).toBe('2026');
+    expect(mfa).toMatchObject({ period: '2026', published_on: '2026-06-24' });
     expect(mfa.source_url).toContain('mercyforanimals.org');
-    expect(withRatingScheme(mfa, 'knowthechain')).toMatchObject({ period: '', source_url: '' });
+    expect(withRatingScheme(mfa, 'knowthechain')).toMatchObject({
+      period: '',
+      published_on: '',
+      source_url: '',
+    });
     const typed = { ...bbfaw, source_url: 'https://example.org/own' };
     expect(withRatingScheme(typed, 'mfa_canada').source_url).toBe('https://example.org/own');
   });
@@ -263,12 +298,14 @@ describe('reading rows', () => {
       cage_free_policy: 'partial',
       cage_free_deadline: 2025,
       better_chicken_policy: 'none',
+      published_on: '2026-06-24',
     } as EntryRow;
     expect(entryDetail('external_ratings', mfa)).toBe(
-      'eggs: partial policy (2025) · Better Chicken: no policy · seen 2026-12-22 · source manual',
+      'eggs: partial policy (2025) · Better Chicken: no policy · report dated 2026-06-24 · seen 2026-12-22 · source manual',
     );
     expect(formFromRow('external_ratings', mfa)).toMatchObject({
       scheme: 'mfa_canada',
+      published_on: '2026-06-24',
       score: '',
       cage_free_deadline: '2025',
     });

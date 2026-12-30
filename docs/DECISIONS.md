@@ -1832,7 +1832,8 @@ The 13 tasks sessions had added through the Control Center sat at the end of `PL
 - **"After the company's own deadline" is read against the edition's year,** not today's date: 2025 has passed for the 2026 edition, 2026 hasn't (Metro). A signal then changes only with a new edition.
 - **Both are independent sources** (`bbfaw`, `mfa-canada-scorecard`), so together they meet the two documents of RUBRIC §2.
 - **One row per company and edition.** Empire takes the Sobeys row; its Longo's row isn't entered, because one source gives one signal.
-- **The form knows the current edition's year and link.** A new edition needs a change in `RATING_EDITIONS` (`entryLogic.ts`).
+- **The form knows the current edition's year, date and link.** A new edition needs a change in `RATING_EDITIONS` (`entryLogic.ts`).
+- **The report's date is on its `documents` row** (P7.54), because RUBRIC §5 reads recency there. One report covers many companies, so a date saved with one rating corrects it for all of them, and a save without a date keeps the stored one. A date can be corrected, not cleared.
 - **A session may load prepared values as `pending`** (owner's choice for these 40). Only an admin's save approves them. The owner then asked the session to approve all 40 in bulk (2026-12-22): they went through `admin_save_external_rating` under the owner's account, and each audit row's note says so. That was one explicit yes for these 40, not a standing permission.
 
 ## D-201 Rubric v2: which record stands for a source, one matter once, and our own words — Accepted (owner, 2026-12-22, P7.42)

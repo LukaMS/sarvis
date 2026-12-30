@@ -6,13 +6,13 @@ Prepared on 2026-12-22 from the two reports RUBRIC §3.2 uses. Both are manual o
 
 **How to correct one:** open `/admin/manual-entry`, find the company by name, compare the rating with the report, and edit or retract it. Afterwards: `npm run pipeline -- job catalog-evidence`.
 
-**A new one:** **Add rating** on the same page. Picking the benchmark fills in the edition and the report's link.
+**A new one:** **Add rating** on the same page. Picking the benchmark fills in the edition, the report's date and its link.
 
 **How each is stored:** D-200. The signal (G, M, P) is what the job makes of it.
 
 ## BBFAW 2025: 23 entries
 
-Page: figure 1.1, page 21 of <https://www.bbfaw.com/media/2209/bbfaw-benchmark-2025.pdf>. Tier 1 is the best. Tier 6 is cited as "not disclosed", never as "poor".
+Page: figure 1.1, page 21 of <https://www.bbfaw.com/media/2209/bbfaw-benchmark-2025.pdf>. Published 2026-05-05 (<https://bbfaw.com/news-and-events/events/bbfaw-2025-report-launch/>, read 2026-12-30). Tier 1 is the best. Tier 6 is cited as "not disclosed", never as "poor".
 
 | # | Company | Slug | In the report | Tier | Signal |
 |---|---|---|---|---|---|

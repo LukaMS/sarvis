@@ -134,6 +134,7 @@ test.describe('admin manual entry', () => {
     // Rating and event.
     await tap(page.getByTestId(`${P}-add-external_ratings`));
     await page.getByTestId(`${P}-form-period`).fill('2024');
+    await page.getByTestId(`${P}-form-published_on`).fill('2024-03-12');
     await page.getByTestId(`${P}-form-score`).fill('42.5');
     await page.getByTestId(`${P}-form-source_url`).fill(ktcUrl);
     await page.screenshot({ path: '.screenshots/p514-rating-form.png' });
@@ -147,15 +148,25 @@ test.describe('admin manual entry', () => {
     await tap(page.getByTestId(`${P}-add-external_ratings`));
     await tap(page.getByTestId(`${P}-form-scheme-bbfaw`));
     await expect(page.getByTestId(`${P}-form-period`)).toHaveValue('2025');
+    await expect(page.getByTestId(`${P}-form-published_on`)).toHaveValue('2026-05-05');
     await tap(page.getByTestId(`${P}-form-save`));
     await expect(page.getByTestId(`${P}-form-error`)).toContainText('tier');
     await tap(page.getByTestId(`${P}-form-score-6`));
     await page.getByTestId(`${P}-form-source_url`).fill(bbfawUrl);
+    await page.screenshot({ path: '.screenshots/p754-bbfaw-form.png' });
     await tap(page.getByTestId(`${P}-form-save`));
     await expect(page.getByTestId(`${P}-external_ratings`)).toContainText(
       'BBFAW 2025 · Tier 6 (not disclosed)',
       { timeout: 20_000 },
     );
+    // The report's date is on its document, where the scorer reads it (P7.54).
+    await expect(page.getByTestId(`${P}-external_ratings`)).toContainText(
+      'report dated 2026-05-05',
+    );
+    const reports = await ok(
+      db.from('documents').select('url, published_at').in('url', [ktcUrl, bbfawUrl]).order('url'),
+    );
+    expect(reports.map((d) => d.published_at?.slice(0, 10))).toEqual(['2026-05-05', '2024-03-12']);
     await tap(page.getByTestId(`${P}-add-external_ratings`));
     await tap(page.getByTestId(`${P}-form-scheme-mfa_canada`));
     await tap(page.getByTestId(`${P}-form-cage_free_policy-partial`));
@@ -168,6 +179,9 @@ test.describe('admin manual entry', () => {
       'Mercy For Animals Canada 2026 · 17.5% cage-free',
       { timeout: 20_000 },
     );
+    await page
+      .getByTestId(`${P}-external_ratings`)
+      .screenshot({ path: '.screenshots/p754-ratings.png' });
 
     // The company's own words (P7.52): one sentence, its page and the page's title.
     await tap(page.getByTestId(`${P}-add-company_statements`));

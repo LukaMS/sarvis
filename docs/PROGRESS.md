@@ -13,6 +13,23 @@ Newest entry first.
 
 ---
 
+## 2026-12-30 — P7.54 BBFAW and the Mercy For Animals scorecard are dated (done)
+
+- **Both reports have their date on the hosted project:** BBFAW 2025 is 2026-05-05 (BBFAW's launch page), the scorecard 2026-06-24. They carry 23 and 17 ratings.
+- **Animal welfare confidence is 0.2 higher for all 24 companies that can be rated there;** no rating changed. Empire goes from 0.60 to 0.80, as in the rubric's example.
+- **The rating form has a field for the report's date.** It is filled in for BBFAW and the scorecard and typed for KnowTheChain (no entries yet). A date corrects the report for every company it covers; leaving it empty keeps the stored one (D-200).
+
+**Verified**
+- `npm test`: 2,269 pass, 1 new. `test:sql`: 1,017 pass, 0 fail, 5 skipped (dev data), 4 new. Typecheck, ESLint and Prettier are clean; the generated types didn't change.
+- Form on web: `admin-entry.spec` 3 pass, 0 console errors, screenshots viewed.
+- Hosted: migration `20261230202113` applied, its two functions identical to the tested ones. The rule was run on the stored evidence before and after (read only, no model call).
+
+**To know:** P7.19's gold runs were made before the dates, so their animal welfare confidence is 0.2 too low. Its agreement results don't depend on it.
+
+**Next:** P7.56.
+
+---
+
 ## 2026-12-30 — P7.45 GDELT measured again (done)
 
 **Your answer:** keep GDELT and go on; research a second free source beside it (D-203).

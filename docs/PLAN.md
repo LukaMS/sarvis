@@ -228,7 +228,7 @@ Planned in P7.0 (D-170).
 | 2 | P6.16, then P7.33 | one at a time |
 | 3 | **P7.15, P7.16, P7.23, P7.27** | together, then P7.34 merges |
 | 4 | **P7.17, P7.18, P7.25, P7.28** | together, then P7.35 merges |
-| 5 | P7.54 (before P7.19), P7.56 (before P7.26) | one at a time: most of them change the evidence folder or the shared documents, and each needs the last one's code |
+| 5 | P7.56 (before P7.26) | alone: it changes the client and the shared documents |
 | 6 | **P7.19, P7.26** | together, then P7.36 merges |
 | 7 | P7.51, P7.57, P7.53, P7.55, P7.20, P7.21, P7.29, P7.37, P7.46 to P7.48, P7.22, P7.30, P7.31 | one at a time: owner reviews, workflows and the exit check. P7.46 to P7.48 can run earlier, whenever the others wait for a date or an answer |
 
@@ -257,19 +257,6 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Real data only on the hosted project.** Tests, fixtures and test users run on the local stack (D-168); e2e and SQL tests make their own rows under the `fixture` source and remove them. A sample on the hosted project is a real import.
 - The Phase 4 rules (idempotent, decisions don't get overwritten, gold sets are real data split into tune and test halves), the Phase 5 rules (admin writes go through audited RPCs; the admin look; tests never decide real rows) and the Phase 6 rules for workflows and purges (in `docs/PLAN_ARCHIVE.md` once Phase 6 closes) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
-
-### [ ] P7.54 Evidence: date BBFAW and the Mercy For Animals scorecard
-- **Slice:** evidence.
-- **Goal:** a rating that rests on these two benchmarks gets the recency part of its confidence.
-- **Deps:** P7.41, P7.42.
-- **Origin:** found in P7.42. Their two `documents` rows have no `published_at`, so RUBRIC §5 gives them 0 for recency: Empire's animal welfare comes out at 0.60, and the rubric's own worked example says 0.80. No rating changes, only the confidence of the 40 rows' companies. Runs before P7.19, because a changed date changes the evidence set.
-- **In:**
-  - The rating form knows each edition's year and link (`RATING_EDITIONS`): give it the publication date too, and set it on the document. The scorecard came out on 2026-06-24; look up BBFAW 2025's date.
-  - Correct the two stored documents on the hosted project. The KnowTheChain entries, when there are any, need the same.
-- **Files:** `app/src/lib/admin/`, `supabase/migrations/`, `supabase/tests/`, `pipeline/src/sources/evidence/`, `docs/`.
-- **Parallel:** no
-- **Model:** opus
-- **Verification:** a unit or SQL test; the two documents have a date on the hosted project; the evidence set of Empire's animal welfare gives 0.80 by the rule.
 
 ### [x] P7.19 🟡 Score gold set: the owner's ratings, two runs, agreement
 - **Slice:** scoring.
@@ -1007,3 +994,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P7.43 GDELT: a dropped connection to robots.txt shouldn't end the run
 - [x] P7.44 🟡 Article cap: keep links tagged good or bad before neutral ones
 - [x] P7.45 🟡 GDELT: measure its volume again before the weekly runs depend on it
+- [x] P7.54 Evidence: date BBFAW and the Mercy For Animals scorecard

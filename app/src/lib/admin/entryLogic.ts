@@ -72,13 +72,18 @@ export const POLICY_COVER_LABELS: Record<string, string> = {
 };
 
 /** The newest edition we know of a report that covers every company, so its page needn't be typed each time. */
-const RATING_EDITIONS: Record<string, { period: string; source_url: string }> = {
+const RATING_EDITIONS: Record<
+  string,
+  { period: string; published_on: string; source_url: string }
+> = {
   bbfaw: {
     period: '2025',
+    published_on: '2026-05-05',
     source_url: 'https://www.bbfaw.com/media/2209/bbfaw-benchmark-2025.pdf#page=21',
   },
   mfa_canada: {
     period: '2026',
+    published_on: '2026-06-24',
     source_url:
       'https://file-cdn.mercyforanimals.org/mercy4animals.wpengine.com/sites/450/2026/06/CAWS-2026-Canada-Scorecard-PDF-Report-3.pdf',
   },
@@ -153,16 +158,23 @@ export function buildCertification(f: Form): Built {
   };
 }
 
-/** The form with another benchmark picked: its score starts empty, and a page we filled in is replaced. */
+/** The form with another benchmark picked: its score starts empty, and an edition we filled in is replaced. */
 export function withRatingScheme(f: Form, scheme: string): Form {
   if (scheme === f.scheme) return f;
   const filled = RATING_EDITIONS[f.scheme ?? ''];
   const next = RATING_EDITIONS[scheme];
-  const swap = (key: 'period' | 'source_url') => {
+  const swap = (key: 'period' | 'published_on' | 'source_url') => {
     const typed = f[key] ?? '';
     return typed === '' || typed === filled?.[key] ? (next?.[key] ?? '') : typed;
   };
-  return { ...f, scheme, score: '', period: swap('period'), source_url: swap('source_url') };
+  return {
+    ...f,
+    scheme,
+    score: '',
+    period: swap('period'),
+    published_on: swap('published_on'),
+    source_url: swap('source_url'),
+  };
 }
 
 const NO_POLICIES = {
@@ -176,26 +188,31 @@ export function buildRating(f: Form): Built {
   if (!(RATING_SCHEMES as readonly string[]).includes(scheme)) return fail('Pick a benchmark.');
   const period = f.period?.trim() ?? '';
   if (!/^\d{4}(-\d{2})?$/.test(period)) return fail('The period is a year (2024) or YYYY-MM.');
+  const published = optionalDate(f.published_on ?? '');
+  if (published === undefined) return fail('The report’s own date must be YYYY-MM-DD.');
+  if (published && published > (f.seen_on ?? '').trim())
+    return fail('The report’s own date can’t be after the day you saw it.');
+  const edition = { scheme, period, published_on: published };
   if (scheme === 'bbfaw') {
     const tier = (f.score ?? '').trim();
     if (!(BBFAW_TIERS as readonly string[]).includes(tier)) return fail('Pick a tier.');
     return {
       ok: true,
-      values: { scheme, period, score: Number(tier), max_score: 6, ...NO_POLICIES },
+      values: { ...edition, score: Number(tier), max_score: 6, ...NO_POLICIES },
     };
   }
-  if (scheme === 'mfa_canada') return buildScorecard(f, period);
+  if (scheme === 'mfa_canada') return buildScorecard(f, edition);
   const score = optionalNumber(f.score ?? '', 'The score');
   if (score === null || typeof score === 'string') return fail(score ?? 'A score is required.');
   const max = optionalNumber(f.max_score ?? '', 'The maximum score');
   if (max === null || typeof max === 'string') return fail(max ?? 'A maximum score is required.');
   if (max <= 0) return fail('The maximum score must be above 0.');
   if (score > max) return fail('The score can’t be above the maximum.');
-  return { ok: true, values: { scheme, period, score, max_score: max, ...NO_POLICIES } };
+  return { ok: true, values: { ...edition, score, max_score: max, ...NO_POLICIES } };
 }
 
 /** The scorecard's facts: two policies, the company's cage-free deadline and its cage-free percentage. */
-function buildScorecard(f: Form, period: string): Built {
+function buildScorecard(f: Form, edition: JsonObject): Built {
   const covers = POLICY_COVERS as readonly string[];
   const cageFree = f.cage_free_policy ?? '';
   const chicken = f.better_chicken_policy ?? '';
@@ -210,8 +227,7 @@ function buildScorecard(f: Form, period: string): Built {
   return {
     ok: true,
     values: {
-      scheme: 'mfa_canada',
-      period,
+      ...edition,
       score: percent,
       max_score: 100,
       cage_free_policy: cageFree,
@@ -297,6 +313,7 @@ export function formFromRow(table: EntryTable, row: EntryRow | null, today = tod
       ...base,
       scheme: str(row?.scheme) || 'knowthechain',
       period: str(row?.period),
+      published_on: str(row?.published_on),
       score: str(row?.score),
       max_score: str(row?.max_score) || '100',
       cage_free_policy: str(row?.cage_free_policy),
@@ -354,12 +371,15 @@ export function entryDetail(table: EntryTable, r: EntryRow): string {
   if (table === 'certifications') {
     if (r.certified_on) parts.push(`certified ${str(r.certified_on)}`);
     if (r.expires_on) parts.push(`expires ${str(r.expires_on)}`);
-  } else if (table === 'external_ratings' && r.scheme === 'mfa_canada') {
-    const deadline = r.cage_free_deadline ? ` (${str(r.cage_free_deadline)})` : '';
-    parts.push(
-      `eggs: ${POLICY_COVER_LABELS[str(r.cage_free_policy)]}${deadline}`,
-      `Better Chicken: ${POLICY_COVER_LABELS[str(r.better_chicken_policy)]}`,
-    );
+  } else if (table === 'external_ratings') {
+    if (r.scheme === 'mfa_canada') {
+      const deadline = r.cage_free_deadline ? ` (${str(r.cage_free_deadline)})` : '';
+      parts.push(
+        `eggs: ${POLICY_COVER_LABELS[str(r.cage_free_policy)]}${deadline}`,
+        `Better Chicken: ${POLICY_COVER_LABELS[str(r.better_chicken_policy)]}`,
+      );
+    }
+    if (r.published_on) parts.push(`report dated ${str(r.published_on)}`);
   } else if (table === 'company_statements') {
     if (r.page_title) parts.push(str(r.page_title));
     if (r.published_on) parts.push(`dated ${str(r.published_on)}`);

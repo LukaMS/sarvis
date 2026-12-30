@@ -468,7 +468,7 @@ When a company is merged (`companies.merged_into_id` is set), a trigger moves it
 
 **`external_ratings`**: third-party benchmark ratings, manual: KnowTheChain (S29), BBFAW (S39), the Mercy For Animals Canada scorecard (S40) (D-200). RLS **public** (`approved`).
 
-`id` uuid · `company_id` · `scheme` (`knowthechain`, `bbfaw`, `mfa_canada`) · `period` text (e.g. `2026`) · `score`, `max_score` numeric (BBFAW: the tier, 1 is the best, of 6; the scorecard: the cage-free percentage of 100, null when not reported) · `cage_free_policy`, `better_chicken_policy` (`full`, `partial`, `none`) and `cage_free_deadline` (year), the scorecard only · `document_id` (report URL) · +review · +prov.
+`id` uuid · `company_id` · `scheme` (`knowthechain`, `bbfaw`, `mfa_canada`) · `period` text (e.g. `2026`) · `score`, `max_score` numeric (BBFAW: the tier, 1 is the best, of 6; the scorecard: the cage-free percentage of 100, null when not reported) · `cage_free_policy`, `better_chicken_policy` (`full`, `partial`, `none`) and `cage_free_deadline` (year), the scorecard only · `document_id` (the report; its own date is the document's `published_at`, one date for every company it covers) · +review · +prov.
 
 **`company_statements`**: one sentence quoted from a company's own page, for one rubric category, entered by hand (P7.52, D-202). Context, never a signal. RLS **admin**: a user sees a sentence only when a published score cites it. Not in the public seed.
 

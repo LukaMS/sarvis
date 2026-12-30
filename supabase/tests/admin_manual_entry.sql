@@ -16,7 +16,7 @@ declare
   v_src uuid;
   v_legacy uuid;
   r jsonb; r2 jsonb;
-  cid uuid; rid uuid; eid uuid; mid uuid; sid uuid;
+  cid uuid; rid uuid; eid uuid; mid uuid; bid uuid; sid uuid;
   res text[] := '{}';
 begin
   insert into auth.users (id, email, aud, role)
@@ -290,13 +290,40 @@ begin
   exception when others then
     res := res || format('a deadline without a policy is refused|%s|%s', sqlstate = '23514', sqlstate);
   end;
-  r := public.admin_save_external_rating(null, v_co, '{"scheme":"bbfaw","period":"2025","score":6,"max_score":6}',
+  -- P7.54: the report's own date, on its document
+  begin
+    perform public.admin_save_external_rating(null, v_co, '{"scheme":"bbfaw","period":"2025","score":6,"max_score":6,"published_on":"2026-12-23"}', 'https://www.bbfaw.com/me-report.pdf#page=21', date '2026-12-22');
+    res := res || 'a report dated after the visit is refused|false|no error';
+  exception when others then
+    res := res || format('a report dated after the visit is refused|%s|%s', sqlstate = '22023', sqlstate);
+  end;
+  r := public.admin_save_external_rating(null, v_co, '{"scheme":"bbfaw","period":"2025","score":6,"max_score":6,"published_on":"2026-05-05"}',
          'https://www.bbfaw.com/me-report.pdf#page=21', date '2026-12-22');
-  res := res || format('a BBFAW tier is added approved, its report named|%s|%s',
+  bid := (r ->> 'id')::uuid;
+  res := res || format('a BBFAW tier is added approved, its report named and dated|%s|%s',
     exists (select 1 from public.external_ratings x join public.documents d on d.id = x.document_id
-             where x.id = (r ->> 'id')::uuid and x.score = 6 and x.max_score = 6 and x.review_status = 'approved'
-               and d.title = 'Business Benchmark on Farm Animal Welfare 2025'), r);
-  perform public.admin_retract_entry('external_ratings', (r ->> 'id')::uuid, 'test');
+             where x.id = bid and x.score = 6 and x.max_score = 6 and x.review_status = 'approved'
+               and d.title = 'Business Benchmark on Farm Animal Welfare 2025' and d.published_at::date = date '2026-05-05')
+    and exists (select 1 from public.audit_log a where a.table_name = 'external_ratings' and a.row_id = bid::text
+              and a.action = 'insert' and a.changes -> 'fields' ->> 'published_on' = '2026-05-05'), r);
+  r := public.admin_save_external_rating(bid, null, '{"score":5,"published_on":null}', 'https://www.bbfaw.com/me-report.pdf#page=21', date '2026-12-22');
+  res := res || format('a save without a date keeps the report''s date|%s|%s',
+    exists (select 1 from public.external_ratings x join public.documents d on d.id = x.document_id
+             where x.id = bid and x.score = 5 and d.published_at::date = date '2026-05-05')
+    and not exists (select 1 from public.audit_log a where a.table_name = 'external_ratings' and a.row_id = bid::text
+              and a.action = 'update' and a.changes ? 'published_on'), r);
+  r := public.admin_save_external_rating(bid, null, '{"published_on":"2026-05-06"}', 'https://www.bbfaw.com/me-report.pdf#page=21', date '2026-12-22');
+  res := res || format('an edit corrects the report''s date, and audits it|%s|%s',
+    exists (select 1 from public.external_ratings x join public.documents d on d.id = x.document_id
+             where x.id = bid and x.score = 5 and d.published_at::date = date '2026-05-06')
+    and exists (select 1 from public.audit_log a where a.table_name = 'external_ratings' and a.row_id = bid::text
+              and a.changes -> 'published_on' = '["2026-05-05", "2026-05-06"]'::jsonb), r);
+  r := public.admin_entries('companies', v_co);
+  res := res || format('admin_entries lists a rating with its report''s date|%s|%s',
+    exists (select 1 from jsonb_array_elements(r -> 'ratings') x where x ->> 'id' = bid::text
+              and x ->> 'published_on' = '2026-05-06' and x ->> 'document_url' = 'https://www.bbfaw.com/me-report.pdf#page=21'),
+    left((r -> 'ratings')::text, 200));
+  perform public.admin_retract_entry('external_ratings', bid, 'test');
   r := public.admin_save_external_rating(null, v_co, '{"scheme":"mfa_canada","period":"2026","score":17.5,"max_score":100,"cage_free_policy":"partial","cage_free_deadline":2025,"better_chicken_policy":"none"}',
          'https://example.org/scorecard-me.pdf', date '2026-12-22');
   mid := (r ->> 'id')::uuid;

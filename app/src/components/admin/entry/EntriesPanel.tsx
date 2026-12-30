@@ -85,6 +85,11 @@ const FIELDS: Record<EntryTable, FieldDef[]> = {
       optionLabels: RATING_SCHEME_LABELS,
     },
     { key: 'period', label: 'Edition (2024 or 2024-06)', kind: 'text' },
+    {
+      key: 'published_on',
+      label: 'The report’s own date (YYYY-MM-DD; without one the rating’s confidence is lower)',
+      kind: 'text',
+    },
     { key: 'score', label: 'Score', kind: 'text', schemes: ['knowthechain'] },
     { key: 'max_score', label: 'Maximum score', kind: 'text', schemes: ['knowthechain'] },
     {
