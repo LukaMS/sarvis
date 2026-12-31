@@ -1,0 +1,1584 @@
+[
+ {
+  "model": "anthropic/claude-haiku-5.5",
+  "prompt": "tag-article@1",
+  "askedOn": "2026-12-31",
+  "calls": 30,
+  "costUsd": 0.013183,
+  "tags": {
+   "a001": {
+    "about": "subject",
+    "stance": "good",
+    "categories": []
+   },
+   "a020": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a023": {
+    "about": "shared",
+    "stance": "bad",
+    "categories": []
+   },
+   "a038": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a049": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a053": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a108": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a120": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a123": {
+    "about": "mention",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a125": {
+    "about": "shared",
+    "stance": "bad",
+    "categories": []
+   },
+   "a127": {
+    "about": "shared",
+    "stance": "good",
+    "categories": [
+     "environment"
+    ]
+   },
+   "a139": {
+    "about": "subject",
+    "stance": "bad",
+    "categories": []
+   },
+   "a002": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a010": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a022": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a040": {
+    "about": "mention",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a073": {
+    "about": "mention",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a112": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a003": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a007": {
+    "about": "subject",
+    "stance": "bad",
+    "categories": [
+     "labour"
+    ]
+   },
+   "a015": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a026": {
+    "about": "mention",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a046": {
+    "about": "subject",
+    "stance": "bad",
+    "categories": [
+     "labour"
+    ]
+   },
+   "a054": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a060": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a062": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a067": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a071": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a077": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a094": {
+    "about": "mention",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a098": {
+    "about": "mention",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a122": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a142": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a004": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a012": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a024": {
+    "about": "mention",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a031": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a033": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a035": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a041": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a050": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a057": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a065": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a066": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a085": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a086": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a099": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a102": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a113": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a115": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a116": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a128": {
+    "about": "subject",
+    "stance": "bad",
+    "categories": [
+     "politics_tax"
+    ]
+   },
+   "a132": {
+    "about": "mention",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a005": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a087": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a149": {
+    "about": "mention",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a006": {
+    "about": "subject",
+    "stance": "bad",
+    "categories": [
+     "labour"
+    ]
+   },
+   "a051": {
+    "about": "subject",
+    "stance": "bad",
+    "categories": [
+     "labour"
+    ]
+   },
+   "a131": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a008": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a013": {
+    "about": "mention",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a019": {
+    "about": "other",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a032": {
+    "about": "subject",
+    "stance": "good",
+    "categories": [
+     "environment"
+    ]
+   },
+   "a036": {
+    "about": "other",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a047": {
+    "about": "other",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a063": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a072": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a075": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a081": {
+    "about": "other",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a088": {
+    "about": "other",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a093": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a097": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a103": {
+    "about": "mention",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a110": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a134": {
+    "about": "other",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a138": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a140": {
+    "about": "other",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a143": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a009": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a104": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a011": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a017": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a058": {
+    "about": "other",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a089": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a119": {
+    "about": "mention",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a133": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a144": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a014": {
+    "about": "subject",
+    "stance": "good",
+    "categories": []
+   },
+   "a016": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a018": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a025": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a029": {
+    "about": "subject",
+    "stance": "good",
+    "categories": []
+   },
+   "a037": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a043": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a044": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a052": {
+    "about": "mention",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a056": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a059": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a064": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a070": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a079": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a146": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a021": {
+    "about": "shared",
+    "stance": "bad",
+    "categories": []
+   },
+   "a028": {
+    "about": "subject",
+    "stance": "bad",
+    "categories": [
+     "politics_tax"
+    ]
+   },
+   "a092": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": [
+     "politics_tax"
+    ]
+   },
+   "a130": {
+    "about": "other",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a027": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a030": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a034": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a069": {
+    "about": "subject",
+    "stance": "bad",
+    "categories": [
+     "labour"
+    ]
+   },
+   "a080": {
+    "about": "mention",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a082": {
+    "about": "subject",
+    "stance": "bad",
+    "categories": [
+     "labour"
+    ]
+   },
+   "a084": {
+    "about": "mention",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a105": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a106": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a114": {
+    "about": "subject",
+    "stance": "bad",
+    "categories": []
+   },
+   "a117": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a118": {
+    "about": "subject",
+    "stance": "bad",
+    "categories": []
+   },
+   "a121": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a141": {
+    "about": "mention",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a147": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a039": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a045": {
+    "about": "subject",
+    "stance": "good",
+    "categories": []
+   },
+   "a135": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a042": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": [
+     "labour"
+    ]
+   },
+   "a061": {
+    "about": "other",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a048": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a074": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a090": {
+    "about": "other",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a100": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a145": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a055": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a068": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a091": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a109": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a150": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a076": {
+    "about": "subject",
+    "stance": "bad",
+    "categories": [
+     "labour"
+    ]
+   },
+   "a111": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a137": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a148": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a078": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a095": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a107": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a083": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a101": {
+    "about": "subject",
+    "stance": "good",
+    "categories": [
+     "environment"
+    ]
+   },
+   "a129": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a096": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a124": {
+    "about": "subject",
+    "stance": "good",
+    "categories": [
+     "environment"
+    ]
+   },
+   "a126": {
+    "about": "subject",
+    "stance": "bad",
+    "categories": []
+   },
+   "a136": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   }
+  }
+ },
+ {
+  "model": "anthropic/claude-haiku-5.5",
+  "prompt": "tag-article@1",
+  "askedOn": "2026-12-31",
+  "calls": 30,
+  "costUsd": 0.012975,
+  "tags": {
+   "a001": {
+    "about": "subject",
+    "stance": "good",
+    "categories": []
+   },
+   "a020": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a023": {
+    "about": "shared",
+    "stance": "bad",
+    "categories": []
+   },
+   "a038": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a049": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a053": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a108": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a120": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a123": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a125": {
+    "about": "subject",
+    "stance": "bad",
+    "categories": []
+   },
+   "a127": {
+    "about": "shared",
+    "stance": "good",
+    "categories": [
+     "environment"
+    ]
+   },
+   "a139": {
+    "about": "subject",
+    "stance": "bad",
+    "categories": []
+   },
+   "a002": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a010": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a022": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a040": {
+    "about": "other",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a073": {
+    "about": "other",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a112": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a003": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a007": {
+    "about": "subject",
+    "stance": "bad",
+    "categories": [
+     "labour"
+    ]
+   },
+   "a015": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a026": {
+    "about": "mention",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a046": {
+    "about": "subject",
+    "stance": "bad",
+    "categories": [
+     "labour"
+    ]
+   },
+   "a054": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a060": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a062": {
+    "about": "mention",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a067": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a071": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a077": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a094": {
+    "about": "mention",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a098": {
+    "about": "mention",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a122": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a142": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a004": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a012": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a024": {
+    "about": "mention",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a031": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a033": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a035": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a041": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a050": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a057": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a065": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a066": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a085": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a086": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a099": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a102": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": [
+     "politics_tax"
+    ]
+   },
+   "a113": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a115": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a116": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a128": {
+    "about": "subject",
+    "stance": "bad",
+    "categories": [
+     "politics_tax"
+    ]
+   },
+   "a132": {
+    "about": "mention",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a005": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a087": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a149": {
+    "about": "mention",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a006": {
+    "about": "subject",
+    "stance": "bad",
+    "categories": [
+     "labour"
+    ]
+   },
+   "a051": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": [
+     "labour"
+    ]
+   },
+   "a131": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": [
+     "labour"
+    ]
+   },
+   "a008": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a013": {
+    "about": "mention",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a019": {
+    "about": "other",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a032": {
+    "about": "subject",
+    "stance": "good",
+    "categories": [
+     "environment"
+    ]
+   },
+   "a036": {
+    "about": "other",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a047": {
+    "about": "other",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a063": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a072": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a075": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a081": {
+    "about": "other",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a088": {
+    "about": "other",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a093": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a097": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a103": {
+    "about": "mention",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a110": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a134": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a138": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a140": {
+    "about": "other",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a143": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a009": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a104": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a011": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a017": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a058": {
+    "about": "other",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a089": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a119": {
+    "about": "mention",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a133": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a144": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a014": {
+    "about": "subject",
+    "stance": "good",
+    "categories": []
+   },
+   "a016": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a018": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a025": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a029": {
+    "about": "subject",
+    "stance": "good",
+    "categories": []
+   },
+   "a037": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a043": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a044": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a052": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a056": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a059": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a064": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a070": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a079": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a146": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a021": {
+    "about": "shared",
+    "stance": "bad",
+    "categories": []
+   },
+   "a028": {
+    "about": "subject",
+    "stance": "bad",
+    "categories": [
+     "politics_tax"
+    ]
+   },
+   "a092": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": [
+     "politics_tax"
+    ]
+   },
+   "a130": {
+    "about": "other",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a027": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a030": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a034": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a069": {
+    "about": "subject",
+    "stance": "bad",
+    "categories": [
+     "labour"
+    ]
+   },
+   "a080": {
+    "about": "mention",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a082": {
+    "about": "subject",
+    "stance": "bad",
+    "categories": [
+     "labour"
+    ]
+   },
+   "a084": {
+    "about": "mention",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a105": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a106": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a114": {
+    "about": "subject",
+    "stance": "bad",
+    "categories": []
+   },
+   "a117": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a118": {
+    "about": "subject",
+    "stance": "bad",
+    "categories": []
+   },
+   "a121": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a141": {
+    "about": "mention",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a147": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a039": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a045": {
+    "about": "subject",
+    "stance": "good",
+    "categories": []
+   },
+   "a135": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a042": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": [
+     "labour"
+    ]
+   },
+   "a061": {
+    "about": "other",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a048": {
+    "about": "mention",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a074": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a090": {
+    "about": "other",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a100": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a145": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a055": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a068": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a091": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a109": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a150": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a076": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a111": {
+    "about": "shared",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a137": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a148": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a078": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a095": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a107": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a083": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a101": {
+    "about": "subject",
+    "stance": "good",
+    "categories": [
+     "environment"
+    ]
+   },
+   "a129": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": []
+   },
+   "a096": {
+    "about": "subject",
+    "stance": "neutral",
+    "categories": [
+     "politics_tax"
+    ]
+   },
+   "a124": {
+    "about": "subject",
+    "stance": "good",
+    "categories": [
+     "environment"
+    ]
+   },
+   "a126": {
+    "about": "subject",
+    "stance": "bad",
+    "categories": []
+   },
+   "a136": {
+    "about": "market",
+    "stance": "neutral",
+    "categories": []
+   }
+  }
+ }
+]

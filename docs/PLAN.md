@@ -212,7 +212,7 @@ Planned in P7.0 (D-170).
 | M3 Ratings in the app | the read model with inheritance; the rating block; the method page and dispute route | P7.8, P7.9, P7.12 |
 | M4 Score review | decision RPCs; one company per screen | P7.10, P7.11 |
 | M5 Scoring | score logic; the job; the gold set; the first batch; re-scoring; the 80% list; the auto-publish decision | P7.7, P7.18 to P7.22, P7.30, P7.42 |
-| M6 Articles | the feed list; the review screen; the app section; GDELT; feeds; tagging; the gold sample and the show rule | P7.4, P7.13, P7.14, P7.23 to P7.26, P7.43 to P7.45, P7.56, P7.57 |
+| M6 Articles | the feed list; the review screen; the app section; GDELT; feeds; tagging; the gold sample and the show rule | P7.4, P7.13, P7.14, P7.23 to P7.26, P7.43 to P7.45, P7.56 to P7.59 |
 | M7 AI categories | measure on the gold sample, apply, then keep up with new products | P7.27, P7.28, P7.37 |
 | M8 Operations | schedules, the cap on GitHub, CI steps | P7.29, P7.38 |
 | M9 Running together (D-180) | the local-stack lock; the shared schema and registrations; the merge tasks; the e2e without Expo's API | P7.32, P7.33, P7.34 to P7.36, P7.53, P7.55 |
@@ -230,7 +230,7 @@ Planned in P7.0 (D-170).
 | 4 | **P7.17, P7.18, P7.25, P7.28** | together, then P7.35 merges |
 | 5 | P7.56 (before P7.26) | alone: it changes the client and the shared documents |
 | 6 | **P7.19, P7.26** | together, then P7.36 merges |
-| 7 | P7.51, P7.57, P7.53, P7.55, P7.20, P7.21, P7.29, P7.37, P7.46 to P7.48, P7.22, P7.30, P7.31 | one at a time: owner reviews, workflows and the exit check. P7.46 to P7.48 can run earlier, whenever the others wait for a date or an answer |
+| 7 | P7.51, P7.57 to P7.59, P7.53, P7.55, P7.20, P7.21, P7.29, P7.37, P7.46 to P7.48, P7.22, P7.30, P7.31 | one at a time: owner reviews, workflows and the exit check. P7.46 to P7.48 can run earlier, whenever the others wait for a date or an answer |
 
 P7.29 runs before P7.22, so its monthly schedule has had a run by the time of the exit check. The AI tasks in one group share the monthly cap: each keeps to its own per-run budget and reads the month's spend first.
 
@@ -251,7 +251,7 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **One module** (D-009). Every OpenRouter call goes through `supabase/functions/_shared/ai/`, server-side. The key is never in the client bundle, a log line, an `ai_calls` row or a raw file. Each call writes an `ai_calls` row (purpose, model, prompt version, tokens, cost, status), and the full response is stored through `raw_objects`.
 - **Money.** The cap is US$10 a month and the guard blocks at 95%. Unit tests, e2e and CI use the mock and make no real call. A task that makes real calls states its expected cost before it starts, runs under a per-run budget, and reports its spend from `ai_calls` in PROGRESS.
 - **Fetched text is data, not instructions.** Third-party text reaches the model only as delimited, quoted material. The output is checked with zod. Every citation's quote must be found, in code, in the stored text of the document it names; a citation that fails is dropped before a person sees the score.
-- **Nothing the AI made is shown unreviewed.** Scores are written `pending` with a queue row, and only an admin's decision publishes one (D-006, until P7.30). The one exception is the owner's article rule (P7.26). A session never approves a real score or article. Legacy rows stay hidden.
+- **Nothing the AI made is shown unreviewed.** Scores are written `pending` with a queue row, and only an admin's decision publishes one (D-006, until P7.30). The one exception is the owner's article rule (P7.26), which is off until P7.58 (D-205). A session never approves a real score or article. Legacy rows stay hidden.
 - **Provenance.** `method = ai`, the model, the prompt version in `method_version`, the rubric version, `ai_call_id`, the cited documents and a confidence value on every AI-made fact.
 - **Sources' terms.** An evidence or article source gets its SOURCES.md entry, with terms and robots.txt quoted and dated, before its first fetch. The polite client applies (about 1 request a second per host, cache, backoff). Ask the owner before using a source whose terms prohibit automated access.
 - **Real data only on the hosted project.** Tests, fixtures and test users run on the local stack (D-168); e2e and SQL tests make their own rows under the `fixture` source and remove them. A sample on the hosted project is a real import.
@@ -276,23 +276,6 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Files:** `docs/catalog/gold/company_scores.csv`, `pipeline/src/eval/company-scores.ts`, `pipeline/src/eval/company-scores.test.ts`, `packages/core/src/scoring/`, `docs/catalog/RUBRIC.md`, `supabase/migrations/`, `docs/notes/P7.19.md`.
 - **Model:** opus
 - **Verification:** the agreement table per category in PROGRESS; the categories cleared for publishing; the spend from `ai_calls`; `eval company_scores` rebuilds the table from the saved answers.
-
-### [ ] P7.26 Article gold sample and the show rule
-- **Slice:** articles.
-- **Goal:** the owner's rule goes live at a relevance threshold that was measured.
-- **Deps:** P7.14, P7.25, P7.35, P7.44, P7.45, P7.56, P6.16.
-- **In:**
-  - **P7.25's sample is too thin for this:** 136 pairs, of which 2 have a stance and 1 comes from an allow-listed domain (`cbc.ca`, under the floor). Stance agreement can't be measured on it, and the show rule would show nothing. First get articles for the other 30 companies (`run gdelt`: its volume is back since 2026-12-27, S23; then `job tag-articles`), and choose some candidates for conflict. If GDELT can't supply them, measure "about this company" only, leave stance unmeasured and say so.
-  - Draw the pairs from `article_candidates` joined to `documents`: that includes the ones under the floor and those the cap removed. `askArticles` and `readTagAnswers` are the functions to measure. Relevance has five values (D-195), so the threshold is a choice between them.
-  - Label 150 tagged pairs (company, headline, link): is it about this company, and the stance. Stratified by relevance band and by how ambiguous the name is. `docs/catalog/gold/article_tags.csv`, split into tune and test halves like the other gold sets.
-  - `eval article_tags`: precision and recall of "about this company" by threshold, with intervals, and stance agreement. Pick the threshold on the tune half for at least 95% precision and report the test half.
-  - The rule (owner, 2026-12-15): a link is approved by rule (`decision_method = auto`) when its stance is `neutral`, its domain is on the allow-list (P7.4) and its relevance is at or over the threshold. A `good` or `bad` link goes to the review queue, from any domain. A `neutral` link from a domain off the list stays `pending` and isn't queued.
-  - If the test half is under 95%, the rule stays off, every link stays pending, and the gap is a task.
-  - The reviewer's load: tagged links a week at the measured volume. If that is more than the owner wants to read, raise the floor for queued links and say what is lost.
-- **Out:** the schedule (P7.29).
-- **Files:** `docs/catalog/gold/article_tags.csv`, `pipeline/src/eval/article-tags.ts`, `pipeline/src/eval/article-tags.test.ts`, `pipeline/src/jobs/tag-articles.ts`, `pipeline/src/jobs/tag-articles.test.ts`, `docs/notes/P7.26.md`.
-- **Model:** opus
-- **Verification:** the eval table for both halves in PROGRESS; after the rule runs on the hosted sample, the links shown by rule, queued and left pending; 20 shown links checked by hand; a company page on web with "In the news" (screenshot, 0 console errors); `get_company_articles` returns no `pending` row.
 
 ### [ ] P7.36 Merge: the corrections, the score gold set and the article rule
 - **Slice:** merge.
@@ -336,6 +319,35 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Parallel:** no
 - **Model:** opus
 - **Verification:** a SOURCES entry per candidate with its verdict, the counts beside GDELT's, and the owner's answer in DECISIONS.
+
+### [ ] P7.58 🟡 Article show rule: which publishers, and a tagger that passes
+- **Slice:** articles.
+- **Goal:** neutral news shows on company pages without review, or the owner decides that it doesn't.
+- **Deps:** P7.36, P7.57.
+- **Origin:** P7.26 (D-205). The rule is built and off. The tagger is right for 34 of 36 in the tune half, one short of 95%, and none of the 271 links is from the three allow-listed domains, so the rule would show nothing.
+- **In:**
+  - 🟡 First, with P7.57's answer: which publishers may show without review. Count links per domain, read the terms of the ones worth it, and add them to S24g. If the owner adds none and P7.57 brings no source, close the task with the rule off.
+  - Then the prompt, as `tag-article@2`: the tune half's wrong rows are store hours, a card's expiry date, a digest of several stories and another company's tool. Look at `eval article_tags --split tune` only; the test half's wrong rows haven't been read.
+  - Measure with `--ask 2 --save`. If the tune half picks a threshold and the test half holds at 95%, set `SHOW_RULE` and run `job tag-articles`. A new prompt leaves the old links pending: say what tagging them again costs, and do it only if it's needed to show anything.
+  - Label 50 more pairs first if a new source or publisher joined.
+- **Files:** `packages/core/src/articles/`, `pipeline/src/jobs/tag-articles.ts`, `docs/`.
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** the owner's answer in DECISIONS; the eval table for both halves. If the rule goes on: the links shown, queued and pending; 20 shown links checked by hand; a company page on web with "In the news"; `get_company_articles` returns no `pending` row.
+
+### [ ] P7.59 GDELT: a refused question shouldn't end the run
+- **Slice:** articles.
+- **Goal:** a weekly run on a machine with no saved answers reaches every company in turn.
+- **Deps:** P7.36.
+- **Origin:** found in P7.26. GDELT ended the run for 40 companies three times in 2.5 hours, and the last five were never reached. It always starts at the first company, and only the day's cache let it go on. A GitHub runner has no such cache, so the same last companies would be missed every week. Runs before P7.29.
+- **In:**
+  - After the waits run out on one company, note it and go on with the next; stop after a few in a row. Such a run ends as completed with errors and names the companies it missed.
+  - Ask first about the companies that were asked longest ago. The window of a delta run counts from the last completed run, so check that a missed company's days aren't lost.
+  - The rate stays at 1 request per 5 seconds, and the waits stay as they are.
+- **Files:** `pipeline/src/sources/gdelt/`, `docs/`.
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** unit tests (a refused company is skipped and named, several in a row stop the run, the order, the window of a missed company); `check:gdelt`; one `run gdelt` on the hosted project with the companies reached and missed.
 
 ### [ ] P7.53 Local web and e2e: start Metro without Expo's API
 - **Slice:** test-infra.
@@ -398,7 +410,7 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 ### [ ] P7.29 Schedules: articles, tagging and re-scoring; the cap on GitHub
 - **Slice:** ops.
 - **Goal:** articles stay current and due ratings are drafted again without anyone starting a run, inside the cap.
-- **Deps:** P7.21, P7.26, P6.16.
+- **Deps:** P7.21, P7.26, P7.59, P6.16.
 - **In:**
   - The Phase 6 workflow rules (`docs/PLAN_ARCHIVE.md`): schedule and dispatch only, the `dev-db` queue, the permissions, the HTTP cache, a failure issue per job, exit code 2 fails the job, and a text-level workflow test.
   - In `Pipeline sources`, or a new workflow (say why): GDELT weekly, the feeds daily (none is approved, D-174, so none is scheduled), `tag-articles` after each, `score-companies --due` monthly. Each AI job runs under a per-run budget well inside the monthly cap.
@@ -982,3 +994,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P7.45 🟡 GDELT: measure its volume again before the weekly runs depend on it
 - [x] P7.54 Evidence: date BBFAW and the Mercy For Animals scorecard
 - [x] P7.56 GDELT: wait longer than 10 seconds for a connection
+- [x] P7.26 Article gold sample and the show rule

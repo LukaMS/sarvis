@@ -8,6 +8,7 @@ Hand-labelled data for measuring the catalog and the matchers. The repo is publi
 | `brand_company.csv` | 106 brand → company pairs: 45 approved chains, 35 pending candidates, 26 brands with no candidate | P4.15 (P4.16 tunes on it) |
 | `category.csv` | 200 uncategorised products (a fixed random draw, 2026-12-08) with the category a person would file each under; 17 are `unknown` | P4.17 (P7 AI classifier reuses it) |
 | `product_catalog.csv` | 98 labelled product pairs from the catalog (39 same, 59 different) | P4.19 (P4.21 tunes on it) |
+| `article_tags.csv` | 150 pairs of a company and a news headline: how the article is about the company, and good, bad or neutral. The tagger's saved answers are in `article_tags_runs.json` | P7.26 |
 | `coverage_probe.md` | the P4.24 method, results and misses | P4.24 |
 
 ## `receipt_lines.csv`
@@ -44,3 +45,15 @@ Hand-labelled data for measuring the catalog and the matchers. The repo is publi
 - **Limits:** a `gtin_prefix_variant` label rests on the matching code body and a compatible name; a `no_gtin_twin` label on the same brand and name with no size on either side. The owner spot-checks 15 rows (PROGRESS).
 - **Split:** `sha1(pair_id)`, as the other sets.
 - **Scoring:** `npm run pipeline -- eval product_catalog` runs the matcher on A's line (brand, name, size) and reads the score it gives B (0 when B isn't a candidate). B is accepted at a threshold when its score reaches it: precision, recall and Wilson intervals for the tune half, the test half and all rows, the mean score per stratum, and the pairs wrong at 0.90.
+
+## `article_tags.csv`
+
+- **Columns:** `pair_id`, `company` (slug), `headline`, `url`, `domain`, `stratum`, `weight` (how many of the 402 candidates the pair stands for), `about` (the tagger's five answers, D-195, or `unknown`, left out of the metrics on "about"), `stance` (`good`, `bad`, `neutral`), `note`.
+- **Source:** the links come from the [GDELT Project](https://www.gdeltproject.org/) (SOURCES S23). No article page was opened. In `a013` a student's name was taken out of the headline and the link; the saved answers were made with it.
+- **Sample (2026-12-30):** from the 402 decided `article_candidates` of 27 companies, the ones under the floor and the ones the cap removed included, in the order of a hash of their id. `conflict` (32, all there were) is a link tagged good or bad, or a headline with a word such as strike, lawsuit or recycling. The others are named after the tagger's answer and the company's name: `common` when the GDELT query needs more than the name (Metro), else `distinct`.
+- **Labels: Claude's, not a person's.** They were made from the company, the headline and the domain alone, in shuffled order, and saved before any tag was looked at. The tagger is also a Claude model and the labels follow its written definitions, so a mistake both make doesn't show.
+- **Rules the labels follow:** a plant closing is `neutral` unless the headline says workers are hurt; a lawsuit or a penalty over the company's conduct is `bad`; opening hours are `market`; a page that lists articles under a tag is `other`; the founder's life is `other`.
+- **Limits:** several headlines are the same story (7 say that Taco Bell stays with PepsiCo), so the intervals are narrower than they should be. 13 pairs are bad and 6 good.
+- **Split:** `sha1(pair_id)`, as the other sets (67 tune, 83 test).
+- **The test half's wrong rows haven't been read.** `--split tune` prints the tune half alone. Whoever changes the prompt looks only at that.
+- **Scoring:** `npm run --silent pipeline -- eval article_tags` rebuilds the tables from the saved answers, with no model call (D-205).

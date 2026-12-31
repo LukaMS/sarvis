@@ -3772,3 +3772,21 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - **Model:** opus
 - **Verification:** a unit test with a server that is slow to accept: over the limit it fails, under it the answer comes; `check:gdelt`; `run gdelt --sample 10 --dry-run` on the hosted project, its connect timeouts and minutes beside P7.45's; typecheck, lint.
 - **Done (2026-12-30):** `connectTimeoutMs` on a source and the client, with `undici` as a direct dependency (D-204); `run gdelt` sets 30 s. The same dry run went from 34 failed connections and 38 minutes to 1 and 28 minutes (S23).
+
+### P7.26 Article gold sample and the show rule
+- **Slice:** articles.
+- **Goal:** the owner's rule goes live at a relevance threshold that was measured.
+- **Deps:** P7.14, P7.25, P7.35, P7.44, P7.45, P7.56, P6.16.
+- **In:**
+  - **P7.25's sample is too thin for this:** 136 pairs, of which 2 have a stance and 1 comes from an allow-listed domain (`cbc.ca`, under the floor). Stance agreement can't be measured on it, and the show rule would show nothing. First get articles for the other 30 companies (`run gdelt`: its volume is back since 2026-12-27, S23; then `job tag-articles`), and choose some candidates for conflict. If GDELT can't supply them, measure "about this company" only, leave stance unmeasured and say so.
+  - Draw the pairs from `article_candidates` joined to `documents`: that includes the ones under the floor and those the cap removed. `askArticles` and `readTagAnswers` are the functions to measure. Relevance has five values (D-195), so the threshold is a choice between them.
+  - Label 150 tagged pairs (company, headline, link): is it about this company, and the stance. Stratified by relevance band and by how ambiguous the name is. `docs/catalog/gold/article_tags.csv`, split into tune and test halves like the other gold sets.
+  - `eval article_tags`: precision and recall of "about this company" by threshold, with intervals, and stance agreement. Pick the threshold on the tune half for at least 95% precision and report the test half.
+  - The rule (owner, 2026-12-15): a link is approved by rule (`decision_method = auto`) when its stance is `neutral`, its domain is on the allow-list (P7.4) and its relevance is at or over the threshold. A `good` or `bad` link goes to the review queue, from any domain. A `neutral` link from a domain off the list stays `pending` and isn't queued.
+  - If the test half is under 95%, the rule stays off, every link stays pending, and the gap is a task.
+  - The reviewer's load: tagged links a week at the measured volume. If that is more than the owner wants to read, raise the floor for queued links and say what is lost.
+- **Out:** the schedule (P7.29).
+- **Files:** `docs/catalog/gold/article_tags.csv`, `pipeline/src/eval/article-tags.ts`, `pipeline/src/eval/article-tags.test.ts`, `pipeline/src/jobs/tag-articles.ts`, `pipeline/src/jobs/tag-articles.test.ts`, `docs/notes/P7.26.md`.
+- **Model:** opus
+- **Verification:** the eval table for both halves in PROGRESS; after the rule runs on the hosted sample, the links shown by rule, queued and left pending; 20 shown links checked by hand; a company page on web with "In the news" (screenshot, 0 console errors); `get_company_articles` returns no `pending` row.
+- **Done (2026-12-30):** 150 pairs labelled by Claude, blind to the tags. No threshold reaches 95% on the tune half (34 of 36 at relevance 1.0; test 38 of 40), so the rule is built, tested and off (D-205). No link is from an allow-listed publisher. 22 good or bad links are queued, 249 neutral ones pending, none shown. New tasks: P7.58, P7.59.

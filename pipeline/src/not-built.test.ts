@@ -7,16 +7,16 @@ import type { Logger } from './log.ts';
 afterEach(() => vi.restoreAllMocks());
 
 describe('registered, not built yet', () => {
-  it.each([
-    ['company_scores', 'P7.19'],
-    ['article_tags', 'P7.26'],
-  ])('eval %s names its task and exits 1', async (set, task) => {
-    const error = vi.fn();
-    const log = { info: vi.fn(), warn: vi.fn(), debug: vi.fn(), error } as unknown as Logger;
-    expect(await main(['eval', set], log)).toBe(1);
-    const { err } = error.mock.calls[0]![1] as { err: Error };
-    expect(err.message).toBe(`eval ${set} is not built yet (${task}).`);
-  });
+  it.each([['company_scores', 'P7.19']])(
+    'eval %s names its task and exits 1',
+    async (set, task) => {
+      const error = vi.fn();
+      const log = { info: vi.fn(), warn: vi.fn(), debug: vi.fn(), error } as unknown as Logger;
+      expect(await main(['eval', set], log)).toBe(1);
+      const { err } = error.mock.calls[0]![1] as { err: Error };
+      expect(err.message).toBe(`eval ${set} is not built yet (${task}).`);
+    },
+  );
 });
 
 describe('a job declares its own options', () => {

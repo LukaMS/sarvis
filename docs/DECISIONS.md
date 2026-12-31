@@ -1874,3 +1874,13 @@ The owner approved v2 with all five changes, and answered that a rated arm doesn
 - **`undici` `^6` in `pipeline/package.json`:** Node doesn't export the `Agent` its `fetch` uses, and the copy in `node_modules` belonged to Expo's CLI, so an Expo update could have removed it. **Keep its major the same as Node's own** (`node -p process.versions.undici`: 6 on Node 22), because a dispatcher from another major may not fit Node's `fetch`. Look at it again when Node is updated.
 - **The limit isn't exact:** undici counts it in ticks of half a second, so a limit under a second can take about a second to end.
 - **Rejected:** `setGlobalDispatcher` (it would change every source and the Supabase client); taking the `Agent` from Node's internal symbol (not documented).
+
+## D-205 The article show rule stays off: no threshold is right 95% of the time — Accepted (P7.26; the rule and the 95%: owner, D-170 and the plan)
+
+- **Measured** on 150 labelled pairs with `claude-haiku-5.5` and `tag-article@1`. "News about the company" at relevance 1.0 is right for 34 of 36 in the tune half (94.4%) and 38 of 40 in the test half (95.0%); at 0.8 for 44 of 48 and 53 of 56. The tune half must reach 95% for a threshold to be picked, and none does. It misses by one pair.
+- **"About this company" means news about it:** gold labels `subject` and `shared`, what a reader expects under "In the news". This was set before any article was drawn. With share tips and shopping lists counted as about the company, every threshold passes (95.8% to 98.5%); that isn't used, because the page would then fill with them.
+- **It would show nothing today anyway.** None of the 271 links is from the three allow-listed domains.
+- **The rule is built and tested, and off:** `SHOW_RULE` in `jobs/tag-articles.ts` is null. When set, it holds a threshold, a model and a prompt version, and approves only links those made. A unit test compares it with the saved answers, so it can't be switched on without a measurement that passes, or outlive a prompt change.
+- **Good and bad are reliable enough to queue:** all 13 bad articles were found, with 2 false alarms; 5 of 6 good ones, with 3. 22 are queued from three months, about 2 a week and 7 in the busiest week, so the floor for queued links stays at 0.5.
+- **Next:** P7.58, after P7.57, because which publishers count decides whether the rule is worth more work.
+- **Rejected:** changing the measure, a label or the prompt after seeing the result.

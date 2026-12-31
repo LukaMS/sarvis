@@ -1,6 +1,11 @@
 // P7.25: the article tagger on the mock transport. Nothing is sent, and no database is used: the write is
 // checked on the local stack (tag-articles.localdb.ts).
-import { type ArticleAbout, type ArticleStance, linksOverCap } from '@sarvis/core';
+import {
+  type ArticleAbout,
+  type ArticleStance,
+  TAG_PROMPT_VERSION,
+  linksOverCap,
+} from '@sarvis/core';
 import { describe, expect, it } from 'vitest';
 
 import { type AiHttpRequest } from '../../../supabase/functions/_shared/ai/types.ts';
@@ -14,10 +19,12 @@ import { JOB_SOURCE_KEY, type JobOptions, runJob } from './runner.ts';
 import {
   ARTICLES_PER_CALL,
   type CandidateItem,
+  SHOW_RULE,
   TAG_MODEL,
   type TagArticlesDeps,
   type TagChange,
   createTagArticlesJob,
+  isAllowListed,
   tagArticlesJob,
 } from './tag-articles.ts';
 
@@ -73,6 +80,7 @@ function setup(
   const decided = new Map<number, TagChange>();
   const links: StoredLink[] = over.links ?? [];
   const recorded: object[] = [];
+  let ruleRuns = 0;
   const deps: TagArticlesDeps = {
     createAi: (runId, runBudgetUsd) =>
       createAiClient({
@@ -128,6 +136,8 @@ function setup(
       links.splice(0, links.length, ...links.filter((l) => !over.has(l.id)));
       return { links: inserted, decided: changes.length, overCap: over.size };
     },
+    // What it approves is checked on the local stack.
+    applyShowRule: async () => ++ruleRuns,
     record: (lines) => recorded.push(...lines),
   };
   const store = createMemoryRunStore({ sources: [JOB_SOURCE] });
@@ -138,7 +148,17 @@ function setup(
       { store, log: silent },
     );
   const summary = () => store.events.filter((e) => e.event_type === 'tag_articles_summary').at(-1);
-  return { run, calls, prompts, decided, links, recorded, store, summary };
+  return {
+    run,
+    calls,
+    prompts,
+    decided,
+    links,
+    recorded,
+    store,
+    summary,
+    ruleRuns: () => ruleRuns,
+  };
 }
 
 describe('tag-articles', () => {
@@ -326,6 +346,39 @@ describe('tag-articles', () => {
       expect.objectContaining({ id: 1, company: 'Metro', headline: 'A', about: 'subject' }),
     ]);
     expect(t.decided.size + t.links.length).toBe(0);
+    expect(t.ruleRuns()).toBe(0);
+  });
+
+  it('the show rule runs once, after the last batch, also when nothing was left to tag', async () => {
+    const t = setup([item(1, 'A')], () => ({}));
+    await t.run();
+    expect(t.ruleRuns()).toBe(1);
+    expect(t.summary()?.details).toMatchObject({ tagged: 1, shown_by_rule: 1 });
+    await t.run();
+    expect(t.summary()?.details).toMatchObject({ tagged: 0, shown_by_rule: 2 });
+  });
+});
+
+describe('the show rule', () => {
+  it.each([
+    ['cbc.ca', true],
+    ['www.cbc.ca', true],
+    ['CBC.ca', true],
+    ['theglobeandmail.com', true],
+    ['thenarwhal.ca', true],
+    ['notcbc.ca', false],
+    ['cbc.ca.example.com', false],
+    ['canadiangrocer.com', false],
+    ['', false],
+    [null, false],
+  ])('%s on the allow-list: %s', (domain, listed) => {
+    expect(isAllowListed(domain)).toBe(listed);
+  });
+
+  // A new model or prompt has to be measured (`eval article_tags --ask`) before its links may show.
+  it('is off, or on for the model and prompt in use', () => {
+    if (SHOW_RULE === null) return;
+    expect(SHOW_RULE).toMatchObject({ model: TAG_MODEL, promptVersion: TAG_PROMPT_VERSION });
   });
 });
 

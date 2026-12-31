@@ -6,6 +6,8 @@
 //      otherwise and the 30-link cap; what the cap removes takes its open queue row along
 //   3. the two `rows cleanup` rules: a dry run deletes nothing; the cap; an unlinked document goes after 30 days
 //      with its decided candidate, a linked, waiting or new one and a SEC filing stay
+//   4. the show rule: only a neutral link, from an allow-listed publisher, over the threshold and made by the
+//      measured model and prompt is approved, and `get_company_articles` returns those and nothing pending
 //
 // Only the documents this check made are given to the document rule. Removes what it wrote.
 //
@@ -13,7 +15,7 @@
 //     --config vitest.local.config.ts src/jobs/tag-articles.localdb.ts
 import { randomUUID } from 'node:crypto';
 
-import type { Database } from '@sarvis/core';
+import { type Database, TAG_PROMPT_VERSION } from '@sarvis/core';
 import { createClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -25,9 +27,15 @@ import { loadEnv } from '../env.ts';
 import { createLogger } from '../log.ts';
 import { RAW_BUCKET } from '../raw/store.ts';
 import { ROW_RULES } from '../rows/cleanup.ts';
+import { removeLinks } from '../rows/links.ts';
 import { createSupabaseRunStore } from '../runs/store.ts';
 import { runJob } from './runner.ts';
-import { TAG_MODEL, createTagArticlesJob, supabaseTagArticlesDeps } from './tag-articles.ts';
+import {
+  type ShowRule,
+  TAG_MODEL,
+  createTagArticlesJob,
+  supabaseTagArticlesDeps,
+} from './tag-articles.ts';
 
 const TAG = 'p725-check';
 const HOST = 'p725-check.example';
@@ -82,8 +90,8 @@ describe('tag-articles on the local stack', () => {
   }
 
   /** The model: `<about> <stance> ...` in the headline is its answer. */
-  async function run() {
-    const deps = supabaseTagArticlesDeps(db);
+  async function run(rule: ShowRule | null = null) {
+    const deps = supabaseTagArticlesDeps(db, rule);
     const job = createTagArticlesJob({
       ...deps,
       // Only this check's candidates: the seed or another check may have left some.
@@ -153,7 +161,7 @@ describe('tag-articles on the local stack', () => {
       const mine = db.from('review_queue').delete().eq('item_table', 'document_entities');
       note((await mine.in('item_id', ids)).error);
     }
-    note((await db.from('documents').delete().eq('domain', HOST)).error);
+    note((await db.from('documents').delete().like('url', `https://${HOST}/%`)).error);
     note((await db.from('companies').delete().eq('slug', TAG)).error);
     if (runIds.length > 0) {
       const raws = await db.from('raw_objects').select('storage_path').in('run_id', runIds);
@@ -393,5 +401,78 @@ describe('tag-articles on the local stack', () => {
       .eq('document_id', judged.get('judged')!);
     expect(gone.data).toEqual([]);
     expect(undecided ?? null).toEqual((await linkOf('subject bad story 0')) ?? null);
+  });
+
+  it('the show rule approves neutral links from allow-listed publishers, and nothing else', async () => {
+    // What the checks above left: links with their queue rows, and a candidate the mock model can't read.
+    const old = (await links()).map((l) => l.id);
+    await removeLinks(db, old);
+    ok(await db.from('document_entities').delete().eq('company_id', company).select('id'));
+    ok(await db.from('article_candidates').delete().eq('company_id', company).select('id'));
+    ok(
+      await db
+        .from('companies')
+        .update({
+          review_status: 'approved',
+          decision_method: 'auto',
+          reviewed_at: new Date().toISOString(),
+        })
+        .eq('id', company)
+        .select('id'),
+    );
+    const rule = { minRelevance: 0.8, model: TAG_MODEL, promptVersion: TAG_PROMPT_VERSION };
+    const cbc = { domain: 'cbc.ca' };
+    await addArticles(['subject neutral opening', 'subject bad fine', 'market neutral tip'], cbc);
+    await addArticles(['shared neutral deal'], { domain: 'www.cbc.ca' });
+    await addArticles(['subject neutral elsewhere']);
+    await addArticles(['subject neutral lookalike'], { domain: 'notcbc.ca' });
+    // Links from before: one an admin rejected, one another model tagged, one this rule should still find.
+    const before = await addArticles(['rejected', 'other model', 'older'], cbc, false);
+    const link = (title: string, model: string) => ({
+      document_id: before.get(title)!,
+      company_id: company,
+      relevance: 1,
+      stance: 'neutral',
+      model,
+      ...prov(),
+      method: 'ai' as const,
+      method_version: TAG_PROMPT_VERSION,
+    });
+    ok(
+      await db
+        .from('document_entities')
+        .insert([
+          link('rejected', TAG_MODEL),
+          link('other model', 'someone/else'),
+          link('older', TAG_MODEL),
+        ])
+        .select('id'),
+    );
+    const rejected = (await linkOf('rejected'))!.id;
+    ok(await admin.rpc('admin_review_articles', { p_ids: [rejected], p_decision: 'reject' }));
+
+    // Off: everything the run writes waits.
+    expect(await run()).toMatchObject({ status: 'completed', counts: { inserted: 6 } });
+    const status = async () =>
+      Object.fromEntries(
+        (await links()).map((l) => [l.documents.title, `${l.review_status} ${l.decision_method}`]),
+      );
+    const off = await status();
+    expect(Object.values(off).filter((s) => s === 'pending null')).toHaveLength(8);
+
+    const shown = ['older', 'shared neutral deal', 'subject neutral opening'];
+    expect(await run(rule)).toMatchObject({ status: 'completed', counts: { fetched: 0 } });
+    const on = await status();
+    expect(on).toEqual({ ...off, ...Object.fromEntries(shown.map((t) => [t, 'approved auto'])) });
+    for (const l of (await links()).filter((x) => x.decision_method === 'auto')) {
+      expect(l.reviewed_by).toBeNull();
+      expect(l.reviewed_at).not.toBeNull();
+    }
+    const page = ok(await db.rpc('get_company_articles', { p_slug: TAG }));
+    expect(page.map((a) => a.headline).sort()).toEqual(shown);
+
+    // A second time there is nothing left to approve.
+    expect(await supabaseTagArticlesDeps(db, rule).applyShowRule()).toBe(0);
+    expect(await status()).toEqual(on);
   });
 });

@@ -13,6 +13,41 @@ Newest entry first.
 
 ---
 
+## 2026-12-30 — P7.26 Article gold sample and the show rule (done: measured, the rule stays off)
+
+**No article shows without review yet.** The tagger just misses the 95% you asked for, so your rule is built and tested but switched off (D-205).
+
+| News about the company, right of all at or over the relevance | Tune half | Test half |
+|---|---|---|
+| 1.0 (about this company) | 34 of 36, 94.4% [82-98] | 38 of 40, 95.0% [83-99] |
+| 0.8 (another company as much) | 44 of 48, 91.7% [80-97] | 53 of 56, 94.6% [85-98] |
+| 0.6 (its shares, its products to buy) | 45 of 56, 80.4% [68-89] | 53 of 66, 80.3% [69-88] |
+| Share of the news found at 1.0 / 0.8 / 0.6 | 74% / 96% / 98% | 72% / 100% / 100% |
+| Good, bad or neutral as labelled (linked articles) | 50 of 54 | 63 of 65 |
+
+- **The rule would show nothing today anyway:** none of the 271 links is from CBC, the Globe and Mail or The Narwhal.
+- **Links now:** 0 shown, 22 good or bad ones in your review queue, 249 neutral ones pending.
+- **Your reading load:** about 2 good or bad articles a week, 7 in the busiest. The floor stays as it is.
+- **The labels are mine, not a person's,** made from the headline before I saw any tag. The tagger is a Claude model too, so a mistake we share doesn't show.
+
+**Articles:** 402 candidates for 27 companies (136 before). GDELT refused so often that 5 of the 40 were never asked: Restaurant Brands, Magnum, Nature's Path, Nortera, Keurig Dr Pepper (S23).
+
+**Verified**
+- Two runs of the tagger gave the same stance on 148 of 150 pairs and the same link or no link on 145.
+- `get_company_articles` on the hosted project: 0 rows for the 27 companies with pending links. There were no shown links to check by hand.
+- Local stack: `check:tag-articles` runs the rule with a threshold set (4 pass). `company.spec` 14 pass in 3 of 4 runs (below), 0 console errors; screenshot of "In the news" viewed, with test articles.
+- `npm test`: 2,300 pass, 27 more than before. Typecheck, ESLint and Prettier are clean.
+- `company.spec` failed in 1 of 4 runs: Loblaw's subsidiaries didn't show within 5 seconds. The data was there and it didn't come back; the cause isn't known. This task changed no app code.
+- Spend: US$0.045 (99 calls); US$3.31 this month.
+
+**By hand:** one import was stopped by low memory on this computer and left its run row "running", which blocks the next start for 6 hours. I closed that row as failed.
+
+**New tasks:** P7.58 🟡 (which publishers may show, then the prompt) and P7.59 (a refused GDELT question shouldn't end the run, before the weekly schedule).
+
+**Next:** P7.36.
+
+---
+
 ## 2026-12-30 — P7.56 GDELT gets 30 seconds to open a connection (done)
 
 - **`run gdelt` waits up to 30 seconds for a connection,** robots.txt included. Every other source keeps Node's 10 (D-204).

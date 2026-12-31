@@ -2,9 +2,13 @@
 //
 // The candidates of one company go to the model a few at a time: the headline, the publisher, and the
 // company's names and brands, all as quoted material (the question is packages/core/src/articles/tag.ts). An
-// article about the company becomes a `document_entities` row, always `pending`: nothing here is shown to a
-// user. One tagged good or bad also gets a review_queue row. An article under the relevance floor gets no
-// row. Either way the candidate is marked decided, so it is asked about once.
+// article about the company becomes a `document_entities` row, `pending`. One tagged good or bad also gets a
+// review_queue row. An article under the relevance floor gets no row. Either way the candidate is marked
+// decided, so it is asked about once.
+//
+// The owner's show rule (D-170, P7.26) runs last: a pending neutral link from an allow-listed publisher is
+// approved (`decision_method = auto`) when its relevance reaches SHOW_RULE's. It is the only thing here that
+// can show a link to a user, and it never touches one tagged good or bad.
 //
 // `read` returns undecided candidates, so a stopped run resumes and a second run asks nothing. A person's
 // decision is never overwritten: a link that exists already is left as it is (D-181). After each batch the
@@ -30,7 +34,7 @@ import { type AiClient, createAiClient } from '../ai/client.ts';
 import { parseAiEnv } from '../ai/env.ts';
 import { dbAiCallStore } from '../ai/log.ts';
 import type { ServiceClient } from '../db/client.ts';
-import { chunked, fail, selectIn } from '../db/query.ts';
+import { PAGE_SIZE, chunked, fail, selectIn } from '../db/query.ts';
 import { queueForReview } from '../db/writers/review.ts';
 import { CatalogError, ConfigurationError, DatabaseError } from '../errors.ts';
 import { loadLinks, planLinkCap, removeLinks } from '../rows/links.ts';
@@ -40,7 +44,7 @@ import { AiBatchError, parseBudget } from './categorize-ai.ts';
 import type { CommandOptions, Job, JobSetup } from './job.ts';
 
 export const TAG_ARTICLES_JOB_NAME = 'tag-articles';
-export const TAG_ARTICLES_JOB_VERSION = '1.0.0';
+export const TAG_ARTICLES_JOB_VERSION = '1.1.0';
 /** The `sources` row of links the AI module makes (D-186). */
 export const TAG_SOURCE_KEY = 'sarvis-ai';
 
@@ -50,6 +54,30 @@ export const TAG_MODEL = 'anthropic/claude-haiku-5.5';
 export const ARTICLES_PER_CALL = 10;
 /** A run's budget when `--run-budget` isn't given. */
 export const TAG_RUN_BUDGET_USD = 0.25;
+
+/**
+ * The publishers whose neutral links show without review (owner, D-174; their terms are in SOURCES S24g, and
+ * a domain is added only after its terms are quoted there).
+ */
+export const ARTICLE_ALLOW_LIST = ['cbc.ca', 'theglobeandmail.com', 'thenarwhal.ca'] as const;
+
+/** Whether the domain is on the allow-list, or under one that is (`www.`, `newsinteractives.cbc.ca`). */
+export function isAllowListed(domain: string | null): boolean {
+  const host = domain?.toLowerCase() ?? '';
+  return ARTICLE_ALLOW_LIST.some((d) => host === d || host.endsWith(`.${d}`));
+}
+
+export interface ShowRule {
+  minRelevance: number;
+  /** What the threshold was measured on. Links another model or prompt made stay pending. */
+  model: string;
+  promptVersion: string;
+}
+/**
+ * Null: the rule is off, and every link stays pending. P7.26 found no threshold that is right 95% of the time
+ * (D-205; `eval article_tags`), and a unit test keeps this null until the saved answers allow one.
+ */
+export const SHOW_RULE: ShowRule | null = null;
 
 /** Options beyond `--sample` and `--dry-run`. */
 export const TAG_ARTICLES_OPTIONS: CommandOptions = {
@@ -73,6 +101,8 @@ const CALLS_AT_ONCE = 4;
 /** A run stops after this many failed calls in a row: the provider is down, or out of credit. */
 const MAX_FAILURES_IN_A_ROW = 3;
 const EXAMPLES = 12;
+/** Ids per update: they travel in the URL. */
+const WRITE_BATCH = 200;
 
 /** One undecided `article_candidates` row with what the question needs. */
 export interface CandidateItem extends TagArticle {
@@ -111,6 +141,8 @@ export interface TagArticlesDeps {
   /** Up to `limit` undecided candidates with an id above `after`, in id order. */
   scan(after: number, limit: number): Promise<CandidateItem[]>;
   write(changes: TagChange[], runId: string): Promise<TagWritten>;
+  /** Approves the pending links the show rule covers, older ones too, and returns how many. */
+  applyShowRule(): Promise<number>;
   /** Keeps the tags for a check by hand (`--out`). */
   record?(lines: object[]): void;
 }
@@ -274,7 +306,8 @@ export function createTagArticlesJob(
       };
     },
 
-    finish() {
+    async finish(ctx) {
+      const shown = ctx.dryRun ? 0 : await deps.applyShowRule();
       const cost = ai?.runSpentUsd ?? 0;
       const message = `Article tags: ${tally.linked} of ${tally.tagged} about their company, US$${cost.toFixed(4)}.`;
       // A run cut short must not look complete. What it wrote stays; the next run reads the rest.
@@ -293,6 +326,7 @@ export function createTagArticlesJob(
             linked: tally.linked,
             under_floor: tally.underFloor,
             over_cap: tally.overCap,
+            shown_by_rule: shown,
             unanswered: tally.unanswered,
             in_failed_calls: tally.failed,
             by_stance: tally.byStance,
@@ -313,35 +347,65 @@ export function createTagArticlesJob(
 // ---------------------------------------------------------------------------------------------
 // The database.
 
+/** Company id → the names of the brands it owns now, by name. */
+async function brandsOf(db: ServiceClient, companyIds: string[]): Promise<Map<string, string[]>> {
+  const edges = await selectIn(
+    db,
+    'brand_ownership',
+    'id, company_id, brands!inner(name)',
+    'company_id',
+    companyIds,
+    (q) =>
+      q
+        .eq('review_status', 'approved')
+        .is('valid_to', null)
+        .eq('brands.status', 'active')
+        .eq('brands.review_status', 'approved'),
+  );
+  const out = new Map<string, string[]>();
+  for (const e of edges) {
+    const id = e.company_id as string;
+    out.set(id, [...(out.get(id) ?? []), (e.brands as { name: string }).name]);
+  }
+  for (const list of out.values()) list.sort((a, b) => a.localeCompare(b));
+  return out;
+}
+
+/** Slug → the company as the question describes it, for `eval article_tags`. */
+export async function loadTagCompanies(
+  db: ServiceClient,
+  slugs: readonly string[],
+): Promise<Map<string, TagCompany>> {
+  const rows = await selectIn(
+    db,
+    'companies',
+    'id, slug, name, legal_name, aliases',
+    'slug',
+    slugs,
+  );
+  const brands = await brandsOf(
+    db,
+    rows.map((r) => r.id as string),
+  );
+  return new Map(
+    rows.map((r) => [
+      r.slug as string,
+      {
+        name: r.name as string,
+        legalName: r.legal_name as string | null,
+        aliases: r.aliases as string[],
+        brands: brands.get(r.id as string) ?? [],
+      },
+    ]),
+  );
+}
+
 /** The database half, apart from the AI client: also what the local-stack check runs. */
 export function supabaseTagArticlesDeps(
   db: ServiceClient,
-): Pick<TagArticlesDeps, 'scan' | 'write'> {
+  rule: ShowRule | null = SHOW_RULE,
+): Pick<TagArticlesDeps, 'scan' | 'write' | 'applyShowRule'> {
   let sourceId: string | undefined;
-
-  /** Company id → the names of the brands it owns now, by name. */
-  async function brandsOf(companyIds: string[]): Promise<Map<string, string[]>> {
-    const edges = await selectIn(
-      db,
-      'brand_ownership',
-      'id, company_id, brands!inner(name)',
-      'company_id',
-      companyIds,
-      (q) =>
-        q
-          .eq('review_status', 'approved')
-          .is('valid_to', null)
-          .eq('brands.status', 'active')
-          .eq('brands.review_status', 'approved'),
-    );
-    const out = new Map<string, string[]>();
-    for (const e of edges) {
-      const id = e.company_id as string;
-      out.set(id, [...(out.get(id) ?? []), (e.brands as { name: string }).name]);
-    }
-    for (const list of out.values()) list.sort((a, b) => a.localeCompare(b));
-    return out;
-  }
 
   return {
     async scan(after, limit) {
@@ -359,7 +423,10 @@ export function supabaseTagArticlesDeps(
       if (error) {
         throw new DatabaseError(`Reading article_candidates failed: ${error.message}`, error);
       }
-      const brands = await brandsOf(data.map((r) => r.company_id));
+      const brands = await brandsOf(
+        db,
+        data.map((r) => r.company_id),
+      );
       return data.map((r) => ({
         id: r.id,
         documentId: r.document_id,
@@ -466,6 +533,47 @@ export function supabaseTagArticlesDeps(
       const companies = kept.map((c) => c.companyId);
       const over = companies.length > 0 ? planLinkCap(await loadLinks(db, companies)).delete : [];
       return { links, decided, overCap: await removeLinks(db, over) };
+    },
+
+    async applyShowRule() {
+      if (rule === null) return 0;
+      const ids: number[] = [];
+      for (let after = 0; ;) {
+        const { data, error } = await db
+          .from('document_entities')
+          .select('id, documents!inner(domain)')
+          .eq('review_status', 'pending')
+          .eq('stance', 'neutral')
+          .eq('method', 'ai')
+          .eq('model', rule.model)
+          .eq('method_version', rule.promptVersion)
+          .gte('relevance', rule.minRelevance)
+          .gt('id', after)
+          .order('id')
+          .limit(PAGE_SIZE);
+        if (error) fail('Reading the links the show rule covers', error);
+        ids.push(...data.filter((r) => isAllowListed(r.documents.domain)).map((r) => r.id));
+        if (data.length < PAGE_SIZE) break;
+        after = data.at(-1)!.id;
+      }
+      let shown = 0;
+      for (const batch of chunked(ids, WRITE_BATCH)) {
+        const { data, error } = await db
+          .from('document_entities')
+          .update({
+            review_status: 'approved',
+            decision_method: 'auto',
+            reviewed_at: new Date().toISOString(),
+          })
+          .in('id', batch)
+          // An admin may have decided or retagged one since it was read.
+          .eq('review_status', 'pending')
+          .eq('stance', 'neutral')
+          .select('id');
+        if (error) fail('Approving links by the show rule', error);
+        shown += data.length;
+      }
+      return shown;
     },
   };
 }

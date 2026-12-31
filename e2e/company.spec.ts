@@ -316,7 +316,8 @@ test.describe('articles', () => {
     await expect(all).not.toContainText('Not for the page');
 
     await page.screenshot({ path: '.screenshots/p714-web-articles.png', fullPage: true });
-    await strike.scrollIntoViewIfNeeded();
+    // The end of the section: the first shot stops before "In the news".
+    await page.getByTestId('company-articles-gdelt').scrollIntoViewIfNeeded();
     await page.screenshot({ path: '.screenshots/p714-web-articles-view.png' });
     await tap(strike);
     await tap(page.getByTestId('company-articles-gdelt'));
