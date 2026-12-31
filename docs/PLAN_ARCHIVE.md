@@ -2038,7 +2038,7 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 
 ### P5.17 Fix the CI typecheck of the admin shell
 - **Slice:** admin-shell.
-- **Origin:** found in P5.2. CI has failed since P5.1 (`3b38df1`): `AdminShell.tsx:40` and `DataTable.tsx:136` use the web-only `hovered` Pressable state, which types only through the gitignored, Expo-generated `app/expo-env.d.ts`. Locally it exists, so `npm run typecheck` passes; on a clean checkout it fails.
+- **Origin:** found in P5.2. CI has failed since P5.1 (`776e16f`): `AdminShell.tsx:40` and `DataTable.tsx:136` use the web-only `hovered` Pressable state, which types only through the gitignored, Expo-generated `app/expo-env.d.ts`. Locally it exists, so `npm run typecheck` passes; on a clean checkout it fails.
 - **Goal:** `npm run typecheck` passes on a clean checkout, and CI is green.
 - **Deps:** P5.1.
 - **In:** type the hover state without the generated file (for example a small local type for the web Pressable state, or commit the reference the generated file adds), keeping the hover look. Check on a clean clone or with `app/expo-env.d.ts` moved away.
@@ -2091,7 +2091,7 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 
 ### P5.18 Steady the admin e2e under parallel load
 - **Slice:** release-check.
-- **Origin:** found in P5.12 (Dev DB checks on `484142f` failed twice; `c706d27` and `678a751` failed twice the same way).
+- **Origin:** found in P5.12 (Dev DB checks on `a4cd0eb` failed twice; `8c82886` and `c022aaf` failed twice the same way).
 - **Goal:** the `Dev DB checks` workflow and a local `npm run e2e` pass without the admin specs timing out.
 - **Deps:** P5.12.
 - **In:**
@@ -2181,7 +2181,7 @@ Goal: know exactly what the legacy app does and looks like, what the catalog sou
 - **Out:** moving the Playwright e2e and the pipeline checks to the local stack, and seeding catalog data into it (P6.0 plans both from this task's result).
 - **Files:** `supabase/config.toml`, `supabase/migrations/**`, `supabase/tests/**`, `scripts/test-sql.mjs`, `package.json`, `.github/workflows/ci.yml`, `supabase/README.md`, `docs/COMMANDS.md`.
 - **Verification:** the new job is green on the push. PROGRESS lists the replay failures and their fixes, the drift list, how many SQL files and checks pass locally, and the job's duration. Any change that would alter dev's schema is applied to dev with the MCP and recorded as usual.
-- **Result (2026-12-13):** all 67 files replay on an empty database with no failure. Drift against dev: the service role's grants (fixed by migration `service_role_grants`) and `anon`/`authenticated` default privileges that change no access (left for P5B.6). `npm run test:sql`: 21 files, 687 checks pass, 5 `[dev-data]` skipped. The types file had hand edits and is now generated from the local database (`npm run db:types`, postgres-meta v1.1.1). CI job `db`: 1 min 13 s, green on `a17373d` (D-146).
+- **Result (2026-12-13):** all 67 files replay on an empty database with no failure. Drift against dev: the service role's grants (fixed by migration `service_role_grants`) and `anon`/`authenticated` default privileges that change no access (left for P5B.6). `npm run test:sql`: 21 files, 687 checks pass, 5 `[dev-data]` skipped. The types file had hand edits and is now generated from the local database (`npm run db:types`, postgres-meta v1.1.1). CI job `db`: 1 min 13 s, green on `debff58` (D-146).
 
 ### P5B.12 Wikidata: duplicate brands, dropped holds and owners that came back
 - **Slice:** source-wikidata.
@@ -2717,7 +2717,7 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 
 ### P4B.8 Fix the e2e tests the catalog pages broke
 - **Slice:** release-check.
-- **Origin:** found in P4B.6 (the Dev DB checks run on `965b093`, and on `63db9af` before it).
+- **Origin:** found in P4B.6 (the Dev DB checks run on `e1e5fdd`, and on `1beb739` before it).
 - **Goal:** the full Playwright e2e passes on CI again, so the P4B.5 exit check can rely on it.
 - **Deps:** P4B.4.
 - **In:**
@@ -2741,7 +2741,7 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - **Out:** fixing what it finds. Each gap becomes a task.
 - **Files:** `docs/PLAN.md`, `docs/PROGRESS.md`.
 - **Verification:** the 30 results are in PROGRESS, each with a verdict. The phase closes when the owner accepts the list.
-- ✅ 2026-12-11: the owner had no time to look up the 30 products and approved the phase as it stands (Control Center). Android pass done (Search "nutella" and the Product page, `.screenshots/p4b5-a6.png`, `p4b5-a7.png`). `npm run e2e` 55/55, CI and Dev DB checks green on `d068279`. No wrong results logged, because no 30-product list was made.
+- ✅ 2026-12-11: the owner had no time to look up the 30 products and approved the phase as it stands (Control Center). Android pass done (Search "nutella" and the Product page, `.screenshots/p4b5-a6.png`, `p4b5-a7.png`). `npm run e2e` 55/55, CI and Dev DB checks green on `7abc04a`. No wrong results logged, because no 30-product list was made.
 
 ### P5.13 Stores and prices
 - **Slice:** catalog-editor.

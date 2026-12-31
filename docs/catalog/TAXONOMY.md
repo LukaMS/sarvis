@@ -280,7 +280,7 @@ The three wrong answers: an eggplant spread filed under dips, a potato gratin un
 
 **Limits of these numbers:**
 - Claude wrote the gold labels from the product names (P4.17), and Claude read the 300 answers, with the model's answer in view. No product page or photo was opened.
-- The whole gold file, test labels included, was on screen in the session before the prompt was written. The prompt was not changed after its first run, and the passes were committed (`a34a875`) before the test half ran, once.
+- The whole gold file, test labels included, was on screen in the session before the prompt was written. The prompt was not changed after its first run, and the passes were committed (`db66737`) before the test half ran, once.
 
 **Off-list answers:** in 2 of 52 Luna calls the model answered the whole batch with category names ("Cakes") instead of slugs. They are refused, and such a call is now asked once more. That cost the first dry run a quarter of its answers (225 of 400). Neither gold half had an off-list answer, so the retry doesn't change the table. It has run only in unit tests: the second dry run didn't need it.
 

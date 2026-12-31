@@ -13,6 +13,18 @@ Newest entry first.
 
 ---
 
+## 2026-12-30 — The owner's email address is out of the repository and its history (outside the plan, asked by the owner)
+
+- **It stood in one line of this file,** from 9 December. The line now says "address removed", in the 208 commits of `main` that had it. Commit authors and messages never held it.
+- **Commit ids from 9 December on are new.** All branches and the three work folders were moved, and the 29 ids quoted in the docs were updated. `ingestion_runs.git_sha` keeps the old ids. The list from old to new is on the owner's computer only, in `.cache/history-backup/`, with a backup of the old history.
+- **Still open:** GitHub shows an old commit to anyone who has its id, until its support team removes it. Only the owner can ask for that.
+
+**Verified:** 394 commits before and after, with the same authors, dates and messages; this file is the only one that differs; no object in the new history holds the address. P7.19's branch is still 6 commits ahead of `main`.
+
+**Next:** P7.36, which also points the two rubric links in the database at the new ids.
+
+---
+
 ## 2026-12-30 — P7.26 Article gold sample and the show rule (done: measured, the rule stays off)
 
 **No article shows without review yet.** The tagger just misses the 95% you asked for, so your rule is built and tested but switched off (D-205).
@@ -937,7 +949,7 @@ You asked for a task for the category gap P6.16 found (D-185). P7.37 runs after 
 ## 2026-12-15 — P7.6 Rubric v1 and the staleness rule (done)
 
 **What changed:** `docs/catalog/RUBRIC.md` v1, **approved by you on 2026-12-15** (D-175, recommended option on every point). Each source gives a G, M or P signal from a table, and one rule makes the rating: a serious finding gives Poor; otherwise one clear independent signal decides unless contradicted or outnumbered by middling ones. The rubric also sets the least evidence (two documents, one independent), the roll-up (Good 100, Mixed 50, Poor 0, at least 3 rated, `scoreToGrade`), confidence computed in code, staleness (due at 12 months or when evidence or the rubric changes; "Rated in <year>, being reviewed" from 24 months), the rationale wording, and the GAO-09-157 haven list (context only).
-- **Hosted project:** migration `20261215195148_rubric_v1` added one `rubrics` row: `v1`, approved 2026-12-15, published, 13 grade thresholds, 5 categories, `doc_url` at commit `a7f4ad2`.
+- **Hosted project:** migration `20261215195148_rubric_v1` added one `rubrics` row: `v1`, approved 2026-12-15, published, 13 grade thresholds, 5 categories, `doc_url` at commit `fdb4eb6`.
 - **Corrections found:** the haven list is in **GAO-09-157**, not GAO-08-778 (D-173 amended). **Canada Bread belonged to Maple Leaf Foods** during the bread conduct, not George Weston (SOURCES §8.6 fixed): its 2023 guilty plea counts against Maple Leaf, and Loblaw and George Weston are Poor through their 2017 admission.
 - **Indicative, from P7.3's lookups (not scores):** Nestlé 75 B, Mondelez 70 B-, PepsiCo 63 C+, Walmart 38 D+, Maple Leaf 33 D+, Kraft Heinz 17 D-, Empire, Loblaw and Saputo 0 F, Metro no grade (2 rated). No company on the first 40 reaches Good on animal welfare (BBFAW 2025's Tier 2 companies are all British).
 
@@ -1063,7 +1075,7 @@ Only `fetch` and zod; the caller passes the key, the model, `maxTokens` and an `
 
 **Cleaned on dev** (after `export backup` 2026-12-15, 28 files, 2.0 MB): 6 `e2e-*@example.com` users and their 6 profiles; the `fixture` source's 4 runs (cascade: 6 events, 9 validation failures, 12 `raw_objects` rows) and its 4 raw files; 0 `e2e-%` / `p5b15-check` catalog rows were left to remove. The 66 legacy score rejections of 2026-12-12 (your Control Center decision) were recorded under `e2e-admin`; their `reviewed_by`, `resolved_by` and `audit_log.actor_id` now name your profile, so they still read as a person's decision (D-168). Deletes ran through the service-role client: the dev MCP's DELETE confirmation is cancelled in unattended sessions.
 **Renamed** (D-168): `SUPABASE_SERVICE_ROLE_KEY` in code, `.env.example`, workflows and this machine's `.env`; Actions secrets `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (set from `.env`, never printed); old `SUPABASE_DEV_*` deleted after the green dispatches. **Rename the line in any other `.env` you use.** `Dev DB checks` → `Hosted DB checks` (`hosted-db-checks.yml`): `check:gtin`, `check:taxonomy`, `check:units`, `check:takeover`, after each scheduled `Pipeline OFF` run (`workflow_run`), not on push, with a failure issue. `dev:test-user` / `dev:recovery-link` run on the local stack only; new `npm run admin:set-role` for a real admin on the hosted project. Docs: CLAUDE.md, COMMANDS, supabase/README, next/auto-next, PLAN's verification budget.
-**Verified:** dev now: `auth.users` 1, rows of `fixture` in the 28 tables with a `source_id` 0 (one `query_to_xml` count over `information_schema.columns`), 0 files under `raw/fixture/`. `SUPABASE_DEV_` only in PROGRESS, PLAN_ARCHIVE and DECISIONS history. Dispatches on the new secrets (a944857), all green: `Pipeline OFF` 49585065636 (off delta 0 rows, derived chain 6 jobs, `triggered_by = dispatch`), `Pipeline sources` open-prices 49585072392 (865 fetched, 35 inserted, 706 unchanged, 10 s, then price-bounds), `Hosted DB checks` 49585078158 (4 of 4, 1.5 min); its `workflow_run` run after the OFF dispatch skipped as designed (49585949747). `gh secret list`: old names gone. CI 49585054977 and E2E 49585054949 green. Locally: four checks on dev 42 s, full `npm run e2e` 97/97 (51 + 73 + 41 s), `npm test` 1,804 pass, typecheck and eslint clean; `dev:test-user` made a local admin, refuses `PIPELINE_TARGET=dev`; `admin:set-role` refuses `local`.
+**Verified:** dev now: `auth.users` 1, rows of `fixture` in the 28 tables with a `source_id` 0 (one `query_to_xml` count over `information_schema.columns`), 0 files under `raw/fixture/`. `SUPABASE_DEV_` only in PROGRESS, PLAN_ARCHIVE and DECISIONS history. Dispatches on the new secrets (380d605), all green: `Pipeline OFF` 49585065636 (off delta 0 rows, derived chain 6 jobs, `triggered_by = dispatch`), `Pipeline sources` open-prices 49585072392 (865 fetched, 35 inserted, 706 unchanged, 10 s, then price-bounds), `Hosted DB checks` 49585078158 (4 of 4, 1.5 min); its `workflow_run` run after the OFF dispatch skipped as designed (49585949747). `gh secret list`: old names gone. CI 49585054977 and E2E 49585054949 green. Locally: four checks on dev 42 s, full `npm run e2e` 97/97 (51 + 73 + 41 s), `npm test` 1,804 pass, typecheck and eslint clean; `dev:test-user` made a local admin, refuses `PIPELINE_TARGET=dev`; `admin:set-role` refuses `local`.
 **For you:** the hosted project has no admin now (your profile is `user`). To use the admin portal there: `npm run admin:set-role -- --email <your email> --role admin`.
 
 **Next:** P6.16 (Phase 6 exit check; it needs 7 days of scheduled runs after the last workflow change, so it will pause until 2026-12-22).
@@ -1152,7 +1164,7 @@ Only `fetch` and zod; the caller passes the key, the model, `maxTokens` and an `
 **Kept, unlike BUDGET's old plan:** rejected candidates, admin-superseded and listing candidates, resolved queue rows of live items (every "queue once" check reads them), rows a person resolved, and all `raw_objects` rows of deleted files (927 of 2,935 still named by a fact; OFF and SEC skip re-fetches by them).
 **Dev:** dry run = real run: 1,038 events, 421 failures, 2 lookup calls (1,461 rows); kept 56 superseded candidates (all < 30 days), 72 resolved queue rows (66 person-resolved, 6 live items). Second run: 0. `ingestion_run_events` 1,822 → 795 live rows, `validation_failures` 576 → 155; sizes unchanged (2.1 MB, 0.5 MB) until autovacuum reuses the space (dead tuples 260 → 1,298 and 135 → 556). `brand-candidates`, `apply-brand-links`, `defunct-owners` `--dry-run`: 0 / 0 / 0 before and after.
 **Budget (re-baselined, BUDGET §1, §3, §4, §7):** +21 MB in §3 (`raw_objects` 6k → 22k rows, `review_queue` 15k → 25k, `match_candidates` 40k → 45k, new `off_lookups` line). Catalog estimate 331 → **≈ 352 MB (~2 MB over 350)**, whole DB 422 → **≈ 445 MB** (critical line 450). New §7 lever 6: purge deleted raw files' rows nothing names (≈ 9 MB a year). P6.10's monitor watches the measured numbers (today 146 MB).
-**Dispatch** `task=rows-cleanup` (run 49418325425): only `rows-cleanup` ran (the raw cleanup was skipped, as it should be), deleted 0, 23:28 UTC. CI and `Dev DB checks` green on 6aafaf5.
+**Dispatch** `task=rows-cleanup` (run 49418325425): only `rows-cleanup` ran (the raw cleanup was skipped, as it should be), deleted 0, 23:28 UTC. CI and `Dev DB checks` green on a1426f1.
 `typecheck`, `npm test` (1,721 pass), lint and format (my files), `e2e/admin-runs.spec.ts` (screenshot `.screenshots/p69-run-purged.png`) pass.
 
 **Next:** P6.10.
@@ -1205,7 +1217,7 @@ Only `fetch` and zod; the caller passes the key, the model, `maxTokens` and an `
 | Corporations Canada (49354037739 / 49358524405) | 21 / 0 / 1 / 20, 42 s | 21 / 0 / 0 / 21, 45 s |
 Each followed by `price-bounds` (open-prices, statcan): read 0 rows. Forced failure (`source=statcan`, `force_failure=true`, run 49358538690) opened issue "StatCan refresh failed" (closed by hand). No key or email in the logs (grep of the four second-dispatch logs found only npm warnings). `price_observations` grew by 7 rows; `reference_prices` didn't grow: no budget line moved.
 **Queue:** the four dispatches waited about 12 minutes for the `Dev DB checks` run of the wip commit; the four runs together took about 20 minutes.
-**Dev DB checks (wip commit 56af335) failed**: `product.spec` timed out on `page.goto` in `mobile-web` (and `admin-merge` was flaky); the commit changes only a workflow, a test and docs. The re-run of the failed job passed (a flake from the shared dev project, not this change); issue #6 closed.
+**Dev DB checks (wip commit fc64681) failed**: `product.spec` timed out on `page.goto` in `mobile-web` (and `admin-merge` was flaky); the commit changes only a workflow, a test and docs. The re-run of the failed job passed (a flake from the shared dev project, not this change); issue #6 closed.
 `typecheck`, `lint`, `format:check` pass; new `workflow-sources.test.ts` (8 tests) passes.
 
 **Next:** P6.8 (P6.9 and P6.12 also ready).
@@ -1268,7 +1280,7 @@ Each followed by `price-bounds` (open-prices, statcan): read 0 rows. Forced fail
 
 **Owner approved.** Created an ed25519 key pair in the session scratchpad; public half added to `LukaMS/sarvis-backups` as the read-write deploy key "sarvis backup job", private half saved as the Actions secret `BACKUP_REPO_DEPLOY_KEY` on `LukaMS/sarvis`; both files deleted.
 
-**Verification:** dispatched `Pipeline OFF` with `task=backup` (run 49340410365): `backup` job succeeded. `sarvis-backups` now holds commit d59c848 "Backup 2026-12-14 from fe75cce" with folder `2026-12-14/` and `README.md`. No open "Backup failed" issue.
+**Verification:** dispatched `Pipeline OFF` with `task=backup` (run 49340410365): `backup` job succeeded. `sarvis-backups` now holds commit d59c848 "Backup 2026-12-14 …" with folder `2026-12-14/` and `README.md`. No open "Backup failed" issue.
 
 **Next:** P6.0.
 
@@ -1503,7 +1515,7 @@ Each followed by `price-bounds` (open-prices, statcan): read 0 rows. Forced fail
 **Verification:** new `supabase/tests/admin_owner_loss.sql`: 10 of 13 checks failed before the migration, 13/13 after. `npm run test:sql`: 22 files, 700 checks pass. `e2e/admin-review-brand` and `admin-merge`: 5/5. **Stored documents affected by the URL bug: 0** (no `documents.url_normalized` holds a tracking parameter).
 
 **Notes:** `admin_edit_brand` builds `v_new` the same way as the old company code (likely the same null-vs-null bug); not in this task's scope, worth a check in P5B.5/P5B.6. Ending an owner with a date (not "wrong") does not requeue the brand.
-Earlier `Dev DB checks` failure (issue #3, `admin-runs` non-admin check, commit a17373d) looked like a flake; the later runs decide.
+Earlier `Dev DB checks` failure (issue #3, `admin-runs` non-admin check, commit debff58) looked like a flake; the later runs decide.
 
 **Next:** P5B.5.
 
@@ -1533,7 +1545,7 @@ Earlier `Dev DB checks` failure (issue #3, `admin-runs` non-admin check, commit 
 **Replay failures:** none. All 67 files applied in order on an empty database. **Fixes:** 10 files renamed to dev's recorded versions (same order); 12 migration/test files had CRLF working copies on this machine (git stores LF; normalised).
 **Drift against dev** (schema dumps of `public` and `private`, storage policies and buckets): function bodies and tables match. (1) The service role had no table, sequence or function grants on a fresh database (dev got them from the old platform defaults): fixed by migration `20261213162120_service_role_grants`, applied on dev, a no-op there. (2) Stays: `anon`/`authenticated` default privileges and sequence `UPDATE` vs `ALL`, and 5 functions granted explicitly on dev vs through `PUBLIC` locally. Same access (nextval needs `UPDATE` or `USAGE`); narrowing the old defaults is P5B.6. (3) Stays: dev's history has 3 extra rows (`brand_link_candidates_index`, `_lateral`, `brand_fold_grants`) held as one end-state file.
 
-**Verification:** `npm run test:sql` locally and on GitHub: 21 files, **687 checks pass**, 5 skipped. Types check passes, and fails on a changed file (tested). The `db` job is green on `a17373d` in **1 min 13 s** (the `check` job is 2.5 min, so CI's time is unchanged). `typecheck`, `lint`, `format:check`; `npm test` 1563 pass. No e2e run: the app change is two type casts.
+**Verification:** `npm run test:sql` locally and on GitHub: 21 files, **687 checks pass**, 5 skipped. Types check passes, and fails on a changed file (tested). The `db` job is green on `debff58` in **1 min 13 s** (the `check` job is 2.5 min, so CI's time is unchanged). `typecheck`, `lint`, `format:check`; `npm test` 1563 pass. No e2e run: the app change is two type casts.
 
 **Notes for Luka**
 - A production project created later replays these files and gets the local stack's grants, not dev's. That is now tested on every push.
@@ -1711,7 +1723,7 @@ Earlier `Dev DB checks` failure (issue #3, `admin-runs` non-admin check, commit 
 
 **6. e2e and CI.**
 - `npm run e2e`: app project **51/52**. `auth.spec.ts:19` (ten signed-out page loads) hit its 90 s timeout on the 10th load, the same test as in P5.14; it passed alone in 47 s. Because the script chains the projects with `&&`, the admin project then ran on its own: **27/28**. `admin-review-company.spec.ts:218` timed out: its trace shows `admin_review_queue` answering 500 after 8.8 and 10.4 s (statement timeout). It passed alone in 14 s. On an idle database the unfiltered queue call takes 3.5 s cold and 150 ms warm. → **P5.20**.
-- GitHub: latest `CI` and `Dev DB checks` on `f280059` (P5.14) both green; both green on the two pushes before it.
+- GitHub: latest `CI` and `Dev DB checks` on `ac542f9` (P5.14) both green; both green on the two pushes before it.
 
 **Notes for Luka**
 - Every review decision on dev so far names `e2e-admin@example.com`, the only admin. Make a real admin account (`npm run dev:test-user -- --role admin`) before deciding more real rows. Removing test users at launch is already in P6.0's inputs.
@@ -1800,7 +1812,7 @@ Earlier `Dev DB checks` failure (issue #3, `admin-runs` non-admin check, commit 
 **Notes for Luka**
 - brand-fix's merge only marks the row merged; its products move later through link-brands, and its edges and aliases stay. The portal merge does all of it at once (D-136). The two existing brand-fix merges (`lays-2`, `st-hubert-2`) still hold an approved owner edge; it's harmless (merged brands aren't listed) and left as is.
 - A merge can't be undone from the portal (out of scope). The merge audit row keeps up to 150 product ids, enough to undo by hand.
-- **CI:** `CI` is green on `484142f`; `Dev DB checks` failed twice (2 failed, 5 flaky, 70 passed on the re-run), all admin specs. The dev logs show `admin_review_queue` hitting the 8 s statement timeout under parallel load, though it takes 80–200 ms alone. `c706d27` and `678a751` failed the same way. New task **P5.18** (run next) finds the cause; model sonnet.
+- **CI:** `CI` is green on `a4cd0eb`; `Dev DB checks` failed twice (2 failed, 5 flaky, 70 passed on the re-run), all admin specs. The dev logs show `admin_review_queue` hitting the 8 s statement timeout under parallel load, though it takes 80–200 ms alone. `8c82886` and `c022aaf` failed the same way. New task **P5.18** (run next) finds the cause; model sonnet.
 
 **Next:** P5.18 (steady the admin e2e), then P5.13.
 
@@ -2001,7 +2013,7 @@ Earlier `Dev DB checks` failure (issue #3, `admin-runs` non-admin check, commit 
 - `entity_review.sql` has 4 checks that fail before and after this change: they hard-code the P2.22 legacy counts (11 / 49 / 13) and the catalog has grown. Fixing them is in P5.16.
 - No RPC was used on real rows; every test decision was on rolled-back `fixture` rows.
 
-**CI:** P5.1's push (`3b38df1`) failed CI typecheck: `hovered` on Pressable types only through the gitignored `app/expo-env.d.ts`. Added P5.17 (before P5.3) to fix it; CI stays red until then.
+**CI:** P5.1's push (`776e16f`) failed CI typecheck: `hovered` on Pressable types only through the gitignored `app/expo-env.d.ts`. Added P5.17 (before P5.3) to fix it; CI stays red until then.
 
 **Next:** P5.17 (CI typecheck fix), then P5.3 (review queue).
 
@@ -2042,7 +2054,7 @@ Earlier `Dev DB checks` failure (issue #3, `admin-runs` non-admin check, commit 
 - P5.6 will ask whether to review or dismiss the 66 legacy company scores (recommended: dismiss and let Phase 7 re-score).
 - Admins can still write catalog tables directly through RLS with no audit row. P5.2 decides whether to drop those policies.
 
-**CI after the push (`d3f381b`):** CI green, Dev DB checks green. The Dev DB run before it (`d9048b7`, docs only) failed once in the pipeline e2e (`fixture-job-twice.test.ts` fetched 3 rows, expected 2), so it looks flaky. If it fails again, add a task.
+**CI after the push (`212fdce`):** CI green, Dev DB checks green. The Dev DB run before it (`7914b19`, docs only) failed once in the pipeline e2e (`fixture-job-twice.test.ts` fetched 3 rows, expected 2), so it looks flaky. If it fails again, add a task.
 
 **Next:** P5.1 (admin shell), or P5.2 (also ready).
 
@@ -2054,7 +2066,7 @@ Earlier `Dev DB checks` failure (issue #3, `admin-runs` non-admin check, commit 
 
 **Verification**
 - **Android** (Pixel_8_API_35 emulator, Expo Go): Search for "nutella" lists products with brand, "Owned by Ferrero SpA" and "Not yet rated"; the product page shows the image, brand → owner chain, OFF source link and ODbL/CC BY-SA attribution (`.screenshots/p4b5-a6.png`, `p4b5-a7.png`). The first load sat on the spinner for 3+ minutes (cold emulator, as in P4B.3/P4B.6); a force-stop and relaunch fixed it.
-- **Exit lines:** web and Android search, scan (P4B.3, P4B.6) and the product page work without an account. `npm run e2e`: 54/55 on the first run (`auth.spec.ts:19` timed out while the emulator and Metro were loading; it passes alone in 32 s), then 55/55 on the rerun. CI and Dev DB checks green on `d068279`.
+- **Exit lines:** web and Android search, scan (P4B.3, P4B.6) and the product page work without an account. `npm run e2e`: 54/55 on the first run (`auth.spec.ts:19` timed out while the emulator and Metro were loading; it passes alone in 32 s), then 55/55 on the rerun. CI and Dev DB checks green on `7abc04a`.
 
 **Things to know**
 - The owner's own check of real products didn't happen, so wrong or missing results the owner would have caught are not logged. Phase 5's review screens are the next place they'd show up.
@@ -2073,7 +2085,7 @@ Earlier `Dev DB checks` failure (issue #3, `admin-runs` non-admin check, commit 
 
 **Verification:** `npm run e2e` 55/55 twice in a row, local.
 
-**CI after the push (`c4419a9`):** CI green. Dev DB checks green: Playwright 55 passed, no retries.
+**CI after the push (`8907894`):** CI green. Dev DB checks green: Playwright 55 passed, no retries.
 
 **Next:** P4B.5 (owner walkthrough and exit check).
 
@@ -2100,7 +2112,7 @@ Earlier `Dev DB checks` failure (issue #3, `admin-runs` non-admin check, commit 
 - Owner answer for P4B.5 (Control Center, 2026-12-11): no time to look up the 30 products, approves anyway. Recorded under P4B.5 in PLAN; P4B.5 still does the Android pass and exit check.
 - The lookup's link is a fast copy of the job's: Postgres `unaccent` and the TS fold differ on a few rare characters, so a candidate can be missed. The next `link-brands` run corrects it.
 
-**CI after the push (`45a9968`):** CI green. Dev DB checks: `check:gtin`, `check:writers` and the pipeline e2e pass; Playwright has the same 4 failures P4B.8 covers (`auth.spec.ts:19`, `navigation.spec.ts:49` ×2, `navigation.spec.ts:65`) and 4 tests that passed on retry (`account-deletion`, `admin-gate:70`, `scan:45`, `scan:57`). P4B.8 should look at the two new retries as well.
+**CI after the push (`61aef7b`):** CI green. Dev DB checks: `check:gtin`, `check:writers` and the pipeline e2e pass; Playwright has the same 4 failures P4B.8 covers (`auth.spec.ts:19`, `navigation.spec.ts:49` ×2, `navigation.spec.ts:65`) and 4 tests that passed on retry (`account-deletion`, `admin-gate:70`, `scan:45`, `scan:57`). P4B.8 should look at the two new retries as well.
 
 **Next:** P4B.8 (fix the e2e tests the catalog pages broke), then P4B.5.
 
@@ -2127,7 +2139,7 @@ Earlier `Dev DB checks` failure (issue #3, `admin-runs` non-admin check, commit 
 - OFF's own data shows through as is ("Twix glacé", quantity "1 gram").
 - The dev catalog now holds the 2 live lookups (Nutella, Twix glacé); `e2e/scan.spec.ts` uses Nutella.
 
-**CI after the push (`965b093`):** CI green. Dev DB checks red on 4 Playwright tests that already failed on `63db9af` (navigation and auth specs still expect the placeholder screens at `/product/sample`); added **P4B.8** to fix them, before P4B.5. The scan tests passed on retry there.
+**CI after the push (`e1e5fdd`):** CI green. Dev DB checks red on 4 Playwright tests that already failed on `1beb739` (navigation and auth specs still expect the placeholder screens at `/product/sample`); added **P4B.8** to fix them, before P4B.5. The scan tests passed on retry there.
 
 **Next:** P4B.7 (brand links for looked-up products), then P4B.8, then P4B.5.
 

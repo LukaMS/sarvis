@@ -282,7 +282,9 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Goal:** P7.15, P7.19 and P7.26 are on `main` together, with their records in the shared documents, before the first batch is scored.
 - **Deps:** P7.15, P7.19, P7.26.
 - **Origin:** the parallel plan (D-180).
-- **In:** the steps under **Merge tasks** in "How this file works".
+- **In:**
+  - The steps under **Merge tasks** in "How this file works".
+  - Point both `rubrics.doc_url` rows at the commits' new ids, in a small migration: v1 `fdb4eb637b9a13b5a2b8ccfe85da9a61c5df11ff`, v2 `9d76679097f558c314721c6769878fbc04fe6a70`. The history was rewritten on 2026-12-30 and the stored links lead to commits that GitHub may drop. Nothing shows these links in the app.
 - **Out:** new features. A gap it finds becomes a task.
 - **Load:** high memory
 - **Parallel:** no

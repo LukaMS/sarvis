@@ -1553,7 +1553,7 @@ All six provisional feeds (S24) were checked with our User-Agent and the owner d
 
 ## D-175 Rubric v1: signals, one rule, the roll-up, confidence and staleness — Accepted (owner, 2026-12-15, P7.6)
 
-`docs/catalog/RUBRIC.md` v1; the `rubrics` row (migration `20261215195148_rubric_v1`) links to it at commit `a7f4ad2`.
+`docs/catalog/RUBRIC.md` v1; the `rubrics` row (migration `20261215195148_rubric_v1`) links to it at commit `fdb4eb6`.
 - **Signals, not judgment.** Each independent source gives one signal per category (G, M, P, or C for context) from a table: WBA, CHRB and KnowTheChain bands G ≥ 50, M 20 to < 50, P < 20; BBFAW Tier 1-2 G, 3-4 M, 5-6 P (Tier 6 cited as "not disclosed"); SBTi is never G (a target is a commitment), removed or expired is P; three-year effective tax rate G ≥ 15%, P < 10%. Code applies the tables to structured evidence; the model reads, quotes and classifies unstructured documents, and where its rating differs from the rule's, the rule wins and the reviewer is told.
 - **One rule (owner: one clear signal decides):** a serious finding gives Poor; else Good if g ≥ 1, p = 0 and g ≥ m; Poor if p ≥ 1, g = 0 and p ≥ m; else Mixed. Least evidence: two documents, one independent with a signal. Rejected: two agreeing sources for Good or Poor (most categories would be Mixed or unrated).
 - **Claims:** a company's claims in its favour are context and never move a rating; admissions against interest and audited figures count as independent. A former unit's conduct stays with its owner at the time.
