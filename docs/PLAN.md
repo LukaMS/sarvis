@@ -258,39 +258,6 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - The Phase 4 rules (idempotent, decisions don't get overwritten, gold sets are real data split into tune and test halves), the Phase 5 rules (admin writes go through audited RPCs; the admin look; tests never decide real rows) and the Phase 6 rules for workflows and purges (in `docs/PLAN_ARCHIVE.md` once Phase 6 closes) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [x] P7.19 🟡 Score gold set: the owner's ratings, two runs, agreement
-- **Slice:** scoring.
-- **Goal:** know how far the scorer agrees with a person and with itself, per category, before any score is published.
-- **Deps:** P7.17, P7.18, P7.35, P7.39, P7.40, P7.41, P7.42, P7.54, P6.16.
-- **🟡 Owner action:** rate the 10 gold companies (P7.5) by hand, Good, Mixed, Poor or "not enough evidence" in each category, from the same evidence the job sees and before seeing its answers. About 10 minutes a company.
-- **In:**
-  - **What could be rated on 2026-12-22** (SCORING_LIST, "Evidence per company and category"): of the 10, after P7.52: environment for 9 (not Nature's Path), labour for 8 (not Metro and Nature's Path), human rights for Mondelez, Coca-Cola, Lindt and Hershey, politics and tax for Empire, Mondelez, Coca-Cola and Hershey, animal welfare for Empire, Metro, Costco, Mondelez, Saputo and Hershey. An overall score needs three categories: Empire, Costco, Mondelez, Coca-Cola, Lindt, Saputo and Hershey can get one. Read the coverage table again, and tell the owner what can be rated before they start.
-  - `--company` takes the 10 slugs with commas; give each run its own `--out` folder. A saved file has the evidence, the answer, the checked result and, where the wording was asked again, `firstAnswer`.
-  - The pack and the saved answers stay in the work folder's `.cache/`: give the owner the full path.
-  - An evidence pack per company for the owner: the passages per category with their sources, as a local file under `.cache/` (third-party text stays out of the public repository) or an evidence-only mode of the P7.11 screen that hides the scores. Say which.
-  - The owner's labels go in `docs/catalog/gold/company_scores.csv` (company slug, category, rating, note, date), with a README entry.
-  - Run the job twice on the 10 with `--dry-run --out`, so no rows and no second version are written. Report per category, as counts out of 10: agreement with the owner (exact, and one step apart), agreement between the two runs, citations the check dropped, and categories skipped for evidence. Ten companies is a small sample: give counts, not percentages.
-  - The plan's rule: a category the two runs rate differently on more than 2 of the 10 isn't published in this phase. Where the job and the owner disagree, read the evidence and say why (the rubric is unclear, the evidence is thin, the model is wrong); a rubric fix goes back to the owner as `v3` (the database takes whole numbers only). Count how often `counting_evidence_not_cited` is raised: the model left out a document whose signal is known, so the rating lacks it (D-201).
-  - If the cap allows, run one stronger model on the same 10, and choose by agreement for the money.
-- **Out:** publishing.
-- **Files:** `docs/catalog/gold/company_scores.csv`, `pipeline/src/eval/company-scores.ts`, `pipeline/src/eval/company-scores.test.ts`, `packages/core/src/scoring/`, `docs/catalog/RUBRIC.md`, `supabase/migrations/`, `docs/notes/P7.19.md`.
-- **Model:** opus
-- **Verification:** the agreement table per category in PROGRESS; the categories cleared for publishing; the spend from `ai_calls`; `eval company_scores` rebuilds the table from the saved answers.
-
-### [ ] P7.36 Merge: the corrections, the score gold set and the article rule
-- **Slice:** merge.
-- **Goal:** P7.15, P7.19 and P7.26 are on `main` together, with their records in the shared documents, before the first batch is scored.
-- **Deps:** P7.15, P7.19, P7.26.
-- **Origin:** the parallel plan (D-180).
-- **In:**
-  - The steps under **Merge tasks** in "How this file works".
-  - Point both `rubrics.doc_url` rows at the commits' new ids, in a small migration: v1 `fdb4eb637b9a13b5a2b8ccfe85da9a61c5df11ff`, v2 `9d76679097f558c314721c6769878fbc04fe6a70`. The history was rewritten on 2026-12-30 and the stored links lead to commits that GitHub may drop. Nothing shows these links in the app.
-- **Out:** new features. A gap it finds becomes a task.
-- **Load:** high memory
-- **Parallel:** no
-- **Model:** opus
-- **Verification:** `typecheck`, `lint`, `test` and `test:sql` on the merged code; `eval company_scores` and `eval article_tags` rebuild their tables; SCORING_LIST agrees with `admin_scoring_targets()`; the rubric version on the hosted project is the one in RUBRIC. No finished `cc/*` branch is left unmerged, `docs/notes/` is empty, and the push's `CI` is green.
-
 ### [ ] P7.51 App: credit the Competition Bureau, and mark Sarvis's own summaries
 - **Slice:** scoring.
 - **Goal:** a rating that cites a Competition Bureau release, a Supply Chains Act report or a US lobbying filing is shown within its source's terms.
@@ -329,7 +296,7 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Origin:** P7.26 (D-205). The rule is built and off. The tagger is right for 34 of 36 in the tune half, one short of 95%, and none of the 271 links is from the three allow-listed domains, so the rule would show nothing.
 - **In:**
   - 🟡 First, with P7.57's answer: which publishers may show without review. Count links per domain, read the terms of the ones worth it, and add them to S24g. If the owner adds none and P7.57 brings no source, close the task with the rule off.
-  - Then the prompt, as `tag-article@2`: the tune half's wrong rows are store hours, a card's expiry date, a digest of several stories and another company's tool. Look at `eval article_tags --split tune` only; the test half's wrong rows haven't been read.
+  - Then the prompt, as `tag-article@2`: the tune half's wrong rows are store hours, a card's expiry date, a digest of several stories and another company's tool. Look at `eval article_tags --split tune` only. Without `--split` it prints the test half's wrong rows too (P7.36's session saw them that way, and wrote none down): first make it print those only when asked. Do this in a new session.
   - Measure with `--ask 2 --save`. If the tune half picks a threshold and the test half holds at 95%, set `SHOW_RULE` and run `job tag-articles`. A new prompt leaves the old links pending: say what tagging them again costs, and do it only if it's needed to show anything.
   - Label 50 more pairs first if a new source or publisher joined.
 - **Files:** `packages/core/src/articles/`, `pipeline/src/jobs/tag-articles.ts`, `docs/`.
@@ -380,7 +347,9 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Deps:** P7.9, P7.11, P7.12, P7.19, P7.36, P7.51.
 - **🟡 Owner action:** make yourself an admin on the hosted project (`npm run admin:set-role -- --email <your email> --role admin`), then review the 10 companies on the score review screen.
 - **In:**
-  - Run `job score-companies` for the 10, in the categories P7.19 cleared.
+  - Run `job score-companies` for the 10, in all five categories (P7.19 cleared them, D-206).
+  - **This review is the first check by a person:** the gold ratings are Claude's. Show the owner the ratings close to a line: Hershey's tax rate (15.3%, line at 15), labour (52.3) and human rights (52.1; line at 50), Mondelez labour (51.4), Empire labour (21.8, line at 20). Metro's Poor on environment rests on one expired SBTi commitment.
+  - 🟡 **Coca-Cola, politics and tax:** ask whether a large back-tax decision without a penalty is serious (Poor) or lesser (Mixed). Recommended: lesser, as the scorer reads it, which needs no change. The other answer needs rubric v3 and new runs.
   - Three v1 scores from P7.18 (Empire, Costco, Mondelez; environment only) still wait in the queue beside the new ones: the owner rejects them first (D-201).
   - The owner approves, edits or rejects each one on `/admin/review/score/<company>`. A session never approves a real score.
   - After the review, on the hosted project: the company pages, and a product page per company, show the rating with its sources and date on web and Android, and a subsidiary shows "Rated as part of". Count the products that now show a rating.
@@ -997,3 +966,5 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P7.54 Evidence: date BBFAW and the Mercy For Animals scorecard
 - [x] P7.56 GDELT: wait longer than 10 seconds for a connection
 - [x] P7.26 Article gold sample and the show rule
+- [x] P7.19 🟡 Score gold set: the owner's ratings, two runs, agreement
+- [x] P7.36 Merge: the corrections, the score gold set and the article rule

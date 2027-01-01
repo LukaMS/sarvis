@@ -3790,3 +3790,38 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - **Model:** opus
 - **Verification:** the eval table for both halves in PROGRESS; after the rule runs on the hosted sample, the links shown by rule, queued and left pending; 20 shown links checked by hand; a company page on web with "In the news" (screenshot, 0 console errors); `get_company_articles` returns no `pending` row.
 - **Done (2026-12-30):** 150 pairs labelled by Claude, blind to the tags. No threshold reaches 95% on the tune half (34 of 36 at relevance 1.0; test 38 of 40), so the rule is built, tested and off (D-205). No link is from an allow-listed publisher. 22 good or bad links are queued, 249 neutral ones pending, none shown. New tasks: P7.58, P7.59.
+
+### P7.19 🟡 Score gold set: the owner's ratings, two runs, agreement
+- **Slice:** scoring.
+- **Goal:** know how far the scorer agrees with a person and with itself, per category, before any score is published.
+- **Deps:** P7.17, P7.18, P7.35, P7.39, P7.40, P7.41, P7.42, P7.54, P6.16.
+- **🟡 Owner action:** rate the 10 gold companies (P7.5) by hand, Good, Mixed, Poor or "not enough evidence" in each category, from the same evidence the job sees and before seeing its answers. About 10 minutes a company.
+- **In:**
+  - **What could be rated on 2026-12-22** (SCORING_LIST, "Evidence per company and category"): of the 10, after P7.52: environment for 9 (not Nature's Path), labour for 8 (not Metro and Nature's Path), human rights for Mondelez, Coca-Cola, Lindt and Hershey, politics and tax for Empire, Mondelez, Coca-Cola and Hershey, animal welfare for Empire, Metro, Costco, Mondelez, Saputo and Hershey. An overall score needs three categories: Empire, Costco, Mondelez, Coca-Cola, Lindt, Saputo and Hershey can get one. Read the coverage table again, and tell the owner what can be rated before they start.
+  - `--company` takes the 10 slugs with commas; give each run its own `--out` folder. A saved file has the evidence, the answer, the checked result and, where the wording was asked again, `firstAnswer`.
+  - The pack and the saved answers stay in the work folder's `.cache/`: give the owner the full path.
+  - An evidence pack per company for the owner: the passages per category with their sources, as a local file under `.cache/` (third-party text stays out of the public repository) or an evidence-only mode of the P7.11 screen that hides the scores. Say which.
+  - The owner's labels go in `docs/catalog/gold/company_scores.csv` (company slug, category, rating, note, date), with a README entry.
+  - Run the job twice on the 10 with `--dry-run --out`, so no rows and no second version are written. Report per category, as counts out of 10: agreement with the owner (exact, and one step apart), agreement between the two runs, citations the check dropped, and categories skipped for evidence. Ten companies is a small sample: give counts, not percentages.
+  - The plan's rule: a category the two runs rate differently on more than 2 of the 10 isn't published in this phase. Where the job and the owner disagree, read the evidence and say why (the rubric is unclear, the evidence is thin, the model is wrong); a rubric fix goes back to the owner as `v3` (the database takes whole numbers only). Count how often `counting_evidence_not_cited` is raised: the model left out a document whose signal is known, so the rating lacks it (D-201).
+  - If the cap allows, run one stronger model on the same 10, and choose by agreement for the money.
+- **Out:** publishing.
+- **Files:** `docs/catalog/gold/company_scores.csv`, `pipeline/src/eval/company-scores.ts`, `pipeline/src/eval/company-scores.test.ts`, `packages/core/src/scoring/`, `docs/catalog/RUBRIC.md`, `supabase/migrations/`, `docs/notes/P7.19.md`.
+- **Model:** opus
+- **Verification:** the agreement table per category in PROGRESS; the categories cleared for publishing; the spend from `ai_calls`; `eval company_scores` rebuilds the table from the saved answers.
+- **Done (2026-12-22, merged 2027-01-01):** the owner gave the 31 ratings to Claude, so agreement with a person wasn't measured (D-206). The scorer gives the gold rating in 30 of 31, its two runs agree on all 31, and all five categories are cleared for P7.20.
+
+### P7.36 Merge: the corrections, the score gold set and the article rule
+- **Slice:** merge.
+- **Goal:** P7.15, P7.19 and P7.26 are on `main` together, with their records in the shared documents, before the first batch is scored.
+- **Deps:** P7.15, P7.19, P7.26.
+- **Origin:** the parallel plan (D-180).
+- **In:**
+  - The steps under **Merge tasks** in "How this file works".
+  - Point both `rubrics.doc_url` rows at the commits' new ids, in a small migration: v1 `fdb4eb637b9a13b5a2b8ccfe85da9a61c5df11ff`, v2 `9d76679097f558c314721c6769878fbc04fe6a70`. The history was rewritten on 2026-12-30 and the stored links lead to commits that GitHub may drop. Nothing shows these links in the app.
+- **Out:** new features. A gap it finds becomes a task.
+- **Load:** high memory
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** `typecheck`, `lint`, `test` and `test:sql` on the merged code; `eval company_scores` and `eval article_tags` rebuild their tables; SCORING_LIST agrees with `admin_scoring_targets()`; the rubric version on the hosted project is the one in RUBRIC. No finished `cc/*` branch is left unmerged, `docs/notes/` is empty, and the push's `CI` is green.
+- **Done (2027-01-01):** P7.19 merged (P7.15 and P7.26 were on `main` already), its notes moved to D-206, COMMANDS and the gold README. Migration `20270101231742_rubric_doc_links` points both rubric rows at the new commit ids.

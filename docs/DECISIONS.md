@@ -1884,3 +1884,13 @@ The owner approved v2 with all five changes, and answered that a rated arm doesn
 - **Good and bad are reliable enough to queue:** all 13 bad articles were found, with 2 false alarms; 5 of 6 good ones, with 3. 22 are queued from three months, about 2 a week and 7 in the busiest week, so the floor for queued links stays at 0.5.
 - **Next:** P7.58, after P7.57, because which publishers count decides whether the rule is worth more work.
 - **Rejected:** changing the measure, a label or the prompt after seeing the result.
+
+## D-206 The score gold set is Claude's, and all five categories are cleared for the first batch — Accepted (owner, 2026-12-22, P7.19)
+
+- **The owner gave the 31 ratings to Claude** ("I trust your judgment over mine"). `claude-opus-5-6` rated them from the rating page and committed them (`9137c96`) before it opened the scorer's answers.
+- **So agreement with a person was not measured.** The rater and the scorer are both Claude models reading one rule, and can share a mistake. The first check by a person is the owner's review in P7.20. The `rater` column says who rated, and an owner's rating can replace a row at any time.
+- **It wasn't fully blind:** the rater had seen the headings of four worked examples in RUBRIC that name a gold company (Empire animal welfare, Saputo labour, Coca-Cola human rights: Poor; Mondelez human rights: Good). Each also follows directly from the tables.
+- **Cleared:** the two runs agree on all 31 categories, so none breaks the plan's rule (different on more than 2 of the 10). Human rights and politics and tax rest on 4 companies each.
+- **Prompt `score-category-v4`:** a lone signal is cited with a context document. The least evidence is counted on the citations, and v3 told the model to cite only documents with a signal, so Metro's rating was thrown out. The rubric is unchanged.
+- **Open, for P7.20:** whether a large back-tax decision without a penalty is serious or lesser (Coca-Cola: gold Poor, scorer Mixed). §1 names "a penalty, fine or settlement", and back tax is none of these.
+- **Rejected:** a run with a stronger model. Neither difference was a misreading that one would fix.

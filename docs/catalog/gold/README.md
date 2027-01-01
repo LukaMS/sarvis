@@ -9,6 +9,7 @@ Hand-labelled data for measuring the catalog and the matchers. The repo is publi
 | `category.csv` | 200 uncategorised products (a fixed random draw, 2026-12-08) with the category a person would file each under; 17 are `unknown` | P4.17 (P7 AI classifier reuses it) |
 | `product_catalog.csv` | 98 labelled product pairs from the catalog (39 same, 59 different) | P4.19 (P4.21 tunes on it) |
 | `article_tags.csv` | 150 pairs of a company and a news headline: how the article is about the company, and good, bad or neutral. The tagger's saved answers are in `article_tags_runs.json` | P7.26 |
+| `company_scores.csv` | 31 ratings of 9 companies, per rubric category. The scorer's two saved runs are in `company_scores_runs.json` | P7.19 |
 | `coverage_probe.md` | the P4.24 method, results and misses | P4.24 |
 
 ## `receipt_lines.csv`
@@ -57,3 +58,12 @@ Hand-labelled data for measuring the catalog and the matchers. The repo is publi
 - **Split:** `sha1(pair_id)`, as the other sets (67 tune, 83 test).
 - **The test half's wrong rows haven't been read.** `--split tune` prints the tune half alone. Whoever changes the prompt looks only at that.
 - **Scoring:** `npm run --silent pipeline -- eval article_tags` rebuilds the tables from the saved answers, with no model call (D-205).
+
+## `company_scores.csv`
+
+- **Columns:** `company` (slug), `category`, `rating` (`Good`, `Mixed`, `Poor`), `note`, `date`, `rater` (`owner`, or the model's name).
+- **Companies:** the 10 of SCORING_LIST's first batch. Nature's Path has nothing to rate, so 9 have rows, and only the categories with enough evidence on 2026-12-22.
+- **Labels: Claude's, not a person's** (the owner's choice, D-206). `claude-opus-5-6` rated all 31 from the evidence of that day and saved them before it opened the scorer's answers. The scorer is also a Claude model and both read the same rubric, so a mistake both make doesn't show. A rating by the owner can replace a row at any time.
+- **`company_scores_runs.json`:** the two runs with prompt `score-category-v4`: ratings, counts and flag codes, no third-party text.
+- **Limits:** no split. The prompt was changed after one wrong row (Metro, environment) and measured on the same ten companies. Human rights and politics and tax rest on 4 companies each.
+- **Scoring:** `npm run --silent pipeline -- eval company_scores` rebuilds the table from the saved runs, with no model call.

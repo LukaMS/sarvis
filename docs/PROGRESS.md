@@ -13,6 +13,49 @@ Newest entry first.
 
 ---
 
+## 2027-01-01 — P7.36 Merge: the score gold set and the rubric links (done)
+
+**Merged:** P7.19 (its entry is below). P7.15 and P7.26 were on `main` already. One conflict, in `not-built.test.ts`: both placeholder commands are built now, so that test and its unused error class are gone, and the option tests moved to `cli.test.ts`. The notes are in D-206, COMMANDS and the gold README.
+
+**Hosted project:** migration `20270101231742_rubric_doc_links`. Both rubric rows link to the new commit ids, and both links open.
+
+| Check on the merged code | Result |
+|---|---|
+| `npm test`, typecheck, ESLint, `format:check` | 2,319 tests pass, the rest clean (ESLint outside `.cache/`) |
+| `test:sql` on a fresh stack | 1,017 pass, 0 fail, 5 skipped; the generated types are unchanged |
+| `check:score-companies`, `check:tag-articles` | 3 and 4 pass |
+| `eval company_scores`, `eval article_tags` | both rebuild the tables of P7.19 and P7.26 |
+| SCORING_LIST against `admin_scoring_targets()` | the same 40 companies and countries; a few neighbours changed places |
+| Rubric on the hosted project | v2, as in RUBRIC |
+
+- **No e2e run locally:** the merge changes no app code. The full suite runs on GitHub after the push.
+- **A slip of mine:** `eval article_tags` without `--split` also prints the test half's wrong rows, which should stay unread until the prompt is changed. I saw five and wrote none down. P7.58 now says to do the prompt in a new session and to hide those rows first.
+- **No model call, no spend.** December closed at US$3.31 of 10; January stands at 0.
+
+**Next:** P7.51.
+
+---
+
+## 2026-12-22 — P7.19 Score gold set (done; merged 2027-01-01)
+
+**All five categories are cleared for the first batch (P7.20).** The scorer gives the gold rating in 30 of 31 categories, and its two runs agree on all 31. You gave the 31 ratings to Claude, so this doesn't show agreement with a person: your review in P7.20 is the first check by one (D-206).
+
+| Category | Rated | Same as gold, run 1 / run 2 | Runs differ | Skipped for evidence |
+|---|---|---|---|---|
+| Environment | 9 | 9 / 9 | 0 | 1 |
+| Animal welfare | 6 | 6 / 6 | 0 | 4 |
+| Labour | 8 | 8 / 8 | 0 | 2 |
+| Human rights | 4 | 4 / 4 | 0 | 6 |
+| Politics and tax | 4 | 3 / 3, the other one step apart | 0 | 6 |
+
+- **Overall scores, the same in both runs:** Hershey 80, Lindt 67, Mondelez 50, Coca-Cola 25, Empire 13, Costco 0, Saputo 0. None for Metro, Agropur and Nature's Path.
+- **Metro, environment, was our prompt's fault:** it cited one document where two are needed. Fixed in prompt v4, and measured on the same ten companies, so that 9 of 9 isn't an independent test. With v3 it was 29 of 31.
+- **Coca-Cola, politics and tax, is a gap in the rubric:** is a large back-tax decision without a penalty serious (Poor) or lesser (Mixed)? I recommend lesser, which needs no change. P7.20 asks you.
+- **In both runs:** 0 citations dropped, 0 ratings overridden, 0 known signals left out. No score was written.
+- **Spend:** US$0.118 for four runs. No stronger model was run.
+
+---
+
 ## 2026-12-30 — The owner's email address is out of the repository and its history (outside the plan, asked by the owner)
 
 - **It stood in one line of this file,** from 9 December. The line now says "address removed", in the 208 commits of `main` that had it. Commit authors and messages never held it.
