@@ -1,0 +1,728 @@
+[
+  {
+    "name": "run 1",
+    "model": "anthropic/claude-haiku-5.5",
+    "rubric": "v2",
+    "prompt": "score-category-v4",
+    "costUsd": 0.029178,
+    "calls": 31,
+    "companies": {
+      "agropur": {
+        "scoredAt": "2026-12-23T01:03:38.561Z",
+        "evidenceSet": "c2f8a00eb9ade9e8",
+        "overall": null,
+        "categories": {
+          "environment": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.8,
+            "kept": 3,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "labour": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.6,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          }
+        }
+      },
+      "costco": {
+        "scoredAt": "2026-12-23T01:01:46.697Z",
+        "evidenceSet": "64605524f81fd696",
+        "overall": 0,
+        "categories": {
+          "environment": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.6,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "animal_welfare": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.6,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "labour": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.6,
+            "kept": 3,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          }
+        }
+      },
+      "empire-company": {
+        "scoredAt": "2026-12-23T01:01:13.759Z",
+        "evidenceSet": "31882582ac78693c",
+        "overall": 13,
+        "categories": {
+          "environment": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.8,
+            "kept": 4,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "animal_welfare": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.6,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "labour": {
+            "outcome": "Mixed",
+            "modelOutcome": "Mixed",
+            "confidence": 0.6,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "politics_tax": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.6,
+            "kept": 6,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          }
+        }
+      },
+      "lindt-and-sprungli": {
+        "scoredAt": "2026-12-23T01:02:51.381Z",
+        "evidenceSet": "a4946bcc6a9d0e33",
+        "overall": 67,
+        "categories": {
+          "environment": {
+            "outcome": "Mixed",
+            "modelOutcome": "Mixed",
+            "confidence": 0.8,
+            "kept": 3,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "labour": {
+            "outcome": "Mixed",
+            "modelOutcome": "Mixed",
+            "confidence": 0.6,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "human_rights": {
+            "outcome": "Good",
+            "modelOutcome": "Good",
+            "confidence": 0.6,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          }
+        }
+      },
+      "metro": {
+        "scoredAt": "2026-12-23T01:01:37.625Z",
+        "evidenceSet": "1ec0ce2e3917add6",
+        "overall": null,
+        "categories": {
+          "environment": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.5,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "animal_welfare": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.5,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          }
+        }
+      },
+      "mondelez-international": {
+        "scoredAt": "2026-12-23T01:02:00.463Z",
+        "evidenceSet": "8da6126b076d8b42",
+        "overall": 50,
+        "categories": {
+          "environment": {
+            "outcome": "Mixed",
+            "modelOutcome": "Mixed",
+            "confidence": 0.8,
+            "kept": 3,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "animal_welfare": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.4,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "labour": {
+            "outcome": "Good",
+            "modelOutcome": "Good",
+            "confidence": 0.6,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "human_rights": {
+            "outcome": "Good",
+            "modelOutcome": "Good",
+            "confidence": 0.6,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "politics_tax": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.7,
+            "kept": 3,
+            "dropped": [],
+            "flags": [
+              "admission_against_interest"
+            ],
+            "reworded": false
+          }
+        }
+      },
+      "saputo": {
+        "scoredAt": "2026-12-23T01:03:27.966Z",
+        "evidenceSet": "6624c1fd797b3360",
+        "overall": 0,
+        "categories": {
+          "environment": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.7,
+            "kept": 4,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "animal_welfare": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.4,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "labour": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.6,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          }
+        }
+      },
+      "the-coca-cola-company": {
+        "scoredAt": "2026-12-23T01:02:26.741Z",
+        "evidenceSet": "b193dbb9061b6d0a",
+        "overall": 25,
+        "categories": {
+          "environment": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.6,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "labour": {
+            "outcome": "Mixed",
+            "modelOutcome": "Mixed",
+            "confidence": 0.6,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "human_rights": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.6,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "politics_tax": {
+            "outcome": "Mixed",
+            "modelOutcome": "Mixed",
+            "confidence": 0.6,
+            "kept": 4,
+            "dropped": [],
+            "flags": [
+              "admission_against_interest"
+            ],
+            "reworded": false
+          }
+        }
+      },
+      "the-hershey-company": {
+        "scoredAt": "2026-12-23T01:03:04.084Z",
+        "evidenceSet": "a4b0b39a1c084c44",
+        "overall": 80,
+        "categories": {
+          "environment": {
+            "outcome": "Mixed",
+            "modelOutcome": "Mixed",
+            "confidence": 0.8,
+            "kept": 3,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "animal_welfare": {
+            "outcome": "Mixed",
+            "modelOutcome": "Mixed",
+            "confidence": 0.4,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "labour": {
+            "outcome": "Good",
+            "modelOutcome": "Good",
+            "confidence": 0.6,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "human_rights": {
+            "outcome": "Good",
+            "modelOutcome": "Good",
+            "confidence": 0.6,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "politics_tax": {
+            "outcome": "Good",
+            "modelOutcome": "Good",
+            "confidence": 0.6,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          }
+        }
+      },
+      "natures-path": {
+        "scoredAt": null,
+        "evidenceSet": null,
+        "overall": null,
+        "categories": {}
+      }
+    }
+  },
+  {
+    "name": "run 2",
+    "model": "anthropic/claude-haiku-5.5",
+    "rubric": "v2",
+    "prompt": "score-category-v4",
+    "costUsd": 0.028731,
+    "calls": 31,
+    "companies": {
+      "agropur": {
+        "scoredAt": "2026-12-23T01:06:11.614Z",
+        "evidenceSet": "c2f8a00eb9ade9e8",
+        "overall": null,
+        "categories": {
+          "environment": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.8,
+            "kept": 3,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "labour": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.6,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          }
+        }
+      },
+      "costco": {
+        "scoredAt": "2026-12-23T01:04:19.836Z",
+        "evidenceSet": "64605524f81fd696",
+        "overall": 0,
+        "categories": {
+          "environment": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.6,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "animal_welfare": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.6,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "labour": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.6,
+            "kept": 3,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          }
+        }
+      },
+      "empire-company": {
+        "scoredAt": "2026-12-23T01:03:50.497Z",
+        "evidenceSet": "31882582ac78693c",
+        "overall": 13,
+        "categories": {
+          "environment": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.8,
+            "kept": 4,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "animal_welfare": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.6,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "labour": {
+            "outcome": "Mixed",
+            "modelOutcome": "Mixed",
+            "confidence": 0.6,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "politics_tax": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.6,
+            "kept": 4,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          }
+        }
+      },
+      "lindt-and-sprungli": {
+        "scoredAt": "2026-12-23T01:05:26.992Z",
+        "evidenceSet": "a4946bcc6a9d0e33",
+        "overall": 67,
+        "categories": {
+          "environment": {
+            "outcome": "Mixed",
+            "modelOutcome": "Mixed",
+            "confidence": 0.8,
+            "kept": 3,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "labour": {
+            "outcome": "Mixed",
+            "modelOutcome": "Mixed",
+            "confidence": 0.6,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "human_rights": {
+            "outcome": "Good",
+            "modelOutcome": "Good",
+            "confidence": 0.6,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          }
+        }
+      },
+      "metro": {
+        "scoredAt": "2026-12-23T01:04:11.945Z",
+        "evidenceSet": "1ec0ce2e3917add6",
+        "overall": null,
+        "categories": {
+          "environment": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.5,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "animal_welfare": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.5,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          }
+        }
+      },
+      "mondelez-international": {
+        "scoredAt": "2026-12-23T01:04:31.859Z",
+        "evidenceSet": "8da6126b076d8b42",
+        "overall": 50,
+        "categories": {
+          "environment": {
+            "outcome": "Mixed",
+            "modelOutcome": "Mixed",
+            "confidence": 0.8,
+            "kept": 3,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "animal_welfare": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.4,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "labour": {
+            "outcome": "Good",
+            "modelOutcome": "Good",
+            "confidence": 0.6,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "human_rights": {
+            "outcome": "Good",
+            "modelOutcome": "Good",
+            "confidence": 0.6,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "politics_tax": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.7,
+            "kept": 4,
+            "dropped": [],
+            "flags": [
+              "admission_against_interest"
+            ],
+            "reworded": false
+          }
+        }
+      },
+      "saputo": {
+        "scoredAt": "2026-12-23T01:06:01.535Z",
+        "evidenceSet": "6624c1fd797b3360",
+        "overall": 0,
+        "categories": {
+          "environment": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.7,
+            "kept": 4,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "animal_welfare": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.4,
+            "kept": 2,
+            "dropped": [],
+            "flags": [
+              "signal_overridden"
+            ],
+            "reworded": false
+          },
+          "labour": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.6,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          }
+        }
+      },
+      "the-coca-cola-company": {
+        "scoredAt": "2026-12-23T01:05:00.591Z",
+        "evidenceSet": "b193dbb9061b6d0a",
+        "overall": 25,
+        "categories": {
+          "environment": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.6,
+            "kept": 3,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "labour": {
+            "outcome": "Mixed",
+            "modelOutcome": "Mixed",
+            "confidence": 0.6,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "human_rights": {
+            "outcome": "Poor",
+            "modelOutcome": "Poor",
+            "confidence": 0.6,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "politics_tax": {
+            "outcome": "Mixed",
+            "modelOutcome": "Mixed",
+            "confidence": 0.6,
+            "kept": 3,
+            "dropped": [],
+            "flags": [
+              "admission_against_interest"
+            ],
+            "reworded": false
+          }
+        }
+      },
+      "the-hershey-company": {
+        "scoredAt": "2026-12-23T01:05:40.308Z",
+        "evidenceSet": "a4b0b39a1c084c44",
+        "overall": 80,
+        "categories": {
+          "environment": {
+            "outcome": "Mixed",
+            "modelOutcome": "Mixed",
+            "confidence": 0.8,
+            "kept": 3,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "animal_welfare": {
+            "outcome": "Mixed",
+            "modelOutcome": "Mixed",
+            "confidence": 0.4,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "labour": {
+            "outcome": "Good",
+            "modelOutcome": "Good",
+            "confidence": 0.6,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "human_rights": {
+            "outcome": "Good",
+            "modelOutcome": "Good",
+            "confidence": 0.6,
+            "kept": 2,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          },
+          "politics_tax": {
+            "outcome": "Good",
+            "modelOutcome": "Good",
+            "confidence": 0.6,
+            "kept": 3,
+            "dropped": [],
+            "flags": [],
+            "reworded": false
+          }
+        }
+      },
+      "natures-path": {
+        "scoredAt": null,
+        "evidenceSet": null,
+        "overall": null,
+        "categories": {}
+      }
+    }
+  }
+]

@@ -147,7 +147,7 @@ describe('score-companies job', () => {
     expect(t.calls).toHaveLength(5);
     expect(t.calls[0]).toMatchObject({
       purpose: 'score_company',
-      prompt_version: 'score-category-v3',
+      prompt_version: 'score-category-v4',
       rubric_version: 'v2',
       status: 'ok',
     });

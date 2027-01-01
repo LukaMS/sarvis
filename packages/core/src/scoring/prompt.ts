@@ -21,7 +21,7 @@ import {
 import type { EvidenceDocument, RatedCategory } from './types.ts';
 
 /** `ai_calls.prompt_version` and the score's `method_version`. Change it whenever the prompt changes. */
-export const SCORE_PROMPT_VERSION = 'score-category-v3';
+export const SCORE_PROMPT_VERSION = 'score-category-v4';
 
 /** Longest document text put in a prompt; the rest is cut with a marker. Quotes are checked against the stored text. */
 export const MAX_DOCUMENT_CHARS = 12_000;
@@ -103,7 +103,7 @@ Answer with JSON only:
 - "rating": "Good", "Mixed", "Poor" or "not_enough_evidence", by the rule below.
 - "rationale": at most ${MAX_RATIONALE_CHARS} characters, following "Rationale wording" below. Refer to citations by number: [1] is the first citation in your list.
 - "citations": at most ${MAX_CITATIONS}, one per document. Each has "document" (the id from the block header, exactly as given), "quote" (copied word for word from that block's text, at most ${MAX_QUOTE_CHARS} characters, no "..." inside), "signal" ("G", "M", "P" or "C", by the category's table; a company's claims in its own favour are "C"; use the header's signal when it has one) and "finding" ("none", "lesser" or "serious", as defined in the terms; use the header's finding when it has one, with signal "P").
-Cite every document whose header has a finding or a signal of "G", "M" or "P". Cite only documents from the blocks. A citation whose quote isn't in the named document's text is thrown away.`;
+Cite every document whose header has a finding or a signal of "G", "M" or "P". The least evidence is counted on your citations: a rating with fewer than two cited documents is thrown away. When only one document gives a signal, also cite one that is context, with signal "C", if the blocks have one. Cite only documents from the blocks. A citation whose quote isn't in the named document's text is thrown away.`;
 
 /** The two messages for one category. Pure: the same input always gives the same prompt. */
 export function buildCategoryPrompt(input: CategoryPromptInput): PromptMessage[] {

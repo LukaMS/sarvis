@@ -98,6 +98,12 @@ describe('buildCategoryPrompt', () => {
     expect(user).not.toContain('a'.repeat(21));
   });
 
+  it('asks for a context document beside a lone signal: the least evidence is counted on citations', () => {
+    const [system] = buildCategoryPrompt(input);
+    expect(system!.content).toContain('fewer than two cited documents is thrown away');
+    expect(system!.content).toContain('also cite one that is context, with signal "C"');
+  });
+
   it('has a version', () => {
     expect(SCORE_PROMPT_VERSION).toMatch(/^score-category-v\d+$/);
   });

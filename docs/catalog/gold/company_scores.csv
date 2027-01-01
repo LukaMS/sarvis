@@ -1,0 +1,32 @@
+company,category,rating,note,date,rater
+empire-company,environment,Poor,WBA food 16.0 (P); SBTi net-zero commitment removed (P),2026-12-22,claude-opus-5-6
+empire-company,animal_welfare,Poor,"BBFAW Tier 6, not disclosed (P); 17.5% cage-free after its 2025 deadline (P)",2026-12-22,claude-opus-5-6
+empire-company,labour,Mixed,WBA Social 21.8 (M); just above the Poor line,2026-12-22,claude-opus-5-6
+empire-company,politics_tax,Poor,2026 consent agreement on property controls (P); the bread investigation has no outcome (C),2026-12-22,claude-opus-5-6
+metro,environment,Poor,SBTi commitment removed (P) is the only signal; the rest is Wikipedia,2026-12-22,claude-opus-5-6
+metro,animal_welfare,Poor,BBFAW Tier 5 (P); scorecard read as partial (M) because the egg deadline is 2026; Poor on either reading,2026-12-22,claude-opus-5-6
+costco,environment,Poor,WBA food 10.7 (P),2026-12-22,claude-opus-5-6
+costco,animal_welfare,Poor,"BBFAW Tier 6, not disclosed (P); no egg or chicken policy on the scorecard (P)",2026-12-22,claude-opus-5-6
+costco,labour,Poor,WBA Social 17.6 (P); the lawsuits are undecided (C),2026-12-22,claude-opus-5-6
+mondelez-international,environment,Mixed,WBA food 38.2 (M); SBTi targets validated (M),2026-12-22,claude-opus-5-6
+mondelez-international,animal_welfare,Poor,"BBFAW Tier 6, not disclosed (P); its own page is a claim",2026-12-22,claude-opus-5-6
+mondelez-international,labour,Good,WBA Social 51.4 (G); just above the Good line,2026-12-22,claude-opus-5-6
+mondelez-international,human_rights,Good,CHRB 54.6 (G),2026-12-22,claude-opus-5-6
+mondelez-international,politics_tax,Poor,"EU competition settlement of EUR 337.5 million in 2024, a serious finding; tax rate 25.0% (G) can't offset it",2026-12-22,claude-opus-5-6
+the-coca-cola-company,environment,Poor,WBA food 10.3 (P); the plastic lawsuits are undecided (C),2026-12-22,claude-opus-5-6
+the-coca-cola-company,labour,Mixed,WBA Social 27.8 (M),2026-12-22,claude-opus-5-6
+the-coca-cola-company,human_rights,Poor,CHRB 17.2 (P),2026-12-22,claude-opus-5-6
+the-coca-cola-company,politics_tax,Poor,Least certain. 2024 Tax Court decision of USD 2.7 billion read as serious by its size; it is back tax without a penalty and under appeal. As a lesser finding beside the 18.0% tax rate (G) it would be Mixed,2026-12-22,claude-opus-5-6
+lindt-and-sprungli,environment,Mixed,WBA food 27.3 (M); SBTi targets validated (M),2026-12-22,claude-opus-5-6
+lindt-and-sprungli,labour,Mixed,WBA Social 44.5 (M),2026-12-22,claude-opus-5-6
+lindt-and-sprungli,human_rights,Good,CHRB 60.5 (G),2026-12-22,claude-opus-5-6
+the-hershey-company,environment,Mixed,WBA food 33.0 (M); SBTi target validated (M),2026-12-22,claude-opus-5-6
+the-hershey-company,animal_welfare,Mixed,BBFAW Tier 4 (M); the cage-free figure is its own claim,2026-12-22,claude-opus-5-6
+the-hershey-company,labour,Good,WBA Social 52.3 (G); just above the Good line,2026-12-22,claude-opus-5-6
+the-hershey-company,human_rights,Good,CHRB 52.1 (G); just above the Good line,2026-12-22,claude-opus-5-6
+the-hershey-company,politics_tax,Good,Tax rate 15.3% over three years (G); just above the 15% line,2026-12-22,claude-opus-5-6
+saputo,environment,Poor,"WBA food 18.0 (P); SBTi target validated (M): one each, so Poor by rule 3",2026-12-22,claude-opus-5-6
+saputo,animal_welfare,Poor,BBFAW Tier 5 (P); its own page is a claim,2026-12-22,claude-opus-5-6
+saputo,labour,Poor,WBA Social 7.4 (P),2026-12-22,claude-opus-5-6
+agropur,environment,Poor,WBA food 6.6 (P); SBTi net-zero commitment removed (P),2026-12-22,claude-opus-5-6
+agropur,labour,Poor,WBA Social 8.8 (P),2026-12-22,claude-opus-5-6

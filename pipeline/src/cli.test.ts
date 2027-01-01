@@ -146,6 +146,34 @@ describe('parseCliArgs', () => {
   });
 });
 
+describe('a job declares its own options', () => {
+  it('score-companies takes --company, --mock and --out', () => {
+    expect(
+      parseCliArgs(
+        'job score-companies --company saputo --mock --out .cache/x --sample 2 --dry-run'.split(
+          ' ',
+        ),
+      ),
+    ).toEqual({
+      command: 'job',
+      name: 'score-companies',
+      mode: 'dry_run',
+      sampleSize: 2,
+      options: { company: 'saputo', mock: true, out: '.cache/x' },
+    });
+  });
+
+  it.each([
+    [['job', 'fixture', '--company', 'saputo'], /Unknown option/],
+    [['job', 'link-brands', '--out', 'x'], /--out is for/],
+    [['run', 'fixture', '--mock'], /Unknown option/],
+    [['eval', 'company_scores', '--sample', '5'], /doesn't take --sample/],
+    [['eval', 'toString'], /Unknown gold set/],
+  ])('%j is refused', (argv, message) => {
+    expect(() => parseCliArgs(argv)).toThrow(message);
+  });
+});
+
 describe('runTrigger', () => {
   it.each([
     [{}, 'cli'],
