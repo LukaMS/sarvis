@@ -13,6 +13,33 @@ Newest entry first.
 
 ---
 
+## 2027-01-01 — P7.57 A second free news source (done)
+
+**Your answers (D-208):** GDELT's own Article List files join, and take the search's place if they find no less. A headline that names only a store banner (Longo's, Farm Boy, Food Basics) counts for its owner.
+
+| Usable stories | Search, 3 months | Files, 54 hours with known news | Files, random 5% of 3 months |
+|---|---|---|---|
+| Empire | 1 | 5 | 1 |
+| Metro | 0 | 5 | 0 |
+| Saputo | 2 | 2 | 0 |
+| Agropur, Nature's Path | 0 | 0 | 0 |
+
+- **The files have no missing day** (the search has none for 18 of 89), refused nothing, and allow commercial use.
+- **Don't expect full pages:** nearly all of it is quarterly results, and outside those days there is little.
+- **The other 15 candidates are out** (SOURCES S62 to S76). Of the services with a free plan, GNews came closest: non-commercial only, and it needs an account. The federal and Ontario news feeds are allowed, but 0 of 1,677 releases name one of the five.
+
+**Verified:** every candidate has an entry with its terms quoted and dated. Headlines were matched with the code `run gdelt` uses, and I read each one that passed. Nothing was written to a database; only docs changed, so no tests were run.
+
+**Not measured:** the services that need a key, and the full three months (about 5 hours; P7.60 reads them).
+
+**A slip of mine:** one check sent 240 size requests to GDELT's file host 8 at a time, above our limit of 1 a second. None was refused, and everything after it kept the limit.
+
+**New task:** P7.60 builds it, before P7.58 and P7.59. P7.59 closes unbuilt if the files replace the search.
+
+**Next:** P7.60.
+
+---
+
 ## 2027-01-01 — P7.51 Credits for the Competition Bureau, LDA.gov and two more; our own words aren't shown as quotes (done)
 
 - **Method page, four credits:** the Competition Bureau (link to Canada.ca's terms), the Supply Chains Act reports (on the Open Government Licence line), LDA.gov with its required sentence word for word, and the Mercy For Animals scorecard.

@@ -212,7 +212,7 @@ Planned in P7.0 (D-170).
 | M3 Ratings in the app | the read model with inheritance; the rating block; the method page and dispute route | P7.8, P7.9, P7.12 |
 | M4 Score review | decision RPCs; one company per screen | P7.10, P7.11 |
 | M5 Scoring | score logic; the job; the gold set; the first batch; re-scoring; the 80% list; the auto-publish decision | P7.7, P7.18 to P7.22, P7.30, P7.42 |
-| M6 Articles | the feed list; the review screen; the app section; GDELT; feeds; tagging; the gold sample and the show rule | P7.4, P7.13, P7.14, P7.23 to P7.26, P7.43 to P7.45, P7.56 to P7.59 |
+| M6 Articles | the feed list; the review screen; the app section; GDELT; feeds; tagging; the gold sample and the show rule | P7.4, P7.13, P7.14, P7.23 to P7.26, P7.43 to P7.45, P7.56 to P7.60 |
 | M7 AI categories | measure on the gold sample, apply, then keep up with new products | P7.27, P7.28, P7.37 |
 | M8 Operations | schedules, the cap on GitHub, CI steps | P7.29, P7.38 |
 | M9 Running together (D-180) | the local-stack lock; the shared schema and registrations; the merge tasks; the e2e without Expo's API | P7.32, P7.33, P7.34 to P7.36, P7.53, P7.55 |
@@ -230,7 +230,7 @@ Planned in P7.0 (D-170).
 | 4 | **P7.17, P7.18, P7.25, P7.28** | together, then P7.35 merges |
 | 5 | P7.56 (before P7.26) | alone: it changes the client and the shared documents |
 | 6 | **P7.19, P7.26** | together, then P7.36 merges |
-| 7 | P7.51, P7.57 to P7.59, P7.53, P7.55, P7.20, P7.21, P7.29, P7.37, P7.46 to P7.48, P7.22, P7.30, P7.31 | one at a time: owner reviews, workflows and the exit check. P7.46 to P7.48 can run earlier, whenever the others wait for a date or an answer |
+| 7 | P7.51, P7.57, P7.60, P7.58, P7.59, P7.53, P7.55, P7.20, P7.21, P7.29, P7.37, P7.46 to P7.48, P7.22, P7.30, P7.31 | one at a time: owner reviews, workflows and the exit check. P7.46 to P7.48 can run earlier, whenever the others wait for a date or an answer |
 
 P7.29 runs before P7.22, so its monthly schedule has had a run by the time of the exit check. The AI tasks in one group share the monthly cap: each keeps to its own per-run budget and reads the month's spend first.
 
@@ -258,29 +258,32 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - The Phase 4 rules (idempotent, decisions don't get overwritten, gold sets are real data split into tune and test halves), the Phase 5 rules (admin writes go through audited RPCs; the admin look; tests never decide real rows) and the Phase 6 rules for workflows and purges (in `docs/PLAN_ARCHIVE.md` once Phase 6 closes) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P7.57 🟡 Research a second free news source for Canadian companies
+### [ ] P7.60 GDELT Article List: news from its files, compared with the search, then in its place
 - **Slice:** articles.
-- **Goal:** the owner can choose whether a second source joins GDELT, from terms that were read and coverage that was measured.
-- **Deps:** P7.45.
-- **Origin:** the owner's answer in P7.45 (D-203). In 3 months GDELT gave 0 to 2 usable articles each for Empire, Metro and Saputo, and one from an allow-listed domain. No task waits for this one.
+- **Goal:** company pages get their news from GDELT's file list, which has no refusals and no missing days, and a grocer's banners count as its news.
+- **Deps:** P7.57.
+- **Origin:** the owner's answers in P7.57 (D-208). Numbers and limits are in SOURCES S61.
 - **In:**
-  - Look for sources that are free for a public app and give at least headline, address and date. Already ruled out: the publisher feeds, Google News RSS and NewsAPI (S24 to S26). Not looked at yet: news APIs with a free tier that allows production use, government news releases, and GDELT's own Web NGrams files.
-  - For each: terms and robots.txt quoted and dated, the limits, and whether we may store and show a headline with a link. A source whose terms prohibit automated access stops there.
-  - For those that pass, count usable articles in 3 months for Empire, Metro, Saputo, Agropur and Nature's Path, a few requests each, beside GDELT's in S23.
-  - 🟡 Which one to add, if any, with a recommendation. A yes becomes a new task.
-- **Out:** building a source; anything that costs money.
-- **Files:** `docs/`.
+  - Read the files of a window one by one (at most 1 a second, 404 is normal), and match every headline against all scored companies in one pass. A run that stops goes on where it was. Keep D-191's headline rule, caps, languages and "never rewrite a stored article"; the documents go in as `run gdelt` writes them, so one article found by both is one row.
+  - Store only the lines that match as raw data: the files are too big for us, and GDELT keeps them since 2020.
+  - Common names (`COMMON_NAMES`): the trade word has to be in the headline or description, because there is no article text. Check what "Metro" and "Empire" then let through and lose (S61 has examples of both).
+  - Outlets in Canada, the US and the UK only (D-191): the files don't say the country. Look for GDELT's own list of outlets by country first; read its terms and date.
+  - Banners: a headline that names an approved subsidiary with stores counts for its owner. Product brands don't. Watch for words with another meaning (Farm Boy, Super C, Foodland) and for Safeway, which is another company's in the US. FreshCo has no company row: add it to the review queue, don't guess. The tagger has to be told which banner belongs to the company, or it calls the article another company's.
+  - Measure on the hosted project: one week first, then the last three months (about 5 hours, in the background). Compare per company with the 352 articles the search found.
+  - If it finds no less, take the search out of use and close P7.59 as not needed; if it does, keep both and say where.
+- **Out:** tagging the new articles and the show rule (P7.58). The schedule (P7.29).
+- **Files:** `pipeline/src/sources/`, `packages/core/src/articles/`, `pipeline/package.json`, `docs/`.
 - **Parallel:** no
 - **Model:** opus
-- **Verification:** a SOURCES entry per candidate with its verdict, the counts beside GDELT's, and the owner's answer in DECISIONS.
+- **Verification:** unit tests on a saved file; a local check that a second run writes nothing; the week's and the three months' rows, with the table per company beside the search's; 20 kept articles read by hand, banners included; the database's size before and after.
 
 ### [ ] P7.58 🟡 Article show rule: which publishers, and a tagger that passes
 - **Slice:** articles.
 - **Goal:** neutral news shows on company pages without review, or the owner decides that it doesn't.
-- **Deps:** P7.36, P7.57.
+- **Deps:** P7.36, P7.57, P7.60.
 - **Origin:** P7.26 (D-205). The rule is built and off. The tagger is right for 34 of 36 in the tune half, one short of 95%, and none of the 271 links is from the three allow-listed domains, so the rule would show nothing.
 - **In:**
-  - 🟡 First, with P7.57's answer: which publishers may show without review. Count links per domain, read the terms of the ones worth it, and add them to S24g. If the owner adds none and P7.57 brings no source, close the task with the rule off.
+  - 🟡 First, with P7.60's articles: which publishers may show without review. Count links per domain, read the terms of the ones worth it, and add them to S24g. CBC and the Globe and Mail are in P7.60's source (S61), so count what they alone would show. If that is nothing and the owner adds none, close the task with the rule off.
   - Then the prompt, as `tag-article@2`: the tune half's wrong rows are store hours, a card's expiry date, a digest of several stories and another company's tool. Look at `eval article_tags --split tune` only. Without `--split` it prints the test half's wrong rows too (P7.36's session saw them that way, and wrote none down): first make it print those only when asked. Do this in a new session.
   - Measure with `--ask 2 --save`. If the tune half picks a threshold and the test half holds at 95%, set `SHOW_RULE` and run `job tag-articles`. A new prompt leaves the old links pending: say what tagging them again costs, and do it only if it's needed to show anything.
   - Label 50 more pairs first if a new source or publisher joined.
@@ -292,9 +295,10 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 ### [ ] P7.59 GDELT: a refused question shouldn't end the run
 - **Slice:** articles.
 - **Goal:** a weekly run on a machine with no saved answers reaches every company in turn.
-- **Deps:** P7.36.
+- **Deps:** P7.36, P7.60.
 - **Origin:** found in P7.26. GDELT ended the run for 40 companies three times in 2.5 hours, and the last five were never reached. It always starts at the first company, and only the day's cache let it go on. A GitHub runner has no such cache, so the same last companies would be missed every week. Runs before P7.29.
 - **In:**
+  - Only if P7.60 kept the search. If its files replaced it, close this task as not needed (D-208).
   - After the waits run out on one company, note it and go on with the next; stop after a few in a row. Such a run ends as completed with errors and names the companies it missed.
   - Ask first about the companies that were asked longest ago. The window of a delta run counts from the last completed run, so check that a missed company's days aren't lost.
   - The rate stays at 1 request per 5 seconds, and the waits stay as they are.
@@ -371,7 +375,7 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
   - The Phase 6 workflow rules (`docs/PLAN_ARCHIVE.md`): schedule and dispatch only, the `dev-db` queue, the permissions, the HTTP cache, a failure issue per job, exit code 2 fails the job, and a text-level workflow test.
   - In `Pipeline sources`, or a new workflow (say why): GDELT weekly, the feeds daily (none is approved, D-174, so none is scheduled), `tag-articles` after each, `score-companies --due` monthly. Each AI job runs under a per-run budget well inside the monthly cap.
   - The secret `OPENROUTER_API_KEY` and the repository variable `OPENROUTER_MONTHLY_CAP_USD=10`, set from `.env` with `gh` and never printed. From then the budget monitor measures the OpenRouter line (D-161). A `budget_blocked` job ends with a clear message and leaves the alarm to the monitor; it doesn't open a failure issue.
-  - GDELT is slow and often refuses (P7.23: 28 minutes for 10 companies), and a runner has no saved answers to go on from: give its job a timeout, count the minutes, and expect some weekly runs to fail. P7.45: 38 minutes for 10; its index drops out for days and never fills them in (S23), so a late or repeated run doesn't recover them.
+  - If P7.60 put GDELT's files in the search's place, schedule that run (about 23 minutes a week, S61) and skip the rest of this point. Otherwise: GDELT is slow and often refuses (P7.23: 28 minutes for 10 companies), and a runner has no saved answers to go on from: give its job a timeout, count the minutes, and expect some weekly runs to fail. P7.45: 38 minutes for 10; its index drops out for days and never fills them in (S23), so a late or repeated run doesn't recover them.
   - Rows in the stale-schedule table (`pipeline/src/budget/stale.ts`): GDELT 15 days, the feeds 2 days, re-scoring 62 days.
   - CI: the module's Deno check (P7.1) and the AI write checks (P7.2, P7.18, P7.25) and `check:gdelt` in the `local-stack` job, each with an npm script (`check:score-companies` and `check:tag-articles` exist since P7.35). No real call in CI: `ci.yml` has no key.
   - Proof by dispatch (Phase 6): one dispatch per new job with its run URL and rows, and a second that writes nothing.
@@ -954,3 +958,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P7.19 🟡 Score gold set: the owner's ratings, two runs, agreement
 - [x] P7.36 Merge: the corrections, the score gold set and the article rule
 - [x] P7.51 App: credit the Competition Bureau, and mark Sarvis's own summaries
+- [x] P7.57 🟡 Research a second free news source for Canadian companies

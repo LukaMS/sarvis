@@ -3841,3 +3841,20 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - **Model:** sonnet
 - **Verification:** unit tests; a company page with a seeded Bureau citation and the method page on web and Android, 0 console errors.
 - **Done (2027-01-01):** four credits on the method page (the Bureau, the Supply Chains Act reports, LDA.gov, the Mercy For Animals scorecard). The company page shows a source's whole title, and the day LDA.gov's data was read. The admin's score review leaves quotation marks off Sarvis's own words (D-207).
+
+### P7.57 🟡 Research a second free news source for Canadian companies
+- **Slice:** articles.
+- **Goal:** the owner can choose whether a second source joins GDELT, from terms that were read and coverage that was measured.
+- **Deps:** P7.45.
+- **Origin:** the owner's answer in P7.45 (D-203). In 3 months GDELT gave 0 to 2 usable articles each for Empire, Metro and Saputo, and one from an allow-listed domain. No task waits for this one.
+- **In:**
+  - Look for sources that are free for a public app and give at least headline, address and date. Already ruled out: the publisher feeds, Google News RSS and NewsAPI (S24 to S26). Not looked at yet: news APIs with a free tier that allows production use, government news releases, and GDELT's own Web NGrams files.
+  - For each: terms and robots.txt quoted and dated, the limits, and whether we may store and show a headline with a link. A source whose terms prohibit automated access stops there.
+  - For those that pass, count usable articles in 3 months for Empire, Metro, Saputo, Agropur and Nature's Path, a few requests each, beside GDELT's in S23.
+  - 🟡 Which one to add, if any, with a recommendation. A yes becomes a new task.
+- **Out:** building a source; anything that costs money.
+- **Files:** `docs/`.
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** a SOURCES entry per candidate with its verdict, the counts beside GDELT's, and the owner's answer in DECISIONS.
+- **Done (2027-01-01):** 16 candidates have an entry with quoted terms (SOURCES S61 to S76). The owner chose GDELT's Article List files, to take the search's place if they find no less, and counts a grocer's banners as its news (D-208). New task P7.60.

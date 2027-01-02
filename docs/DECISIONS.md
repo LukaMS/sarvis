@@ -1901,3 +1901,12 @@ The owner approved v2 with all five changes, and answered that a rated arm doesn
 - **LDA.gov's date of access is on the citation** ("Read December 22, 2026"), from the document's `fetched_at`. The method page only points to it. **Rejected:** a date in the method page's text, which every new run would make wrong.
 - **`isOwnWords` (core) decides whether a quote is Sarvis's wording,** by its label. The admin's score review shows those without quotation marks. The company page shows no quotes; if it ever does, it has to use the same check.
 - **The credit lines hold wording the terms require,** and `methodContent.test.ts` fails when it changes.
+
+## D-208 News comes from GDELT's Article List files, and a grocer's banners count as its news — Accepted (owner, 2027-01-01, P7.57; amends D-191 and D-203)
+
+- **Decision:** P7.60 builds a source on GDELT's Article List (S61) and compares it with the search API for every scored company. If it finds no less, it replaces the search, and P7.59 isn't needed.
+- **Why:** it is the same publisher, licence and credit, with commercial use allowed. It has files for all 89 days measured, the search for 71. It refused nothing, and one pass serves every company. In 54 hours with known news it had 5 stories each for Empire and Metro and 2 for Saputo; the search found 1, 0 and 2 in three months.
+- **What it won't do:** fill every page. Nearly all of those stories are quarterly results, a random 5% of the files had almost nothing on other days, and Agropur and Nature's Path stayed at 0.
+- **Banners (changes D-191's "the headline must name the company"):** a headline that names a store banner (Sobeys, Farm Boy, Longo's, Food Basics, Super C …) counts for its owner, through the approved ownership links. Product brands still don't.
+- **Only the matching lines are stored as raw data.** The files are 11 GB for three months, our storage is 1 GB, and GDELT has kept them since 2020, so they can be read again.
+- **Rejected:** keeping both for good (the weekly run would keep the search's long waits); GNews as well (an account, non-commercial only); 14 more sources in S62 to S76, on their terms, their size, or because they had nothing (0 of 1,344 federal and 333 Ontario releases name one of the five).

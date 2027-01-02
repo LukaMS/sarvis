@@ -56,7 +56,7 @@ In **Key fields**, the fields marked **(key)** are the ones the P0.11 data model
 | S20 | SEC EDGAR (Exhibit 21 subsidiaries) | Ownership | **use** |
 | S21 | Corporations Canada (federal corporations) | Ownership (identity check) | **use** (low priority) |
 | S22 | OpenCorporates API | Ownership | **avoid** (licence and limits; revisit with D1) |
-| S23 | GDELT DOC 2.0 API | Articles | **use** |
+| S23 | GDELT DOC 2.0 API | Articles | **use**, until S61 takes its place (D-208) |
 | S24 | Publisher RSS feeds | Articles | **avoid** (all six provisional feeds dropped, P7.4, D-174; allow-list of three domains for GDELT links) |
 | S25 | Google News RSS | Articles | **avoid** |
 | S26 | NewsAPI (free tier) | Articles | **avoid** |
@@ -64,6 +64,8 @@ In **Key fields**, the fields marked **(key)** are the ones the P0.11 data model
 | S28 | Fairtrade Canada brand finder | Ratings evidence | **manual only** (cite per company, D6) |
 | S29 | KnowTheChain benchmarks | Ratings evidence | **manual only** (cite per company, D6) |
 | S30 | Ethical Consumer | Ratings evidence | **avoid** (paid; note only) |
+| S61 | GDELT Article List, files | Articles | **use** (owner, D-208; built in P7.60) |
+| S62 to S76 | 15 other article candidates: GDELT's Web NGrams, news services with a free plan, government news, press releases, Common Crawl | Articles | **avoid** (P7.57) |
 
 This table is mirrored in the `public.sources` table (one row per S-id, joined on `sources_md_id`; seed migration `20261028221731_seed_sources`, D-032). When a verdict or terms check changes here, change the table too, in a new migration.
 
@@ -526,7 +528,7 @@ Under CLAUDE.md ("Ask me before using a source whose terms prohibit automated ac
 | All 40 scored companies (2026-12-30, P7.26) | `run gdelt --mode full` took four starts and 2.5 hours, waited after 134 answers of 429, and reached 35 companies. GDELT ended three of the starts; our own machine ran out of memory in the other. Each start goes on only thanks to the day's HTTP cache, and always in the same order, so the last ones are never asked: Restaurant Brands, Magnum, Nature's Path, Nortera, Keurig Dr Pepper. 2,358 articles returned, 352 kept for 26 companies; 9 companies have none, 8 of them Canadian. **One article in three months is from an allow-listed domain** (`cbc.ca`, and it only mentions Costco). |
 | Re-read 2026-12-15 | **Attribution:** "any use or redistribution of the data must include a citation to the GDELT Project and a link to this website (https://www.gdeltproject.org/)" (https://www.gdeltproject.org/about.html). No exact wording is set: the app shows "News links: GDELT Project" with that link on the articles section and the method page. **Limits** (https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/, dated 2017, so confirm on the first run): `maxrecords` up to 250 (default 75) in ArtList mode; `timespan` or start/end within the last 3 months, minimum 15 minutes; `sourcecountry` takes a name or FIPS code; `sourcelang` takes a language name. |
 | Est. rows / size | Matched articles only: about 10–50 per company per quarter × a few thousand companies. Tens of MB at most; a retention cap is needed (P0.11). |
-| Verdict | **use**: the main article discovery feed (Phase 7), with relevance and good/bad tagging into the review queue. Kept as it is after the second measurement; a second source is researched beside it (owner, 2026-12-30, D-203). |
+| Verdict | **use**: the main article discovery feed (Phase 7), with relevance and good/bad tagging into the review queue. Kept as it is after the second measurement; a second source is researched beside it (owner, 2026-12-30, D-203). That research chose GDELT's own file list, S61, to take its place (owner, 2027-01-01, D-208). |
 
 **GDELT measured twice** (`run gdelt --sample 10 --dry-run`; both windows are 89 days)
 
@@ -686,6 +688,78 @@ Links from any other domain go to review whatever their stance. Add a domain onl
 | Key fields | company, rating, category scores. |
 | Est. rows / size | Not applicable (avoided). |
 | Verdict | **avoid**: paid. Note only. |
+
+### S61 GDELT Article List (GAL), files
+
+| Field | Value |
+|---|---|
+| Provides | One line for every article GDELT monitors: date, address, domain, outlet name, **headline**, one-sentence description, language, author, image (https://blog.gdeltproject.org/announcing-the-gdelt-article-list-rss-feed/). Every language; about a third is English or French. |
+| Licence and terms | As S23: "all datasets released by the GDELT Project are available for unlimited and unrestricted use for any academic, commercial, or governmental use of any kind without fee", with the same citation and link the app already shows (https://www.gdeltproject.org/about.html). Commercial use is allowed, so a change of D-015 wouldn't touch it. |
+| robots.txt | `data.gdeltproject.org/robots.txt` is 404 (2027-01-01): no restrictions. |
+| Access method | Plain files, no key: `https://data.gdeltproject.org/gdeltv3/gal/YYYYMMDDHHMM00.gal.json.gz` (UTC). In practice 8 files an hour, in the two minutes after each quarter (`:01`, `:02`, `:16`, `:17`, `:31`, `:32`, `:46`, `:47`). |
+| Rate limits | None published; GDELT sends heavy users to its files (S23). Sarvis asks 1 file a second. Each answered in about 0.2 seconds, where the search API needs 9 to 12 to connect, and none was refused. |
+| Size | About 0.7 MB a file, about 120 MB a day: one week is 1,344 files, 23 minutes and 0.8 to 0.9 GB to download. Three months is about 17,000 files, 5 hours and 11 GB. One pass serves every company. Too big for our storage, so only the lines that match can be kept. |
+| History | Files go back to 2020-01-01, so a missed week can be read later. |
+| Gaps | **No missing day.** All 89 days had files, also the 18 for which the search index has none (178 of the 194 files asked for on those days were there). About 6% of the files asked for don't exist, spread over the days. 25 December is thin (12 articles in the one file sampled). |
+| What it lacks | The article's text. The search index finds a company anywhere in an article; here only the headline and the description can be searched. So "Market Outlook: Dollarama beats estimates as Empire falls short" is found only if "Empire" is accepted without a trade word. It has no country of the outlet either, so "Canada, US and UK only" (D-191) needs a list of outlets. |
+| Verdict | **use** (owner, 2027-01-01, D-208). P7.60 builds it, compares it with the search for every scored company, and puts it in the search's place if it finds no less. |
+
+**Counted beside the search index** (P7.57, 2027-01-01; the same 89 days as P7.45, 2026-10-02 to 2026-12-29)
+
+The headline has to name the company, by the same code as `run gdelt` (`titleNames`). For Metro and Empire the headline or description also has to hold a trade word (grocer, supermarket, Sobeys, Food Basics, "Metro Inc" …). I then read every headline and counted stories, not copies. The news days are 54 hours with known company news: 5 to 6 November (Saputo's results), 18 November (Metro's) and 10 December (Empire's).
+
+| Company | Search index (S23), 89 days | File list, those 54 hours | File list, random sample of 900 files (5% of the 89 days) |
+|---|---|---|---|
+| Empire | 2 kept, 1 about the company | **5** | 1 (also 10 December) |
+| Metro | 0 | **5** | 0 (one list of shops open on Thanksgiving names it) |
+| Saputo | 2 | **2** | 0 (a job advert and a page title) |
+| Agropur | 0 | 0 | 0 |
+| Nature's Path | 0 | 0 | 0 |
+
+- **Empire's other article** in the search index is about a takeover of Empire State Bank in New York.
+- **Most of it is results news.** Nearly all 12 stories are about quarterly results or the shares. Those are neutral (D-195), and a neutral article shows without review only from an allow-listed publisher. The outlets were Global News, BNN Bloomberg, the Financial Post, local dailies, stock sites and two reposted company releases, none of them on the list. That is P7.58's question.
+- **Noise:** the bare words "Metro" and "Empire" gave 712 headlines in those 54 hours (Montréal's métro, Metro Vancouver, empires), and the trade words left 21.
+- **Outside results days there is little.** The sample can miss a rare story, so its zeros mean "few", not "none". Agropur and Nature's Path may stay empty whatever the source.
+- **Banner names find more than the owners' names.** In the sample, headlines with FreshCo, Farm Boy, Longo's or Sobeys gave 5 real stories (Longo's buys Vince's Market, a recall at Farm Boy, two local charity stories, the holiday hours), against 1 with "Empire" or "Metro". Since D-208 a banner counts for its owner.
+- **The allow-listed publishers are well covered:** about 2,290 articles of CBC and the Globe and Mail in the two sets together. Six of their headlines name a food company (Maple Leaf Foods twice, Loblaw, Costco, Save-On-Foods, Starbucks), none of them one of the five.
+
+### S62 GDELT Web NGrams 3.0, files
+
+| Field | Value |
+|---|---|
+| Provides | Every word of every article with a few words around it and the article's address, each minute (https://blog.gdeltproject.org/announcing-the-new-web-news-ngrams-3-0-dataset/). **No headline.** |
+| Licence, terms, robots.txt | As S61. |
+| Access method | `https://data.gdeltproject.org/gdeltv3/webngrams/YYYYMMDDHHMM00.webngrams.json.gz`, no key. |
+| Size | 29.9 MB for one file (2026-12-29 15:01), 42 times S61's file for that minute: 5 to 6 GB a day. |
+| Verdict | **avoid**: it finds a name inside an article's text, which S61 can't, but at 5 to 6 GB a day, and the headline would still have to come from S61. |
+
+### S63 to S76 Other candidates for a second article source (P7.57)
+
+Read on 2027-01-01 with `Sarvis-research/0.1`. The question for each: is it free for a public app, does it give at least headline, address and date, and may we **store** a headline and show it with a link? A source that fails on its terms was not fetched further.
+
+**News services with a free plan.** All need an account and a key, so none was counted: signing up is the owner's to do. No robots.txt bars the sites' pages. GNews, Currents, NewsData.io and NewsAPI.ai disallow `/api/` for crawlers; World News API, The News API, Marketaux, mediastack and Webz.io disallow nothing. As with S26, an API is used with a key, not crawled.
+
+| # | Source | Free plan | Terms (quoted) | Verdict |
+|---|---|---|---|---|
+| S63 | **GNews** (gnews.io) | 100 requests a day, 10 articles each, 12-hour delay, "Last 30 days of historical data" (https://gnews.io/pricing). | "you may use the API, and the data you retrieve through it during that time, for personal, academic, evaluation, and other non-commercial purposes only"; no database "for the purpose of creating a competing service, redistributing the data, or avoiding API usage limits"; after the account ends "you may keep the data" (https://gnews.io/legal/terms-of-service, updated 2026-10-18). | **avoid** for now (the owner chose S61 alone, D-208). The best of the keyed ones: allowed while Sarvis is non-commercial (D-015), after that US$49 a month. |
+| S64 | **Currents** (currentsapi.services) | 250 requests a day, 20 results each, 30 days of history, 7 days per search (https://currentsapi.services/en/product/price, updated 2026-10-27). | "Free includes basic low-volume commercial and testing use"; only paid plans name "commercial production applications" and "temporary caching"; not allowed to "'mirror' the data on any other server 'as-is'"; when the licence ends "delete any retained data"; "Powered by Currents News API" must be shown (https://currentsapi.services/terms, updated 2026-03-23). | **avoid** unless they confirm in writing that stored headlines are fine: storing isn't covered on the free plan. |
+| S65 | **NewsData.io** | 200 credits a day, 10 articles each, 12-hour delay, "Access to past 48 hours" (https://newsdata.io/pricing). | "Commercial use is not allowed on the Free plan" and "Everything you need to learn, test and prototype" (https://newsdata.io/free-news-api); "Powered by NewsData.io API" must be shown (https://newsdata.io/terms). | **avoid**: 48 hours of news means asking every other day for ever, and the plan is for prototypes. |
+| S66 | **Webz.io** | US$5 of credit a month; US$0.01 a call and US$0.005 a result, so under 1,000 articles (https://webz.io/pricing/). | Excerpts may be shown to customers only if "User's terms of service with such customers require them to comply with the restrictions applicable to the User" (https://webz.io/tos/, revised 2027-01-01). | **avoid**: it would put Webz's conditions into our own terms of use, and use above the credit costs money. |
+| S67 | **World News API** | 50 points a day, backlink. | "You may not scrape the World News API or in any way attempt to copy or store the information it provides" (https://worldnewsapi.com/terms/, updated 2025-03-20). | **avoid**: nothing may be stored. |
+| S68 | **The News API** and **Marketaux** (same terms) | 25 requests a day, 3 articles each. | "solely for your personal, non-commercial use"; the site "may not be used in connection with any commercial endeavors" (https://www.thenewsapi.com/tos, updated 2021-07-08; https://www.marketaux.com/tos). | **avoid**: personal use only, and 75 articles a day at most. |
+| S69 | **mediastack** | 100 calls a **month**, delayed, "Non-Commercial Use" (https://mediastack.com/pricing). | "permitted solely to use mediastack API Data & Services for reference by Your end users" (https://mediastack.com/terms). | **avoid**: too small for 40 companies. |
+| S70 | **NewsAPI.ai** (Event Registry) | 2,000 tokens, once. | "Production use, a public launch, or actual research or commercial work requires a paid plan" (https://newsapi.ai/terms, updated 2026-10-07). Paid starts at US$90 a month. | **avoid** |
+| S71 | **The Guardian** Open Platform | 500 calls a day, non-commercial. | "you must not keep any OP Content for longer than 24 hours" (https://www.theguardian.com/open-platform/terms-and-conditions). | **avoid**: one British newspaper, and nothing may be kept. |
+
+**Government news, press releases and web archives**
+
+| # | Source | Access and robots.txt | Terms (quoted) | Verdict |
+|---|---|---|---|---|
+| S72 | **Canada.ca news**, all departments | The JSON feed of S54 without `dept`; no key. `api.io.canada.ca/robots.txt` is 404. | As S54: reproduction "for non-commercial purposes … without charge or further permission". | **avoid as an article source**: allowed, but 0 of 1,344 releases in the 3 months name one of the five companies in the headline or teaser. The Competition Bureau's part is already read (S54). |
+| S73 | **Ontario Newsroom** | `api.news.ontario.ca/api/v1/releases?language=en`; no key; its robots.txt allows everything. Undocumented. | "the materials may be reproduced for non-commercial purposes if no changes are made to the original content" (https://www.ontario.ca/page/copyright-information). | **avoid as an article source**: allowed, but 0 of 333 releases name one of the five, even in the full text. |
+| S74 | **Québec** government news | `https://www.quebec.ca/fil-de-presse.rss` (not fetched). | "Il est interdit de reproduire, télécharger, stocker, traduire, adapter, publier ou représenter en public les contenus du gouvernement du Québec sans autorisation préalable" (https://www.quebec.ca/droit-auteur). | **avoid**: storing needs permission. |
+| S75 | **Cision / CNW** (newswire.ca, prnewswire.com) and **GlobeNewswire** | newswire.ca and prnewswire.com disallow `/search/` and a few templates. GlobeNewswire answers 403 to our User-Agent, also for robots.txt; not tried further. | newswire.ca links to PR Newswire's terms: not allowed to "use any robot, spider, site search/retrieval application, or other manual or automatic device or process to access, search, download, retrieve, index or 'data mine' any content" (https://www.prnewswire.com/terms-of-use/, updated 2023-09-01). | **avoid**: automated access prohibited. They are also the companies' own words, not reporting. |
+| S76 | **Common Crawl** CC-NEWS | Daily WARC files of whole pages, open. `data.commoncrawl.org/robots.txt`: `Disallow: /`. | "YOU AGREE TO RESPECT THE COPYRIGHTS AND OTHER APPLICABLE RIGHTS OF THIRD PARTIES" (https://commoncrawl.org/terms-of-use). | **avoid**: full pages to download and parse for a headline that S61 gives ready-made. |
 
 ---
 
