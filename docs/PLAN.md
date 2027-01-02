@@ -259,6 +259,7 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
 ### [ ] P7.58 🟡 Article show rule: which publishers, and a tagger that passes
+- ⏸ 2027-01-02: waiting on the owner's choice (PROGRESS, "Waiting on Luka"). The counts and the terms are done (S24g). Left: the answer in DECISIONS; then the prompt and the measurement, or closing with the rule off. Either way the 1,231 new links still need tagging (about US$0.09).
 - **Slice:** articles.
 - **Goal:** neutral news shows on company pages without review, or the owner decides that it doesn't.
 - **Deps:** P7.36, P7.57, P7.60.

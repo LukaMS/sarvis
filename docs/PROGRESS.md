@@ -5,6 +5,11 @@ Newest entry first.
 
 ## Waiting on Luka
 
+**From P7.58 (2027-01-02): may some news show on company pages without your review?** Only neutral news could; good and bad news always waits for you. The terms allow it for CBC and the Globe and Mail only (S24g).
+- **A. No, keep the rule off (recommended).** It would show only about 18 headlines in three months, for 9 companies, mostly quarterly results. Approving those by hand takes you a few minutes, and P7.58 closes.
+- **B. Yes, CBC and the Globe.** One more session first: the tagger has to reach 95% (it was right for 34 of 36).
+- **C. Yes, and more publishers.** Global News and the Metroland papers block automated readers, so you would open their terms in a browser and tell me what they say about links: https://www.corusent.com/terms-of-use/ and the footer link on insidehalton.com.
+
 **From D-173 (P7.3's source terms, decided 2026-12-15):**
 - **BBFAW:** email the Secretariat asking for written authorisation to use the benchmark in Sarvis (it's used by hand with a citation meanwhile).
 
