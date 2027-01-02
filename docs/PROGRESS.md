@@ -13,11 +13,32 @@ Newest entry first.
 
 ---
 
-## 2027-01-01 — P7.60 News from GDELT's files (mid-way: the three months are still to run)
+## 2027-01-02 — P7.60 News from GDELT's files, in the place of its search (done)
 
-- **Built and checked:** `run gdelt-gal`, its unit tests, its local check, the tagger's store chains (`tag-article@2`), the source row (migration `20270102014032`). One week is imported on the hosted project: 364 rows (175 articles, 189 links). FreshCo is in the review queue.
-- **Running:** the download of the 89 days, about 5 hours from 01:26 UTC on 2 January, into `.cache/gdelt-gal/` (`.cache/p760/pull.ts`). If it stopped, `npm run pipeline -- run gdelt-gal --mode full` goes on where it was.
-- **Left:** the full run; the table per company beside the search's; 20 articles read by hand; then the search goes out of use or stays (D-209), P7.59, SOURCES, PLAN and this entry.
+**Result:** `run gdelt-gal` reads GDELT's own list of articles and took the search's place (D-209). The search is switched off; its links stay.
+
+| Links stored | Search, all runs | Files, 3 months |
+|---|---|---|
+| All 40 scored companies | 402, for 27 | **1,231 new**, for 34 |
+| Loblaw / Empire / Metro | 8 / 2 / 2 | 50 / 41 / 32 |
+| Pattison / Maple Leaf / Saputo | 0 / 9 / 3 | 18 / 17 / 13 |
+
+- **Nothing much is lost:** the files have 378 of the 387 articles the search found in the same days. All 40 companies are in SOURCES S61.
+- **Six companies have no news in either:** Dare, Leclerc, Recipe Unlimited, Old Dutch, Summerhill Market, Nature's Path.
+- **P7.59 is closed unbuilt.** A weekly run takes about 23 minutes, and a missed week is caught up (P7.29).
+
+**Verified**
+- 20 stored links read by hand, 10 found by a store chain: all about the right company, four of them trivial.
+- Hosted: 2,032 rows written in the full run, 0 invalid, no duplicates. The database went from 163.2 to 164.7 MB.
+- Unit tests, `test:sql` (1,018 checks), `check:gdelt-gal`, `check:gdelt`, `check:tag-articles`, typecheck, ESLint and Prettier (outside `.cache/`) pass.
+
+**To know**
+- **Nothing new shows in the app yet:** the links aren't tagged, and the show rule is off (P7.58).
+- **Most of it is business news:** results, shares and products. What matters for ethics is the smaller part (recalls, strikes, lawsuits, the Loblaw data breach).
+- **FreshCo** waits in your review queue as a new company owned by Sobeys.
+- **Restaurants aren't counted as store chains:** a headline that names only Tim Hortons or Swiss Chalet isn't its owner's news.
+
+**Next:** P7.58 🟡 (which publishers may show without review).
 
 ---
 

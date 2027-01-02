@@ -25,10 +25,14 @@ export interface FileCompany extends CompanyNames {
   banners: StoreBanner[];
 }
 
-/** One way to name a company in a headline. `with`: one of these must be there too. `country`: in outlets from there only. */
+/**
+ * One way to name a company in a headline. `with`: one of these must be there too. `not`: none of these may be
+ * in the headline. `country`: in outlets from there only.
+ */
 export interface HeadlineName {
   name: string;
   with?: string[];
+  not?: string[];
   country?: OutletCountry;
 }
 
@@ -63,9 +67,20 @@ const RIVALS = [
   'farm boy',
   'real canadian superstore',
 ];
-const SWEETS = ['chocolate', 'candy', 'confectionery', 'cocoa', 'chocolat'];
+const SWEETS = ['chocolate', 'candy', 'confectionery', 'cocoa', 'chocolat', 'snack', 'snacking'];
+/** As RIVALS, for the food makers: "Nestlé, Danone, Mars and others sign landmark agreement". */
+const MAKERS = ['danone', 'ferrero', 'hershey', 'kellanova', 'mondelez', 'nestle', 'unilever'];
 
 const others = (own: string, ...names: string[]): string[] => names.filter((n) => n !== own);
+
+const HERSHEY = [
+  ...SWEETS,
+  ...others('hershey', ...MAKERS),
+  'hershey co',
+  'hershey company',
+  'hsy',
+  'reeses',
+];
 
 /**
  * Names that mean something else on their own, with the words that tell the company or the banner apart. It
@@ -73,26 +88,58 @@ const others = (own: string, ...names: string[]): string[] => names.filter((n) =
  */
 const NEEDS: Readonly<Record<string, readonly string[]>> = {
   // Companies.
-  bimbo: ['bakery', 'bread', 'canada bread', 'pain', 'boulangerie'],
+  bimbo: [
+    'bakery',
+    'bakeries',
+    'baked goods',
+    'bread',
+    'bimbo canada',
+    'grupo bimbo',
+    'pain',
+    'boulangerie',
+  ],
   campbell: ['soup', 'campbells company', 'goldfish', 'raos', 'v8'],
   campbells: ['soup', 'campbells company', 'goldfish', 'raos', 'v8'],
   dare: ['dare foods', 'cookie', 'cracker', 'biscuit'],
-  empire: [...GROCERY, ...EMPIRE, ...RIVALS],
-  ferrero: [...SWEETS, 'nutella', 'kinder', 'kellogg', 'rocher'],
-  hershey: [...SWEETS, 'hershey co', 'hershey company', 'hsy', 'reeses'],
-  hersheys: [...SWEETS, 'hershey co', 'hershey company', 'hsy', 'reeses'],
+  empire: [...GROCERY, ...EMPIRE, ...RIVALS, 'canadian tire', 'dollarama', 'ventes alimentaires'],
+  ferrero: [
+    ...SWEETS,
+    ...others('ferrero', ...MAKERS),
+    'nutella',
+    'kinder',
+    'kellogg',
+    'rocher',
+    'ice cream',
+    'factory',
+  ],
+  hershey: HERSHEY,
+  hersheys: HERSHEY,
   'maple leaf': ['maple leaf foods', 'meat', 'pork', 'bacon', 'chicken', 'poultry'],
   mars: [
     ...SWEETS,
+    ...MAKERS,
     'mars inc',
     'mars incorporated',
-    'kellanova',
+    'mars wrigley',
     'pet food',
     'petcare',
     'snickers',
+    'retail',
   ],
   mccormick: ['spice', 'seasoning', 'mccormick co', 'mccormick company', 'mkc', 'unilever'],
-  metro: [...GROCERY, ...RIVALS, 'metro inc', 'super c', 'jean coutu'],
+  metro: [
+    ...GROCERY,
+    ...RIVALS,
+    ...RECALL,
+    'metro inc',
+    'super c',
+    'jean coutu',
+    'walmart',
+    'costco',
+    'retailer',
+    'distribution centre',
+    'corporate responsibility',
+  ],
   'old dutch': ['chips', 'snack', 'old dutch foods'],
   pattison: ['pattison food group', 'save on foods', ...GROCERY],
   'restaurant brands': [
@@ -110,9 +157,8 @@ const NEEDS: Readonly<Record<string, readonly string[]>> = {
   dominion: [...GROCERY, ...RIVALS],
   'farm boy': [...GROCERY, ...others('farm boy', ...EMPIRE, ...RIVALS), 'store', ...RECALL],
   foodland: [...GROCERY, ...RIVALS, 'store'],
-  'food basics': [...GROCERY, ...others('food basics', ...RIVALS), 'metro inc', 'store'],
   'fresh co': [...GROCERY, 'sobeys'],
-  iga: [...GROCERY, ...RIVALS, 'store', 'magasin', 'marchand'],
+  iga: [...GROCERY, ...RIVALS, 'store', 'magasin', 'marchand', 'walmart'],
   'independent grocer': ['loblaw', 'loblaws', 'your independent grocer'],
   longos: [...GROCERY, ...RIVALS, 'store', 'market', ...RECALL],
   maxi: [...GROCERY, ...RIVALS, 'provigo', 'super c', 'magasin'],
@@ -122,8 +168,13 @@ const NEEDS: Readonly<Record<string, readonly string[]>> = {
   shoppers: ['shoppers drug mart', 'loblaw', 'pharmacy'],
   'super c': [...GROCERY, ...RIVALS, 'metro inc', 'maxi', 'magasin'],
   superstore: [...GROCERY, 'loblaw', 'loblaws', 'real canadian superstore'],
-  't t': [...GROCERY, 'loblaw', 'loblaws'],
+  't t': [...GROCERY, ...RECALL, 'loblaw', 'loblaws'],
   'wholesale club': ['loblaw', 'loblaws', 'real canadian'],
+};
+
+/** Longer names that hold one of these and are never it, trade word or not. */
+const NOT_IN: Readonly<Record<string, readonly string[]>> = {
+  metro: ['metro vancouver', 'metro morning'],
 };
 
 /**
@@ -154,10 +205,12 @@ export function namesFor(company: FileCompany): HeadlineName[] {
   const add = (name: string, country?: OutletCountry) => {
     if (name === '' || out.has(name)) return;
     const words = NEEDS[name];
+    const not = NOT_IN[name];
     const only = CANADIAN_OUTLETS_ONLY.has(name) ? 'CA' : country;
     out.set(name, {
       name,
       ...(words ? { with: [...words] } : {}),
+      ...(not ? { not: [...not] } : {}),
       ...(only ? { country: only } : {}),
     });
   };
@@ -186,6 +239,7 @@ export function nameIn(
   let weak: string | null = null;
   for (const n of names) {
     if ((n.country && n.country !== country) || !holds(headline, n.name)) continue;
+    if (n.not?.some((w) => holds(headline, w))) continue;
     if (!n.with || n.with.some((w) => holds(headline, w) || holds(description, w))) {
       return { name: n.name, weak: false };
     }

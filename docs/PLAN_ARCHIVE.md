@@ -3858,3 +3858,39 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - **Model:** opus
 - **Verification:** a SOURCES entry per candidate with its verdict, the counts beside GDELT's, and the owner's answer in DECISIONS.
 - **Done (2027-01-01):** 16 candidates have an entry with quoted terms (SOURCES S61 to S76). The owner chose GDELT's Article List files, to take the search's place if they find no less, and counts a grocer's banners as its news (D-208). New task P7.60.
+
+### P7.60 GDELT Article List: news from its files, compared with the search, then in its place
+- **Slice:** articles.
+- **Goal:** company pages get their news from GDELT's file list, which has no refusals and no missing days, and a grocer's banners count as its news.
+- **Deps:** P7.57.
+- **Origin:** the owner's answers in P7.57 (D-208). Numbers and limits are in SOURCES S61.
+- **In:**
+  - Read the files of a window one by one (at most 1 a second, 404 is normal), and match every headline against all scored companies in one pass. A run that stops goes on where it was. Keep D-191's headline rule, caps, languages and "never rewrite a stored article"; the documents go in as `run gdelt` writes them, so one article found by both is one row.
+  - Store only the lines that match as raw data: the files are too big for us, and GDELT keeps them since 2020.
+  - Common names (`COMMON_NAMES`): the trade word has to be in the headline or description, because there is no article text. Check what "Metro" and "Empire" then let through and lose (S61 has examples of both).
+  - Outlets in Canada, the US and the UK only (D-191): the files don't say the country. Look for GDELT's own list of outlets by country first; read its terms and date.
+  - Banners: a headline that names an approved subsidiary with stores counts for its owner. Product brands don't. Watch for words with another meaning (Farm Boy, Super C, Foodland) and for Safeway, which is another company's in the US. FreshCo has no company row: add it to the review queue, don't guess. The tagger has to be told which banner belongs to the company, or it calls the article another company's.
+  - Measure on the hosted project: one week first, then the last three months (about 5 hours, in the background). Compare per company with the 352 articles the search found.
+  - If it finds no less, take the search out of use and close P7.59 as not needed; if it does, keep both and say where.
+- **Out:** tagging the new articles and the show rule (P7.58). The schedule (P7.29).
+- **Files:** `pipeline/src/sources/`, `packages/core/src/articles/`, `pipeline/package.json`, `docs/`.
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** unit tests on a saved file; a local check that a second run writes nothing; the week's and the three months' rows, with the table per company beside the search's; 20 kept articles read by hand, banners included; the database's size before and after.
+- **Done (2027-01-02):** the files have 378 of the 387 articles the search found in the same window and at least as many for every company, so the search is out of use (D-209). Table in SOURCES S61. 1,231 new links for 34 of 40 companies; the search had 402 for 27.
+
+### P7.59 GDELT: a refused question shouldn't end the run
+- **Slice:** articles.
+- **Goal:** a weekly run on a machine with no saved answers reaches every company in turn.
+- **Deps:** P7.36, P7.60.
+- **Origin:** found in P7.26. GDELT ended the run for 40 companies three times in 2.5 hours, and the last five were never reached. It always starts at the first company, and only the day's cache let it go on. A GitHub runner has no such cache, so the same last companies would be missed every week. Runs before P7.29.
+- **In:**
+  - Only if P7.60 kept the search. If its files replaced it, close this task as not needed (D-208).
+  - After the waits run out on one company, note it and go on with the next; stop after a few in a row. Such a run ends as completed with errors and names the companies it missed.
+  - Ask first about the companies that were asked longest ago. The window of a delta run counts from the last completed run, so check that a missed company's days aren't lost.
+  - The rate stays at 1 request per 5 seconds, and the waits stay as they are.
+- **Files:** `pipeline/src/sources/gdelt/`, `docs/`.
+- **Parallel:** no
+- **Model:** opus
+- **Verification:** unit tests (a refused company is skipped and named, several in a row stop the run, the order, the window of a missed company); `check:gdelt`; one `run gdelt` on the hosted project with the companies reached and missed.
+- **Closed unbuilt (2027-01-02):** GDELT's files took the search's place in P7.60 (D-209). If the search is ever used again, this comes first.

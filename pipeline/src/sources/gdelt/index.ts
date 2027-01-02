@@ -1,4 +1,5 @@
 // `run gdelt`: news links about the scoring-list companies, from the GDELT DOC 2.0 API (SOURCES S23, D-174).
+// Out of use since P7.60: `gdelt-gal` reads the same news from files (D-209), and this source's row is disabled.
 //
 //   verify how many days of the window GDELT answers for. When it is overloaded it searches a part of its
 //          index and says so nowhere, so a full or delta run stops, or its window would count as searched.

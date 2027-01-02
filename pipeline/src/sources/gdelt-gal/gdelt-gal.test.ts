@@ -65,6 +65,8 @@ const METRO = company('metro', 'Metro', {
 });
 const COSTCO = company('costco', 'Costco', { banners: [banner('Costco')] });
 const MAPLE_LEAF = company('maple-leaf-foods', 'Maple Leaf Foods');
+const MARS = company('mars-incorporated', 'Mars, Incorporated');
+const BIMBO = company('grupo-bimbo', 'Grupo Bimbo', { aliases: ['Bimbo'] });
 const SAPUTO = company('saputo', 'Saputo', { legalName: 'SAPUTO INC.' });
 
 const line = (n: number, o: Partial<GalLine> = {}): GalLine => ({
@@ -122,7 +124,16 @@ describe('gdelt-gal: what names a company', () => {
 
   it.each<[string, FileCompany, string, string, GalLine['country'], string | null]>([
     ['a distinctive name', COSTCO, 'Costco recalls meatballs', '', 'US', 'costco'],
-    ['a common word alone', METRO, 'Metro Vancouver ski resorts optimistic', '', 'CA', 'weak'],
+    ['a common word alone', METRO, 'Metro lines reopen in Montreal', '', 'CA', 'weak'],
+    ['a place, whatever it sells', METRO, 'Metro Vancouver grocery store', '', 'CA', null],
+    [
+      'a banner that needs no trade word',
+      METRO,
+      'Whitby gets Food Basics',
+      '',
+      'CA',
+      'food basics',
+    ],
     ['with its trade in the headline', METRO, 'Metro and other grocers report', '', 'CA', 'metro'],
     ['or in the description', METRO, 'Metro profit up', 'The supermarket chain …', 'CA', 'metro'],
     ['beside a rival', METRO, 'Will No Frills, Metro and Costco be open?', '', 'CA', 'metro'],
@@ -151,6 +162,10 @@ describe('gdelt-gal: what names a company', () => {
     ['a recall', EMPIRE, 'Shop at Farm Boy? This meal was just recalled', '', 'CA', 'farm boy'],
     ['a banner abroad', EMPIRE, 'Safeway supermarket closes in Seattle', '', 'US', null],
     ['the same at home', EMPIRE, 'Safeway supermarket closes in Calgary', '', 'CA', 'safeway'],
+    ['a planet', MARS, 'A rover finds water on Mars', '', 'US', 'weak'],
+    ['beside another food maker', MARS, 'Nestlé, Mars and others sign pact', '', 'UK', 'mars'],
+    ['an insult', BIMBO, 'Silly bimbo hosts a lecture', '', 'US', 'weak'],
+    ['a strike', BIMBO, 'BIMBO BAKERIES TEAMSTERS LAUNCH ULP STRIKE', '', 'US', 'bimbo'],
     ['part of a word', COSTCO, 'Costcoville votes', '', 'US', null],
   ])('%s', (_, c, title, desc, country, want) => {
     expect(named(c, title, desc, country)).toBe(want);
@@ -226,8 +241,10 @@ describe('gdelt-gal: stories', () => {
       line(3, { title: 'Costco', url: 'https://example.com/tag/costco/' }),
       line(4, { title: 'Costco Wholesale', url: 'https://example.com/stocks/quote?Symbol=COST' }),
       line(5, { title: 'Costco stock price falls after a recall' }),
+      line(6, { title: 'Costco Wholesale Stock Price and News' }),
+      line(7, { title: 'Costco (NASDAQ:COST) Trading Up 2%', domain: 'www.dailypolitical.com' }),
     ]);
-    expect([counts.notNews, stories.map((s) => s.line.url.at(-1))]).toEqual([4, ['5']]);
+    expect([counts.notNews, stories.map((s) => s.line.url.at(-1))]).toEqual([6, ['5']]);
   });
 
   it('takes an old story for old, whatever date the file gives it', () => {
@@ -384,9 +401,7 @@ describe('gdelt-gal: a run', () => {
     expect(result.status).toBe('completed');
     expect(asked).toHaveLength(FILES_PER_DAY);
     expect(titles(written)).toEqual([
-      [
-        "Food Recall Warning: Farm Boy and King's Vegetarian Brand Vegan Tikka Masala Recalled Due to Undeclared Peanut and Sesame",
-      ],
+      // Farm Boy's recall is on a coupon site, which isn't news.
       [
         'I compared the price of my toiletries at Jean Coutu, Pharmaprix and Uniprix — One was cheaper',
       ],
@@ -399,7 +414,6 @@ describe('gdelt-gal: a run', () => {
     ]);
     // One file per company that has something; only the lines that name it are in it.
     expect(raws.map((r) => (JSON.parse(r) as Envelope).company)).toEqual([
-      'empire-company',
       'metro',
       'costco',
       'maple-leaf-foods',

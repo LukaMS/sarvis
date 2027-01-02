@@ -246,6 +246,8 @@ begin
   res := res || format('facts the AI module makes have a source|%s|%s', n = 1, n);
   select count(*) into n from public.sources where key = 'gdelt' and rate_limit_per_sec = 0.2 and terms_checked_at = '2026-12-15';
   res := res || format('GDELT has the rate P7.4 recorded|%s|%s', n = 1, n);
+  select count(*) into n from public.sources where (key, enabled) in (('gdelt', false), ('gdelt-gal', true));
+  res := res || format('GDELT''s files are in use in the place of its search|%s|%s of 2', n = 2, n);
 
   insert into results (check_name, ok, detail)
   select split_part(r, '|', 1), split_part(r, '|', 2)::boolean, split_part(r, '|', 3) from unnest(res) as r;

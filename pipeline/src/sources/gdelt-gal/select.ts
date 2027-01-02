@@ -10,7 +10,7 @@ import type { HeadlineName } from './names.ts';
 
 export const GAL_KEY = 'gdelt-gal';
 export const GAL_JOB = 'gdelt-gal-articles';
-export const GAL_VERSION = '1.0.0';
+export const GAL_VERSION = '1.1.0';
 export const ENVELOPE_FORMAT = 'gdelt-gal/1';
 /** The stories stored per company and run: Walmart alone has about 20 a day. */
 export const MAX_STORIES = 250;
@@ -58,8 +58,18 @@ export function cleanTitle(raw: string, outlet: string, domain: string): string 
 
 /** Pages that list, sell or quote instead of reporting. Weekly flyers alone would fill a grocer's 50. */
 const PAGE_TITLE =
-  /\b(?:flyers?|coupons?|promo codes?|circulaires?|stock quote)\b|\bstock price, news\b|^tag:/i;
+  /\b(?:flyers?|coupons?|promo codes?|circulaires?|stock quote)\b|\bstock price(?:,| and) news\b|^tag:/i;
 const PAGE_PATH = /^\/(?:tags?|flyers?|coupons?)\/|^\/stocks\/quote\b/i;
+
+/** Sites that post a grocer's deals, share notes written by a program, or paid market studies and releases. */
+const NOT_NEWS: ReadonlySet<string> = new Set([
+  'dailypolitical.com',
+  'markets.financialcontent.com',
+  'openpr.com',
+  'smartcanucks.ca',
+  'themarketsdaily.com',
+  'tickerreport.com',
+]);
 
 /** Closed papers whose pages GDELT reads again and dates today: a 2023 story would show as this week's. */
 const ARCHIVES: ReadonlySet<string> = new Set(['digbycourier.ca', 'southerngazette.ca']);
@@ -94,7 +104,7 @@ function articleOf(line: GalLine): GalArticle | 'unusable' | 'notNews' | 'old' {
     return 'unusable';
   }
   const path = new URL(urlNormalized).pathname;
-  if (PAGE_TITLE.test(title) || PAGE_PATH.test(path)) return 'notNews';
+  if (NOT_NEWS.has(domain) || PAGE_TITLE.test(title) || PAGE_PATH.test(path)) return 'notNews';
   if (ARCHIVES.has(domain) || found - Math.min(date, latestByPath(path)) > MAX_AGE_DAYS * DAY_MS) {
     return 'old';
   }
@@ -129,7 +139,7 @@ export interface GalCounts {
   named: number;
   /** No headline, web address or date. */
   unusable: number;
-  /** A flyer, coupon, tag or stock-quote page. */
+  /** A flyer, coupon, tag or stock-quote page, or a site of such pages. */
   notNews: number;
   /** Published more than MAX_AGE_DAYS before GDELT found it, by its date, its address or its outlet. */
   old: number;

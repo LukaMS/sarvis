@@ -56,7 +56,7 @@ In **Key fields**, the fields marked **(key)** are the ones the P0.11 data model
 | S20 | SEC EDGAR (Exhibit 21 subsidiaries) | Ownership | **use** |
 | S21 | Corporations Canada (federal corporations) | Ownership (identity check) | **use** (low priority) |
 | S22 | OpenCorporates API | Ownership | **avoid** (licence and limits; revisit with D1) |
-| S23 | GDELT DOC 2.0 API | Articles | **use**, until S61 takes its place (D-208) |
+| S23 | GDELT DOC 2.0 API | Articles | **not in use** since 2027-01-02: S61 took its place (D-209) |
 | S24 | Publisher RSS feeds | Articles | **avoid** (all six provisional feeds dropped, P7.4, D-174; allow-list of three domains for GDELT links) |
 | S25 | Google News RSS | Articles | **avoid** |
 | S26 | NewsAPI (free tier) | Articles | **avoid** |
@@ -64,7 +64,7 @@ In **Key fields**, the fields marked **(key)** are the ones the P0.11 data model
 | S28 | Fairtrade Canada brand finder | Ratings evidence | **manual only** (cite per company, D6) |
 | S29 | KnowTheChain benchmarks | Ratings evidence | **manual only** (cite per company, D6) |
 | S30 | Ethical Consumer | Ratings evidence | **avoid** (paid; note only) |
-| S61 | GDELT Article List, files | Articles | **use** (owner, D-208; built in P7.60) |
+| S61 | GDELT Article List, files | Articles | **use** (owner, D-208; D-209) |
 | S62 to S76 | 15 other article candidates: GDELT's Web NGrams, news services with a free plan, government news, press releases, Common Crawl | Articles | **avoid** (P7.57) |
 
 This table is mirrored in the `public.sources` table (one row per S-id, joined on `sources_md_id`; seed migration `20261028221731_seed_sources`, D-032). When a verdict or terms check changes here, change the table too, in a new migration.
@@ -528,7 +528,7 @@ Under CLAUDE.md ("Ask me before using a source whose terms prohibit automated ac
 | All 40 scored companies (2026-12-30, P7.26) | `run gdelt --mode full` took four starts and 2.5 hours, waited after 134 answers of 429, and reached 35 companies. GDELT ended three of the starts; our own machine ran out of memory in the other. Each start goes on only thanks to the day's HTTP cache, and always in the same order, so the last ones are never asked: Restaurant Brands, Magnum, Nature's Path, Nortera, Keurig Dr Pepper. 2,358 articles returned, 352 kept for 26 companies; 9 companies have none, 8 of them Canadian. **One article in three months is from an allow-listed domain** (`cbc.ca`, and it only mentions Costco). |
 | Re-read 2026-12-15 | **Attribution:** "any use or redistribution of the data must include a citation to the GDELT Project and a link to this website (https://www.gdeltproject.org/)" (https://www.gdeltproject.org/about.html). No exact wording is set: the app shows "News links: GDELT Project" with that link on the articles section and the method page. **Limits** (https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/, dated 2017, so confirm on the first run): `maxrecords` up to 250 (default 75) in ArtList mode; `timespan` or start/end within the last 3 months, minimum 15 minutes; `sourcecountry` takes a name or FIPS code; `sourcelang` takes a language name. |
 | Est. rows / size | Matched articles only: about 10–50 per company per quarter × a few thousand companies. Tens of MB at most; a retention cap is needed (P0.11). |
-| Verdict | **use**: the main article discovery feed (Phase 7), with relevance and good/bad tagging into the review queue. Kept as it is after the second measurement; a second source is researched beside it (owner, 2026-12-30, D-203). That research chose GDELT's own file list, S61, to take its place (owner, 2027-01-01, D-208). |
+| Verdict | **use**: the main article discovery feed (Phase 7), with relevance and good/bad tagging into the review queue. Kept as it is after the second measurement; a second source is researched beside it (owner, 2026-12-30, D-203). That research chose GDELT's own file list, S61 (owner, 2027-01-01, D-208). **Out of use since 2027-01-02:** the files found no less for any company (P7.60, D-209). Its `sources` row is disabled; its links and its code stay. |
 
 **GDELT measured twice** (`run gdelt --sample 10 --dry-run`; both windows are 89 days)
 
@@ -698,12 +698,42 @@ Links from any other domain go to review whatever their stance. Add a domain onl
 | robots.txt | `data.gdeltproject.org/robots.txt` is 404 (2027-01-01): no restrictions. |
 | Access method | Plain files, no key: `https://data.gdeltproject.org/gdeltv3/gal/YYYYMMDDHHMM00.gal.json.gz` (UTC). In practice 8 files an hour, in the two minutes after each quarter (`:01`, `:02`, `:16`, `:17`, `:31`, `:32`, `:46`, `:47`). |
 | Rate limits | None published; GDELT sends heavy users to its files (S23). Sarvis asks 1 file a second. Each answered in about 0.2 seconds, where the search API needs 9 to 12 to connect, and none was refused. |
-| Size | About 0.7 MB a file, about 120 MB a day: one week is 1,344 files, 23 minutes and 0.8 to 0.9 GB to download. Three months is about 17,000 files, 5 hours and 11 GB. One pass serves every company. Too big for our storage, so only the lines that match can be kept. |
+| Size | About 0.7 MB a file, about 120 MB a day: one week is 1,344 files, 23 minutes and 0.8 to 0.9 GB to download. Three months is about 16,000 files, 4 hours 50 minutes and 11 GB (37.4 million lines, 7.8 million of them English or French from Canada, the US or the UK). One pass serves every company. Too big for our storage, so only the lines that match can be kept. |
 | History | Files go back to 2020-01-01, so a missed week can be read later. |
-| Gaps | **No missing day.** All 89 days had files, also the 18 for which the search index has none (178 of the 194 files asked for on those days were there). About 6% of the files asked for don't exist, spread over the days. 25 December is thin (12 articles in the one file sampled). |
+| Gaps | **No missing day.** All 89 days had files, also the 18 for which the search index has none (178 of the 194 files asked for on those days were there). About 6% of the files asked for don't exist, spread over the days (read whole in P7.60, 5 October to 1 January: 1,063 of 17,088, between 2 and 28 a day, none broken). 25 December is thin (12 articles in the one file sampled). |
 | What it lacks | The article's text. The search index finds a company anywhere in an article; here only the headline and the description can be searched. So "Market Outlook: Dollarama beats estimates as Empire falls short" is found only if "Empire" is accepted without a trade word. It has no country of the outlet either, so "Canada, US and UK only" (D-191) needs a list of outlets (next row). |
 | Outlets by country | GDELT's own list, `https://data.gdeltproject.org/blog/2018-news-outlets-by-country-may2018-update/MASTER-GDELTDOMAINSBYCOUNTRY-MAY2018.TXT` (5.6 MB: domain, FIPS code, country), announced 2018-05-14 (https://blog.gdeltproject.org/?p=4818, read 2027-01-01). The post sets no terms of its own, so GDELT's general ones apply. **Checked:** it gives the country the search gave for all 925 outlets in the search's stored answers. About 1% of English and French lines come from an outlet it doesn't have; those count only with a `.ca` or `.uk` address. GDELT's 2021 file ranks outlets by mentions and has no country, so it isn't used. |
-| Verdict | **use** (owner, 2027-01-01, D-208). P7.60 builds it, compares it with the search for every scored company, and puts it in the search's place if it finds no less. |
+| Verdict | **use** (owner, 2027-01-01, D-208). Built in P7.60 as `run gdelt-gal`; it took the search's place on 2027-01-02 (D-209). |
+
+**All 40 scored companies, three months** (P7.60, 2027-01-02; files of 2026-10-05 to 2027-01-01)
+
+"Stories" are different headlines that name the company and pass the rules. At most 50 per company are kept in a run. The search's links are from all its runs, so a busy company can have more than 50.
+
+| Company | Search: links | Files: stories | Files: kept | Company | Search: links | Files: stories | Files: kept |
+|---|---|---|---|---|---|---|---|
+| Empire | 2 | 40 | 40 | Lindt | 14 | 42 | 42 |
+| Loblaw | 8 | 106 | 50 | Campbell's | 3 | 42 | 42 |
+| Metro | 2 | 32 | 32 | Saputo | 3 | 14 | 14 |
+| Walmart | 50 | 2,207 | 50 | Hershey | 9 | 121 | 50 |
+| Pattison | 0 | 18 | 18 | Lactalis | 1 | 10 | 10 |
+| Costco | 76 | 1,029 | 50 | McCormick | 5 | 40 | 40 |
+| PepsiCo | 33 | 256 | 50 | Unilever | 9 | 94 | 50 |
+| Nestlé | 26 | 225 | 50 | Grupo Bimbo | 2 | 13 | 13 |
+| Kraft Heinz | 5 | 96 | 50 | Danone | 3 | 43 | 43 |
+| Mondelez | 8 | 71 | 50 | Agropur | 0 | 2 | 2 |
+| Mars | 3 | 62 | 50 | Conagra | 7 | 48 | 48 |
+| Ferrero | 3 | 25 | 25 | Starbucks | 50 | 729 | 50 |
+| General Mills | 2 | 73 | 50 | Magnum | 0 | 10 | 10 |
+| Federated Co-op | 0 | 3 | 3 | Bob's Red Mill | 2 | 5 | 5 |
+| Coca-Cola | 60 | 573 | 50 | Restaurant Brands | 0 | 11 | 11 |
+| Whole Foods | 7 | 73 | 50 | Nortera | 0 | 8 | 8 |
+| Maple Leaf Foods | 9 | 22 | 22 | Keurig Dr Pepper | 0 | 20 | 20 |
+
+- **Nothing in either:** Dare, Leclerc, Recipe Unlimited, Old Dutch, Summerhill Market, Nature's Path.
+- **Stored in all:** 1,231 links that the search didn't have, for 34 companies; the search had 402, for 27.
+- **The other way round:** 15 of the search's 402 are older than the files' window. Of the other 387, the files have 378. Nine are missing (one each from nj.com, abc7news.com and seven others), none about a Canadian company.
+- **Read by hand:** 20 stored links picked at random, 10 of them found by a store banner. All 20 are about the right company. Four say little (holiday hours, a plush toy at Costco, a store someone wishes for, a free cup).
+- **Most is not about ethics:** results, prices, products and shares. AOL and The Motley Fool alone have 175 of the 1,633 links. The tagger decides what counts (P7.25).
 
 **Counted beside the search index** (P7.57, 2027-01-01; the same 89 days as P7.45, 2026-10-02 to 2026-12-29)
 

@@ -258,25 +258,6 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - The Phase 4 rules (idempotent, decisions don't get overwritten, gold sets are real data split into tune and test halves), the Phase 5 rules (admin writes go through audited RPCs; the admin look; tests never decide real rows) and the Phase 6 rules for workflows and purges (in `docs/PLAN_ARCHIVE.md` once Phase 6 closes) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P7.60 GDELT Article List: news from its files, compared with the search, then in its place
-- **Slice:** articles.
-- **Goal:** company pages get their news from GDELT's file list, which has no refusals and no missing days, and a grocer's banners count as its news.
-- **Deps:** P7.57.
-- **Origin:** the owner's answers in P7.57 (D-208). Numbers and limits are in SOURCES S61.
-- **In:**
-  - Read the files of a window one by one (at most 1 a second, 404 is normal), and match every headline against all scored companies in one pass. A run that stops goes on where it was. Keep D-191's headline rule, caps, languages and "never rewrite a stored article"; the documents go in as `run gdelt` writes them, so one article found by both is one row.
-  - Store only the lines that match as raw data: the files are too big for us, and GDELT keeps them since 2020.
-  - Common names (`COMMON_NAMES`): the trade word has to be in the headline or description, because there is no article text. Check what "Metro" and "Empire" then let through and lose (S61 has examples of both).
-  - Outlets in Canada, the US and the UK only (D-191): the files don't say the country. Look for GDELT's own list of outlets by country first; read its terms and date.
-  - Banners: a headline that names an approved subsidiary with stores counts for its owner. Product brands don't. Watch for words with another meaning (Farm Boy, Super C, Foodland) and for Safeway, which is another company's in the US. FreshCo has no company row: add it to the review queue, don't guess. The tagger has to be told which banner belongs to the company, or it calls the article another company's.
-  - Measure on the hosted project: one week first, then the last three months (about 5 hours, in the background). Compare per company with the 352 articles the search found.
-  - If it finds no less, take the search out of use and close P7.59 as not needed; if it does, keep both and say where.
-- **Out:** tagging the new articles and the show rule (P7.58). The schedule (P7.29).
-- **Files:** `pipeline/src/sources/`, `packages/core/src/articles/`, `pipeline/package.json`, `docs/`.
-- **Parallel:** no
-- **Model:** opus
-- **Verification:** unit tests on a saved file; a local check that a second run writes nothing; the week's and the three months' rows, with the table per company beside the search's; 20 kept articles read by hand, banners included; the database's size before and after.
-
 ### [ ] P7.58 🟡 Article show rule: which publishers, and a tagger that passes
 - **Slice:** articles.
 - **Goal:** neutral news shows on company pages without review, or the owner decides that it doesn't.
@@ -284,6 +265,7 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Origin:** P7.26 (D-205). The rule is built and off. The tagger is right for 34 of 36 in the tune half, one short of 95%, and none of the 271 links is from the three allow-listed domains, so the rule would show nothing.
 - **In:**
   - 🟡 First, with P7.60's articles: which publishers may show without review. Count links per domain, read the terms of the ones worth it, and add them to S24g. CBC and the Globe and Mail are in P7.60's source (S61), so count what they alone would show. If that is nothing and the owner adds none, close the task with the rule off.
+  - **Counted in P7.60:** in 89 days CBC has 15 stories that name a scored company and the Globe 17, for 12 companies. Only 12 of the 32 are stored: of a story on many sites one copy is kept, the newest Canadian one, and a big company's 50 go to what most sites carried. If the rule goes on, `storiesOf` has to take an approved publisher's copy first, and a full run adds them (the day cache makes it minutes).
   - Then the prompt, as `tag-article@3` (`@2` added the store chains, P7.60; the saved answers are `@1`'s): the tune half's wrong rows are store hours, a card's expiry date, a digest of several stories and another company's tool. Look at `eval article_tags --split tune` only. Without `--split` it prints the test half's wrong rows too (P7.36's session saw them that way, and wrote none down): first make it print those only when asked. Do this in a new session.
   - Measure with `--ask 2 --save`. If the tune half picks a threshold and the test half holds at 95%, set `SHOW_RULE` and run `job tag-articles`. A new prompt leaves the old links pending: say what tagging them again costs, and do it only if it's needed to show anything.
   - Label 50 more pairs first if a new source or publisher joined.
@@ -291,21 +273,6 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - **Parallel:** no
 - **Model:** opus
 - **Verification:** the owner's answer in DECISIONS; the eval table for both halves. If the rule goes on: the links shown, queued and pending; 20 shown links checked by hand; a company page on web with "In the news"; `get_company_articles` returns no `pending` row.
-
-### [ ] P7.59 GDELT: a refused question shouldn't end the run
-- **Slice:** articles.
-- **Goal:** a weekly run on a machine with no saved answers reaches every company in turn.
-- **Deps:** P7.36, P7.60.
-- **Origin:** found in P7.26. GDELT ended the run for 40 companies three times in 2.5 hours, and the last five were never reached. It always starts at the first company, and only the day's cache let it go on. A GitHub runner has no such cache, so the same last companies would be missed every week. Runs before P7.29.
-- **In:**
-  - Only if P7.60 kept the search. If its files replaced it, close this task as not needed (D-208).
-  - After the waits run out on one company, note it and go on with the next; stop after a few in a row. Such a run ends as completed with errors and names the companies it missed.
-  - Ask first about the companies that were asked longest ago. The window of a delta run counts from the last completed run, so check that a missed company's days aren't lost.
-  - The rate stays at 1 request per 5 seconds, and the waits stay as they are.
-- **Files:** `pipeline/src/sources/gdelt/`, `docs/`.
-- **Parallel:** no
-- **Model:** opus
-- **Verification:** unit tests (a refused company is skipped and named, several in a row stop the run, the order, the window of a missed company); `check:gdelt`; one `run gdelt` on the hosted project with the companies reached and missed.
 
 ### [ ] P7.53 Local web and e2e: start Metro without Expo's API
 - **Slice:** test-infra.
@@ -375,9 +342,9 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
   - The Phase 6 workflow rules (`docs/PLAN_ARCHIVE.md`): schedule and dispatch only, the `dev-db` queue, the permissions, the HTTP cache, a failure issue per job, exit code 2 fails the job, and a text-level workflow test.
   - In `Pipeline sources`, or a new workflow (say why): GDELT weekly, the feeds daily (none is approved, D-174, so none is scheduled), `tag-articles` after each, `score-companies --due` monthly. Each AI job runs under a per-run budget well inside the monthly cap.
   - The secret `OPENROUTER_API_KEY` and the repository variable `OPENROUTER_MONTHLY_CAP_USD=10`, set from `.env` with `gh` and never printed. From then the budget monitor measures the OpenRouter line (D-161). A `budget_blocked` job ends with a clear message and leaves the alarm to the monitor; it doesn't open a failure issue.
-  - If P7.60 put GDELT's files in the search's place, schedule that run (about 23 minutes a week, S61) and skip the rest of this point. Otherwise: GDELT is slow and often refuses (P7.23: 28 minutes for 10 companies), and a runner has no saved answers to go on from: give its job a timeout, count the minutes, and expect some weekly runs to fail. P7.45: 38 minutes for 10; its index drops out for days and never fills them in (S23), so a late or repeated run doesn't recover them.
+  - GDELT weekly is `run gdelt-gal --mode auto` (D-209): about 23 minutes for 7 days. A missed week is read by the next run, up to 89 days back, so a late run loses nothing; give the job a timeout that fits two weeks.
   - Rows in the stale-schedule table (`pipeline/src/budget/stale.ts`): GDELT 15 days, the feeds 2 days, re-scoring 62 days.
-  - CI: the module's Deno check (P7.1) and the AI write checks (P7.2, P7.18, P7.25) and `check:gdelt` in the `local-stack` job, each with an npm script (`check:score-companies` and `check:tag-articles` exist since P7.35). No real call in CI: `ci.yml` has no key.
+  - CI: the module's Deno check (P7.1) and the AI write checks (P7.2, P7.18, P7.25) and `check:gdelt-gal` in the `local-stack` job, each with an npm script (`check:score-companies` and `check:tag-articles` exist since P7.35). No real call in CI: `ci.yml` has no key.
   - Proof by dispatch (Phase 6): one dispatch per new job with its run URL and rows, and a second that writes nothing.
   - RUNBOOK: what to do when the cap is reached, the key's credit runs out, or a model is retired.
 - **Out:** the daily AI categoriser (P7.37). Receipts.
@@ -959,3 +926,5 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P7.36 Merge: the corrections, the score gold set and the article rule
 - [x] P7.51 App: credit the Competition Bureau, and mark Sarvis's own summaries
 - [x] P7.57 🟡 Research a second free news source for Canadian companies
+- [x] P7.60 GDELT Article List: news from its files, compared with the search, then in its place
+- [x] P7.59 GDELT: a refused question shouldn't end the run (not needed, D-209)

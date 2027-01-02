@@ -101,8 +101,18 @@ describe('gdelt twice on the local stack', () => {
     return errors;
   }
 
-  beforeAll(async () => expect(await cleanup()).toEqual([]));
-  afterAll(async () => expect(await cleanup()).toEqual([]));
+  /** The search is out of use (P7.60), so its row is on for this check only. */
+  const use = async (enabled: boolean) =>
+    (await db.from('sources').update({ enabled }).eq('key', 'gdelt')).error;
+
+  beforeAll(async () => {
+    expect(await cleanup()).toEqual([]);
+    expect(await use(true)).toBeNull();
+  });
+  afterAll(async () => {
+    expect(await use(false)).toBeNull();
+    expect(await cleanup()).toEqual([]);
+  });
 
   it('writes once, then nothing, and leaves a decided candidate alone', async () => {
     const first = await run();
