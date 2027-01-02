@@ -9,6 +9,7 @@ import {
   isDecidable,
   overallOf,
   parseScoreReview,
+  quoteText,
   scoreHref,
 } from './scoreReviewLogic';
 
@@ -150,5 +151,23 @@ describe('copy', () => {
   });
   it('builds the route', () => {
     expect(scoreHref('a b')).toBe('/admin/review/score/a%20b');
+  });
+});
+
+describe('quoteText', () => {
+  it('puts the document’s words in quotation marks', () => {
+    expect(quoteText('Keurig Canada to pay $3 million penalty')).toEqual({
+      text: '“Keurig Canada to pay $3 million penalty”',
+      ownWords: false,
+    });
+  });
+
+  it('leaves them off when a label says the words are Sarvis’s', () => {
+    for (const quote of [
+      "Sarvis's summary of the release: Empire agreed to end property controls.",
+      'Entered by hand from the cited page: BBFAW 2025, Tier 6 of 6.',
+    ]) {
+      expect(quoteText(quote)).toEqual({ text: quote, ownWords: true });
+    }
   });
 });

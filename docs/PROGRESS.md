@@ -13,6 +13,25 @@ Newest entry first.
 
 ---
 
+## 2027-01-01 — P7.51 Credits for the Competition Bureau, LDA.gov and two more; our own words aren't shown as quotes (done)
+
+- **Method page, four credits:** the Competition Bureau (link to Canada.ca's terms), the Supply Chains Act reports (on the Open Government Licence line), LDA.gov with its required sentence word for word, and the Mercy For Animals scorecard.
+- **Company page:** a source's title is no longer cut after two lines. Canada.ca asks for the complete title, and the Bureau's run to 140 characters (four lines on a phone).
+- **Company page:** a citation from LDA.gov also says the day its data was read ("Read December 22, 2026"), which its terms ask for. On the citation it stays right after each new run (D-207).
+- **Admin score review:** a quote in Sarvis's own words, known by its label, shows without quotation marks. The company page shows no quotes, so our summary can't read as the Bureau's there.
+- **Terms read again today,** for canada.ca, LDA.gov and the Open Government Licence: nothing changed (SOURCES S42, S54, S57).
+
+**Verified**
+- Web, on the local stack with a test company that cites a Bureau release and lobbying reports: `company`, `method`, `product` and `admin-review-score` specs, 26 pass, 0 console errors.
+- Android (Pixel 10 Pro emulator, Expo Go, local stack): the same company page and the method page, no error in the app's log. Screenshots: `.screenshots/p751-*`.
+- `npm test`: 2,328 pass, 9 new. Typecheck, ESLint (outside `.cache/`) and Prettier are clean.
+
+**To know:** no rating is published yet, so the citation changes show from P7.20 on.
+
+**Next:** P7.57 🟡 (a second free news source).
+
+---
+
 ## 2027-01-01 — P7.36 Merge: the score gold set and the rubric links (done)
 
 **Merged:** P7.19 (its entry is below). P7.15 and P7.26 were on `main` already. One conflict, in `not-built.test.ts`: both placeholder commands are built now, so that test and its unused error class are gone, and the option tests moved to `cli.test.ts`. The notes are in D-206, COMMANDS and the gold README.

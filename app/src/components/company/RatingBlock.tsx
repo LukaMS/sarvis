@@ -6,6 +6,7 @@ import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import {
+  accessLine,
   type PublishedRating,
   type RatedCategory,
   type RatingCitation,
@@ -60,7 +61,7 @@ export function ratedLine(rating: PublishedRating): string | null {
 }
 
 function citationMeta(c: RatingCitation): string {
-  return [c.publisher, monthYear(c.publishedAt)].filter(Boolean).join(' · ');
+  return [c.publisher, monthYear(c.publishedAt), accessLine(c)].filter(Boolean).join(' · ');
 }
 
 function Sources({ citations, testID }: { citations: RatingCitation[]; testID: string }) {
@@ -77,9 +78,8 @@ function Sources({ citations, testID }: { citations: RatingCitation[]; testID: s
           style={styles.source}
           testID={`${testID}-${i}`}
         >
-          <Text style={styles.sourceTitle} numberOfLines={2}>
-            {c.title ?? c.url}
-          </Text>
+          {/* Never cut: Canada.ca's terms ask for the complete title (SOURCES S54). */}
+          <Text style={styles.sourceTitle}>{c.title ?? c.url}</Text>
           {citationMeta(c) ? <Text style={styles.sourceMeta}>{citationMeta(c)}</Text> : null}
         </Pressable>
       ))}

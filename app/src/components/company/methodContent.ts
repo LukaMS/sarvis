@@ -190,13 +190,23 @@ export const METHOD_CREDITS: { id: string; text: string; url: string }[] = [
     url: 'https://www.bbfaw.com/',
   },
   {
+    id: 'mfa',
+    text: 'Mercy For Animals: Canada Animal Welfare Scorecard.',
+    url: 'https://mercyforanimals.org/canada-scorecard/',
+  },
+  {
     id: 'sbti',
     text: 'Target data: Science Based Targets initiative.',
     url: 'https://sciencebasedtargets.org/',
   },
   {
+    id: 'competition-bureau',
+    text: 'Competition Bureau Canada news releases. Each title is a copy of the version at its link; any summary is Sarvis’s own.',
+    url: 'https://www.canada.ca/en/transparency/terms.html',
+  },
+  {
     id: 'ogl-canada',
-    text: 'Contains information licensed under the Open Government Licence – Canada.',
+    text: 'Contains information licensed under the Open Government Licence – Canada. This includes Public Safety Canada’s collection of Supply Chains Act reports.',
     url: 'https://open.canada.ca/en/open-government-licence-canada',
   },
   {
@@ -208,6 +218,12 @@ export const METHOD_CREDITS: { id: string; text: string; url: string }[] = [
     id: 'lobbying',
     text: 'Contains information licensed under the Open Data Licence Agreement — Office of the Commissioner of Lobbying.',
     url: 'https://open.canada.ca/data/en/dataset/70ef2117-1095-4d77-80eb-b87f2bada2a4',
+  },
+  {
+    id: 'us-lda',
+    // The second sentence is LDA.gov's, word for word. No Senate seal (SOURCES S57).
+    text: 'US lobbying reports from LDA.gov, read on the date shown with each source. Senate Office of Public Records cannot vouch for the data or analyses derived from these data after the data have been retrieved from LDA.gov.',
+    url: 'https://lda.gov/',
   },
   {
     id: 'ogl-uk',

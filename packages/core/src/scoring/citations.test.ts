@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { CategoryAnswer, CitationAnswer } from './answer.ts';
 import {
   checkCategoryAnswer,
+  isOwnWords,
   labelOwnWords,
   normaliseForQuote,
   quoteNeedle,
@@ -366,6 +367,15 @@ describe("labelOwnWords: Sarvis's own wording never reads as the publisher's", (
     );
     expect(r.dropped).toEqual([]);
     expect(r.citations[0]!.quote).toBe(`${SUMMARY_LABEL} agreed to pay a $3 million penalty`);
+  });
+
+  it('is recognised by its label, and the publisher’s words are not', () => {
+    expect(isOwnWords(`${SUMMARY_LABEL} Keurig Canada paid a penalty.`)).toBe(true);
+    expect(isOwnWords(`${BY_HAND_LABEL} BBFAW 2025, Tier 5 of 6.`)).toBe(true);
+    // A curly apostrophe and quotation marks a person typed around it.
+    expect(isOwnWords('“Sarvis’s summary of the release: a penalty.”')).toBe(true);
+    expect(isOwnWords('Keurig Canada to pay $3 million penalty')).toBe(false);
+    expect(isOwnWords(`The page says: ${SUMMARY_LABEL}`)).toBe(false);
   });
 });
 

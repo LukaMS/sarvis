@@ -1,6 +1,7 @@
 // Pure helpers for the score review screen (P7.11): the parse of `admin_company_scores`, the five
 // categories side by side with the published version, the overall preview, and the confirm copy.
 // No Supabase import, so it is unit-tested without a client.
+import { isOwnWords } from '@sarvis/core/src/scoring/citations.ts';
 import { rollUp, type CategoryResult } from '@sarvis/core/src/scoring/rollup.ts';
 import type { RatedCategory } from '@sarvis/core/src/scoring/types.ts';
 
@@ -273,6 +274,12 @@ export function editProblem(
     return 'Nothing has changed.';
   }
   return null;
+}
+
+/** A citation's quote as shown: in quotation marks, unless it is Sarvis's own wording (its label says so). */
+export function quoteText(quote: string): { text: string; ownWords: boolean } {
+  const ownWords = isOwnWords(quote);
+  return { text: ownWords ? quote : `“${quote}”`, ownWords };
 }
 
 /** Stance as words for a citation line. */

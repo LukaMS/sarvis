@@ -121,6 +121,45 @@ test.describe('rating block', () => {
     expect(errors).toEqual([]);
   });
 
+  // P7.51: what Canada.ca and LDA.gov ask of a page that cites them (SOURCES S54, S57).
+  test('a Bureau release shows its whole title, and lobbying data the day it was read', async ({
+    page,
+  }) => {
+    const errors = collectConsoleErrors(page);
+    await page.addInitScript(() => {
+      const w = window as unknown as { __opened: string[] };
+      w.__opened = [];
+      window.open = ((url?: string | URL) => {
+        w.__opened.push(String(url));
+        return null;
+      }) as typeof window.open;
+    });
+    await page.goto(`/company/${fx.parent.slug}`, { waitUntil: 'networkidle' });
+    const sources = page.getByTestId('company-rating-politics_tax-sources');
+    await expect(sources.getByRole('link')).toHaveCount(2);
+
+    const release = sources.getByRole('link').filter({ hasText: 'Competition Bureau Canada' });
+    await expect(release).toContainText('August 2022');
+    await expect(release).not.toContainText('Read ');
+    const title = release.getByText(fx.release.title, { exact: true });
+    await expect(title).toBeVisible();
+    // The text is in the page even when the line clamp cuts it, so compare the heights.
+    expect(await title.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+    await tap(release);
+    expect(
+      await page.evaluate(() => (window as unknown as { __opened: string[] }).__opened),
+    ).toEqual([fx.release.url]);
+
+    await expect(sources.getByRole('link').filter({ hasText: 'LDA.gov' }).first()).toContainText(
+      'January 2026 · Read December 22, 2026',
+    );
+    // Sarvis's own summary of a release isn't shown as the Bureau's words.
+    await expect(page.getByTestId('company-rating')).not.toContainText(fx.release.summary);
+    await sources.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: '.screenshots/p751-web-company-sources.png', fullPage: true });
+    expect(errors).toEqual([]);
+  });
+
   test('a subsidiary shows the parent’s rating and links to it', async ({ page }) => {
     const errors = collectConsoleErrors(page);
     await page.goto(`/company/${fx.child.slug}`, { waitUntil: 'networkidle' });

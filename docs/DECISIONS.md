@@ -1894,3 +1894,10 @@ The owner approved v2 with all five changes, and answered that a rated arm doesn
 - **Prompt `score-category-v4`:** a lone signal is cited with a context document. The least evidence is counted on the citations, and v3 told the model to cite only documents with a signal, so Metro's rating was thrown out. The rubric is unchanged.
 - **Open, for P7.20:** whether a large back-tax decision without a penalty is serious or lesser (Coca-Cola: gold Poor, scorer Mixed). §1 names "a penalty, fine or settlement", and back tax is none of these.
 - **Rejected:** a run with a stronger model. Neither difference was a misreading that one would fix.
+
+## D-207 How a cited source is shown: the whole title, the day LDA.gov was read, and no quotation marks on our own words — Accepted (P7.51; adds to D-179 and D-201)
+
+- **A source's title is never cut on the company page.** Canada.ca asks for "the complete title", and some Competition Bureau titles run to 140 characters. Any new place that lists sources follows this.
+- **LDA.gov's date of access is on the citation** ("Read December 22, 2026"), from the document's `fetched_at`. The method page only points to it. **Rejected:** a date in the method page's text, which every new run would make wrong.
+- **`isOwnWords` (core) decides whether a quote is Sarvis's wording,** by its label. The admin's score review shows those without quotation marks. The company page shows no quotes; if it ever does, it has to use the same check.
+- **The credit lines hold wording the terms require,** and `methodContent.test.ts` fails when it changes.

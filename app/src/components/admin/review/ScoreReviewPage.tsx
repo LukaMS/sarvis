@@ -22,6 +22,7 @@ import {
   isDecidable,
   monthYear,
   overallOf,
+  quoteText,
   rejectLines,
   rejectScoreEvent,
   removeScoreCitation,
@@ -452,6 +453,16 @@ function CategoryCard({
   );
 }
 
+/** The document's words in quotation marks and italics; Sarvis's own summary in plain text (D-201). */
+function Quote({ quote, testID }: { quote: string; testID: string }) {
+  const { text, ownWords } = quoteText(quote);
+  return (
+    <Text style={ownWords ? s.ownWords : s.quote} testID={testID}>
+      {text}
+    </Text>
+  );
+}
+
 function Evidence({
   row,
   category,
@@ -469,7 +480,7 @@ function Evidence({
       <Text style={s.small}>Sources ({row.citations.length})</Text>
       {row.citations.map((c) => (
         <View key={c.id} style={s.item} testID={`score-cit-${c.id}`}>
-          {c.quote ? <Text style={s.quote}>“{c.quote}”</Text> : null}
+          {c.quote ? <Quote quote={c.quote} testID={`score-cit-${c.id}-quote`} /> : null}
           <Text style={s.small}>
             {stanceLabel(c.stance)} · {c.publisher ?? 'Unknown publisher'}
             {c.publishedAt ? ` · ${monthYear(c.publishedAt)}` : ''}
@@ -627,6 +638,7 @@ const s = StyleSheet.create({
   evidence: { gap: 6 },
   item: { gap: 2, borderTopWidth: 1, borderTopColor: AdminColors.border, paddingTop: 6 },
   quote: { ...AdminType.small, color: AdminColors.text, fontStyle: 'italic' },
+  ownWords: { ...AdminType.small, color: AdminColors.text },
   name: { ...AdminType.body, fontWeight: '700', color: AdminColors.text },
   body: { ...AdminType.body, color: AdminColors.text },
   big: { ...AdminType.body, fontSize: 20, fontWeight: '700', color: AdminColors.text },

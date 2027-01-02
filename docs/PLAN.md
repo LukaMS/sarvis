@@ -258,21 +258,6 @@ P7.29 runs before P7.22, so its monthly schedule has had a run by the time of th
 - The Phase 4 rules (idempotent, decisions don't get overwritten, gold sets are real data split into tune and test halves), the Phase 5 rules (admin writes go through audited RPCs; the admin look; tests never decide real rows) and the Phase 6 rules for workflows and purges (in `docs/PLAN_ARCHIVE.md` once Phase 6 closes) still apply. A new or changed command goes in `docs/COMMANDS.md`.
 - **Verification (all tasks):** the "Verification budget" in **How this file works**, plus what the task names.
 
-### [ ] P7.51 App: credit the Competition Bureau, and mark Sarvis's own summaries
-- **Slice:** scoring.
-- **Goal:** a rating that cites a Competition Bureau release, a Supply Chains Act report or a US lobbying filing is shown within its source's terms.
-- **Deps:** P7.39, P7.40, P7.42.
-- **Origin:** found in P7.39, extended in P7.40. Canada.ca's terms ask a reproduction to name the title and the author and to say it is a copy of the version at the URL; the method page credits SBTi, WBA and BBFAW, not the Bureau.
-- **In:**
-  - Add the Bureau to `METHOD_CREDITS`, with a link to the terms.
-  - Add the two sources of P7.40 (SOURCES S42, S57). Supply Chains Act reports: "Contains information licensed under the Open Government Licence – Canada", with a link. LDA.gov: the date of access, and word for word "Senate Office of Public Records cannot vouch for the data or analyses derived from these data after the data have been retrieved from LDA.gov." No Senate seal.
-  - Add the Mercy For Animals Canada Animal Welfare Scorecard (S40, P7.41), with a link to its page.
-  - On the company page, check a citation of a Bureau release: the publisher, title, date and link show, and our own summary doesn't read as a quote from the Bureau. Such a quote is stored with its label in front ("Sarvis's summary of the release:" or "Entered by hand from the cited page:", `OWN_WORDS_LABELS`, D-201). The company page shows no quotes today; the admin's score review puts every quote in quotation marks, so leave them off there when a label is in front.
-- **Files:** `app/src/components/company/`, `app/src/components/admin/review/ScoreReviewPage.tsx`, `app/src/app/method.tsx`, `e2e/`.
-- **Parallel:** no
-- **Model:** sonnet
-- **Verification:** unit tests; a company page with a seeded Bureau citation and the method page on web and Android, 0 console errors.
-
 ### [ ] P7.57 🟡 Research a second free news source for Canadian companies
 - **Slice:** articles.
 - **Goal:** the owner can choose whether a second source joins GDELT, from terms that were read and coverage that was measured.
@@ -968,3 +953,4 @@ One line per finished task, by the phase of its ID. The full text is in `docs/PL
 - [x] P7.26 Article gold sample and the show rule
 - [x] P7.19 🟡 Score gold set: the owner's ratings, two runs, agreement
 - [x] P7.36 Merge: the corrections, the score gold set and the article rule
+- [x] P7.51 App: credit the Competition Bureau, and mark Sarvis's own summaries

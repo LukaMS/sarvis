@@ -124,3 +124,19 @@ export function parseRating(value: unknown): PublishedRating | null {
     stale: value.stale === true,
   };
 }
+
+const LDA_URL = /^https?:\/\/(www\.)?lda\.gov\//;
+
+/** "Read December 22, 2026" for US lobbying data: LDA.gov's terms ask for the date of access (SOURCES S57). */
+export function accessLine(c: Pick<RatingCitation, 'url' | 'fetchedAt'>): string | null {
+  if (!c.fetchedAt || !LDA_URL.test(c.url)) return null;
+  const d = new Date(c.fetchedAt);
+  if (Number.isNaN(d.getTime())) return null;
+  const date = d.toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+  return `Read ${date}`;
+}

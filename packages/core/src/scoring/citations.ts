@@ -65,6 +65,12 @@ export function labelOwnWords(quote: string, documentText: string): string {
     : `${labelled.slice(0, MAX_QUOTE_CHARS - 1).trimEnd()}…`;
 }
 
+/** Whether a stored quote carries an own-words label: show it without quotation marks (D-201). */
+export function isOwnWords(quote: string): boolean {
+  const needle = quoteNeedle(quote);
+  return OWN_WORDS_LABELS.some((l) => needle.startsWith(normaliseForQuote(l)));
+}
+
 export type DropReason =
   /** The citation names a document the prompt never offered. */
   | 'not_offered'

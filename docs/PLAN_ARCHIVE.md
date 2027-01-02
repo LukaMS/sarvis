@@ -3825,3 +3825,19 @@ A price is "stale" on the Quality page after 90 days (`admin_quality_stats`, P5.
 - **Model:** opus
 - **Verification:** `typecheck`, `lint`, `test` and `test:sql` on the merged code; `eval company_scores` and `eval article_tags` rebuild their tables; SCORING_LIST agrees with `admin_scoring_targets()`; the rubric version on the hosted project is the one in RUBRIC. No finished `cc/*` branch is left unmerged, `docs/notes/` is empty, and the push's `CI` is green.
 - **Done (2027-01-01):** P7.19 merged (P7.15 and P7.26 were on `main` already), its notes moved to D-206, COMMANDS and the gold README. Migration `20270101231742_rubric_doc_links` points both rubric rows at the new commit ids.
+
+### P7.51 App: credit the Competition Bureau, and mark Sarvis's own summaries
+- **Slice:** scoring.
+- **Goal:** a rating that cites a Competition Bureau release, a Supply Chains Act report or a US lobbying filing is shown within its source's terms.
+- **Deps:** P7.39, P7.40, P7.42.
+- **Origin:** found in P7.39, extended in P7.40. Canada.ca's terms ask a reproduction to name the title and the author and to say it is a copy of the version at the URL; the method page credits SBTi, WBA and BBFAW, not the Bureau.
+- **In:**
+  - Add the Bureau to `METHOD_CREDITS`, with a link to the terms.
+  - Add the two sources of P7.40 (SOURCES S42, S57). Supply Chains Act reports: "Contains information licensed under the Open Government Licence – Canada", with a link. LDA.gov: the date of access, and word for word "Senate Office of Public Records cannot vouch for the data or analyses derived from these data after the data have been retrieved from LDA.gov." No Senate seal.
+  - Add the Mercy For Animals Canada Animal Welfare Scorecard (S40, P7.41), with a link to its page.
+  - On the company page, check a citation of a Bureau release: the publisher, title, date and link show, and our own summary doesn't read as a quote from the Bureau. Such a quote is stored with its label in front ("Sarvis's summary of the release:" or "Entered by hand from the cited page:", `OWN_WORDS_LABELS`, D-201). The company page shows no quotes today; the admin's score review puts every quote in quotation marks, so leave them off there when a label is in front.
+- **Files:** `app/src/components/company/`, `app/src/components/admin/review/ScoreReviewPage.tsx`, `app/src/app/method.tsx`, `e2e/`.
+- **Parallel:** no
+- **Model:** sonnet
+- **Verification:** unit tests; a company page with a seeded Bureau citation and the method page on web and Android, 0 console errors.
+- **Done (2027-01-01):** four credits on the method page (the Bureau, the Supply Chains Act reports, LDA.gov, the Mercy For Animals scorecard). The company page shows a source's whole title, and the day LDA.gov's data was read. The admin's score review leaves quotation marks off Sarvis's own words (D-207).

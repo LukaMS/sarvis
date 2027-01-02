@@ -25,6 +25,8 @@ const docIds = [id(), id(), id()];
 const brandIds = [id(), id()];
 const productIds = [id(), id()];
 const eventIds: string[] = [];
+/** Sarvis's own wording carries its label, and isn't shown as a quote (P7.51, D-201). */
+const OWN_WORDS = "Sarvis's summary of the release: E2E the company agreed to end it.";
 const CATS = ['environment', 'labour', 'animal_welfare', 'politics_tax', 'human_rights'];
 
 async function ok<T>(
@@ -78,7 +80,7 @@ async function makeEvent(companyId: string, ratings: string[]): Promise<string> 
         docs.map((d, n) => ({
           score_id: row.id,
           document_id: d,
-          quote: `E2E quote ${category} ${n}`,
+          quote: category === 'politics_tax' && n === 1 ? OWN_WORDS : `E2E quote ${category} ${n}`,
           stance: ratings[i] === 'Poor' ? 'supports_poor' : 'supports_good',
           added_by_method: 'ai',
         })),
@@ -272,6 +274,10 @@ test.describe('admin', () => {
         .locator('[data-testid^="score-cit-"][data-testid$="-remove"]'),
     ).toHaveCount(3);
     await expect(page.getByTestId('score-cat-environment-change')).toHaveCount(0);
+    const quotes = page
+      .getByTestId('score-cat-politics_tax')
+      .locator('[data-testid^="score-cit-"][data-testid$="-quote"]');
+    await expect(quotes).toHaveText(['“E2E quote politics_tax 0”', OWN_WORDS]);
     await expect(page.getByTestId('score-review-overall-new')).toContainText('60');
     await expect(page.getByTestId('score-review-overall-published')).toHaveText(
       'Nothing published yet.',

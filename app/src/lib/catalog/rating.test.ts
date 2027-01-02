@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseRating } from './rating';
+import { accessLine, parseRating } from './rating';
 
 const block = {
   rated_as: { slug: 'zqr-top', name: 'Zqr Top', kind: 'company' },
@@ -71,5 +71,21 @@ describe('parseRating', () => {
     const r = parseRating({ rated_as: { slug: 'x', name: 'X' }, overall: null, stale: 'yes' });
     expect(r).toMatchObject({ inherited: false, overall: null, categories: [], stale: false });
     expect(r!.ratedAs.kind).toBe('company');
+  });
+});
+
+describe('accessLine', () => {
+  const fetchedAt = '2026-12-22T23:30:00+00:00';
+
+  it('dates the data read from LDA.gov, in UTC', () => {
+    const url = 'https://lda.gov/api/v1/filings/?registrant_id=1&filing_year=2025';
+    expect(accessLine({ url, fetchedAt })).toBe('Read December 22, 2026');
+    expect(accessLine({ url, fetchedAt: null })).toBeNull();
+    expect(accessLine({ url, fetchedAt: 'soon' })).toBeNull();
+  });
+
+  it('is only for LDA.gov', () => {
+    expect(accessLine({ url: 'https://www.canada.ca/en/x.html', fetchedAt })).toBeNull();
+    expect(accessLine({ url: 'https://example.org/lda.gov/', fetchedAt })).toBeNull();
   });
 });

@@ -51,14 +51,27 @@ test('the method page opens signed out, with every section, the address and the 
   await expect(page.getByTestId('method-credit-lobbying')).toContainText(
     'Office of the Commissioner of Lobbying',
   );
+  // P7.51: the wording these sources ask for.
+  await expect(page.getByTestId('method-credit-competition-bureau')).toContainText(
+    'Each title is a copy of the version at its link',
+  );
+  await expect(page.getByTestId('method-credit-ogl-canada')).toContainText(
+    'collection of Supply Chains Act reports',
+  );
+  await expect(page.getByTestId('method-credit-us-lda')).toContainText(
+    'Senate Office of Public Records cannot vouch for the data',
+  );
+  await expect(page.getByTestId('method-credit-mfa')).toContainText('Mercy For Animals');
 
   const email = page.getByTestId('method-contact-email');
   await expect(email).toContainText(CONTACT);
   await tap(email);
   await tap(page.getByTestId('method-credit-gdelt'));
+  await tap(page.getByTestId('method-credit-competition-bureau'));
   expect(await opened()).toEqual([
     `mailto:${CONTACT}?subject=Sarvis%20rating%20correction`,
     'https://www.gdeltproject.org/',
+    'https://www.canada.ca/en/transparency/terms.html',
   ]);
   await page.screenshot({ path: '.screenshots/p712-web-method.png', fullPage: true });
   expect(errors).toEqual([]);
