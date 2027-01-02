@@ -14,7 +14,7 @@ import { z } from 'zod';
 import { RATED_CATEGORIES, type RatedCategory } from '../scoring/types.ts';
 
 /** `ai_calls.prompt_version` and the link's `method_version`. Change it whenever the prompt or ARTICLE_RELEVANCE changes. */
-export const TAG_PROMPT_VERSION = 'tag-article@1';
+export const TAG_PROMPT_VERSION = 'tag-article@2';
 export const TAG_SCHEMA_NAME = 'article_tags';
 
 /** How an article is about the company, with the relevance each one gives. */
@@ -43,6 +43,8 @@ export interface TagCompany {
   legalName: string | null;
   aliases: readonly string[];
   brands: readonly string[];
+  /** The store chains it runs under other names: a headline about Food Basics is about Metro (D-208). */
+  stores?: readonly string[];
 }
 
 export interface TagArticle {
@@ -76,11 +78,13 @@ export type TagAnswers = z.infer<typeof TagAnswerSchema>;
 const INSTRUCTIONS = `You sort news headlines for Sarvis, an app that shows shoppers how ethical the companies behind their groceries are. You get one company and a numbered list of articles that a search found for its name. For every article, answer three questions about that company, from the headline alone.
 
 "about": how the article is about this company.
-- "subject": it reports what the company, its management, its workers, its sites or one of its brands did or decided, or what was done to it. Its results, a recall, a new store, a strike and a lawsuit all count.
+- "subject": it reports what the company, its management, its workers, its sites, its stores or one of its brands did or decided, or what was done to it. Its results, a recall, a new store, a strike and a lawsuit all count.
 - "shared": the same, but another company is just as much the subject: a deal, a dispute, a comparison of two rivals' business.
 - "market": it is advice about the company's shares (whether to buy, a price target, a dividend sum, a fund's holding), or about its products as something to buy or use (a shopping list, a price comparison, a sale, a review, a recipe).
 - "mention": the company is only named: the place where something happened to other people, an example, a sponsor.
 - "other": it is about something else with the same or a similar name: another company, a person, a place. A separately owned company that uses the name, such as a bottler, a franchisee or a former parent, is "other". So is an article you can't tie to this company.
+
+The company block can list "stores": the chains of shops this company runs under other names. A headline about one of them is about this company, also when it doesn't say so, and the three questions are then about that chain.
 
 "stance": what the headline says about the company's conduct toward people, animals, the environment or fair dealing.
 - "bad": it reports conduct that does harm, or an accusation, lawsuit, protest, strike, investigation or penalty over the company's conduct.
@@ -117,6 +121,7 @@ export function buildTagPrompt(
     ...(company.legalName ? { legal_name: clean(company.legalName, 200) } : {}),
     ...(company.aliases.length > 0 ? { also_called: names(company.aliases) } : {}),
     ...(company.brands.length > 0 ? { brands: names(company.brands) } : {}),
+    ...(company.stores?.length ? { stores: names(company.stores) } : {}),
   });
   const lines = articles.map((a, i) =>
     quoted({

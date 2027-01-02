@@ -48,6 +48,14 @@ describe('buildTagPrompt', () => {
     );
   });
 
+  it('says which store chains belong to the company, when it runs any', () => {
+    const block = (stores?: string[]) =>
+      buildTagPrompt({ ...METRO, stores }, [])[1]!.content.split('\n')[1];
+    expect(block(['Food Basics', 'Super C'])).toContain('"stores":["Food Basics","Super C"]');
+    expect(block([])).not.toContain('stores');
+    expect(block()).not.toContain('stores');
+  });
+
   it('names every value the answer may hold', () => {
     const system = buildTagPrompt(METRO, [])[0]!.content;
     const json = JSON.stringify(z.toJSONSchema(TagAnswerSchema));

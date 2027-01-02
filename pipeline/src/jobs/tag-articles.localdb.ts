@@ -212,7 +212,7 @@ describe('tag-articles on the local stack', () => {
     const written = await links();
     const ai = ok(await db.from('sources').select('id').eq('key', 'sarvis-ai').single());
     const [call] = ok(await db.from('ai_calls').select('*').eq('run_id', first.runId));
-    expect(call).toMatchObject({ purpose: 'tag_document', prompt_version: 'tag-article@1' });
+    expect(call).toMatchObject({ purpose: 'tag_document', prompt_version: 'tag-article@2' });
     expect(call!.response_raw_object_id).not.toBeNull();
     expect(written.map((l) => [l.stance, l.relevance, l.categories])).toEqual([
       ['bad', 1, ['labour']],
@@ -224,7 +224,7 @@ describe('tag-articles on the local stack', () => {
         review_status: 'pending',
         decision_method: null,
         method: 'ai',
-        method_version: 'tag-article@1',
+        method_version: 'tag-article@2',
         model: TAG_MODEL,
         ai_call_id: call!.id,
         source_id: ai.id,

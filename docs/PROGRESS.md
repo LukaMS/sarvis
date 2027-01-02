@@ -13,6 +13,14 @@ Newest entry first.
 
 ---
 
+## 2027-01-01 — P7.60 News from GDELT's files (mid-way: the three months are still to run)
+
+- **Built and checked:** `run gdelt-gal`, its unit tests, its local check, the tagger's store chains (`tag-article@2`), the source row (migration `20270102014032`). One week is imported on the hosted project: 364 rows (175 articles, 189 links). FreshCo is in the review queue.
+- **Running:** the download of the 89 days, about 5 hours from 01:26 UTC on 2 January, into `.cache/gdelt-gal/` (`.cache/p760/pull.ts`). If it stopped, `npm run pipeline -- run gdelt-gal --mode full` goes on where it was.
+- **Left:** the full run; the table per company beside the search's; 20 articles read by hand; then the search goes out of use or stays (D-209), P7.59, SOURCES, PLAN and this entry.
+
+---
+
 ## 2027-01-01 — P7.57 A second free news source (done)
 
 **Your answers (D-208):** GDELT's own Article List files join, and take the search's place if they find no less. A headline that names only a store banner (Longo's, Farm Boy, Food Basics) counts for its owner.

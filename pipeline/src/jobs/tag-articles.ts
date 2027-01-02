@@ -39,12 +39,13 @@ import { queueForReview } from '../db/writers/review.ts';
 import { CatalogError, ConfigurationError, DatabaseError } from '../errors.ts';
 import { loadLinks, planLinkCap, removeLinks } from '../rows/links.ts';
 import { type UpsertCounts, emptyUpsertCounts } from '../runs/progress.ts';
+import { loadBanners } from '../sources/gdelt-gal/names.ts';
 import type { SourceEvent } from '../sources/source.ts';
 import { AiBatchError, parseBudget } from './categorize-ai.ts';
 import type { CommandOptions, Job, JobSetup } from './job.ts';
 
 export const TAG_ARTICLES_JOB_NAME = 'tag-articles';
-export const TAG_ARTICLES_JOB_VERSION = '1.1.0';
+export const TAG_ARTICLES_JOB_VERSION = '1.2.0';
 /** The `sources` row of links the AI module makes (D-186). */
 export const TAG_SOURCE_KEY = 'sarvis-ai';
 
@@ -371,6 +372,12 @@ async function brandsOf(db: ServiceClient, companyIds: string[]): Promise<Map<st
   return out;
 }
 
+/** Company id → the store chains it runs under another name than its own. */
+async function storesOf(db: ServiceClient, companyIds: string[]): Promise<Map<string, string[]>> {
+  const banners = await loadBanners(db, [...new Set(companyIds)]);
+  return new Map([...banners].map(([id, list]) => [id, [...new Set(list.map((b) => b.name))]]));
+}
+
 /** Slug → the company as the question describes it, for `eval article_tags`. */
 export async function loadTagCompanies(
   db: ServiceClient,
@@ -383,10 +390,8 @@ export async function loadTagCompanies(
     'slug',
     slugs,
   );
-  const brands = await brandsOf(
-    db,
-    rows.map((r) => r.id as string),
-  );
+  const ids = rows.map((r) => r.id as string);
+  const [brands, stores] = await Promise.all([brandsOf(db, ids), storesOf(db, ids)]);
   return new Map(
     rows.map((r) => [
       r.slug as string,
@@ -395,6 +400,7 @@ export async function loadTagCompanies(
         legalName: r.legal_name as string | null,
         aliases: r.aliases as string[],
         brands: brands.get(r.id as string) ?? [],
+        stores: stores.get(r.id as string) ?? [],
       },
     ]),
   );
@@ -423,10 +429,8 @@ export function supabaseTagArticlesDeps(
       if (error) {
         throw new DatabaseError(`Reading article_candidates failed: ${error.message}`, error);
       }
-      const brands = await brandsOf(
-        db,
-        data.map((r) => r.company_id),
-      );
+      const ids = data.map((r) => r.company_id);
+      const [brands, stores] = await Promise.all([brandsOf(db, ids), storesOf(db, ids)]);
       return data.map((r) => ({
         id: r.id,
         documentId: r.document_id,
@@ -439,6 +443,7 @@ export function supabaseTagArticlesDeps(
           legalName: r.companies.legal_name,
           aliases: r.companies.aliases,
           brands: brands.get(r.company_id) ?? [],
+          stores: stores.get(r.company_id) ?? [],
         },
       }));
     },

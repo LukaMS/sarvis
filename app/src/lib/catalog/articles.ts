@@ -13,7 +13,7 @@ export interface CompanyArticle {
   publishedAt: string | null;
   stance: ArticleStance;
   categories: RatedCategory[];
-  /** Found through GDELT, whose terms ask for a credit (SOURCES S23). */
+  /** Found through GDELT, its search or its files, whose terms ask for a credit (SOURCES S23, S61). */
   fromGdelt: boolean;
 }
 
@@ -55,7 +55,7 @@ export function toArticle(r: ArticleRow): CompanyArticle | null {
     publishedAt: r.published_at || null,
     stance: r.stance as ArticleStance,
     categories: CATEGORIES.filter((c) => tagged.includes(c)),
-    fromGdelt: r.source_key === 'gdelt',
+    fromGdelt: r.source_key === 'gdelt' || r.source_key === 'gdelt-gal',
   };
 }
 

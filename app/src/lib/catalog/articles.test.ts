@@ -26,6 +26,9 @@ describe('toArticle', () => {
       fromGdelt: true,
     });
   });
+  it('credits GDELT for its files as for its search', () => {
+    expect(toArticle({ ...row, source_key: 'gdelt-gal' })?.fromGdelt).toBe(true);
+  });
   it('drops unknown categories, and a row with no web link or an unknown stance', () => {
     expect(toArticle({ ...row, categories: ['other'], source_key: 'fixture' })).toMatchObject({
       categories: [],

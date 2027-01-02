@@ -10,9 +10,9 @@
     {
       "name": "sources.ndjson",
       "table": "sources",
-      "rows": 51,
-      "bytes": 32798,
-      "sha256": "ba3568cbf2aeb2002b48bc952b9a5658995c1e9522b1f4d03ee87bf36d50902d"
+      "rows": 52,
+      "bytes": 33466,
+      "sha256": "41b061cfc59cab509aab5612b3373e865857b4733f466ea27fa13e1d9ce14f47"
     },
     {
       "name": "categories.ndjson",

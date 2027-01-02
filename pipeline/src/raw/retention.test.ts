@@ -19,7 +19,7 @@ describe('retentionFor', () => {
       keepPerSubject: null,
     });
     expect(retentionFor('sec-edgar')).toMatchObject({ maxAge: null, keepPerSubject: 3 });
-    for (const key of ['gdelt', 'rss-publishers', 'google-news-rss']) {
+    for (const key of ['gdelt', 'gdelt-gal', 'rss-publishers', 'google-news-rss']) {
       expect(retentionFor(key)).toMatchObject({ maxAge: { days: 30 }, keepRuns: null });
     }
     expect(retentionFor('openrouter')).toMatchObject({ maxAge: { months: 13 } });

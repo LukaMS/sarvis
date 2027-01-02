@@ -188,7 +188,7 @@ describe('tag-articles', () => {
       aiCallId: 1,
     });
     expect(t.calls).toMatchObject([
-      { purpose: 'tag_document', prompt_version: 'tag-article@1', status: 'ok', mock: true },
+      { purpose: 'tag_document', prompt_version: 'tag-article@2', status: 'ok', mock: true },
     ]);
     expect(t.summary()?.details).toMatchObject({
       tagged: 4,

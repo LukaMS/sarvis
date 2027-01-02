@@ -5,6 +5,7 @@ import { CC_KEY, createCorpCanadaSource } from './corp-canada/index.ts';
 import { registerEvidenceSources } from './evidence/index.ts';
 import { FIXTURE_KEY, createFixtureSource } from './fixture/index.ts';
 import { GDELT_KEY, createGdeltSource } from './gdelt/index.ts';
+import { GAL_KEY, createGalSource } from './gdelt-gal/index.ts';
 import { LEGACY_KEY, createLegacyImportSource } from './legacy-import/index.ts';
 import { OFF_KEY, createOffSource } from './off/index.ts';
 import { OP_KEY, createOpenPricesSource } from './open-prices/index.ts';
@@ -22,6 +23,7 @@ export function registerAllSources(): void {
   registerSource(CC_KEY, () => createCorpCanadaSource());
   registerSource(FIXTURE_KEY, () => createFixtureSource());
   registerSource(GDELT_KEY, () => createGdeltSource());
+  registerSource(GAL_KEY, () => createGalSource());
   registerSource(LEGACY_KEY, () => createLegacyImportSource());
   registerSource(OFF_KEY, () => createOffSource());
   registerSource(OP_KEY, () => createOpenPricesSource());

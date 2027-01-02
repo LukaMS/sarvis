@@ -81,6 +81,7 @@ const BY_SOURCE: Readonly<Record<string, RetentionPolicy>> = {
   wikipedia: lastRuns(3, 'S19 Wikipedia: last 3 runs that stored a file (D-071)'),
   'sec-edgar': perSubject(3, 'S20 SEC EDGAR: last 3 filings per company'),
   gdelt: days(30, 'S23 GDELT: 30 days'),
+  'gdelt-gal': days(30, 'S61 GDELT Article List: 30 days'),
   'rss-publishers': days(30, 'S24 RSS: 30 days'),
   'google-news-rss': days(30, 'S24/S25 RSS: 30 days'),
   openrouter: {
